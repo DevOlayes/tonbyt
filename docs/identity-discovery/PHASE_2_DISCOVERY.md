@@ -103,3 +103,40 @@ Until these gates pass, any interface work must use clearly labelled illustrativ
 The official Telegram Bot API does not provide the historical account-age or account-wide activity fields required to verify Telegram seniority and activity directly. No external provider has been approved. TONBYT can reliably begin with its own first-seen date and server-confirmed TONBYT activity, while external identity/eligibility verification remains an open research item.
 
 This document records constraints and safeguards; it does not change TONBYT economics, eligibility rules, or the Master Project Blueprint.
+
+
+## 9. Initial TONBYT activity calculation specification
+
+This is the first operational calculation contract for the TONBYT activity ledger. It deliberately reports separate counts rather than a composite identity score.
+
+### Included engagement events
+Only the following successful, server-confirmed events contribute to engagement metrics:
+- `checkin_completed`
+- `task_completed`
+- `referral_qualified`
+- `core_cycle_collected`
+
+The following are retained as lifecycle milestones for a participant timeline, but are excluded from engagement totals and active-day calculations:
+- `account_created`
+- `onboarding_completed`
+
+A client request, screen view, failed action, duplicate submission, or unverified claim is not an engagement event. Each event must be emitted by the server only after the corresponding business action succeeds. Idempotency keys prevent retries from inflating counts.
+
+### Reported measures
+- **Lifetime engagement events:** all included engagement events recorded for the participant.
+- **Engagement events — last 7 days:** included events in the rolling seven-day window ending at calculation time.
+- **Engagement events — last 30 days:** included events in the rolling 30-day window ending at calculation time.
+- **Active days — last 30 days:** distinct UTC calendar dates on which at least one included engagement event occurred. Multiple events on one date count as one active day.
+- **Last engagement:** timestamp of the latest included engagement event.
+
+All windows are rolling, not calendar weeks or months. The API states the window definition. The Mini App presents counts and labels without converting them into a score, rank, streak, or claim of consistency.
+
+### Status and interpretation
+- **Awaiting first activity:** no included engagement event has been recorded. Lifecycle milestones may still appear in the timeline.
+- **TONBYT-observed:** at least one included engagement event exists. This means the platform observed the event; it is not proof of real-world identity or total Telegram activity.
+- **Percentile withheld:** remains the state until a representative, privacy-safe cohort and documented methodology are approved.
+
+No threshold for “active”, “consistent”, “high activity”, streaks, or identity titles is introduced here. Those require explicit product approval against the master blueprint and enough reliable history. Do not infer or manufacture missing historical events when this ledger is introduced.
+
+### Data integrity and privacy
+Store only event type, server source, optional internal reference, idempotency key, event timestamp and user relation. Never accept event type, activity count, reward amount, or timestamp as authoritative from the Mini App. Do not use this ledger to credit TON or BYT Points; reward accounting remains a separate backend-validated system. Public identity cards and share links remain out of scope until consent, selected fields, expiry and revocation are specified.
