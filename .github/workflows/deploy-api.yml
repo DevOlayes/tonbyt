@@ -41,7 +41,6 @@ jobs:
           if [[ -n "$ADMIN_PASSWORD" && "${#ADMIN_PASSWORD}" -lt 12 ]]; then echo "::error::ADMIN_PASSWORD must be at least 12 characters."; exit 1; fi
       - name: Confirm Cloudflare account and D1 access
         run: |
-          npx wrangler whoami
           npx wrangler d1 list
       - name: Build Telegram Mini App
         run: npm run build --workspace=@tonbyt/mini-app
