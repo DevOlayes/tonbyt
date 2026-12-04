@@ -44,7 +44,8 @@ This is a technical hypothesis, not an approved production design. Do not deploy
 The blueprint requires a Telegram account older than four months. The server must compare the verified registration month/year against the current date and enforce the strict older-than-four-months rule using a single documented timezone/date convention.
 
 - Verified and older than four months: eligible to proceed.
-- Verified but not older than four months: not eligible yet.
+- Verified and clearly less than four months old: not eligible yet.
+- A month-only result exactly four calendar-month labels before the current month: pending further verification, because the registration day is unknown and the strict >4-month threshold cannot be established safely.
 - Missing, zero, contradictory, or unverifiable registration metadata: pending further verification or conservative review.
 - Never turn unknown data into an assumed eligible result.
 
@@ -85,3 +86,8 @@ Stop and report the limitation rather than changing the product requirement if:
 ## 8. Current conclusion
 
 Telegram's documentation supports investigating a native registration-month signal through a regular user client. It does not yet prove the complete TONBYT verification journey. The next implementation step is the isolated TDLib experiment, followed by a documented go/no-go decision. The existing Worker identity endpoint must continue to return a pending state until a validated source is integrated.
+
+
+## 9. Initial code work
+
+A pure server-side month-boundary evaluator and unit tests have been added at `apps/api/src/identity/eligibility.ts` and `apps/api/src/identity/eligibility.test.ts`. The evaluator deliberately keeps the ambiguous four-month month-only boundary pending. It is not yet wired into the API or onboarding, and it must not be treated as a production eligibility gate until the native source and integration are validated.
