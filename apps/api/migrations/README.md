@@ -12,5 +12,6 @@ Applied to the development D1 database:
 - `0001_create_users.sql`
 - `0002_phase1_profiles_admin.sql`
 - `0003_identity_activity_events.sql`
+- `0004_backfill_identity_milestones.sql`
 
 Migration 0003 creates the append-only-by-convention, idempotent activity event ledger used by Identity Discovery. Apply future migrations in numeric order and verify the `d1_migrations` table after deployment.
