@@ -1,17 +1,22 @@
 # TONBYT
 
-TONBYT is delivered as a Telegram Mini App for users and a separate private
-web application for administrators.
+TONBYT is a Telegram Mini App for users, with an Admin dashboard served from the same Cloudflare Worker.
+
+## Public route layout
+- `/` — Telegram Mini App.
+- `/admin` — Admin dashboard.
+- `/api/*` — API.
+- `/health` — service health.
+
+Opening the root URL in a regular browser shows a prompt to open TONBYT inside Telegram. Configure the root Worker URL as the Telegram Mini App URL in BotFather.
 
 ## Workspace layout
-
 - `apps/mini-app` — Telegram Mini App (React + Vite)
-- `apps/admin` — separate Admin web application (React + Vite)
-- `apps/api` — Cloudflare Worker API (Hono + D1)
+- `apps/admin` — Admin dashboard (React + Vite), built under `/admin/`
+- `apps/api` — Cloudflare Worker API (Hono + D1) and combined static asset deployment
 - `apps/api/migrations` — versioned Cloudflare D1 SQL migrations
 
 ## Local development
-
 Requirements: Node.js 22+ and npm.
 
 ```sh
@@ -21,29 +26,10 @@ npm run dev --workspace @tonbyt/admin
 npm run dev --workspace @tonbyt/api
 ```
 
-Copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars` and add a Telegram
-BotFather token plus a long random session secret. Copy
-`apps/mini-app/.env.example` to `apps/mini-app/.env` if the API URL differs
-from the local default. Never commit real secrets.
-
-The development Worker is configured to bind the dedicated Cloudflare D1
-database `tonbyt-dev`. Keep staging and production resources separate.
+Copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars` and add the Telegram Bot token, long random session secret, Admin owner email and Admin password. Never commit real secrets.
 
 ## Product and design authority
+The TONBYT Master Project Blueprint governs product structure and functionality. TONBYT 1 guides the intended design feel; TONBYT 2 governs logo and branding. The user-facing product remains a Telegram Mini App. Only Admin is a regular web dashboard.
 
-The TONBYT Master Project Blueprint governs product structure and functionality.
-TONBYT 1 guides the intended design feel; TONBYT 2 governs logo and branding.
-The user-facing product remains a Telegram Mini App. Only Admin is a separate
-web application.
-
-## Current implementation status
-
-- Phase 0: workspace scaffolding, CI workflow and Cloudflare Worker foundation.
-- Phase 1 in progress: Telegram initData verification, signed sessions, D1 user
-  profile migration, Mini App authentication shell, and authentication tests.
-- Not yet complete: admin authentication and authorization, product features,
-  production deployment, rate limiting, monitoring, and end-to-end Telegram
-  verification.
-
-The Mini App currently uses a text wordmark placeholder until the approved
-TONBYT logo asset is added to the repository from the branding reference.
+## Phase 1 status
+The repository contains Telegram initData verification, signed sessions, user onboarding, Admin password login with role foundation, D1 migrations, and a single-Worker deployment workflow. Phase 1 is accepted only after the live Worker deployment and end-to-end Telegram/Admin checks pass.

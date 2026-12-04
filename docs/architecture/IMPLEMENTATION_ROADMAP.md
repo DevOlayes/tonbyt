@@ -21,10 +21,10 @@
 - Admin MFA is explicitly excluded by product-owner instruction.
 - D1 migrations for profile and Admin identity/audit foundations.
 - API health endpoint, structured request/error logging, feature flags and consistent error responses.
-- Cloudflare Pages deployment pipelines for Mini App and Admin; Cloudflare Worker deployment pipeline for API.
+- Single Cloudflare Worker deployment containing the Mini App at `/`, Admin at `/admin`, and API routes under `/api/*`.
 - Secure secret provisioning and deployment configuration.
 
-**Exit:** Live HTTPS Mini App and Admin URLs; verified Telegram login and onboarding; secure Admin login and role enforcement; CI and deployment green; Phase 1 security/acceptance tests pass.
+**Exit:** Live HTTPS Worker URL serving the Mini App at `/` and Admin at `/admin`; verified Telegram login and onboarding; secure Admin login and role enforcement; CI and deployment green; Phase 1 security/acceptance tests pass.
 
 ## Phase 2 — Identity Discovery
 - Eligibility verification provider investigation and integration.
