@@ -39,6 +39,20 @@ type ParticipationSummary = {
   lastEngagementAt: string | null;
   windows: string;
 };
+type IdentitySummary = {
+  seniority: {
+    status: string;
+    reason: string;
+    estimate?: {
+      estimatedRegistrationDate: string;
+      estimatedAgeDays: number;
+      eligibleByEstimate: boolean;
+      confidence: string;
+      uncertainty: string;
+    };
+  };
+  eligibility: { status: string; minimumAgeMonths: number; confidence?: string; reason?: string };
+};
 type ActivityTimelineEvent = { event_type: string; source_type: string; occurred_at: string };
 type Screen = "loading" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -47,6 +61,7 @@ function App() {
   const [screen, setScreen] = useState<Screen>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
+  const [identity, setIdentity] = useState<IdentitySummary | null>(null);
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
@@ -64,7 +79,7 @@ function App() {
         ...init.headers,
       },
     });
-    const data = await response.json().catch(() => ({})) as { user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary; error?: string };
+    const data = await response.json().catch(() => ({})) as { user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary; identity?: IdentitySummary; error?: string };
     if (!response.ok) {
       if (response.status === 401) {
         sessionStorage.removeItem("tonbyt_session");
@@ -107,11 +122,14 @@ function App() {
         setUser(profile.user);
         setName(profile.user.display_name || "");
         try {
-          const identityResult = await request("/api/participation/summary");
-          setParticipation(identityResult.participation ?? null);
+          const identityResult = await request("/api/identity/summary");
+          setIdentity(identityResult.identity ?? null);
+          const participationResult = await request("/api/participation/summary");
+          setParticipation(participationResult.participation ?? null);
           const activityResult = await request("/api/participation/activity?limit=8");
           setActivityEvents(activityResult.events ?? []);
         } catch {
+          setIdentity(null);
           setParticipation(null);
           setActivityEvents([]);
         }
@@ -240,6 +258,26 @@ function App() {
             <div className="profile-summary-copy"><span>YOUR PROFILE</span><strong>{displayName}</strong><small>{user.username ? "@" + user.username : "Telegram account connected"}</small></div>
             <span className="chevron">›</span>
           </button>
+          {identity && (
+            <section className="identity-card" aria-labelledby="identity-title">
+              <div className="participation-card-heading">
+                <div><p className="eyebrow">TELEGRAM IDENTITY DISCOVERY</p><h2 id="identity-title">Your Seniority</h2></div>
+                <span className="participation-status">{identity.seniority.status === "estimated" ? "ID ESTIMATE" : "PENDING"}</span>
+              </div>
+              {identity.seniority.estimate ? (
+                <>
+                  <div className="participation-tenure">
+                    <span className="participation-metric">{Math.floor(identity.seniority.estimate.estimatedAgeDays / 30.4375)}</span>
+                    <span className="participation-metric-label">estimated months on Telegram</span>
+                  </div>
+                  <div className="participation-detail"><span>Estimated account start</span><strong>{new Date(identity.seniority.estimate.estimatedRegistrationDate).toLocaleDateString(undefined,{month:"short",year:"numeric"})}</strong></div>
+                  <p className="participation-disclaimer">This is an approximate estimate based on your Telegram user ID, not a date verified by Telegram. Confidence is low and the estimate has not been independently calibrated. Eligibility result: {identity.eligibility.status.replaceAll("_"," ")}.</p>
+                </>
+              ) : (
+                <p className="participation-disclaimer">{identity.seniority.reason}</p>
+              )}
+            </section>
+          )}
           {participation && (
             <section className="participation-card" aria-labelledby="participation-title">
               <div className="participation-card-heading">
