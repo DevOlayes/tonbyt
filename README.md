@@ -21,10 +21,13 @@ npm run dev --workspace @tonbyt/admin
 npm run dev --workspace @tonbyt/api
 ```
 
-Before running the API against a remote Cloudflare account, provision a
-development D1 database and replace the development database ID in
-`apps/api/wrangler.jsonc`. Keep staging and production resources separate.
-Never commit secrets or production credentials.
+Copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars` and add a Telegram
+BotFather token plus a long random session secret. Copy
+`apps/mini-app/.env.example` to `apps/mini-app/.env` if the API URL differs
+from the local default. Never commit real secrets.
+
+The development Worker is configured to bind the dedicated Cloudflare D1
+database `tonbyt-dev`. Keep staging and production resources separate.
 
 ## Product and design authority
 
@@ -33,8 +36,14 @@ TONBYT 1 guides the intended design feel; TONBYT 2 governs logo and branding.
 The user-facing product remains a Telegram Mini App. Only Admin is a separate
 web application.
 
-## Current status
+## Current implementation status
 
-This repository contains initial workspace scaffolding only. Authentication,
-admin security, product features, database schema, deployment and Telegram
-end-to-end verification are not yet implemented.
+- Phase 0: workspace scaffolding, CI workflow and Cloudflare Worker foundation.
+- Phase 1 in progress: Telegram initData verification, signed sessions, D1 user
+  profile migration, Mini App authentication shell, and authentication tests.
+- Not yet complete: admin authentication and authorization, product features,
+  production deployment, rate limiting, monitoring, and end-to-end Telegram
+  verification.
+
+The Mini App currently uses a text wordmark placeholder until the approved
+TONBYT logo asset is added to the repository from the branding reference.
