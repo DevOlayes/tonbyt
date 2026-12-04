@@ -209,7 +209,7 @@ app.post("/api/onboarding/complete",async c=>{
  if(c.env.FEATURE_ONBOARDING==="false")return c.json({error:"Onboarding unavailable"},503);
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
- const eligibilityUser=await c.env.DB.prepare("undefined").bind(id).first<{id:string;telegram_id:string}>();
+ const eligibilityUser=await c.env.DB.prepare("SELECT id,telegram_id FROM users WHERE telegram_id=?").bind(id).first<{id:string;telegram_id:string}>();
  if(!eligibilityUser)return c.json({error:"User not found"},404);
  const eligibilityEstimate=estimateTelegramAccountAgeFromId(eligibilityUser.telegram_id);
  await recordEligibilityVerification(c.env.DB,eligibilityUser.id,eligibilityUser.telegram_id,eligibilityEstimate);
