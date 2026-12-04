@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import app from "./index";
+import { createSessionToken } from "./session";
+
+const secret = "test-session-secret-that-is-long-enough";
+const telegramId = "123456";
+const session = () => createSessionToken(telegramId, secret);
+
+function createDatabase() {
+  const user: Record<string, unknown> = {
+    id: "user-1",
+    first_name: "Taylor",
+    last_name: null,
+    username: "taylor",
+    language_code: "en",
+    photo_url: null,
+    display_name: null,
+    onboarding_completed_at: null,
+    created_at: "2026-12-01 10:00:00",
+  };
+  return {
+    user,
+    prepare(sql: string) {
+      let values: unknown[] = [];
+      return {
+        bind(...args: unknown[]) { values = args; return this; },
+        async run() {
+          if (sql.startsWith("UPDATE users SET display_name=")) {
+            user.display_name = values[0];
+            if (sql.includes("onboarding_completed_at=CURRENT_TIMESTAMP")) {
+              user.onboarding_completed_at = "2026-12-04 12:00:00";
+            }
+            return { meta: { changes: 1 } };
+          }
+          return { meta: { changes: 1 } };
+        },
+        async first() { return { ...user }; },
+      };
+    },
+  };
+}
+
+describe("authenticated profile endpoints", () => {
+  let db: ReturnType<typeof createDatabase>;
+  let env: Record<string, unknown>;
+
+  beforeEach(() => {
+    db = createDatabase();
+    env = { DB: db, SESSION_SECRET: secret, TELEGRAM_BOT_TOKEN: "test-bot-token" };
+  });
+
+  it("requires a valid Telegram session", async () => {
+    const response = await app.fetch(new Request("https://tonbyt.test/api/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ displayName: "Taylor" }),
+    }), env as never);
+    expect(response.status).toBe(401);
+  });
+
+  it("marks onboarding complete only through the onboarding endpoint", async () => {
+    const token = await session();
+    const response = await app.fetch(new Request("https://tonbyt.test/api/onboarding/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ displayName: "Taylor Member" }),
+    }), env as never);
+    expect(response.status).toBe(200);
+    const body = await response.json() as { user: { display_name: string; onboarding_completed_at: string } };
+    expect(body.user.display_name).toBe("Taylor Member");
+    expect(body.user.onboarding_completed_at).toBeTruthy();
+  });
+
+  it("allows profile edits without silently completing onboarding", async () => {
+    const token = await session();
+    const response = await app.fetch(new Request("https://tonbyt.test/api/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ displayName: "Taylor Updated" }),
+    }), env as never);
+    expect(response.status).toBe(200);
+    const body = await response.json() as { user: { display_name: string; onboarding_completed_at: string | null } };
+    expect(body.user.display_name).toBe("Taylor Updated");
+    expect(body.user.onboarding_completed_at).toBeNull();
+  });
+
+  it("rejects display names outside the supported length", async () => {
+    const token = await session();
+    const response = await app.fetch(new Request("https://tonbyt.test/api/onboarding/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ displayName: "A" }),
+    }), env as never);
+    expect(response.status).toBe(400);
+  });
+});
