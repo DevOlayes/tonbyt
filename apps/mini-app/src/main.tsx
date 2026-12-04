@@ -381,26 +381,26 @@ function App() {
               )}
             </section>
           )}
-          {identityHistory.length > 0 && (
-            <section className="identity-history" aria-labelledby="identity-history-title">
-              <div className="activity-timeline-heading"><div><p className="eyebrow">YOUR IDENTITY</p><h2 id="identity-history-title">Identity history</h2></div><span>{identityHistory.length} RESULTS</span></div>
-              {identityHistory.map((item) => (
-                <div className="identity-history-row" key={item.id}>
-                  <div><strong>{item.combined_title ?? "Identity result"}</strong><small>{item.seniority_category ?? "Seniority pending"} · {item.activity_category ?? "Activity pending"}</small></div>
-                  <time>{new Date(item.calculated_at.replace(" ","T") + (item.calculated_at.includes("Z") ? "" : "Z")).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}</time>
-                </div>
-              ))}
-              <div className="identity-share-controls">
-                <p>Share your identity card</p>
-                <label className="consent-toggle"><input type="checkbox" checked={shareConsent} disabled={busy} onChange={event => void updateShareConsent(event.target.checked)} /> I agree to share my identity card through a trackable TONBYT link.</label>
-                <div className="identity-share-buttons">
-                  <button type="button" disabled={!shareConsent || busy} onClick={() => void createIdentityShare("full")}>Full card</button>
-                  <button type="button" disabled={!shareConsent || busy} onClick={() => void createIdentityShare("simplified")}>Simplified card</button>
-                </div>
-                {shareUrl && <div className="identity-share-url"><span>{shareUrl}</span><button type="button" onClick={() => void navigator.clipboard?.writeText(shareUrl)}>Copy link</button></div>}
+          <section className="identity-history" aria-labelledby="identity-history-title">
+            <div className="activity-timeline-heading"><div><p className="eyebrow">YOUR IDENTITY</p><h2 id="identity-history-title">Identity history</h2></div><span>{identityHistory.length} RESULTS</span></div>
+            {identityHistory.length > 0 ? identityHistory.map((item) => (
+              <div className="identity-history-row" key={item.id}>
+                <div><strong>{item.combined_title ?? "Identity result"}</strong><small>{item.seniority_category ?? "Seniority pending"} · {item.activity_category ?? "Activity pending"}</small></div>
+                <time>{new Date(item.calculated_at.replace(" ","T") + (item.calculated_at.includes("Z") ? "" : "Z")).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}</time>
               </div>
-            </section>
-          )}
+            )) : (
+              <p className="participation-disclaimer">Your identity result is not ready yet. We will add it here when Telegram Seniority and Activity can be assessed using supported, clearly labelled evidence.</p>
+            )}
+            <div className="identity-share-controls">
+              <p>Identity-card sharing preferences</p>
+              <label className="consent-toggle"><input type="checkbox" checked={shareConsent} disabled={busy} onChange={event => void updateShareConsent(event.target.checked)} /> I agree to share my identity card through a trackable TONBYT link. I can revoke this at any time.</label>
+              <div className="identity-share-buttons">
+                <button type="button" disabled={!shareConsent || busy || identityHistory.length === 0} onClick={() => void createIdentityShare("full")}>Full card</button>
+                <button type="button" disabled={!shareConsent || busy || identityHistory.length === 0} onClick={() => void createIdentityShare("simplified")}>Simplified card</button>
+              </div>
+              {shareUrl && <div className="identity-share-url"><span>{shareUrl}</span><button type="button" onClick={() => void navigator.clipboard?.writeText(shareUrl)}>Copy link</button></div>}
+            </div>
+          </section>
           {participation && (
             <section className="participation-card" aria-labelledby="participation-title">
               <div className="participation-card-heading">
