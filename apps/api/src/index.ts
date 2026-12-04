@@ -92,6 +92,14 @@ app.get("/api/identity/history",async c=>{
  const history=await c.env.DB.prepare("SELECT id,seniority_category,activity_category,combined_title,seniority_percentile,activity_percentile,seniority_method,activity_method,seniority_confidence,activity_confidence,activity_window_start,activity_window_end,calculated_at FROM identity_results WHERE user_id=? ORDER BY calculated_at DESC LIMIT 25").bind(user.id).all();
  return c.json({history:history.results??[]},200,{"Cache-Control":"no-store"});
 });
+app.get("/api/identity/share-consent",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const consent=await c.env.DB.prepare("SELECT id,policy_version,consented_at FROM identity_share_consents WHERE user_id=? AND revoked_at IS NULL ORDER BY consented_at DESC LIMIT 1").bind(user.id).first<{id:string;policy_version:string;consented_at:string}>();
+ return c.json({consent:consent?{active:true,policyVersion:consent.policy_version,consentedAt:consent.consented_at}:{active:false}},200,{"Cache-Control":"no-store"});
+});
 app.post("/api/identity/share-consent",async c=>{
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
