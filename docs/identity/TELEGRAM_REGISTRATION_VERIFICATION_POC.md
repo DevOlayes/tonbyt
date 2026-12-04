@@ -1,7 +1,7 @@
 # Telegram Registration-Month Verification Proof of Concept
 
 **Status:** Research-backed hypothesis; not implemented or validated in TONBYT.  
-**Blueprint authority:** TONBYT Master Project Blueprint, especially the >4-month eligibility gate and Telegram Seniority dimension.  
+**Product-owner clarification (4 December 2026):** The minimum eligibility age is three months. Accounts with three months or more qualify; accounts younger than three months do not. This clarification supersedes the earlier >4-month threshold in the blueprint for implementation.  
 **Decision:** Test Telegram-native metadata first. Do not substitute TONBYT participation or numeric-ID estimates for verified Telegram registration data.
 
 ## 1. What Telegram documents
@@ -43,7 +43,7 @@ This is a technical hypothesis, not an approved production design. Do not deploy
 
 ## 4. Eligibility rule
 
-The blueprint requires a Telegram account older than four months. The server must compare the verified registration month/year against the current date and enforce the strict older-than-four-months rule using a single documented timezone/date convention.
+The product owner clarified that a Telegram account qualifies once it is at least three months old. The server compares the verified registration month/year against the current UTC calendar month. Three or more elapsed calendar months qualify; fewer than three do not.
 
 - Verified and older than four months: eligible to proceed.
 - Verified and clearly less than four months old: not eligible yet.
@@ -64,7 +64,7 @@ A local, self-hosted estimator based on a public UserID-to-registration-date dat
 - return an estimated/low-confidence result, never label it Telegram-verified;
 - decide whether the error bound is acceptable for the strict eligibility gate.
 
-If it cannot reliably protect the >4-month boundary, it must not make the eligibility decision. Keep the user in manual/further verification instead.
+If it cannot reliably protect the three-month eligibility boundary, it must not make the eligibility decision. Keep the user in manual/further verification instead.
 
 ## 6. Security and architecture boundaries
 
@@ -92,4 +92,4 @@ Telegram's documentation supports investigating a native registration-month sign
 
 ## 9. Initial code work
 
-A pure server-side month-boundary evaluator and unit tests have been added at `apps/api/src/identity/eligibility.ts` and `apps/api/src/identity/eligibility.test.ts`. The evaluator deliberately keeps the ambiguous four-month month-only boundary pending. It is not yet wired into the API or onboarding, and it must not be treated as a production eligibility gate until the native source and integration are validated.
+A pure server-side month-boundary evaluator and unit tests have been added at `apps/api/src/identity/eligibility.ts` and `apps/api/src/identity/eligibility.test.ts`. The evaluator applies the clarified minimum-three-month rule: exactly three months qualifies, and fewer than three months does not. It is not yet wired into the API or onboarding, and it must not be treated as a production eligibility gate until the native source and integration are validated.
