@@ -46,8 +46,11 @@ Keep separate measures rather than combining unlike concepts:
 
 Never estimate Telegram account creation date from Telegram user ID ranges. If no trustworthy external source is available, show “Not available” or “Not verified”, not an invented date or score.
 
-### Activity
-Activity must be calculated from server-confirmed TONBYT events, not client-submitted totals. Each metric must declare its event definition, time window, exclusions, and last-updated timestamp. Keep distinct measures (for example, recent participation and cumulative participation) rather than hiding them inside an opaque score. Exclude failed, reversed, duplicate, or unverified events.
+### Telegram Activity (Identity Discovery)
+Telegram Activity is the estimate of a user's Telegram usage described in the Master Project Blueprint. It is not the same as activity inside TONBYT. The Bot API does not expose complete account-wide Telegram activity or message history. Do not populate Telegram Activity categories, combined identity titles, or percentiles from TONBYT check-ins, tasks, referrals, or Core events. A legitimate and privacy-compliant source/method must be researched, validated, and approved before presenting an estimated Telegram Activity result. Until then, show a clear pending/unavailable state.
+
+### TONBYT participation (separate platform metric)
+TONBYT participation may be summarised separately using server-confirmed TONBYT events, not client-submitted totals. Each metric must declare its event definition, time window, exclusions, and last-updated timestamp. Keep distinct measures (for example, recent participation and cumulative participation) rather than hiding them inside an opaque score. Exclude failed, reversed, duplicate, or unverified events. Label these measures as TONBYT participation; never call them Telegram Activity or use them as a substitute for the blueprint's Identity Discovery dimension.
 
 ### Confidence and provenance
 Every displayed result must carry internal metadata:
@@ -140,3 +143,16 @@ No threshold for “active”, “consistent”, “high activity”, streaks, o
 
 ### Data integrity and privacy
 Store only event type, server source, optional internal reference, idempotency key, event timestamp and user relation. Never accept event type, activity count, reward amount, or timestamp as authoritative from the Mini App. Do not use this ledger to credit TON or BYT Points; reward accounting remains a separate backend-validated system. Public identity cards and share links remain out of scope until consent, selected fields, expiry and revocation are specified.
+
+
+## 9. Product terminology correction and implementation status
+
+The Master Project Blueprint's Identity Discovery has two Telegram dimensions: Telegram Seniority and estimated Telegram Activity. TONBYT tenure and TONBYT participation are separate platform facts and must not be substituted for either Telegram identity dimension.
+
+Current implementation status:
+- Telegram Seniority: unavailable pending a compliant, validated account-age verification source.
+- Telegram Activity: pending research and validation of legitimate Telegram usage signals.
+- Combined identity title: not implemented; must wait for both dimensions.
+- Percentile rankings: withheld until a representative privacy-safe cohort and validated calculation method exist.
+- TONBYT tenure and engagement-event history: implemented as a separate platform participation record; this is not Telegram Identity Discovery.
+- Account eligibility (> four months): not yet implemented because no provider/method has been approved. Do not silently allow this requirement to be treated as complete; uncertain cases require verification or conservative review as specified in the blueprint.
