@@ -31,6 +31,14 @@ type User = {
 
 type ParticipationSummary = {
   tonbytTenure: { status: string; firstSeenAt: string; days: number | null };
+  status: string;
+  totalEngagementEvents: number;
+  engagementEventsLast7Days: number;
+  engagementEventsLast30Days: number;
+  activeDaysLast30Days: number;
+  lastEngagementAt: string | null;
+  windows: string;
+};
   telegramSeniority: { status: string; reason: string };
   activity: {
     status: string;
@@ -69,7 +77,7 @@ function App() {
         ...init.headers,
       },
     });
-    const data = await response.json().catch(() => ({})) as { user?: User; identity?: IdentitySummary; events?: ActivityTimelineEvent[]; error?: string };
+    const data = await response.json().catch(() => ({})) as { user?: User; identity?: IdentitySummary; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary; error?: string };
     if (!response.ok) {
       if (response.status === 401) {
         sessionStorage.removeItem("tonbyt_session");
@@ -212,7 +220,6 @@ function App() {
 
       {screen === "onboarding" && (
         <section className="welcome-panel onboarding-panel">
-          <div className="step-indicator"><span className="step-active" /><span /><span /></div>
           <p className="eyebrow">A GOOD PLACE TO START</p>
           <h1>First, what should<br />we call you?</h1>
           <p className="supporting-copy">Set up your profile and get introduced to the TONBYT experience. You can change your display name whenever you like.</p>
