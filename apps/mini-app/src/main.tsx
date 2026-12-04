@@ -39,19 +39,6 @@ type ParticipationSummary = {
   lastEngagementAt: string | null;
   windows: string;
 };
-  telegramSeniority: { status: string; reason: string };
-  activity: {
-    status: string;
-    methodology: string;
-    totalEngagementEvents: number;
-    engagementEventsLast7Days: number;
-    engagementEventsLast30Days: number;
-    activeDaysLast30Days: number;
-    lastEngagementAt: string | null;
-    windows: string;
-  };
-  percentile: { status: string; reason: string };
-};
 type ActivityTimelineEvent = { event_type: string; source_type: string; occurred_at: string };
 type Screen = "loading" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
