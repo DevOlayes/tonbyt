@@ -14,8 +14,10 @@ export async function hashAdminPassword(password:string):Promise<string>{
 }
 export async function verifyAdminPassword(password:string,stored:string):Promise<boolean>{
  const [scheme,it,salt,hash]=stored.split("$"); const n=Number(it);
- if(scheme!=="pbkdf2"||!Number.isInteger(n)||n<100000||n>100000||!salt||!hash)return false;
- try{const a=new Uint8Array(await derive(password,unb64u(salt),n));const b=unb64u(hash);if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0;}catch{return false;}
+ if(scheme!=="pbkdf2"||!Number.isInteger(n)||![100000,310000].includes(n)||!salt||!hash)return false;
+ // Legacy records were labelled 310000 but were actually derived at 100000.
+ const iterations=n===310000?100000:n;
+ try{const a=new Uint8Array(await derive(password,unb64u(salt),iterations));const b=unb64u(hash);if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0;}catch{return false;}
 }
 export type AdminRole="owner"|"admin"|"support"|"viewer";
 export type AdminClaims={sub:string;email:string;role:AdminRole};
