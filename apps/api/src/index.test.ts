@@ -9,6 +9,7 @@ const session = () => createSessionToken(telegramId, secret);
 function createDatabase() {
   const user: Record<string, unknown> = {
     id: "user-1",
+    telegram_id: "2768409",
     first_name: "Taylor",
     last_name: null,
     username: "taylor",
