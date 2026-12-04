@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tonbyt-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "d1_databases": [{ "binding": "DB", "database_name": "tonbyt-dev", "database_id": "fc00276f-216b-4905-ba39-d2435b079704", "migrations_dir": "migrations" }]
+}
