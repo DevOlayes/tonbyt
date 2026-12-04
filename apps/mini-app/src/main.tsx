@@ -54,7 +54,7 @@ type IdentitySummary = {
   eligibility: { status: string; minimumAgeMonths: number; confidence?: string; reason?: string };
 };
 type ActivityTimelineEvent = { event_type: string; source_type: string; occurred_at: string };
-type Screen = "loading" | "onboarding" | "home" | "profile" | "error";
+type Screen = "loading" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
 function App() {
@@ -121,9 +121,11 @@ function App() {
         if (!profile.user) throw new Error("We couldn't load your TONBYT profile.");
         setUser(profile.user);
         setName(profile.user.display_name || "");
+        let eligibleByEstimate = false;
         try {
           const identityResult = await request("/api/identity/summary");
           setIdentity(identityResult.identity ?? null);
+          eligibleByEstimate = identityResult.identity?.eligibility?.status === "eligible_by_estimate";
           const participationResult = await request("/api/participation/summary");
           setParticipation(participationResult.participation ?? null);
           const activityResult = await request("/api/participation/activity?limit=8");
@@ -133,7 +135,7 @@ function App() {
           setParticipation(null);
           setActivityEvents([]);
         }
-        setScreen(profile.user.onboarding_completed_at ? "home" : "onboarding");
+        setScreen(profile.user.onboarding_completed_at ? "home" : eligibleByEstimate ? "onboarding" : "eligibility");
       } catch (cause) {
         setScreen("error");
         setError(cause instanceof Error ? cause.message : "Unable to connect to TONBYT.");
@@ -220,6 +222,20 @@ function App() {
           <p className="supporting-copy">{error}</p>
           <p className="micro-copy">TONBYT accounts are securely connected through Telegram.</p>
           <button className="primary-button" type="button" onClick={() => window.location.reload()}>Try again <span>↻</span></button>
+        </section>
+      )}
+
+      {screen === "eligibility" && (
+        <section className="welcome-panel centered">
+          <div className="brand-orbit"><span>◎</span></div>
+          <p className="eyebrow">TELEGRAM ELIGIBILITY CHECK</p>
+          <h1>One quick check<br />before we begin.</h1>
+          <p className="supporting-copy">{identity?.seniority.reason ?? "We could not estimate your Telegram account age from the available reference data."}</p>
+          {identity?.seniority.estimate && (
+            <p className="micro-copy">Estimated age: {Math.floor(identity.seniority.estimate.estimatedAgeDays / 30.4375)} months. TONBYT requires at least 3 months.</p>
+          )}
+          <p className="micro-copy">Your age estimate is not verified directly by Telegram. If the reference data cannot support an estimate, onboarding remains paused rather than guessing.</p>
+          <button className="primary-button" type="button" onClick={() => window.location.reload()}>Check again <span>↻</span></button>
         </section>
       )}
 
