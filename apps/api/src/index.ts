@@ -46,6 +46,15 @@ app.post("/api/telegram/webhook",async c=>{
  return c.json({ok:true});
 });
 
+app.get("/api/telegram/bot-info",async c=>{
+ if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot is not configured"},503);
+ const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getMe");
+ if(!response.ok)return c.json({error:"Unable to load Telegram bot information"},502);
+ const result=await response.json<{ok?:boolean;result?:{username?:string}}>();
+ const username=result.result?.username;
+ if(!result.ok||!username)return c.json({error:"Telegram bot username is unavailable"},502);
+ return c.json({username,url:"https://t.me/"+username},200,{"Cache-Control":"public, max-age=3600"});
+});
 app.get("/api/config",c=>c.json({features:{onboarding:c.env.FEATURE_ONBOARDING!=="false",admin:c.env.FEATURE_ADMIN!=="false"}}));
 app.post("/api/auth/telegram",async c=>{
  if(!c.env.TELEGRAM_BOT_TOKEN||!c.env.SESSION_SECRET)return c.json({error:"Authentication is not configured"},503);
