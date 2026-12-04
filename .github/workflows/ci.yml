@@ -67,4 +67,7 @@ jobs:
           await check("/api/participation/summary", 401, "TONBYT participation summary authentication");
           await check("/api/participation/activity?limit=8", 401, "TONBYT participation timeline authentication");
           await check("/api/telegram/webhook", 401, "Telegram webhook secret enforcement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ update_id: 1 }) });
+          await check("/api/identity/history", 401, "Identity history authentication");
+          await check("/api/identity/share-consent", 401, "Identity sharing consent authentication");
+          await check("/api/telegram/bot-info", 200, "Telegram bot public information");
           NODE
