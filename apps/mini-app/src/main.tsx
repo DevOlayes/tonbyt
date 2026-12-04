@@ -45,7 +45,7 @@ type IdentitySummary = {
     reason: string;
     estimate?: {
       estimatedRegistrationDate: string;
-      estimatedAgeDays: number;
+      estimatedAgeDays: number;\n      estimatedAgeMonths: number;
       eligibleByEstimate: boolean;
       confidence: string;
       uncertainty: string;
@@ -232,7 +232,7 @@ function App() {
           <h1>One quick check<br />before we begin.</h1>
           <p className="supporting-copy">{identity?.seniority.reason ?? "We could not estimate your Telegram account age from the available reference data."}</p>
           {identity?.seniority.estimate && (
-            <p className="micro-copy">Estimated age: {Math.floor(identity.seniority.estimate.estimatedAgeDays / 30.4375)} months. TONBYT requires at least 3 months.</p>
+            <p className="micro-copy">Estimated age: {identity.seniority.estimate.estimatedAgeMonths} months. TONBYT requires at least 3 months.</p>
           )}
           <p className="micro-copy">Your age estimate is not verified directly by Telegram. If the reference data cannot support an estimate, onboarding remains paused rather than guessing.</p>
           <button className="primary-button" type="button" onClick={() => window.location.reload()}>Check again <span>↻</span></button>
