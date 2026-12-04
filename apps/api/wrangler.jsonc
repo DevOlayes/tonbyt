@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tonbyt-api-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tonbyt-dev",
+      "database_id": "REPLACE_WITH_DEV_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
