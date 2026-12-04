@@ -143,3 +143,12 @@ td strong { color: #E5EBF1; font-size: 10px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+.integration-panel { margin-bottom:22px; }
+.integration-details { display:grid; grid-template-columns:minmax(0,2fr) minmax(120px,1fr); gap:14px; padding:14px 0; }
+.integration-details>div { min-width:0; padding:13px 14px; border-radius:12px; background:rgba(21,30,39,.72); }
+.integration-details small { display:block; margin-bottom:7px; color:#8D99A6; font-size:10px; text-transform:uppercase; letter-spacing:.08em; }
+.integration-details strong { display:block; color:#EAF1F7; font-size:12px; overflow-wrap:anywhere; }
+.integration-action { border:0; border-radius:10px; padding:11px 16px; background:#3298F0; color:#fff; font-size:12px; font-weight:700; cursor:pointer; }
+.integration-action:disabled { opacity:.55; cursor:wait; }
+.success-notice { color:#33C187; font-size:12px; margin:12px 0 0; }
+@media(max-width:640px) { .integration-details { grid-template-columns:1fr; } }
