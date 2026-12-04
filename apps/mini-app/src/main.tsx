@@ -113,8 +113,9 @@ function App() {
     setError("");
     setNotice("");
     try {
-      const result = await request("/api/profile", {
-        method: "PATCH",
+      const isOnboarding = screen === "onboarding";
+      const result = await request(isOnboarding ? "/api/onboarding/complete" : "/api/profile", {
+        method: isOnboarding ? "POST" : "PATCH",
         body: JSON.stringify({ displayName }),
       });
       if (!result.user) throw new Error("Your profile could not be refreshed.");
