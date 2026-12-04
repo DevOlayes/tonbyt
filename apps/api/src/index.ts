@@ -245,6 +245,36 @@ app.post("/api/admin/auth/login",async c=>{
  const token=await createAdminSession({sub:admin.id,email:admin.email,role:admin.role},c.env.SESSION_SECRET);
  return c.json({token,admin:{id:admin.id,email:admin.email,role:admin.role}},200,{"Cache-Control":"no-store"});
 });
+app.get("/api/admin/telegram/webhook",async c=>{
+ const a=await getAdmin(c);
+ if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot is not configured"},503);
+ const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getWebhookInfo");
+ const result=await response.json<{ok?:boolean;result?:{url?:string;pending_update_count?:number;last_error_message?:string;last_error_date?:number;max_connections?:number;allowed_updates?:string[]}}>();
+ if(!response.ok||!result.ok)return c.json({error:"Unable to read Telegram webhook status"},502);
+ return c.json({webhook:{configured:Boolean(result.result?.url),url:result.result?.url??"",pendingUpdateCount:result.result?.pending_update_count??0,lastError:result.result?.last_error_message??null,lastErrorAt:result.result?.last_error_date??null,maxConnections:result.result?.max_connections??null,allowedUpdates:result.result?.allowed_updates??[]}},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/admin/telegram/webhook/register",async c=>{
+ const a=await getAdmin(c);
+ if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ if(!c.env.TELEGRAM_BOT_TOKEN||!c.env.TELEGRAM_WEBHOOK_SECRET)return c.json({error:"Telegram webhook configuration is incomplete"},503);
+ let webhookUrl:string;
+ try{
+  const appUrl=new URL(c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/");
+  if(appUrl.protocol!=="https:")return c.json({error:"Mini App URL must use HTTPS"},500);
+  webhookUrl=new URL("/api/telegram/webhook",appUrl).toString();
+ }catch{return c.json({error:"Mini App URL is invalid"},500);}
+ const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/setWebhook",{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({url:webhookUrl,secret_token:c.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message"],drop_pending_updates:false,max_connections:40})
+ });
+ const result=await response.json<{ok?:boolean;description?:string}>().catch((): {ok?:boolean;description?:string}=>({ok:false}));
+ if(!response.ok||!result.ok)return c.json({error:"Telegram rejected webhook registration",description:result.description??"Unknown Telegram API error"},502);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'telegram.webhook.register','telegram_webhook',?)").bind(a.sub,webhookUrl).run();
+ return c.json({ok:true,url:webhookUrl});
+});
 app.get("/api/admin/me",async c=>{const a=await getAdmin(c);return a?c.json({admin:a,permissions:permissions[a.role]},200,{"Cache-Control":"no-store"}):c.json({error:"Unauthorized"},401);});
 app.get("/api/admin/overview",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"dashboard.read"))return c.json({error:"Forbidden"},403);const [u,ad,n]=await Promise.all([c.env.DB.prepare("SELECT COUNT(*) count FROM users").first<{count:number}>(),c.env.DB.prepare("SELECT COUNT(*) count FROM admin_users WHERE is_active=1").first<{count:number}>(),c.env.DB.prepare("SELECT COUNT(*) count FROM users WHERE created_at>=datetime('now','-7 days')").first<{count:number}>()]);return c.json({admin:{email:a.email,role:a.role},metrics:{totalUsers:u?.count??0,activeAdmins:ad?.count??0,newUsersLast7Days:n?.count??0}});});
 app.get("/api/admin/users",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);const limit=Math.min(100,Math.max(1,Number(c.req.query("limit")??25)||25));const offset=Math.max(0,Number(c.req.query("offset")??0)||0);const result=await c.env.DB.prepare("SELECT id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?").bind(limit,offset).all();return c.json({users:result.results??[],limit,offset});});
