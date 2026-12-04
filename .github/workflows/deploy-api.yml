@@ -65,5 +65,23 @@ jobs:
           mkdir -p apps/api/public/admin
           cp -R apps/mini-app/dist/. apps/api/public/
           cp -R apps/admin/dist/. apps/api/public/admin/
+      - name: Diagnose Worker-level deployment authorization and bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Checking the exact Worker service Wrangler reads before upload..."
+          service_code="$(curl -sS -o /tmp/tonbyt-service-probe.json -w "%{http_code}" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/services/tonbyt-api-dev")"
+          echo "Worker service metadata endpoint: HTTP $service_code"
+          if [[ "$service_code" != "200" ]]; then jq -c '.errors // []' /tmp/tonbyt-service-probe.json; fi
+          script_code="$(curl -sS -o /tmp/tonbyt-script-probe.json -w "%{http_code}" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/tonbyt-api-dev")"
+          echo "Worker script endpoint: HTTP $script_code"
+          if [[ "$script_code" != "200" ]]; then jq -c '.errors // []' /tmp/tonbyt-script-probe.json; fi
+          echo "Checking whether this token can open a no-file static-asset upload session (no code is uploaded)..."
+          asset_code="$(curl -sS -o /tmp/tonbyt-assets-probe.json -w "%{http_code}" -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data '{"manifest":{}}' "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/tonbyt-api-dev/assets-upload-session")"
+          echo "Worker asset-upload permission probe: HTTP $asset_code"
+          if [[ "$asset_code" != "200" ]]; then jq -c '.errors // []' /tmp/tonbyt-assets-probe.json; else echo "Asset-upload session authorization is available."; fi
+          echo "Bundling Worker without deploying, to prepare an API-upload fallback..."
+          npx wrangler deploy --config apps/api/wrangler.jsonc --dry-run --outdir apps/api/.worker-bundle
+          find apps/api/.worker-bundle -maxdepth 2 -type f -printf '%P (%s bytes)\\n'
       - name: Deploy the Mini App, Admin and API on the same Worker
         run: npx wrangler deploy --config apps/api/wrangler.jsonc
