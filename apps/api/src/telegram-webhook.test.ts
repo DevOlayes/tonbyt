@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import app from "./index";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("Telegram bot webhook", () => {
+  const env = {
+    TELEGRAM_BOT_TOKEN: "test-bot-token",
+    TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
+    MINI_APP_URL: "https://tonbyt.example/",
+  };
+
+  it("rejects requests without the configured webhook secret", async () => {
+    const response = await app.request("/api/telegram/webhook", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ update_id: 1 }),
+    }, env as never);
+    expect(response.status).toBe(401);
+  });
+
+  it("replies to private /start and opens the Mini App", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await app.request("/api/telegram/webhook", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Telegram-Bot-Api-Secret-Token": env.TELEGRAM_WEBHOOK_SECRET,
+      },
+      body: JSON.stringify({
+        update_id: 42,
+        message: { text: "/start@tonbyt_bot", chat: { id: 12345, type: "private" }, from: { id: 12345 } },
+      }),
+    }, env as never);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const request = fetchMock.mock.calls[0][1] as RequestInit;
+    const payload = JSON.parse(String(request.body));
+    expect(payload.chat_id).toBe(12345);
+    expect(payload.reply_markup.inline_keyboard[0][0].web_app.url).toBe(env.MINI_APP_URL);
+    expect(payload.text).toContain("minimum three-month eligibility requirement");
+  });
+
+  it("ignores non-private messages and unrelated commands", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await app.request("/api/telegram/webhook", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Telegram-Bot-Api-Secret-Token": env.TELEGRAM_WEBHOOK_SECRET,
+      },
+      body: JSON.stringify({
+        update_id: 43,
+        message: { text: "/unknown", chat: { id: -100, type: "supergroup" }, from: { id: 12345 } },
+      }),
+    }, env as never);
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
