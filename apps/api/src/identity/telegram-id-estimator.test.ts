@@ -23,7 +23,7 @@ describe("estimateTelegramAccountAgeFromId", () => {
   it("qualifies an estimated account age of at least three calendar months", () => {
     const result = estimateTelegramAccountAgeFromId(100, new Date("2024-04-01T00:00:00.000Z"), anchors);
     expect(result.status).toBe("estimated");
-    if (result.status === "estimated") expect(result.eligibleByEstimate).toBe(true);
+    if (result.status === "estimated") {\n      expect(result.eligibleByEstimate).toBe(true);\n      expect(result.estimatedAgeMonths).toBe(3);\n    }
   });
 
   it("does not qualify an estimated account younger than three calendar months", () => {
