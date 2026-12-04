@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { validateTelegramInitData } from "./telegram-auth";
+import { recordActivityEvent } from "./activity";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
@@ -23,6 +24,7 @@ app.post("/api/auth/telegram",async c=>{
  await c.env.DB.prepare("INSERT INTO users (telegram_id,first_name,last_name,username,language_code,photo_url,updated_at) VALUES (?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(telegram_id) DO UPDATE SET first_name=excluded.first_name,last_name=excluded.last_name,username=excluded.username,language_code=excluded.language_code,photo_url=excluded.photo_url,updated_at=CURRENT_TIMESTAMP").bind(id,tg.first_name,tg.last_name??null,tg.username??null,tg.language_code??null,tg.photo_url??null).run();
  const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();
  if(!user)return c.json({error:"Unable to load user profile"},500);
+ await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"account_created",sourceType:"telegram_auth",sourceReference:user.id,idempotencyKey:"account_created:"+user.id,occurredAt:user.created_at});
  return c.json({token:await createSessionToken(id,c.env.SESSION_SECRET),user},200,{"Cache-Control":"no-store"});
 });
 function constantTimeEqual(a:string,b:string):boolean{const x=new TextEncoder().encode(a);const y=new TextEncoder().encode(b);if(x.length!==y.length)return false;let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;}
@@ -32,18 +34,44 @@ app.get("/api/me",async c=>{const id=await getTelegramId(c);if(!id)return c.json
 app.get("/api/identity/summary",async c=>{
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
- const user=await c.env.DB.prepare("SELECT created_at FROM users WHERE telegram_id=?").bind(id).first<{created_at:string}>();
+ const user=await c.env.DB.prepare("SELECT id,created_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;created_at:string}>();
  if(!user)return c.json({error:"User not found"},404);
  const firstSeen=Date.parse(user.created_at.replace(" ","T")+"Z");
  const tenureDays=Number.isFinite(firstSeen)?Math.max(0,Math.floor((Date.now()-firstSeen)/86_400_000)):null;
+ const [totals,recent,last]=await Promise.all([
+  c.env.DB.prepare("SELECT COUNT(*) AS total FROM activity_events WHERE user_id=?").bind(user.id).first<{total:number}>(),
+  c.env.DB.prepare("SELECT COUNT(*) AS total FROM activity_events WHERE user_id=? AND occurred_at>=datetime('now','-30 days')").bind(user.id).first<{total:number}>(),
+  c.env.DB.prepare("SELECT MAX(occurred_at) AS last FROM activity_events WHERE user_id=?").bind(user.id).first<{last:string|null}>()
+ ]);
  return c.json({identity:{
   tonbytTenure:{status:"tonbyt_observed",firstSeenAt:user.created_at,days:tenureDays},
   telegramSeniority:{status:"unavailable",reason:"Telegram does not provide account creation dates through the Bot API."},
-  activity:{status:"not_yet_measured",reason:"A verified TONBYT activity event history is not available yet."},
+  activity:{status:(totals?.total??0)>0?"tonbyt_observed":"not_yet_measured",totalEvents:totals?.total??0,last30Days:recent?.total??0,lastActivityAt:last?.last??null,reason:"Counts include only server-confirmed TONBYT events recorded by this platform."},
   percentile:{status:"withheld",reason:"A representative comparison cohort has not been established."}
  }},200,{"Cache-Control":"no-store"});
 });
-app.post("/api/onboarding/complete",async c=>{if(c.env.FEATURE_ONBOARDING==="false")return c.json({error:"Onboarding unavailable"},503);const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);const body=await c.req.json<{displayName?:string}>().catch(()=>null);const name=typeof body?.displayName==="string"?body.displayName.trim():"";if(name.length<2||name.length>40)return c.json({error:"Display name must be between 2 and 40 characters"},400);await c.env.DB.prepare("UPDATE users SET display_name=?,onboarding_completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE telegram_id=?").bind(name,id).run();const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();return c.json({user},200,{"Cache-Control":"no-store"});});
+app.get("/api/identity/activity",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const limit=Math.min(50,Math.max(1,Number(c.req.query("limit")??20)||20));
+ const rows=await c.env.DB.prepare("SELECT event_type,source_type,occurred_at FROM activity_events WHERE user_id=? ORDER BY occurred_at DESC,id DESC LIMIT ?").bind(user.id,limit).all<{event_type:string;source_type:string;occurred_at:string}>();
+ return c.json({events:rows.results??[],limit,scope:"TONBYT-observed"},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/onboarding/complete",async c=>{
+ if(c.env.FEATURE_ONBOARDING==="false")return c.json({error:"Onboarding unavailable"},503);
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const body=await c.req.json<{displayName?:string}>().catch(()=>null);
+ const name=typeof body?.displayName==="string"?body.displayName.trim():"";
+ if(name.length<2||name.length>40)return c.json({error:"Display name must be between 2 and 40 characters"},400);
+ await c.env.DB.prepare("UPDATE users SET display_name=?,onboarding_completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE telegram_id=?").bind(name,id).run();
+ const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();
+ if(!user)return c.json({error:"User not found"},404);
+ await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"onboarding_completed",sourceType:"onboarding",sourceReference:user.id,idempotencyKey:"onboarding_completed:"+user.id,occurredAt:user.onboarding_completed_at??undefined});
+ return c.json({user},200,{"Cache-Control":"no-store"});
+});
 app.patch("/api/profile",async c=>{
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
