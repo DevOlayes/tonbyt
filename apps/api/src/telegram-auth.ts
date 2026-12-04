@@ -1,5 +1,11 @@
 const encoder = new TextEncoder();
 
+function toArrayBuffer(value: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(value.byteLength);
+  new Uint8Array(buffer).set(value);
+  return buffer;
+}
+
 function toHex(bytes: ArrayBuffer): string {
   return [...new Uint8Array(bytes)].map((value) => value.toString(16).padStart(2, "0")).join("");
 }
@@ -7,12 +13,12 @@ function toHex(bytes: ArrayBuffer): string {
 async function hmac(key: Uint8Array, value: string): Promise<ArrayBuffer> {
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
-    key,
+    toArrayBuffer(key),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
   );
-  return crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(value));
+  return crypto.subtle.sign("HMAC", cryptoKey, toArrayBuffer(encoder.encode(value)));
 }
 
 function constantTimeEqual(left: string, right: string): boolean {
