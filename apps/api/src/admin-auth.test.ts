@@ -16,7 +16,7 @@ describe("admin authentication primitives", () => {
     await expect(verifyAdminSession(token, "a-long-session-secret")).resolves.toEqual(claims);
     await expect(verifyAdminSession(token, "another-session-secret")).resolves.toBeNull();
     const [header, payload, signature] = token.split(".");
-    await expect(verifyAdminSession(`${header}.${payload}.${signature.slice(0, -1)}x`, "a-long-session-secret")).resolves.toBeNull();
+    await expect(verifyAdminSession(`${header}.${payload}.${signature[0] === "A" ? "B" : "A"}${signature.slice(1)}`, "a-long-session-secret")).resolves.toBeNull();
   });
 
   it("rejects malformed and non-admin session tokens", async () => {
