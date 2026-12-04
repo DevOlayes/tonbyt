@@ -66,7 +66,7 @@ app.post("/api/auth/telegram", async (c) => {
   ).run();
 
   const user = await c.env.DB.prepare(
-    "SELECT id, telegram_id, first_name, last_name, username, language_code, photo_url, created_at FROM users WHERE telegram_id = ?",
+    "SELECT id, first_name, last_name, username, language_code, photo_url, created_at FROM users WHERE telegram_id = ?",
   ).bind(telegramId).first<UserRow>();
 
   if (!user) return c.json({ error: "Unable to load user profile" }, 500);
