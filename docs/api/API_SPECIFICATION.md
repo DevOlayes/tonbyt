@@ -1,7 +1,8 @@
 # TONBYT API Specification
 
-**Status:** Initial contract outline; endpoint schemas and OpenAPI document are next.  
-**Base path:** `/api/v1`  
+**Status:** Planned contract outline; it is not a statement that every listed endpoint exists. Current route coverage is limited to the Phase 1 auth/profile/Admin foundation and the initial identity/participation status endpoints.  
+**Current implementation base:** `/api/*` (unversioned).  
+**Proposed future versioned base:** `/api/v1/*` (not implemented yet).  
 **Runtime:** Cloudflare Worker + Hono  
 **Clients:** Telegram Mini App and separate Admin web application.
 
