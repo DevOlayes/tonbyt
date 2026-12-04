@@ -53,6 +53,8 @@ type IdentitySummary = {
     };
   };
   eligibility: { status: string; minimumAgeMonths: number; confidence?: string; reason?: string };
+  activity?: { status: string; category: string; score: number; confidence: string; explanation: string };
+  combinedTitle?: { status: string; value: string | null };
 };
 type IdentityHistoryItem = {
   id: string;
@@ -379,6 +381,9 @@ function App() {
               ) : (
                 <p className="participation-disclaimer">{identity.seniority.reason}</p>
               )}
+              {identity.combinedTitle?.value && <div className="participation-detail"><span>Your combined identity</span><strong>{identity.combinedTitle.value}</strong></div>}
+              {identity.activity && <div className="participation-detail"><span>Telegram profile-footprint estimate</span><strong>{identity.activity.category} · {identity.activity.score}/100</strong></div>}
+              {identity.activity && <p className="participation-disclaimer">{identity.activity.explanation} Activity confidence: {identity.activity.confidence}. Percentiles are withheld until TONBYT has a representative comparison cohort.</p>}
             </section>
           )}
           <section className="identity-history" aria-labelledby="identity-history-title">
