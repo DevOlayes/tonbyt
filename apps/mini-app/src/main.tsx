@@ -68,7 +68,8 @@ type IdentityHistoryItem = {
   calculated_at: string;
 };
 type ActivityTimelineEvent = { event_type: string; source_type: string; occurred_at: string };
-type Screen = "loading" | "eligibility" | "onboarding" | "home" | "profile" | "error";
+type SharePreview = { cardType: string; seniorityCategory: string | null; activityCategory: string | null; combinedTitle: string; percentiles: string };
+type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
 function App() {
@@ -79,6 +80,8 @@ function App() {
   const [identityHistory, setIdentityHistory] = useState<IdentityHistoryItem[]>([]);
   const [shareConsent, setShareConsent] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
+  const [sharePreview, setSharePreview] = useState<SharePreview | null>(null);
+  const [shareBotUrl, setShareBotUrl] = useState("");
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
@@ -113,6 +116,27 @@ function App() {
 
   useEffect(() => {
     const start = async () => {
+      const shareToken = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("share");
+      if (shareToken) {
+        try {
+          const previewResponse = await fetch(API + "/api/identity/shares/preview", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: shareToken }),
+          });
+          const previewData = await previewResponse.json() as { preview?: SharePreview; error?: string };
+          if (!previewResponse.ok || !previewData.preview) throw new Error(previewData.error ?? "This identity share link is unavailable.");
+          setSharePreview(previewData.preview);
+          const botResponse = await fetch(API + "/api/telegram/bot-info");
+          const botData = await botResponse.json() as { url?: string };
+          setShareBotUrl(botResponse.ok ? botData.url ?? "" : "");
+          setScreen("share");
+        } catch (cause) {
+          setScreen("error");
+          setError(cause instanceof Error ? cause.message : "Unable to load this identity card.");
+        }
+        return;
+      }
+
       const telegram = window.Telegram?.WebApp;
       telegram?.ready();
       telegram?.expand();
@@ -270,6 +294,21 @@ function App() {
           <p className="supporting-copy">{error}</p>
           <p className="micro-copy">TONBYT accounts are securely connected through Telegram.</p>
           <button className="primary-button" type="button" onClick={() => window.location.reload()}>Try again <span>↻</span></button>
+        </section>
+      )}
+
+      {screen === "share" && sharePreview && (
+        <section className="share-preview-screen">
+          <div className="brand-orbit"><span>◇</span></div>
+          <p className="eyebrow">TONBYT IDENTITY CARD</p>
+          <h1>{sharePreview.combinedTitle}</h1>
+          <div className="share-preview-categories">
+            <div><span>SENIORITY</span><strong>{sharePreview.seniorityCategory ?? "Pending"}</strong></div>
+            <div><span>ACTIVITY</span><strong>{sharePreview.activityCategory ?? "Pending"}</strong></div>
+          </div>
+          <p className="participation-disclaimer">{sharePreview.cardType === "full" ? "This is a personalised preview. Percentile rankings are intentionally hidden until you discover your own identity." : "A simplified TONBYT identity preview. Discover your own Telegram identity to get your personal card."}</p>
+          {shareBotUrl ? <a className="primary-button share-preview-cta" href={shareBotUrl}>Discover your identity <span>↗</span></a> : <p className="micro-copy">Open the TONBYT bot in Telegram to discover your identity.</p>}
+          <p className="micro-copy">Powered by TONBYT · Identity discovery for Telegram users</p>
         </section>
       )}
 
