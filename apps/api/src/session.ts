@@ -17,9 +17,14 @@ function base64UrlEncode(value: Uint8Array): string {
 }
 
 function base64UrlDecode(value: string): Uint8Array {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error("Invalid base64url value");
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  const decoded = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  // Reject non-canonical encodings: permissive decoders can map altered
+  // trailing characters to the same bytes when unused pad bits differ.
+  if (base64UrlEncode(decoded) !== value) throw new Error("Non-canonical base64url value");
+  return decoded;
 }
 
 async function signingKey(secret: string): Promise<CryptoKey> {
