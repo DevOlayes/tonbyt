@@ -9,13 +9,19 @@ const env = {
   TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
   MINI_APP_URL: "https://tonbyt.example/",
   DB: {
-    prepare: vi.fn(() => ({
-      bind: vi.fn().mockReturnThis(),
-      run: vi.fn().mockResolvedValue({ success: true }),
-    })),
+    prepare: vi.fn(() => {
+      const state: { args: unknown[] } = { args: [] };
+      return {
+        bind(...args: unknown[]) { state.args = args; return this; },
+        async first() {
+          const id = state.args[0];
+          return { is_active: 1, role: id === "admin-1" ? "admin" : "owner", email: id === "admin-1" ? "admin@example.test" : "owner@example.test" };
+        },
+        async run() { return { success: true }; },
+      };
+    }),
   },
 };
-
 afterEach(() => vi.unstubAllGlobals());
 
 describe("owner Telegram webhook administration", () => {
