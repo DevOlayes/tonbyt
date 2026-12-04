@@ -6,6 +6,13 @@ export type ActivityEventType =
   | "referral_qualified"
   | "core_cycle_collected";
 
+export const ENGAGEMENT_EVENT_TYPES: readonly ActivityEventType[] = [
+  "checkin_completed",
+  "task_completed",
+  "referral_qualified",
+  "core_cycle_collected",
+];
+
 type ActivityEventInput = {
   userId: string;
   eventType: ActivityEventType;
