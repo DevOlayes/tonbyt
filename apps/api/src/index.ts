@@ -272,7 +272,7 @@ app.post("/api/admin/telegram/webhook/register",async c=>{
  });
  const result=await response.json<{ok?:boolean;description?:string}>().catch((): {ok?:boolean;description?:string}=>({ok:false}));
  if(!response.ok||!result.ok)return c.json({error:"Telegram rejected webhook registration",description:result.description??"Unknown Telegram API error"},502);
- await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'telegram.webhook.register','telegram_webhook',?)").bind(a.sub,webhookUrl).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'telegram.webhook.register','telegram_webhook',?)").bind(a.sub).run();
  return c.json({ok:true,url:webhookUrl});
 });
 app.get("/api/admin/me",async c=>{const a=await getAdmin(c);return a?c.json({admin:a,permissions:permissions[a.role]},200,{"Cache-Control":"no-store"}):c.json({error:"Unauthorized"},401);});
