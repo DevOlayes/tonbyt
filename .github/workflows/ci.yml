@@ -70,4 +70,5 @@ jobs:
           await check("/api/identity/history", 401, "Identity history authentication");
           await check("/api/identity/share-consent", 401, "Identity sharing consent authentication");
           await check("/api/telegram/bot-info", 200, "Telegram bot public information");
+          await check("/api/admin/telegram/webhook", 401, "Telegram webhook admin status authentication");
           NODE
