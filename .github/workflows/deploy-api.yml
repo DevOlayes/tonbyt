@@ -34,10 +34,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for name in CLOUDFLARE_API_TOKEN TELEGRAM_BOT_TOKEN SESSION_SECRET ADMIN_EMAIL ADMIN_PASSWORD; do
+          for name in CLOUDFLARE_API_TOKEN TELEGRAM_BOT_TOKEN SESSION_SECRET; do
             if [[ -z "${!name}" ]]; then echo "::error::Missing GitHub secret: $name"; exit 1; fi
           done
-          if [[ "${#ADMIN_PASSWORD}" -lt 12 ]]; then echo "::error::ADMIN_PASSWORD must be at least 12 characters."; exit 1; fi
+          if [[ -n "$ADMIN_EMAIL" && -z "$ADMIN_PASSWORD" ]] || [[ -z "$ADMIN_EMAIL" && -n "$ADMIN_PASSWORD" ]]; then echo "::error::Set both ADMIN_EMAIL and ADMIN_PASSWORD, or leave both empty."; exit 1; fi
+          if [[ -n "$ADMIN_PASSWORD" && "${#ADMIN_PASSWORD}" -lt 12 ]]; then echo "::error::ADMIN_PASSWORD must be at least 12 characters."; exit 1; fi
       - name: Confirm Cloudflare account and D1 access
         run: |
           npx wrangler whoami
@@ -60,7 +61,11 @@ jobs:
           set -euo pipefail
           printf '%s' "$TELEGRAM_BOT_TOKEN" | npx wrangler secret put TELEGRAM_BOT_TOKEN --config apps/api/wrangler.jsonc
           printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config apps/api/wrangler.jsonc
-          printf '%s' "$ADMIN_EMAIL" | npx wrangler secret put ADMIN_EMAIL --config apps/api/wrangler.jsonc
-          printf '%s' "$ADMIN_PASSWORD" | npx wrangler secret put ADMIN_PASSWORD --config apps/api/wrangler.jsonc
+          if [[ -n "$ADMIN_EMAIL" && -n "$ADMIN_PASSWORD" ]]; then
+            printf '%s' "$ADMIN_EMAIL" | npx wrangler secret put ADMIN_EMAIL --config apps/api/wrangler.jsonc
+            printf '%s' "$ADMIN_PASSWORD" | npx wrangler secret put ADMIN_PASSWORD --config apps/api/wrangler.jsonc
+          else
+            echo "::warning::Admin owner credentials are not set yet. The Admin page will load, but login remains disabled until ADMIN_EMAIL and ADMIN_PASSWORD are added as GitHub Actions secrets."
+          fi
       - name: Deploy the Mini App, Admin and API on the same Worker
         run: npx wrangler deploy --config apps/api/wrangler.jsonc
