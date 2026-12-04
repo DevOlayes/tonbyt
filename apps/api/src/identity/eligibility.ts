@@ -9,12 +9,10 @@ export type EligibilityDecision =
   | { status: "pending_verification"; reason: string };
 
 /**
- * Apply the blueprint's strict "older than four months" rule to Telegram's
- * month/year-only registration signal. The UTC calendar month is used so
- * server location and daylight-saving changes cannot alter the result.
- *
- * Month-level evidence cannot prove a registration day. Therefore exactly
- * four elapsed calendar months is not enough to pass the strict threshold.
+ * Apply TONBYT's minimum-three-month Telegram account-age rule.
+ * The UTC calendar month is used so server location and daylight-saving
+ * changes cannot alter the result. Three or more elapsed calendar months
+ * qualify; fewer than three do not.
  */
 export function evaluateTelegramEligibility(
   registration: RegistrationMonth | null | undefined,
@@ -48,13 +46,7 @@ export function evaluateTelegramEligibility(
   }
 
   const verifiedRegistration = { month: registration.month, year: registration.year };
-  if (elapsedCalendarMonths === 4) {
-    return {
-      status: "pending_verification",
-      reason: "Month-only evidence cannot establish whether the account is already older than four months at this boundary.",
-    };
-  }
-  if (elapsedCalendarMonths > 4) {
+  if (elapsedCalendarMonths >= 3) {
     return {
       status: "eligible",
       registration: verifiedRegistration,
