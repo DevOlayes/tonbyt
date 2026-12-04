@@ -29,7 +29,7 @@ type User = {
   created_at: string;
 };
 
-type IdentitySummary = {
+type ParticipationSummary = {
   tonbytTenure: { status: string; firstSeenAt: string; days: number | null };
   telegramSeniority: { status: string; reason: string };
   activity: {
@@ -51,7 +51,7 @@ const API = import.meta.env.VITE_API_BASE_URL ?? "";
 function App() {
   const [screen, setScreen] = useState<Screen>("loading");
   const [user, setUser] = useState<User | null>(null);
-  const [identity, setIdentity] = useState<IdentitySummary | null>(null);
+  const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
@@ -112,12 +112,12 @@ function App() {
         setUser(profile.user);
         setName(profile.user.display_name || "");
         try {
-          const identityResult = await request("/api/identity/summary");
-          setIdentity(identityResult.identity ?? null);
-          const activityResult = await request("/api/identity/activity?limit=8");
+          const identityResult = await request("/api/participation/summary");
+          setParticipation(identityResult.participation ?? null);
+          const activityResult = await request("/api/participation/activity?limit=8");
           setActivityEvents(activityResult.events ?? []);
         } catch {
-          setIdentity(null);
+          setParticipation(null);
           setActivityEvents([]);
         }
         setScreen(profile.user.onboarding_completed_at ? "home" : "onboarding");
@@ -215,7 +215,13 @@ function App() {
           <div className="step-indicator"><span className="step-active" /><span /><span /></div>
           <p className="eyebrow">A GOOD PLACE TO START</p>
           <h1>First, what should<br />we call you?</h1>
-          <p className="supporting-copy">Set up your TONBYT identity. You can change your display name whenever you like.</p>
+          <p className="supporting-copy">Set up your profile and get introduced to the TONBYT experience. You can change your display name whenever you like.</p>
+          <div className="onboarding-overview">
+            <div><strong>Discover your identity</strong><span>Explore your Telegram Seniority and estimated Activity, with clear explanations of what can be verified.</span></div>
+            <div><strong>Activate TONBYT Core</strong><span>Build your participation through Core cycles and platform activities.</span></div>
+            <div><strong>Understand your rewards</strong><span>TONBYT is the primary earning currency. BYT Points are used for selected rewards and features.</span></div>
+            <div><strong>Grow with the community</strong><span>Complete tasks and invite friends through the direct referral programme.</span></div>
+          </div>
           <form className="profile-form" onSubmit={saveProfile}>
             <label htmlFor="display-name">Your display name</label>
             <input id="display-name" autoComplete="nickname" autoFocus value={name} maxLength={40} placeholder={user?.first_name || "Enter a name"} onChange={(event) => setName(event.target.value)} />
@@ -232,7 +238,7 @@ function App() {
           <section className="home-intro">
             <p className="eyebrow">YOUR TONBYT SPACE</p>
             <h1>Good to have you<br />here, {displayName.split(" ")[0]}.</h1>
-            <p className="supporting-copy">Your TONBYT journey starts with your profile. More of your community experience is coming together here.</p>
+            <p className="supporting-copy">Your TONBYT journey begins with identity discovery, then grows through Core, check-ins, tasks and referrals.</p>
           </section>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
           <button className="profile-summary" onClick={() => { setNotice(""); setError(""); setScreen("profile"); }}>
@@ -240,31 +246,29 @@ function App() {
             <div className="profile-summary-copy"><span>YOUR PROFILE</span><strong>{displayName}</strong><small>{user.username ? "@" + user.username : "Telegram account connected"}</small></div>
             <span className="chevron">›</span>
           </button>
-          {identity && (
-            <section className="identity-card" aria-labelledby="identity-title">
-              <div className="identity-card-heading">
-                <div><p className="eyebrow">IDENTITY DISCOVERY</p><h2 id="identity-title">Your TONBYT identity</h2></div>
-                <span className="identity-status">TONBYT MEMBER</span>
+          {participation && (
+            <section className="participation-card" aria-labelledby="participation-title">
+              <div className="participation-card-heading">
+                <div><p className="eyebrow">YOUR TONBYT JOURNEY</p><h2 id="participation-title">Platform participation</h2></div>
+                <span className="participation-status">TONBYT-OBSERVED</span>
               </div>
-              <div className="identity-tenure">
-                <span className="identity-metric">{identity.tonbytTenure.days === null ? "—" : identity.tonbytTenure.days}</span>
-                <span className="identity-metric-label">days in TONBYT</span>
+              <div className="participation-tenure">
+                <span className="participation-metric">{participation.tonbytTenure.days === null ? "—" : participation.tonbytTenure.days}</span>
+                <span className="participation-metric-label">days as a TONBYT member</span>
               </div>
-              <div className="identity-detail"><span>Member since</span><strong>{new Date(identity.tonbytTenure.firstSeenAt.replace(" ","T")+"Z").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}</strong></div>
-              <div className="identity-detail"><span>Telegram account age</span><strong>Not available</strong></div>
-              <div className="identity-activity-grid">
-                <div><strong>{identity.activity.engagementEventsLast7Days}</strong><span>Events · 7 days</span></div>
-                <div><strong>{identity.activity.engagementEventsLast30Days}</strong><span>Events · 30 days</span></div>
-                <div><strong>{identity.activity.activeDaysLast30Days}</strong><span>Active days · 30 days</span></div>
+              <div className="participation-detail"><span>Member since</span><strong>{new Date(participation.tonbytTenure.firstSeenAt.replace(" ","T")+"Z").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}</strong></div>
+              <div className="participation-grid">
+                <div><strong>{participation.engagementEventsLast7Days}</strong><span>Events · 7 days</span></div>
+                <div><strong>{participation.engagementEventsLast30Days}</strong><span>Events · 30 days</span></div>
+                <div><strong>{participation.activeDaysLast30Days}</strong><span>Active days · 30 days</span></div>
               </div>
-              <div className="identity-detail"><span>Lifetime engagement events</span><strong>{identity.activity.totalEngagementEvents}</strong></div>
-              <div className="identity-detail"><span>Activity status</span><strong>{identity.activity.status === "awaiting_engagement" ? "Awaiting first activity" : "TONBYT-observed"}</strong></div>
-              <p className="identity-disclaimer">Only server-confirmed check-ins, completed tasks, qualified referrals and collected Core cycles count as engagement. Account creation and onboarding are milestones, not activity. {identity.activity.windows}</p>
+              <div className="participation-detail"><span>Lifetime confirmed events</span><strong>{participation.totalEngagementEvents}</strong></div>
+              <p className="participation-disclaimer">This is your participation inside TONBYT, not your Telegram-wide Activity identity result. Only server-confirmed platform events count. {participation.windows}</p>
             </section>
           )}
           {activityEvents.length > 0 && (
             <section className="activity-timeline" aria-labelledby="activity-timeline-title">
-              <div className="activity-timeline-heading"><div><p className="eyebrow">YOUR HISTORY</p><h2 id="activity-timeline-title">TONBYT timeline</h2></div><span>RECENT</span></div>
+              <div className="activity-timeline-heading"><div><p className="eyebrow">YOUR JOURNEY</p><h2 id="activity-timeline-title">Participation history</h2></div><span>RECENT</span></div>
               {activityEvents.map((event, index) => (
                 <div className="activity-timeline-row" key={event.event_type + event.occurred_at + index}>
                   <span className="activity-timeline-dot" />
