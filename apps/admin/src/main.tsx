@@ -1,17 +1,15 @@
-import React from "react";
+import React,{useEffect,useState} from "react";
 import ReactDOM from "react-dom/client";
-
-function App() {
-  return (
-    <main>
-      <h1>TONBYT Admin</h1>
-      <p>Private administration application foundation</p>
-    </main>
-  );
+import "./style.css";
+const API=import.meta.env.VITE_API_BASE_URL??"";const KEY="tonbyt_admin_session";
+type Admin={id:string;email:string;role:string};type Metrics={totalUsers:number;activeAdmins:number;newUsersLast7Days:number};type User={id:string;first_name:string;username:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
+function App(){
+ const [token,setToken]=useState(sessionStorage.getItem(KEY)??"");const [admin,setAdmin]=useState<Admin|null>(null);const [metrics,setMetrics]=useState<Metrics|null>(null);const [users,setUsers]=useState<User[]>([]);const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
+ const load=async(t:string)=>{const h={Authorization:"Bearer "+t};const [a,o,u]=await Promise.all([fetch(API+"/api/admin/me",{headers:h}),fetch(API+"/api/admin/overview",{headers:h}),fetch(API+"/api/admin/users?limit=10",{headers:h})]);if(!a.ok||!o.ok||!u.ok)throw new Error("Admin session expired. Please sign in again.");const ad=await a.json() as {admin:Admin};const ov=await o.json() as {metrics:Metrics};const us=await u.json() as {users:User[]};setAdmin(ad.admin);setMetrics(ov.metrics);setUsers(us.users);};
+ useEffect(()=>{if(token)void load(token).catch(e=>{sessionStorage.removeItem(KEY);setToken("");setError(e.message);});},[]);
+ const login=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setError("");try{const r=await fetch(API+"/api/admin/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json() as {token?:string;error?:string};if(!r.ok||!d.token)throw new Error(d.error??"Unable to sign in");sessionStorage.setItem(KEY,d.token);setToken(d.token);await load(d.token);}catch(e){setError(e instanceof Error?e.message:"Unable to sign in");}finally{setBusy(false);}};
+ const logout=()=>{sessionStorage.removeItem(KEY);setToken("");setAdmin(null);setMetrics(null);setUsers([]);setPassword("");};
+ if(!token||!admin)return <main className="login-wrap"><section className="login-card"><div className="brand">T</div><p className="eyebrow">TONBYT CONTROL CENTRE</p><h1>Admin sign in</h1><p className="muted">Secure access for authorised TONBYT operators.</p><form onSubmit={login}><label>Email address</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/><label>Password</label><input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>{error&&<p className="error">{error}</p>}<p className="footnote">Admin sessions expire automatically after 8 hours.</p></section></main>;
+ return <main className="dashboard"><aside className="sidebar"><div className="brand-row"><div className="brand small">T</div><strong>TONBYT</strong></div><p className="nav-label">WORKSPACE</p><div className="nav-item active">Overview</div><div className="sidebar-bottom"><span>{admin.email}</span><small>{admin.role.toUpperCase()}</small><button className="logout" onClick={logout}>Sign out</button></div></aside><section className="content"><header><div><p className="eyebrow">CONTROL CENTRE</p><h1>Overview</h1><p className="muted">Your TONBYT foundation at a glance.</p></div><div className="role-pill">{admin.role}</div></header><div className="metrics">{[["Total users",metrics?.totalUsers],["New this week",metrics?.newUsersLast7Days],["Active admins",metrics?.activeAdmins]].map(([label,value])=><article className="metric" key={String(label)}><span>{label}</span><strong>{value??"—"}</strong></article>)}</div><article className="panel"><h2>Recent users</h2><p className="muted">Latest Telegram accounts connected to TONBYT.</p><div className="table-wrap"><table><thead><tr><th>USER</th><th>TELEGRAM</th><th>ONBOARDING</th><th>JOINED</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><strong>{u.display_name||u.first_name}</strong></td><td>{u.username?"@"+u.username:"—"}</td><td>{u.onboarding_completed_at?"Complete":"Pending"}</td><td>{new Date(u.created_at+"Z").toLocaleDateString()}</td></tr>)}{!users.length&&<tr><td colSpan={4}>No users have connected yet.</td></tr>}</tbody></table></div></article><p className="notice">Phase 1 Admin foundation · Read-only user overview · Role-based access enabled</p></section></main>;
 }
-
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);

@@ -3,30 +3,30 @@
 **Status:** Phased delivery plan aligned to the Master Project Blueprint.  
 **Release rule:** No phase is complete until its acceptance tests pass.
 
-## Phase 0 — Engineering foundation (current)
-
-- Review and approve architecture, D1 logical schema, API outline, dependency inventory and risks.
+## Phase 0 — Engineering foundation
+- Review architecture, D1 schema, API outline, dependencies and risks.
 - Create monorepo structure and shared TypeScript conventions.
 - Configure Wrangler, local D1 and migration workflow.
-- Set up CI checks, formatting, linting, type checks and tests.
+- Set up CI checks, type checks and tests.
 - Establish development/staging/production configuration boundaries.
 - Define design tokens and shared UI foundations from TONBYT 2; use TONBYT 1 as feel/reference only.
 
-**Exit:** Reviewed architecture; clean repository; reproducible local setup; CI green. No production database or Worker is overwritten.
+**Exit:** Reviewed architecture; clean repository; reproducible local setup; CI green.
 
 ## Phase 1 — Foundation
-
 - Telegram Bot entry and Mini App shell.
-- Server-side Telegram init-data validation and session lifecycle.
-- User profile, onboarding and eligibility integration boundary.
-- Separate admin web app, admin login, MFA and RBAC foundation.
-- D1 migrations, R2 binding if required, Worker API skeleton.
-- Logging, traces, error handling and feature flags.
+- Server-side Telegram init-data validation and seven-day signed session lifecycle.
+- D1 user profile synchronisation and first-run display-name onboarding.
+- Separate Admin web app with password login, eight-hour signed sessions and role-based access (owner, admin, support, viewer).
+- Admin MFA is explicitly excluded by product-owner instruction.
+- D1 migrations for profile and Admin identity/audit foundations.
+- API health endpoint, structured request/error logging, feature flags and consistent error responses.
+- Cloudflare Pages deployment pipelines for Mini App and Admin; Cloudflare Worker deployment pipeline for API.
+- Secure secret provisioning and deployment configuration.
 
-**Exit:** Verified Telegram login; secure admin login; user profile; mobile Telegram navigation; security tests.
+**Exit:** Live HTTPS Mini App and Admin URLs; verified Telegram login and onboarding; secure Admin login and role enforcement; CI and deployment green; Phase 1 security/acceptance tests pass.
 
 ## Phase 2 — Identity Discovery
-
 - Eligibility verification provider investigation and integration.
 - Seniority and Activity calculation methodology with confidence.
 - Percentile framework only when defensible data exists.
@@ -36,7 +36,6 @@
 **Exit:** Verified or clearly qualified results; share links; no unsupported identity claims.
 
 ## Phase 3 — Reward infrastructure
-
 - TONBYT and BYT Points balances.
 - Immutable reward ledger and event idempotency.
 - Global 5% adjustment applied exactly once where specified.
@@ -46,7 +45,6 @@
 **Exit:** No duplicate credits under retries/concurrency; every balance change ledgered; no client-side balance mutation.
 
 ## Phase 4 — Core and engagement
-
 - Six Core levels and qualification.
 - Eight-hour cycles, boosts and 50% combined cap.
 - Server-derived progress and collection.
@@ -56,7 +54,6 @@
 **Exit:** Timing, rewards, caps and streak edge-case tests pass.
 
 ## Phase 5 — Tasks and community
-
 - Task catalogue and configured reward rules.
 - Submission, evidence, review and status lifecycle.
 - Daily/one-time frequency enforcement.
@@ -65,7 +62,6 @@
 **Exit:** Verification and approval flows work; event IDs prevent repeat rewards.
 
 ## Phase 6 — Referrals and Founders
-
 - Direct referral attribution and three qualification stages.
 - 8% commission on eligible collected direct-referral Core earnings only.
 - Referral milestones and dashboard.
@@ -75,7 +71,6 @@
 **Exit:** Attribution, commission exclusions, milestones and fraud cases tested.
 
 ## Phase 7 — Mystery Boxes
-
 - Four tiers and BYT spending.
 - Server-side secure selection, probability validation and outcome history.
 - Atomic spend/prize transaction and admin controls.
@@ -84,7 +79,6 @@
 **Exit:** Probability totals validated; duplicate openings impossible; all outcomes auditable; legal approval obtained.
 
 ## Phase 8 — Admin completion
-
 Build incrementally alongside earlier phases, then complete:
 - User, reward, task, referral, Core, box and Founders management.
 - Notifications and campaign controls.
@@ -94,7 +88,6 @@ Build incrementally alongside earlier phases, then complete:
 **Exit:** Owner can operate routine platform functions without code or direct database edits; role tests pass.
 
 ## Phase 9 — Testing and launch
-
 - Unit, integration, end-to-end, load and security testing.
 - Telegram mobile/WebView compatibility.
 - Reward concurrency, idempotency, referral and box probability tests.
@@ -105,9 +98,8 @@ Build incrementally alongside earlier phases, then complete:
 **Exit:** Critical reward/security tests pass; recovery is demonstrated; no unverified feature is represented as live.
 
 ## Delivery discipline
-
-- Work in small feature branches and reviewed pull requests.
-- Keep `main` deployable; never deploy an unreviewed experiment to production.
-- Update docs and migrations in the same change as the feature.
+- Code changes are committed directly to main as requested; no pull-request workflow.
+- Keep CI green and deploy from main.
+- Update docs and migrations with the feature.
 - Mark each feature as implemented, simulated or technically unverified.
 - Do not silently change blueprint economics or product behaviour.
