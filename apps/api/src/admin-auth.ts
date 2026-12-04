@@ -10,7 +10,7 @@ async function derive(password:string,salt:Uint8Array,iterations:number):Promise
 export async function hashAdminPassword(password:string):Promise<string>{
  const salt=crypto.getRandomValues(new Uint8Array(16));
  const hash=new Uint8Array(await derive(password,salt,100000));
- return ["pbkdf2","310000",b64u(salt),b64u(hash)].join("$");
+ return ["pbkdf2","100000",b64u(salt),b64u(hash)].join("$");
 }
 export async function verifyAdminPassword(password:string,stored:string):Promise<boolean>{
  const [scheme,it,salt,hash]=stored.split("$"); const n=Number(it);
