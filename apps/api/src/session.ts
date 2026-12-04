@@ -2,6 +2,14 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
+// Copy into a standalone ArrayBuffer so Web Crypto accepts it with current
+// TypeScript DOM definitions (Uint8Array<ArrayBufferLike> is too broad).
+function toArrayBuffer(value: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(value.byteLength);
+  new Uint8Array(buffer).set(value);
+  return buffer;
+}
+
 function base64UrlEncode(value: Uint8Array): string {
   let binary = "";
   value.forEach((byte) => { binary += String.fromCharCode(byte); });
@@ -15,7 +23,7 @@ function base64UrlDecode(value: string): Uint8Array {
 }
 
 async function signingKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  return crypto.subtle.importKey("raw", toArrayBuffer(encoder.encode(secret)), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 
 export async function createSessionToken(telegramId: string, secret: string): Promise<string> {
@@ -23,7 +31,7 @@ export async function createSessionToken(telegramId: string, secret: string): Pr
   const header = base64UrlEncode(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
   const payload = base64UrlEncode(encoder.encode(JSON.stringify({ sub: telegramId, iat: now, exp: now + SESSION_TTL_SECONDS })));
   const input = `${header}.${payload}`;
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", await signingKey(secret), encoder.encode(input)));
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", await signingKey(secret), toArrayBuffer(encoder.encode(input))));
   return `${input}.${base64UrlEncode(signature)}`;
 }
 
@@ -38,8 +46,8 @@ export async function verifySessionToken(token: string, secret: string): Promise
     const valid = await crypto.subtle.verify(
       "HMAC",
       await signingKey(secret),
-      base64UrlDecode(signaturePart),
-      encoder.encode(`${headerPart}.${payloadPart}`),
+      toArrayBuffer(base64UrlDecode(signaturePart)),
+      toArrayBuffer(encoder.encode(`${headerPart}.${payloadPart}`)),
     );
     if (!valid) return null;
     const payload = JSON.parse(decoder.decode(base64UrlDecode(payloadPart))) as { sub?: string; exp?: number };
