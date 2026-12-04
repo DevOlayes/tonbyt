@@ -80,8 +80,12 @@ jobs:
           asset_code="$(curl -sS -o /tmp/tonbyt-assets-probe.json -w "%{http_code}" -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data '{"manifest":{}}' "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/tonbyt-api-dev/assets-upload-session")"
           echo "Worker asset-upload permission probe: HTTP $asset_code"
           if [[ "$asset_code" != "200" ]]; then jq -c '.errors // []' /tmp/tonbyt-assets-probe.json; else echo "Asset-upload session authorization is available."; fi
-          echo "Bundling Worker without deploying, to prepare an API-upload fallback..."
-          npx wrangler deploy --config apps/api/wrangler.jsonc --dry-run --outdir apps/api/.worker-bundle
-          find apps/api/.worker-bundle -maxdepth 2 -type f -printf '%P (%s bytes)\\n'
+          if [[ "$service_code" != "200" || "$script_code" != "200" || "$asset_code" != "200" ]]; then
+            echo "::error::The GitHub Cloudflare token is active and can list Workers, but it does not have access to the TONBYT deployment Worker. Grant Workers Editor (legacy name: Workers Scripts Edit) at the Workers product/account scope, or a supported Individual Workers Editor grant for the exact Worker name tonbyt-api-dev. The token must also be allowed to upload this Worker's Static Assets. This deployment does not use a --env suffix."
+            exit 1
+          fi
+          echo "All Worker metadata and static asset upload permission checks passed."
+          echo "Running Wrangler's non-deploying production bundle check..."
+          npx wrangler deploy --config apps/api/wrangler.jsonc --dry-run
       - name: Deploy the Mini App, Admin and API on the same Worker
         run: npx wrangler deploy --config apps/api/wrangler.jsonc
