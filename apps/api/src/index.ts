@@ -29,6 +29,20 @@ function constantTimeEqual(a:string,b:string):boolean{const x=new TextEncoder().
 async function getTelegramId(c:any):Promise<string|null>{const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");return m&&c.env.SESSION_SECRET?verifySessionToken(m[1],c.env.SESSION_SECRET):null;}
 async function getAdmin(c:any):Promise<AdminClaims|null>{if(c.env.FEATURE_ADMIN==="false"||!c.env.SESSION_SECRET)return null;const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");if(!m)return null;const a=await verifyAdminSession(m[1],c.env.SESSION_SECRET);if(!a)return null;const row=await c.env.DB.prepare("SELECT is_active,role,email FROM admin_users WHERE id=?").bind(a.sub).first() as {is_active:number;role:AdminRole;email:string}|null;return row?.is_active===1?{...a,role:row.role,email:row.email}:null;}
 app.get("/api/me",async c=>{const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();return user?c.json({user},200,{"Cache-Control":"no-store"}):c.json({error:"User not found"},404);});
+app.get("/api/identity/summary",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT created_at FROM users WHERE telegram_id=?").bind(id).first<{created_at:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const firstSeen=Date.parse(user.created_at.replace(" ","T")+"Z");
+ const tenureDays=Number.isFinite(firstSeen)?Math.max(0,Math.floor((Date.now()-firstSeen)/86_400_000)):null;
+ return c.json({identity:{
+  tonbytTenure:{status:"tonbyt_observed",firstSeenAt:user.created_at,days:tenureDays},
+  telegramSeniority:{status:"unavailable",reason:"Telegram does not provide account creation dates through the Bot API."},
+  activity:{status:"not_yet_measured",reason:"A verified TONBYT activity event history is not available yet."},
+  percentile:{status:"withheld",reason:"A representative comparison cohort has not been established."}
+ }},200,{"Cache-Control":"no-store"});
+});
 app.post("/api/onboarding/complete",async c=>{if(c.env.FEATURE_ONBOARDING==="false")return c.json({error:"Onboarding unavailable"},503);const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);const body=await c.req.json<{displayName?:string}>().catch(()=>null);const name=typeof body?.displayName==="string"?body.displayName.trim():"";if(name.length<2||name.length>40)return c.json({error:"Display name must be between 2 and 40 characters"},400);await c.env.DB.prepare("UPDATE users SET display_name=?,onboarding_completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE telegram_id=?").bind(name,id).run();const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();return c.json({user},200,{"Cache-Control":"no-store"});});
 app.patch("/api/profile",async c=>{
  const id=await getTelegramId(c);
