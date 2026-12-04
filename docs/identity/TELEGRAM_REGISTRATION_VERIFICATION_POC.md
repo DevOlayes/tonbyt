@@ -16,13 +16,15 @@ Official references:
 - https://core.telegram.org/api/action-bar
 - https://core.telegram.org/method/messages.getPeerSettings
 - https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1account_info.html
+- https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_action_bar_report_add_block.html
+- https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat.html
 - https://core.telegram.org/tdlib/getting-started
 
 ## 2. Proposed experiment
 
 Use a dedicated, TONBYT-controlled ordinary Telegram user account as the verification account, separate from the TONBYT bot. A user would deliberately initiate a private chat with that account as part of eligibility verification. A small TDLib client, running outside the Cloudflare Worker, would inspect only the metadata Telegram makes available for that first-contact peer.
 
-The experiment must establish whether TDLib actually surfaces the registration month/year for this scenario and whether the peer's Telegram user ID can be reliably matched to the already authenticated TONBYT account.
+TDLib's documented object path is now clearer: inspect the private chat's `chat.action_bar`. When it is `chatActionBarReportAddBlock`, its `account_info_` field may contain an `accountInfo` object with registration month/year. The field may be null when unknown. The experiment must establish whether this action-bar object and metadata are actually delivered for TONBYT's first-contact scenario, and whether the peer's Telegram user ID can be reliably matched to the already authenticated TONBYT account.
 
 This is a technical hypothesis, not an approved production design. Do not deploy it or promise eligibility verification until every acceptance condition below passes and Telegram's applicable terms/privacy requirements have been reviewed.
 
@@ -31,7 +33,7 @@ This is a technical hypothesis, not an approved production design. Do not deploy
 1. Create and secure a TONBYT-owned test Telegram account. Do not use a user's personal account or ask users for credentials, login codes, 2FA codes, or session files.
 2. Configure TDLib using TONBYT's own Telegram application credentials and a protected local test environment.
 3. From a separate test account that has never contacted the verification account, initiate the private chat.
-4. Capture TDLib updates and inspect the resulting user/chat information for `accountInfo`.
+4. Capture `updateNewChat` / relevant chat updates and inspect `chat.action_bar`. If it is `chatActionBarReportAddBlock`, inspect `account_info_` for the `accountInfo` registration month/year fields. Do not assume other action-bar variants contain this object.
 5. Record whether registration month/year are populated, zero/unknown, or absent. Do not infer a date when the field is missing.
 6. Repeat with test accounts that have known creation-month evidence, where lawfully and safely available, and record the match rate.
 7. Test edge cases: previously contacted account, blocked account, privacy restrictions, unavailable metadata, repeated messages, duplicate events, and a user who never completes the contact step.
