@@ -17,3 +17,48 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build:deploy
+
+  phase1-smoke:
+    name: Phase 1 deployed smoke checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify deployed Mini App, Admin, API, and auth configuration
+        env:
+          BASE_URL: https://tonbyt-api-dev.kyledicks2002.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.BASE_URL;
+          async function check(path, expectedStatus, label, options = {}) {
+            const response = await fetch(base + path, options);
+            const body = await response.text();
+            if (response.status !== expectedStatus) {
+              throw new Error(`${label}: expected HTTP ${expectedStatus}, received ${response.status}; response: ${body.slice(0, 300)}`);
+            }
+            console.log(`PASS ${label}: HTTP ${response.status}`);
+            return { response, body };
+          }
+
+          const health = await check("/health", 200, "Worker health");
+          if (!health.body.includes('"status":"ok"')) throw new Error("Health endpoint did not report status=ok");
+
+          const config = await check("/api/config", 200, "API configuration");
+          JSON.parse(config.body);
+
+          await check("/", 200, "Mini App document");
+          await check("/admin/", 200, "Admin document");
+
+          // Invalid credentials/data deliberately test that required runtime
+          // secrets are present without exposing or using real credentials.
+          await check("/api/auth/telegram", 401, "Telegram auth configuration", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ initData: "invalid-smoke-test-data" }),
+          });
+          await check("/api/admin/auth/login", 400, "Admin auth configuration", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: "", password: "" }),
+          });
+          NODE
