@@ -29,12 +29,19 @@ type User = {
   created_at: string;
 };
 
+type IdentitySummary = {
+  tonbytTenure: { status: string; firstSeenAt: string; days: number | null };
+  telegramSeniority: { status: string; reason: string };
+  activity: { status: string; reason: string };
+  percentile: { status: string; reason: string };
+};
 type Screen = "loading" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
 function App() {
   const [screen, setScreen] = useState<Screen>("loading");
   const [user, setUser] = useState<User | null>(null);
+  const [identity, setIdentity] = useState<IdentitySummary | null>(null);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -51,7 +58,7 @@ function App() {
         ...init.headers,
       },
     });
-    const data = await response.json().catch(() => ({})) as { user?: User; error?: string };
+    const data = await response.json().catch(() => ({})) as { user?: User; identity?: IdentitySummary; error?: string };
     if (!response.ok) {
       if (response.status === 401) {
         sessionStorage.removeItem("tonbyt_session");
@@ -213,6 +220,22 @@ function App() {
             <div className="profile-summary-copy"><span>YOUR PROFILE</span><strong>{displayName}</strong><small>{user.username ? "@" + user.username : "Telegram account connected"}</small></div>
             <span className="chevron">›</span>
           </button>
+          {identity && (
+            <section className="identity-card" aria-labelledby="identity-title">
+              <div className="identity-card-heading">
+                <div><p className="eyebrow">IDENTITY DISCOVERY</p><h2 id="identity-title">Your TONBYT identity</h2></div>
+                <span className="identity-status">EARLY PROFILE</span>
+              </div>
+              <div className="identity-tenure">
+                <span className="identity-metric">{identity.tonbytTenure.days === null ? "—" : identity.tonbytTenure.days}</span>
+                <span className="identity-metric-label">days in TONBYT</span>
+              </div>
+              <div className="identity-detail"><span>TONBYT member since</span><strong>{new Date(identity.tonbytTenure.firstSeenAt.replace(" ","T")+"Z").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}</strong></div>
+              <div className="identity-detail"><span>Telegram account age</span><strong>Not available</strong></div>
+              <div className="identity-detail"><span>Activity profile</span><strong>Building</strong></div>
+              <p className="identity-disclaimer">Your TONBYT tenure is based on your first recorded TONBYT account date. Telegram account age and activity rankings are not yet verified.</p>
+            </section>
+          )}
           <section className="next-card">
             <div className="next-card-icon">✧</div>
             <div><p className="eyebrow">UP NEXT</p><h2>Your TONBYT experience</h2><p>We're getting your space ready. Your profile is saved and ready to go.</p></div>
