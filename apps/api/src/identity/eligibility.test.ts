@@ -4,17 +4,29 @@ import { evaluateTelegramEligibility } from "./eligibility";
 describe("evaluateTelegramEligibility", () => {
   const now = new Date("2026-12-04T12:00:00.000Z");
 
-  it("qualifies only when more than four full calendar months have elapsed", () => {
+  it("qualifies accounts with three or more elapsed calendar months", () => {
+    expect(evaluateTelegramEligibility({ month: 8, year: 2026 }, now)).toMatchObject({
+      status: "eligible",
+      elapsedCalendarMonths: 4,
+    });
+    expect(evaluateTelegramEligibility({ month: 9, year: 2026 }, now)).toMatchObject({
+      status: "eligible",
+      elapsedCalendarMonths: 3,
+    });
     expect(evaluateTelegramEligibility({ month: 7, year: 2026 }, now)).toMatchObject({
       status: "eligible",
       elapsedCalendarMonths: 5,
     });
-    expect(evaluateTelegramEligibility({ month: 8, year: 2026 }, now)).toMatchObject({
-      status: "pending_verification",
-    });
-    expect(evaluateTelegramEligibility({ month: 9, year: 2026 }, now)).toMatchObject({
+  });
+
+  it("rejects accounts with fewer than three elapsed calendar months", () => {
+    expect(evaluateTelegramEligibility({ month: 10, year: 2026 }, now)).toMatchObject({
       status: "not_yet_eligible",
-      elapsedCalendarMonths: 3,
+      elapsedCalendarMonths: 2,
+    });
+    expect(evaluateTelegramEligibility({ month: 11, year: 2026 }, now)).toMatchObject({
+      status: "not_yet_eligible",
+      elapsedCalendarMonths: 1,
     });
   });
 
