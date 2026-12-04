@@ -27,7 +27,7 @@
 **Exit:** Live HTTPS Worker URL serving the Mini App at `/` and Admin at `/admin`; verified Telegram login and onboarding; secure Admin login and role enforcement; CI and deployment green; Phase 1 security/acceptance tests pass.
 
 ## Phase 2 — Identity Discovery
-- Enforce the blueprint's >4-month Telegram account eligibility requirement using a compliant, validated source; uncertain cases must receive further verification or conservative review.
+- Enforce the product-owner-confirmed minimum-three-month Telegram account eligibility requirement using a compliant, validated source; accounts at three months or older qualify, and accounts younger than three months do not.
 - Telegram Seniority verification and Telegram Activity estimation methodology with confidence/provenance. Do not substitute TONBYT tenure or TONBYT participation for either Telegram identity dimension.
 - Track TONBYT tenure and platform participation separately from Telegram Identity Discovery.
 - Percentile framework only when defensible data exists.
@@ -126,14 +126,14 @@ These decisions must remain visible in architecture documentation. Other product
 
 ## Immediate Phase 1 / Phase 2 execution sequence — 4 December 2026
 
-This execution sequence does not alter the Master Blueprint or authorize Phase 3.
+This execution sequence records an explicit product-owner clarification to the earlier Master Blueprint age threshold: three months or older qualifies; less than three months does not. It does not authorize Phase 3.
 
 1. **Phase 2 technical gate — Telegram registration-month proof of concept.** Follow `docs/identity/TELEGRAM_REGISTRATION_VERIFICATION_POC.md`. Prove TDLib first-contact metadata availability, exact Telegram-ID binding, edge cases, security, and compliance before selecting it as the production source.
-2. **Phase 2 fallback validation.** Inspect the open-source numeric-ID dataset and implementation, verify its license/provenance/freshness, and benchmark it against independent known registration months. Keep it estimated and do not use it to make a strict eligibility decision unless its error around the four-month boundary is demonstrably acceptable.
+2. **Phase 2 fallback validation.** Inspect the open-source numeric-ID dataset and implementation, verify its license/provenance/freshness, and benchmark it against independent known registration months. Keep it estimated and do not use it to make a strict eligibility decision unless its error around the three-month boundary is demonstrably acceptable.
 3. **Phase 2 Activity methodology.** Investigate only Telegram-native, legitimately accessible presence/profile signals. Define provenance, observation window, confidence and privacy limits. Do not use TONBYT platform participation as Telegram Activity.
 4. **Phase 1 bot journey.** Implement the bot introduction and `/start` handling, then connect the bot to the eligibility-first journey specified in the Master Blueprint. Do not provide a route that allows an unverified user to bypass eligibility and enter normal onboarding.
-5. **Phase 1/2 integration.** Implement the server-side >4-month gate only after the verification source and month-boundary behavior are validated. Unavailable or contradictory evidence remains pending/further review.
+5. **Phase 1/2 integration.** Implement the server-side minimum-three-month gate only after the verification source and month-boundary behavior are validated. Unavailable or contradictory evidence remains pending/further review.
 6. **Phase 2 identity delivery.** Implement the five Seniority categories, five Activity categories, 25 combined titles, history, Full/Simplified cards and consent-based revocable sharing only after both dimensions have defensible inputs.
 7. **Phase acceptance.** Run CI, build, API integration and security checks as each slice lands. Comprehensive manual/browser testing remains deferred as directed, but no phase is marked complete until its defined exit conditions are satisfied.
 
-**Current action completed:** The registration verification proof-of-concept protocol has been committed. This is documentation of an experiment, not evidence that the experiment has passed.
+**Current action completed:** The registration verification proof-of-concept protocol has been committed. The eligibility evaluator and tests now implement the owner's three-month minimum. These code changes do not prove the Telegram registration source or production integration.
