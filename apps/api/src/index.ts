@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
+import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
@@ -34,10 +35,17 @@ app.get("/api/me",async c=>{const id=await getTelegramId(c);if(!id)return c.json
 app.get("/api/identity/summary",async c=>{
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
- const user=await c.env.DB.prepare("SELECT id,created_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;created_at:string}>();
+ const user=await c.env.DB.prepare("SELECT id,telegram_id,created_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;telegram_id:string;created_at:string}>();
  if(!user)return c.json({error:"User not found"},404);
+ const idEstimate=estimateTelegramAccountAgeFromId(user.telegram_id);
+ const seniority=idEstimate.status==="estimated"
+  ? {status:"estimated",category:null,reason:"Telegram Seniority is estimated from the numeric Telegram user ID because direct Telegram registration metadata is not yet connected. This is an approximation, not Telegram-verified.",estimate:idEstimate}
+  : {status:"pending_verification",category:null,reason:"Direct Telegram registration metadata is not yet connected, and the local Telegram ID estimate is unavailable for this ID range.",estimate:idEstimate};
  return c.json({identity:{
-  seniority:{status:"pending_verification",category:null,reason:"Telegram Bot API does not expose account creation dates. A compliant verification source has not yet been selected or validated."},
+  seniority,
+  eligibility:idEstimate.status==="estimated"
+   ? {status:idEstimate.eligibleByEstimate?"eligible_by_estimate":"not_yet_eligible_by_estimate",minimumAgeMonths:3,source:idEstimate.source,confidence:idEstimate.confidence}
+   : {status:"pending_verification",minimumAgeMonths:3,reason:"No direct registration result or in-range ID estimate is available."},
   activity:{status:"pending_methodology",category:null,reason:"Telegram-wide activity cannot be inferred from TONBYT participation. A technically accessible, privacy-compliant Telegram activity methodology is still under investigation."},
   combinedTitle:{status:"unavailable",value:null},
   percentile:{status:"withheld",reason:"A representative, privacy-safe comparison cohort and validated methodology have not been established."},
