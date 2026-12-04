@@ -149,7 +149,7 @@ function App() {
   }, [screen]);
 
   const displayName = user?.display_name || user?.first_name || "TONBYT member";
-  const initials = displayName.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "T";
+  const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "T";
 
   return (
     <main className="app-shell">
