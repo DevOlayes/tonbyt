@@ -18,6 +18,15 @@ export type TelegramIdEstimateResult =
 
 type Anchor = readonly [number, string];
 
+const anchorCache = new WeakMap<readonly Anchor[], Array<{ id: number; timestamp: number }>>();
+function getMonotonicAnchors(points: readonly Anchor[]): Array<{ id: number; timestamp: number }> {
+  const cached = anchorCache.get(points);
+  if (cached) return cached;
+  const fitted = monotonicAnchors(points);
+  anchorCache.set(points, fitted);
+  return fitted;
+}
+
 function parseDate(value: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const timestamp = Date.parse(value + "T00:00:00.000Z");
@@ -79,7 +88,7 @@ export function estimateTelegramAccountAgeFromId(
   const id = typeof telegramUserId === "string" ? Number(telegramUserId) : telegramUserId;
   if (!Number.isSafeInteger(id) || id <= 0) return { status: "unavailable", reason: "invalid_user_id" };
 
-  const points = monotonicAnchors(anchors);
+  const points = getMonotonicAnchors(anchors);
   if (points.length < 2) return { status: "unavailable", reason: "insufficient_dataset" };
   let estimatedTimestamp: number;
   if (id < points[0].id) {
