@@ -51,7 +51,7 @@ export async function validateTelegramInitData(
   params.forEach((value, key) => {
     if (key !== "hash") pairs.push(`${key}=${value}`);
   });
-  pairs.sort((a, b) => a.localeCompare(b));
+  pairs.sort();
   const dataCheckString = pairs.join("\n");
 
   const secretKey = new Uint8Array(await hmac(encoder.encode("WebAppData"), botToken));
