@@ -61,4 +61,9 @@ jobs:
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: "", password: "" }),
           });
+
+          // Identity and participation endpoints must exist and require a user session.
+          await check("/api/identity/summary", 401, "Telegram identity endpoint authentication");
+          await check("/api/participation/summary", 401, "TONBYT participation summary authentication");
+          await check("/api/participation/activity?limit=8", 401, "TONBYT participation timeline authentication");
           NODE
