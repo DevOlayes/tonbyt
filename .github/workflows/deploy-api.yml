@@ -79,17 +79,5 @@ jobs:
           mkdir -p apps/api/public/admin
           cp -R apps/mini-app/dist/. apps/api/public/
           cp -R apps/admin/dist/. apps/api/public/admin/
-      - name: Configure Worker secrets
-        shell: bash
-        run: |
-          set -euo pipefail
-          printf '%s' "$TELEGRAM_BOT_TOKEN" | npx wrangler secret put TELEGRAM_BOT_TOKEN --config apps/api/wrangler.jsonc
-          printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config apps/api/wrangler.jsonc
-          if [[ -n "$ADMIN_EMAIL" && -n "$ADMIN_PASSWORD" ]]; then
-            printf '%s' "$ADMIN_EMAIL" | npx wrangler secret put ADMIN_EMAIL --config apps/api/wrangler.jsonc
-            printf '%s' "$ADMIN_PASSWORD" | npx wrangler secret put ADMIN_PASSWORD --config apps/api/wrangler.jsonc
-          else
-            echo "::warning::Admin owner credentials are not set yet. The Admin page will load, but login remains disabled until ADMIN_EMAIL and ADMIN_PASSWORD are added as GitHub Actions secrets."
-          fi
       - name: Deploy the Mini App, Admin and API on the same Worker
         run: npx wrangler deploy --config apps/api/wrangler.jsonc
