@@ -19,7 +19,7 @@ The implementation:
 - Telegram user IDs are not a timestamp and are not a precise account creation date.
 - ID allocation is broadly increasing, but allocation rates and anchor quality vary.
 - The dataset is sparse and its self-reported accuracy claims have not been independently reproduced by TONBYT.
-- The dataset's newest anchor is 15 September 2026. IDs outside the current observed range return unavailable; the estimator does not invent dates for newer IDs.
+- The vendored dataset contains 234 anchors and its newest dated point is 15 September 2026 (the largest observed ID is approximately 8.98 billion). IDs outside the current observed numeric range return unavailable; the estimator does not extrapolate. This means some newer accounts created after the newest anchor may remain pending until the dataset is refreshed with independently verified user-ID/date points. Do not extend the range by guessing from channel IDs, group IDs, bot IDs, or a third-party estimate without validating that the ID namespace and provenance match private user accounts.
 - Isotonic smoothing makes the interpolation curve monotonic; it does not make the underlying data verified or eliminate estimation error.
 - No statistical confidence interval is claimed. The API labels the result `confidence: low` and `uncertainty: not_calibrated`.
 
