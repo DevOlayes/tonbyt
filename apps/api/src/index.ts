@@ -15,6 +15,7 @@ app.use("/api/*",async(c,next)=>{const start=Date.now();const requestId=crypto.r
 app.onError((err,c)=>{console.error(JSON.stringify({level:"error",event:"api_error",path:new URL(c.req.url).pathname,message:err.message}));return c.json({error:"Internal server error"},500);});
 app.get("/health",c=>c.json({service:"tonbyt-api",status:"ok"}));
 app.post("/api/telegram/webhook",async c=>{
+ if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot is not configured"},503);
  const expected=c.env.TELEGRAM_WEBHOOK_SECRET??"";
  const supplied=c.req.header("X-Telegram-Bot-Api-Secret-Token")??"";
  if(!expected||!constantTimeEqual(expected,supplied))return c.json({error:"Unauthorized webhook"},401);
@@ -25,10 +26,10 @@ app.post("/api/telegram/webhook",async c=>{
  const chatId=message?.chat?.id;
  const text=typeof message?.text==="string"?message.text.trim():"";
  if(!Number.isSafeInteger(update?.update_id)||chatId===undefined||message?.chat?.type!=="private"||!text.startsWith("/"))return c.json({ok:true});
- const command=text.split(/\\s+/,1)[0].split("@")[0].toLowerCase();
+ const command=text.split(/\s+/,1)[0].split("@")[0].toLowerCase();
  if(command!=="/start"&&command!=="/help")return c.json({ok:true});
  const miniAppUrl=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
- const welcome="Welcome to TONBYT.\\n\\nDiscover your Telegram identity, explore TONBYT Core, earn BYT Points through eligible activities, and connect with the community.\\n\\nOpen TONBYT to begin. Your Telegram account must meet the minimum three-month eligibility requirement before onboarding can be completed.";
+ const welcome="Welcome to TONBYT.\n\nDiscover your Telegram identity, explore TONBYT Core, earn BYT Points through eligible activities, and connect with the community.\n\nOpen TONBYT to begin. Your Telegram account must meet the minimum three-month eligibility requirement before onboarding can be completed.";
  const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
   method:"POST",
   headers:{"Content-Type":"application/json"},
