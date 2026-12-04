@@ -279,7 +279,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
-.identity-card {
+.participation-card {
   margin-top: 15px;
   padding: 20px;
   border: 1px solid rgba(50,152,240,.2);
@@ -287,22 +287,22 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
   background: linear-gradient(145deg, #202E3C, #1D2733 72%);
   box-shadow: 0 14px 34px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.03);
 }
-.identity-card-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
-.identity-card-heading .eyebrow { margin-bottom:6px; }
-.identity-card-heading h2 { margin:0; color:var(--text); font-size:17px; letter-spacing:-.4px; }
-.identity-status { padding:6px 8px; border:1px solid rgba(106,170,216,.2); border-radius:20px; color:var(--blue-soft); font-size:8px; font-weight:850; letter-spacing:.8px; white-space:nowrap; }
-.identity-tenure { display:flex; align-items:baseline; gap:9px; padding:13px 0 17px; }
-.identity-metric { color:var(--text); font-size:38px; font-weight:850; line-height:1; letter-spacing:-1.5px; }
-.identity-metric-label { color:var(--muted); font-size:12px; }
-.identity-detail { min-height:42px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid var(--line); }
-.identity-detail span { color:var(--muted); font-size:11px; }
-.identity-detail strong { color:#E5EBF1; font-size:11px; text-align:right; }
-.identity-disclaimer { margin:13px 0 0; color:var(--quiet); font-size:10px; line-height:1.6; }
+.participation-card-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.participation-card-heading .eyebrow { margin-bottom:6px; }
+.participation-card-heading h2 { margin:0; color:var(--text); font-size:17px; letter-spacing:-.4px; }
+.participation-status { padding:6px 8px; border:1px solid rgba(106,170,216,.2); border-radius:20px; color:var(--blue-soft); font-size:8px; font-weight:850; letter-spacing:.8px; white-space:nowrap; }
+.participation-tenure { display:flex; align-items:baseline; gap:9px; padding:13px 0 17px; }
+.participation-metric { color:var(--text); font-size:38px; font-weight:850; line-height:1; letter-spacing:-1.5px; }
+.participation-metric-label { color:var(--muted); font-size:12px; }
+.participation-detail { min-height:42px; display:flex; align-items:center; justify-content:space-between; gap:12px; border-top:1px solid var(--line); }
+.participation-detail span { color:var(--muted); font-size:11px; }
+.participation-detail strong { color:#E5EBF1; font-size:11px; text-align:right; }
+.participation-disclaimer { margin:13px 0 0; color:var(--quiet); font-size:10px; line-height:1.6; }
 
-.identity-activity-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:14px 0; }
-.identity-activity-grid > div { min-width:0; padding:12px 8px; display:grid; gap:5px; border:1px solid var(--line); border-radius:12px; background:rgba(16,26,36,.48); text-align:center; }
-.identity-activity-grid strong { color:var(--text); font-size:20px; line-height:1; }
-.identity-activity-grid span { color:var(--muted); font-size:9px; line-height:1.35; }
+.participation-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:14px 0; }
+.participation-grid > div { min-width:0; padding:12px 8px; display:grid; gap:5px; border:1px solid var(--line); border-radius:12px; background:rgba(16,26,36,.48); text-align:center; }
+.participation-grid strong { color:var(--text); font-size:20px; line-height:1; }
+.participation-grid span { color:var(--muted); font-size:9px; line-height:1.35; }
 .activity-timeline { margin-top:15px; padding:19px 20px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(145deg,#202C39,#1D2733); }
 .activity-timeline-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; }
 .activity-timeline-heading .eyebrow { margin-bottom:6px; }
@@ -313,3 +313,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .activity-timeline-row > div { display:grid; gap:4px; }
 .activity-timeline-row strong { color:#E5EBF1; font-size:11px; text-transform:capitalize; }
 .activity-timeline-row small { color:var(--quiet); font-size:10px; }
+
+
+/* Blueprint-aligned, concise onboarding introduction */
+.onboarding-overview { display:grid; gap:10px; margin:22px 0 20px; }
+.onboarding-overview > div { display:grid; gap:4px; padding:12px 14px; border:1px solid rgba(255,255,255,.055); border-radius:13px; background:rgba(29,39,51,.72); }
+.onboarding-overview strong { color:#F8F8F8; font-size:12px; }
+.onboarding-overview span { color:#9AA5B2; font-size:11px; line-height:1.5; }
