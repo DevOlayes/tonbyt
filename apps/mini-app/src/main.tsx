@@ -67,8 +67,8 @@ function App() {
       const telegram = window.Telegram?.WebApp;
       telegram?.ready();
       telegram?.expand();
-      telegram?.setHeaderColor?.("#f5f8fc");
-      telegram?.setBackgroundColor?.("#f5f8fc");
+      telegram?.setHeaderColor?.("#151E27");
+      telegram?.setBackgroundColor?.("#151E27");
       if (!telegram?.initData) {
         setScreen("error");
         setError("Open TONBYT inside Telegram to create or access your account.");
