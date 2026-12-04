@@ -7,6 +7,11 @@ async function derive(password:string,salt:Uint8Array,iterations:number):Promise
  const key=await crypto.subtle.importKey("raw",ab(enc.encode(password)),"PBKDF2",false,["deriveBits"]);
  return crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:ab(salt),iterations},key,256);
 }
+export async function hashAdminPassword(password:string):Promise<string>{
+ const salt=crypto.getRandomValues(new Uint8Array(16));
+ const hash=new Uint8Array(await derive(password,salt,310000));
+ return ["pbkdf2","310000",b64u(salt),b64u(hash)].join("$");
+}
 export async function verifyAdminPassword(password:string,stored:string):Promise<boolean>{
  const [scheme,it,salt,hash]=stored.split("$"); const n=Number(it);
  if(scheme!=="pbkdf2"||!Number.isInteger(n)||n<100000||n>1000000||!salt||!hash)return false;
