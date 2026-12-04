@@ -61,7 +61,7 @@ app.post("/api/internal/telegram/register-webhook",async c=>{
   method:"POST",headers:{"Content-Type":"application/json"},
   body:JSON.stringify({url:webhookUrl,secret_token:c.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message"],drop_pending_updates:false})
  });
- const result=await response.json<{ok?:boolean;description?:string}>().catch(()=>({ok:false}));
+ const result=await response.json<{ok?:boolean;description?:string}>().catch((): {ok?:boolean;description?:string} => ({ok:false}));
  if(!response.ok||!result.ok)return c.json({error:"Telegram rejected webhook registration",description:result.description??"Unknown Telegram API error"},502);
  return c.json({ok:true,webhookUrl});
 });
