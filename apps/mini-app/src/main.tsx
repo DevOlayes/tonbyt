@@ -64,7 +64,7 @@ function App() {
         ...init.headers,
       },
     });
-    const data = await response.json().catch(() => ({})) as { user?: User; identity?: IdentitySummary; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary; error?: string };
+    const data = await response.json().catch(() => ({})) as { user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary; error?: string };
     if (!response.ok) {
       if (response.status === 401) {
         sessionStorage.removeItem("tonbyt_session");
