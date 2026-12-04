@@ -11,7 +11,7 @@
 - **Telegram Mini App:** the complete user-facing product. It is not a conventional public website.
 - **Admin Dashboard:** separate React web application at the future `/admin` origin/path. It is not embedded in the Mini App.
 - **API:** Cloudflare Worker; all business rules and privileged operations run server-side.
-- **Database:** Cloudflare D1 (SQLite semantics), the system of record for application state and reward ledger.
+- **Database:** Cloudflare D1 (SQLite semantics), the system of record for application state and reward ledger. This is the owner's explicit infrastructure choice; the Master Blueprint's PostgreSQL recommendation is a documented technical deviation, not an accidental substitution.
 - **Object storage:** R2 for generated identity cards and other appropriate files.
 - **Async processing:** Queues and scheduled Worker triggers for retryable background work.
 - **Source and change history:** GitHub repository `DevOlayes/tonbyt`.
@@ -84,7 +84,7 @@ Every job must be idempotent, bounded, observable and safe to retry. Persist dur
 - Use Telegram user ID as the stable external identifier; usernames are mutable.
 - Keep bot tokens, signing secrets and provider credentials in Worker secrets, never Git.
 - Separate user and admin sessions, cookies/tokens, routes and permissions.
-- Admin: no public registration, RBAC, MFA/2FA, session expiry, sensitive-action confirmation and immutable audit events.
+- Admin: no public registration, RBAC, eight-hour session expiry, sensitive-action confirmation and audit events. MFA/2FA is intentionally excluded by the product owner's explicit instruction, overriding the blueprint's default security recommendation.
 - Apply rate limits and abuse controls to authentication, claims, box openings, submissions and admin actions.
 - Log security-relevant events without leaking tokens, private user data or secrets.
 - Use risk scoring and human review; do not automatically ban on weak signals.
