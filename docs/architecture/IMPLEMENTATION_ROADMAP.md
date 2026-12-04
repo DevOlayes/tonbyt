@@ -16,7 +16,7 @@
 ## Phase 1 — Foundation
 - Telegram Bot entry and Mini App shell.
 - Server-side Telegram init-data validation and seven-day signed session lifecycle.
-- D1 user profile synchronisation and first-run display-name onboarding.
+- D1 user profile synchronisation and short blueprint-aligned onboarding: introduce TONBYT, Telegram Identity Discovery, TONBYT Core, TONBYT and BYT Points, and referrals; collect the user's display name as part of that flow.
 - Separate Admin web app with password login, eight-hour signed sessions and role-based access (owner, admin, support, viewer).
 - Admin MFA is explicitly excluded by product-owner instruction.
 - D1 migrations for profile and Admin identity/audit foundations.
@@ -27,8 +27,9 @@
 **Exit:** Live HTTPS Worker URL serving the Mini App at `/` and Admin at `/admin`; verified Telegram login and onboarding; secure Admin login and role enforcement; CI and deployment green; Phase 1 security/acceptance tests pass.
 
 ## Phase 2 — Identity Discovery
-- Eligibility verification provider investigation and integration.
-- Seniority and Activity calculation methodology with confidence.
+- Enforce the blueprint's >4-month Telegram account eligibility requirement using a compliant, validated source; uncertain cases must receive further verification or conservative review.
+- Telegram Seniority verification and Telegram Activity estimation methodology with confidence/provenance. Do not substitute TONBYT tenure or TONBYT participation for either Telegram identity dimension.
+- Track TONBYT tenure and platform participation separately from Telegram Identity Discovery.
 - Percentile framework only when defensible data exists.
 - Combined titles, history, Full/Simplified identity cards and trackable sharing.
 - Privacy, consent, retention and uncertainty states.
@@ -103,3 +104,22 @@ Build incrementally alongside earlier phases, then complete:
 - Update docs and migrations with the feature.
 - Mark each feature as implemented, simulated or technically unverified.
 - Do not silently change blueprint economics or product behaviour.
+
+
+## Current blueprint-alignment status — 4 December 2026
+
+This is a status correction, not a change to the Master Project Blueprint.
+
+- **Phase 0:** Monorepo, TypeScript workspaces, Worker/D1 setup, migrations, and CI are present. D1 is the owner's explicit choice in place of the blueprint's PostgreSQL recommendation; reassess only if D1 limits are demonstrated.
+- **Phase 1:** Partially implemented, not declared complete. Telegram auth/session/profile foundations and separate Admin React app/auth/RBAC exist. The Admin login has been confirmed by the owner. The Mini App onboarding now introduces the blueprint's five required subjects and collects a display name, but the Telegram bot introduction, eligibility gate, and full valid-user end-to-end journey are not yet implemented/verified. Comprehensive testing is deferred by the owner until later development; basic CI/build/deployment checks continue.
+- **Phase 2:** Partially implemented. The API reports Telegram Seniority/Activity as pending rather than fabricating them. TONBYT tenure and engagement history are explicitly separate platform-participation metrics. No eligibility provider, Telegram account-age verification, Telegram Activity estimator, combined identity titles, percentiles, identity cards, or sharing integration is complete.
+- **Phases 3–8:** Not yet implemented as complete features. Reward ledger/economy, Core, check-ins, tasks, referrals, Founders, Mystery Boxes, challenges, full leaderboards and operational Admin modules remain future work. Existing scaffolding or event records must not be described as those features.
+- **Phase 9:** Comprehensive acceptance, security, Telegram/mobile, reward-integrity, backup and recovery testing remains deferred until the product is further developed, as directed by the owner.
+
+### Explicit owner-approved deviations from blueprint recommendations
+
+1. Cloudflare D1 instead of the blueprint's PostgreSQL recommendation.
+2. Single Cloudflare Worker deployment and shared origin for Mini App, API and the separately built `/admin` React application.
+3. Admin MFA/2FA excluded, despite the blueprint's default recommendation.
+
+These decisions must remain visible in architecture documentation. Other product rules in the blueprint remain authoritative.
