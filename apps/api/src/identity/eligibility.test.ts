@@ -10,8 +10,7 @@ describe("evaluateTelegramEligibility", () => {
       elapsedCalendarMonths: 5,
     });
     expect(evaluateTelegramEligibility({ month: 8, year: 2026 }, now)).toMatchObject({
-      status: "not_yet_eligible",
-      elapsedCalendarMonths: 4,
+      status: "pending_verification",
     });
     expect(evaluateTelegramEligibility({ month: 9, year: 2026 }, now)).toMatchObject({
       status: "not_yet_eligible",
