@@ -1,0 +1,1 @@
+{"name":"tonbyt","private":true,"version":"0.1.0","workspaces":["apps/*"],"scripts":{"dev:miniapp":"npm run dev --workspace @tonbyt/miniapp","dev:admin":"npm run dev --workspace @tonbyt/admin","dev:api":"npm run dev --workspace @tonbyt/api","build":"npm run build --workspaces --if-present","typecheck":"npm run typecheck --workspaces --if-present"},"engines":{"node":">=22.0.0"}}
