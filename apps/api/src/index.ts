@@ -12,7 +12,6 @@ type Bindings = {
 
 type UserRow = {
   id: string;
-  telegram_id: string;
   first_name: string;
   last_name: string | null;
   username: string | null;
@@ -84,7 +83,7 @@ app.get("/api/me", async (c) => {
   if (!telegramId) return c.json({ error: "Unauthorized" }, 401);
 
   const user = await c.env.DB.prepare(
-    "SELECT id, telegram_id, first_name, last_name, username, language_code, photo_url, created_at FROM users WHERE telegram_id = ?",
+    "SELECT id, first_name, last_name, username, language_code, photo_url, created_at FROM users WHERE telegram_id = ?",
   ).bind(telegramId).first<UserRow>();
 
   if (!user) return c.json({ error: "User not found" }, 404);
