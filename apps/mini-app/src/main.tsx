@@ -244,7 +244,7 @@ function App() {
             <section className="identity-card" aria-labelledby="identity-title">
               <div className="identity-card-heading">
                 <div><p className="eyebrow">IDENTITY DISCOVERY</p><h2 id="identity-title">Your TONBYT identity</h2></div>
-                <span className="identity-status">TONBYT OBSERVED</span>
+                <span className="identity-status">TONBYT MEMBER</span>
               </div>
               <div className="identity-tenure">
                 <span className="identity-metric">{identity.tonbytTenure.days === null ? "—" : identity.tonbytTenure.days}</span>
