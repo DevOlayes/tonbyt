@@ -36,7 +36,7 @@ app.patch("/api/profile",async c=>{
  const body=await c.req.json<{displayName?:string}>().catch(()=>null);
  const name=typeof body?.displayName==="string"?body.displayName.trim():"";
  if(name.length<2||name.length>40)return c.json({error:"Display name must be between 2 and 40 characters"},400);
- const result=await c.env.DB.prepare("UPDATE users SET display_name=?,onboarding_completed_at=COALESCE(onboarding_completed_at,CURRENT_TIMESTAMP),updated_at=CURRENT_TIMESTAMP WHERE telegram_id=?").bind(name,id).run();
+ const result=await c.env.DB.prepare("UPDATE users SET display_name=?,updated_at=CURRENT_TIMESTAMP WHERE telegram_id=?").bind(name,id).run();
  if(!result.meta.changes)return c.json({error:"User profile not found"},404);
  const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();
  return c.json({user},200,{"Cache-Control":"no-store"});
