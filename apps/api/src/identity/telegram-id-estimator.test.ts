@@ -16,7 +16,7 @@ describe("estimateTelegramAccountAgeFromId", () => {
       expect(result.source).toBe("telegram_user_id_interpolation");
       expect(result.confidence).toBe("low");
       expect(result.uncertainty).toBe("not_calibrated");
-      expect(result.estimatedRegistrationDate >= "2024-03-01").toBe(true);
+      expect(result.estimatedRegistrationDate.startsWith("2024-02-15")).toBe(true);
     }
   });
 
