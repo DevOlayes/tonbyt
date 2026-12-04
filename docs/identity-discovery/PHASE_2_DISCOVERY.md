@@ -1,0 +1,105 @@
+# Phase 2 — Identity Discovery: Technical Discovery
+
+**Status:** Discovery baseline; no external identity provider selected and no identity result is yet verified.  
+**Authority:** TONBYT Master Project Blueprint and `docs/architecture/IMPLEMENTATION_ROADMAP.md`.
+
+## 1. Phase objective
+
+Build an Identity Discovery experience that presents only evidence-backed information about a participant. The feature must distinguish verified facts, user-provided information, TONBYT-observed behaviour, estimates, and unavailable data. It must never turn an estimate into a verified identity claim.
+
+The Phase 2 scope is:
+- investigate lawful and technically supportable eligibility/identity data providers;
+- define seniority and activity methodology, including confidence and provenance;
+- introduce percentiles only when a defensible comparison dataset exists;
+- design combined identity titles, history, full and simplified identity cards, and trackable sharing;
+- establish consent, privacy, retention, and uncertainty states.
+
+## 2. Telegram data-source constraints
+
+The official Telegram Bot API `User` object exposes basic profile fields such as Telegram user ID, names, username, language code, and optional Premium status. It does not expose a user's Telegram account creation timestamp or a complete account-wide activity history. Bot updates can establish events observed by TONBYT in chats where the bot is present; they are not a historical record of all Telegram activity.
+
+The lower-level Telegram API exposes additional account operations, but using a participant's personal Telegram authorization would require a separate user-authorized session. TONBYT will not ask users for Telegram login codes, passwords, 2FA credentials, or exported session files, and will not collect personal session keys to infer account age or activity.
+
+**Consequences:**
+- Do not label a Telegram account as a particular age based only on its numeric user ID.
+- Do not describe TONBYT-observed activity as total Telegram activity.
+- Do not imply that Telegram Premium status, username presence, profile completeness, or public profile details prove identity or seniority.
+- Do not scrape, purchase, or rely on undocumented account-age databases without a documented lawful basis, provenance, accuracy assessment, and provider contract.
+
+## 3. Candidate evidence categories
+
+| Category | Potential evidence | Permitted presentation |
+|---|---|---|
+| Telegram profile | Fields returned by authenticated Telegram Mini App/Bot API context | Profile facts with source and observation time; not identity verification |
+| TONBYT tenure | First successful TONBYT account observation and subsequent platform events | “TONBYT member since…”; explicitly platform tenure, not Telegram account age |
+| TONBYT activity | Check-ins, completed tasks, referrals, Core participation and other confirmed TONBYT events | TONBYT activity summary over a stated time window |
+| External eligibility | A future vetted provider or verifiable credential, if available | Only the exact attribute the provider verifies, with consent, provenance and expiry |
+| User-supplied claims | Information voluntarily entered by the participant | Clearly marked as self-reported; never presented as independently verified |
+
+## 4. Seniority and activity methodology — initial guardrails
+
+### Seniority
+Keep separate measures rather than combining unlike concepts:
+1. **TONBYT tenure:** elapsed time since the first trusted TONBYT account record.
+2. **External account seniority:** unavailable until a compliant, reliable source is identified and validated.
+3. **Eligibility status:** a separate provider-derived result, with its own criteria and expiry.
+
+Never estimate Telegram account creation date from Telegram user ID ranges. If no trustworthy external source is available, show “Not available” or “Not verified”, not an invented date or score.
+
+### Activity
+Activity must be calculated from server-confirmed TONBYT events, not client-submitted totals. Each metric must declare its event definition, time window, exclusions, and last-updated timestamp. Keep distinct measures (for example, recent participation and cumulative participation) rather than hiding them inside an opaque score. Exclude failed, reversed, duplicate, or unverified events.
+
+### Confidence and provenance
+Every displayed result must carry internal metadata:
+- source/provider and source record reference;
+- exact attribute being asserted;
+- observation or verification timestamp;
+- method/version used to calculate it;
+- confidence/status classification;
+- expiry or re-check date where applicable.
+
+Use explicit states such as **Verified**, **TONBYT-observed**, **Self-reported**, **Estimated**, **Unavailable**, **Expired**, and **Unable to verify**. Do not display a numeric confidence percentage until a calibrated method and validation dataset exist.
+
+### Percentiles
+Do not calculate or display percentiles until TONBYT has a sufficiently large, representative, privacy-safe comparison cohort and a documented methodology. State cohort definition, sample size, measurement window, and calculation version. Suppress small cohorts to reduce re-identification risk.
+
+## 5. Provider evaluation gate
+
+No provider is approved yet. Any candidate must be assessed for:
+- evidence that it can actually verify the exact requested attribute;
+- official API/documentation and stable service availability;
+- lawful basis, consent flow, privacy notice, data-processing terms, retention and deletion;
+- coverage, false-positive/false-negative rates, freshness and independent validation;
+- security model, data minimisation, breach history and sub-processors;
+- pricing, rate limits, service levels and vendor lock-in;
+- whether the same result can be achieved using TONBYT-observed data instead.
+
+A provider that merely estimates account age from an ID, scrapes public traces, or requests personal Telegram credentials is not acceptable.
+
+## 6. Privacy, consent and sharing requirements
+
+- Explain what data is collected, why, from which source, and how long it is retained before collection.
+- Obtain explicit, purpose-specific consent before optional external verification or public sharing.
+- Make sharing opt-in, revocable, and limited to the selected card fields.
+- Use opaque, revocable share identifiers; do not expose Telegram user IDs or private provider payloads in public URLs.
+- Provide deletion/withdrawal handling and define what must be retained for security or legal reasons.
+- Keep raw provider payloads only when necessary; prefer storing minimal claims, provenance, timestamps and provider references.
+- Do not expose sensitive personal attributes or infer protected traits.
+
+## 7. Product and implementation gates
+
+Before connecting a provider or publishing a score:
+1. Product owner confirms the exact identity attributes and eligibility rules in the master blueprint.
+2. Provider passes the evaluation gate above, or TONBYT-observed metrics are explicitly chosen instead.
+3. Calculation definitions, edge cases, confidence labels and versioning are reviewed.
+4. D1 schema and API contracts are designed around provenance and consent.
+5. Full and simplified card content is approved, including unavailable/uncertain states.
+6. Sharing privacy and revocation behaviour are specified.
+
+Until these gates pass, any interface work must use clearly labelled illustrative placeholders and must not imply live verification or fabricate a participant's score, title, history, or percentile.
+
+## 8. Current discovery conclusion
+
+The official Telegram Bot API does not provide the historical account-age or account-wide activity fields required to verify Telegram seniority and activity directly. No external provider has been approved. TONBYT can reliably begin with its own first-seen date and server-confirmed TONBYT activity, while external identity/eligibility verification remains an open research item.
+
+This document records constraints and safeguards; it does not change TONBYT economics, eligibility rules, or the Master Project Blueprint.
