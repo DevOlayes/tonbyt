@@ -1,20 +1,233 @@
-import React,{useEffect,useState} from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
-declare global{interface Window{Telegram?:{WebApp?:{initData:string;ready:()=>void;expand:()=>void;setHeaderColor?:(v:string)=>void;setBackgroundColor?:(v:string)=>void}}}}
-type User={first_name:string;display_name:string|null;onboarding_completed_at:string|null};
-const API=import.meta.env.VITE_API_BASE_URL??"";
-function App(){
- const [state,setState]=useState<"loading"|"onboarding"|"ready"|"error">("loading");
- const [name,setName]=useState("");const [message,setMessage]=useState("Connecting securely to Telegram…");const [busy,setBusy]=useState(false);const [user,setUser]=useState<User|null>(null);
- useEffect(()=>{const run=async()=>{const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();tg?.setHeaderColor?.("#f5f8fc");tg?.setBackgroundColor?.("#f5f8fc");if(!tg?.initData){setState("error");setMessage("Open TONBYT inside Telegram to continue.");return;}
- try{const r=await fetch(API+"/api/auth/telegram",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg.initData})});const d=await r.json() as {token?:string;user?:User;error?:string};if(!r.ok||!d.token||!d.user)throw new Error(d.error??"Authentication failed");sessionStorage.setItem("tonbyt_session",d.token);setUser(d.user);setName(d.user.display_name||d.user.first_name);setState(d.user.onboarding_completed_at?"ready":"onboarding");}catch(e){setState("error");setMessage(e instanceof Error?e.message:"Unable to authenticate");}};void run();},[]);
- const complete=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);try{const token=sessionStorage.getItem("tonbyt_session");const r=await fetch(API+"/api/onboarding/complete",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({displayName:name.trim()})});const d=await r.json() as {user?:User;error?:string};if(!r.ok||!d.user)throw new Error(d.error??"Could not save profile");setUser(d.user);setState("ready");}catch(e){setMessage(e instanceof Error?e.message:"Could not save profile");}finally{setBusy(false);}};
- return <main className="shell"><header className="topbar"><div className="brand">T</div><b>TONBYT</b><span>SECURE MINI APP</span></header><section className="card"><div className="orb">✦</div>
- {state==="loading"&&<><p className="eyebrow">WELCOME TO TONBYT</p><h1>Getting things ready.</h1><p className="copy">{message}</p><div className="loader"/></>}
- {state==="error"&&<><p className="eyebrow">CONNECTION REQUIRED</p><h1>Let’s get you connected.</h1><p className="copy">{message}</p><p className="hint">TONBYT authentication works inside the Telegram app.</p></>}
- {state==="onboarding"&&<><p className="eyebrow">YOUR PROFILE</p><h1>What should we call you?</h1><p className="copy">Your Telegram account is connected. Choose your display name.</p><form onSubmit={complete}><label htmlFor="displayName">Display name</label><input id="displayName" value={name} maxLength={40} onChange={e=>setName(e.target.value)} required/><button disabled={busy||!name.trim()}>{busy?"Saving…":"Continue"}</button></form>{message!=="Connecting securely to Telegram…"&&<p className="error">{message}</p>}</>}
- {state==="ready"&&<><p className="eyebrow">YOU’RE CONNECTED</p><h1>Welcome, {user?.display_name||user?.first_name}.</h1><p className="copy">Your Telegram account and TONBYT profile are ready.</p><div className="badge">● Secure connection active</div><p className="hint">Your TONBYT experience will appear here as features become available.</p></>}
- </section><footer>Built for the TON ecosystem <i>•</i> Your account stays yours</footer></main>;
+
+declare global {
+  interface Window {
+    Telegram?: {
+      WebApp?: {
+        initData: string;
+        ready: () => void;
+        expand: () => void;
+        setHeaderColor?: (value: string) => void;
+        setBackgroundColor?: (value: string) => void;
+        BackButton?: { show: () => void; hide: () => void; onClick: (fn: () => void) => void; offClick: (fn: () => void) => void };
+      };
+    };
+  }
 }
-ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);
+
+type User = {
+  id: string;
+  first_name: string;
+  last_name: string | null;
+  username: string | null;
+  language_code: string | null;
+  photo_url: string | null;
+  display_name: string | null;
+  onboarding_completed_at: string | null;
+  created_at: string;
+};
+
+type Screen = "loading" | "onboarding" | "home" | "profile" | "error";
+const API = import.meta.env.VITE_API_BASE_URL ?? "";
+
+function App() {
+  const [screen, setScreen] = useState<Screen>("loading");
+  const [user, setUser] = useState<User | null>(null);
+  const [name, setName] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const request = useCallback(async (path: string, init: RequestInit = {}) => {
+    const token = sessionStorage.getItem("tonbyt_session");
+    const response = await fetch(API + path, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+        ...init.headers,
+      },
+    });
+    const data = await response.json().catch(() => ({})) as { user?: User; error?: string };
+    if (!response.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
+    return data;
+  }, []);
+
+  useEffect(() => {
+    const start = async () => {
+      const telegram = window.Telegram?.WebApp;
+      telegram?.ready();
+      telegram?.expand();
+      telegram?.setHeaderColor?.("#f5f8fc");
+      telegram?.setBackgroundColor?.("#f5f8fc");
+      if (!telegram?.initData) {
+        setScreen("error");
+        setError("Open TONBYT inside Telegram to create or access your account.");
+        return;
+      }
+
+      try {
+        const auth = await fetch(API + "/api/auth/telegram", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ initData: telegram.initData }),
+        });
+        const authData = await auth.json() as { token?: string; user?: User; error?: string };
+        if (!auth.ok || !authData.token || !authData.user) {
+          throw new Error(authData.error ?? "We couldn't verify your Telegram account.");
+        }
+        sessionStorage.setItem("tonbyt_session", authData.token);
+
+        // Read the canonical profile after authentication so the app always
+        // renders the latest server-side onboarding and profile state.
+        const profile = await request("/api/me");
+        if (!profile.user) throw new Error("We couldn't load your TONBYT profile.");
+        setUser(profile.user);
+        setName(profile.user.display_name || "");
+        setScreen(profile.user.onboarding_completed_at ? "home" : "onboarding");
+      } catch (cause) {
+        setScreen("error");
+        setError(cause instanceof Error ? cause.message : "Unable to connect to TONBYT.");
+      }
+    };
+    void start();
+  }, [request]);
+
+  const saveProfile = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const displayName = name.trim();
+    if (displayName.length < 2 || displayName.length > 40) {
+      setError("Your display name must be between 2 and 40 characters.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await request("/api/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ displayName }),
+      });
+      if (!result.user) throw new Error("Your profile could not be refreshed.");
+      setUser(result.user);
+      setName(result.user.display_name ?? displayName);
+      setEditing(false);
+      setNotice("Your profile has been saved.");
+      setScreen("home");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "We couldn't save your profile.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const displayName = user?.display_name || user?.first_name || "TONBYT member";
+  const initials = displayName.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "T";
+
+  return (
+    <main className="app-shell">
+      <header className="app-header">
+        <div className="brand-mark">T</div>
+        <div className="brand-copy"><strong>TONBYT</strong><span>YOUR COMMUNITY. YOUR JOURNEY.</span></div>
+        {user && screen !== "loading" && screen !== "error" && (
+          <button className="header-avatar" aria-label="Open profile" onClick={() => { setError(""); setNotice(""); setScreen("profile"); }}>{initials}</button>
+        )}
+      </header>
+
+      {screen === "loading" && (
+        <section className="welcome-panel centered">
+          <div className="brand-orbit"><span>✦</span></div>
+          <p className="eyebrow">WELCOME TO TONBYT</p>
+          <h1>Your next chapter<br />starts here.</h1>
+          <p className="supporting-copy">Connecting your Telegram account securely…</p>
+          <div className="loading-track"><span /></div>
+        </section>
+      )}
+
+      {screen === "error" && (
+        <section className="welcome-panel centered">
+          <div className="brand-orbit"><span>!</span></div>
+          <p className="eyebrow">CONNECTION NEEDED</p>
+          <h1>Let's get you<br />connected.</h1>
+          <p className="supporting-copy">{error}</p>
+          <p className="micro-copy">TONBYT accounts are securely connected through Telegram.</p>
+        </section>
+      )}
+
+      {screen === "onboarding" && (
+        <section className="welcome-panel onboarding-panel">
+          <div className="step-indicator"><span className="step-active" /><span /><span /></div>
+          <p className="eyebrow">A GOOD PLACE TO START</p>
+          <h1>First, what should<br />we call you?</h1>
+          <p className="supporting-copy">Set up your TONBYT identity. You can change your display name whenever you like.</p>
+          <form className="profile-form" onSubmit={saveProfile}>
+            <label htmlFor="display-name">Your display name</label>
+            <input id="display-name" autoComplete="nickname" autoFocus value={name} maxLength={40} placeholder={user?.first_name || "Enter a name"} onChange={(event) => setName(event.target.value)} />
+            <span className="field-hint">2–40 characters. This is how you'll appear across TONBYT.</span>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <button className="primary-button" disabled={busy || name.trim().length < 2}>{busy ? "Saving your profile…" : "Create my profile"} <span>→</span></button>
+          </form>
+          <p className="privacy-note"><span>✓</span> Your Telegram identity is securely connected.</p>
+        </section>
+      )}
+
+      {screen === "home" && user && (
+        <>
+          <section className="home-intro">
+            <p className="eyebrow">YOUR TONBYT SPACE</p>
+            <h1>Good to have you<br />here, {displayName.split(" ")[0]}.</h1>
+            <p className="supporting-copy">Your TONBYT journey starts with your profile. More of your community experience is coming together here.</p>
+          </section>
+          {notice && <div className="success-banner" role="status">✓ {notice}</div>}
+          <button className="profile-summary" onClick={() => { setNotice(""); setError(""); setScreen("profile"); }}>
+            <div className="profile-avatar">{initials}</div>
+            <div className="profile-summary-copy"><span>YOUR PROFILE</span><strong>{displayName}</strong><small>{user.username ? "@" + user.username : "Telegram account connected"}</small></div>
+            <span className="chevron">›</span>
+          </button>
+          <section className="next-card">
+            <div className="next-card-icon">✧</div>
+            <div><p className="eyebrow">UP NEXT</p><h2>Your TONBYT experience</h2><p>We're getting your space ready. Your profile is saved and ready to go.</p></div>
+          </section>
+        </>
+      )}
+
+      {screen === "profile" && user && (
+        <section className="profile-page">
+          <button className="back-link" onClick={() => { setEditing(false); setError(""); setNotice(""); setScreen("home"); }}>← Back to home</button>
+          <div className="profile-hero">
+            <div className="profile-avatar profile-avatar-large">{initials}</div>
+            <p className="eyebrow">TONBYT MEMBER</p>
+            <h1>{displayName}</h1>
+            <p className="supporting-copy">{user.username ? "@" + user.username : "Connected with Telegram"}</p>
+          </div>
+          <div className="details-card">
+            <div className="details-heading"><div><p className="eyebrow">ACCOUNT DETAILS</p><h2>Your profile</h2></div><button className="text-button" onClick={() => { setName(user.display_name ?? ""); setEditing(!editing); setError(""); setNotice(""); }}>{editing ? "Cancel" : "Edit"}</button></div>
+            {editing ? (
+              <form className="profile-form edit-form" onSubmit={saveProfile}>
+                <label htmlFor="edit-display-name">Display name</label>
+                <input id="edit-display-name" autoFocus value={name} maxLength={40} onChange={(event) => setName(event.target.value)} />
+                <span className="field-hint">2–40 characters.</span>
+                {error && <p className="form-error" role="alert">{error}</p>}
+                <button className="primary-button" disabled={busy || name.trim().length < 2}>{busy ? "Saving…" : "Save changes"} <span>→</span></button>
+              </form>
+            ) : (
+              <div className="detail-row"><span>Display name</span><strong>{displayName}</strong></div>
+            )}
+            <div className="detail-row"><span>Telegram first name</span><strong>{user.first_name}</strong></div>
+            <div className="detail-row"><span>Username</span><strong>{user.username ? "@" + user.username : "Not set"}</strong></div>
+            <div className="detail-row"><span>Language</span><strong>{user.language_code?.toUpperCase() || "Not provided"}</strong></div>
+            <div className="detail-row"><span>Member since</span><strong>{new Date(user.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })}</strong></div>
+          </div>
+          {notice && <div className="success-banner" role="status">✓ {notice}</div>}
+        </section>
+      )}
+
+      <footer className="app-footer">MADE FOR THE TON COMMUNITY <span>•</span> TONBYT</footer>
+    </main>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);
