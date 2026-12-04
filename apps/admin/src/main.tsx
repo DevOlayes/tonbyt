@@ -1,15 +1,152 @@
-import React,{useEffect,useState} from "react";
+import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
-const API=import.meta.env.VITE_API_BASE_URL??"";const KEY="tonbyt_admin_session";
-type Admin={id:string;email:string;role:string};type Metrics={totalUsers:number;activeAdmins:number;newUsersLast7Days:number};type User={id:string;first_name:string;username:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
-function App(){
- const [token,setToken]=useState(sessionStorage.getItem(KEY)??"");const [admin,setAdmin]=useState<Admin|null>(null);const [metrics,setMetrics]=useState<Metrics|null>(null);const [users,setUsers]=useState<User[]>([]);const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
- const load=async(t:string)=>{const h={Authorization:"Bearer "+t};const [a,o,u]=await Promise.all([fetch(API+"/api/admin/me",{headers:h}),fetch(API+"/api/admin/overview",{headers:h}),fetch(API+"/api/admin/users?limit=10",{headers:h})]);if(!a.ok||!o.ok||!u.ok)throw new Error("Admin session expired. Please sign in again.");const ad=await a.json() as {admin:Admin};const ov=await o.json() as {metrics:Metrics};const us=await u.json() as {users:User[]};setAdmin(ad.admin);setMetrics(ov.metrics);setUsers(us.users);};
- useEffect(()=>{if(token)void load(token).catch(e=>{sessionStorage.removeItem(KEY);setToken("");setError(e.message);});},[]);
- const login=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setError("");try{const r=await fetch(API+"/api/admin/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const d=await r.json() as {token?:string;error?:string};if(!r.ok||!d.token)throw new Error(d.error??"Unable to sign in");sessionStorage.setItem(KEY,d.token);setToken(d.token);await load(d.token);}catch(e){setError(e instanceof Error?e.message:"Unable to sign in");}finally{setBusy(false);}};
- const logout=()=>{sessionStorage.removeItem(KEY);setToken("");setAdmin(null);setMetrics(null);setUsers([]);setPassword("");};
- if(!token||!admin)return <main className="login-wrap"><section className="login-card"><div className="brand">T</div><p className="eyebrow">TONBYT CONTROL CENTRE</p><h1>Admin sign in</h1><p className="muted">Secure access for authorised TONBYT operators.</p><form onSubmit={login}><label>Email address</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/><label>Password</label><input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button disabled={busy}>{busy?"Signing in…":"Sign in"}</button></form>{error&&<p className="error">{error}</p>}<p className="footnote">Admin sessions expire automatically after 8 hours.</p></section></main>;
- return <main className="dashboard"><aside className="sidebar"><div className="brand-row"><div className="brand small">T</div><strong>TONBYT</strong></div><p className="nav-label">WORKSPACE</p><div className="nav-item active">Overview</div><div className="sidebar-bottom"><span>{admin.email}</span><small>{admin.role.toUpperCase()}</small><button className="logout" onClick={logout}>Sign out</button></div></aside><section className="content"><header><div><p className="eyebrow">CONTROL CENTRE</p><h1>Overview</h1><p className="muted">Your TONBYT foundation at a glance.</p></div><div className="role-pill">{admin.role}</div></header><div className="metrics">{[["Total users",metrics?.totalUsers],["New this week",metrics?.newUsersLast7Days],["Active admins",metrics?.activeAdmins]].map(([label,value])=><article className="metric" key={String(label)}><span>{label}</span><strong>{value??"—"}</strong></article>)}</div><article className="panel"><h2>Recent users</h2><p className="muted">Latest Telegram accounts connected to TONBYT.</p><div className="table-wrap"><table><thead><tr><th>USER</th><th>TELEGRAM</th><th>ONBOARDING</th><th>JOINED</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><strong>{u.display_name||u.first_name}</strong></td><td>{u.username?"@"+u.username:"—"}</td><td>{u.onboarding_completed_at?"Complete":"Pending"}</td><td>{new Date(u.created_at+"Z").toLocaleDateString()}</td></tr>)}{!users.length&&<tr><td colSpan={4}>No users have connected yet.</td></tr>}</tbody></table></div></article><p className="notice">Phase 1 Admin foundation · Read-only user overview · Role-based access enabled</p></section></main>;
+
+const API = import.meta.env.VITE_API_BASE_URL ?? "";
+const KEY = "tonbyt_admin_session";
+
+type Admin = { id: string; email: string; role: string };
+type Metrics = { totalUsers: number; activeAdmins: number; newUsersLast7Days: number };
+type User = { id: string; first_name: string; username: string | null; display_name: string | null; onboarding_completed_at: string | null; created_at: string };
+
+function App() {
+  const [token, setToken] = useState(sessionStorage.getItem(KEY) ?? "");
+  const [admin, setAdmin] = useState<Admin | null>(null);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [users, setUsers] = useState<User[]>([]);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(Boolean(sessionStorage.getItem(KEY)));
+
+  const load = async (session: string) => {
+    const headers = { Authorization: "Bearer " + session };
+    const [adminResponse, overviewResponse, usersResponse] = await Promise.all([
+      fetch(API + "/api/admin/me", { headers }),
+      fetch(API + "/api/admin/overview", { headers }),
+      fetch(API + "/api/admin/users?limit=10", { headers }),
+    ]);
+    if (!adminResponse.ok || !overviewResponse.ok || !usersResponse.ok) {
+      throw new Error("Your admin session has expired. Please sign in again.");
+    }
+    const adminData = await adminResponse.json() as { admin: Admin };
+    const overviewData = await overviewResponse.json() as { metrics: Metrics };
+    const usersData = await usersResponse.json() as { users: User[] };
+    setAdmin(adminData.admin);
+    setMetrics(overviewData.metrics);
+    setUsers(usersData.users);
+  };
+
+  useEffect(() => {
+    if (!token) { setChecking(false); return; }
+    void load(token)
+      .catch((cause) => {
+        sessionStorage.removeItem(KEY);
+        setToken("");
+        setError(cause instanceof Error ? cause.message : "Unable to verify your session.");
+      })
+      .finally(() => setChecking(false));
+  }, []);
+
+  const login = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(API + "/api/admin/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await response.json() as { token?: string; error?: string };
+      if (!response.ok || !data.token) throw new Error(data.error ?? "Unable to sign in.");
+      sessionStorage.setItem(KEY, data.token);
+      setToken(data.token);
+      await load(data.token);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to sign in.");
+      sessionStorage.removeItem(KEY);
+      setToken("");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const logout = () => {
+    sessionStorage.removeItem(KEY);
+    setToken("");
+    setAdmin(null);
+    setMetrics(null);
+    setUsers([]);
+    setPassword("");
+  };
+
+  if (checking) {
+    return <main className="login-wrap"><section className="login-card loading-card"><div className="brand">T</div><p className="eyebrow">TONBYT CONTROL CENTRE</p><h1>Securing your workspace</h1><p className="muted">Checking your administrator session…</p><div className="loading-track"><span /></div></section></main>;
+  }
+
+  if (!token || !admin) {
+    return (
+      <main className="login-wrap">
+        <div className="login-glow" aria-hidden="true" />
+        <section className="login-card">
+          <div className="brand">T</div>
+          <p className="eyebrow">TONBYT CONTROL CENTRE</p>
+          <h1>Admin sign in</h1>
+          <p className="muted">A secure workspace for authorised TONBYT operators.</p>
+          <form onSubmit={login}>
+            <label htmlFor="admin-email">Email address</label>
+            <input id="admin-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required />
+            <label htmlFor="admin-password">Password</label>
+            <input id="admin-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
+            <button disabled={busy || !email.trim() || !password}>{busy ? "Signing in…" : "Sign in"} <span>→</span></button>
+          </form>
+          {error && <p className="error" role="alert">{error}</p>}
+          <p className="footnote"><span className="secure-dot" /> Admin sessions expire automatically after 8 hours.</p>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="dashboard">
+      <aside className="sidebar">
+        <div className="brand-row"><div className="brand small">T</div><div><strong>TONBYT</strong><small>CONTROL CENTRE</small></div></div>
+        <p className="nav-label">WORKSPACE</p>
+        <div className="nav-item active"><span className="nav-icon">▦</span><span>Overview</span><i /></div>
+        <div className="sidebar-bottom">
+          <div className="operator-avatar">{admin.email.slice(0, 1).toUpperCase()}</div>
+          <div className="operator-copy"><span>{admin.email}</span><small>{admin.role.toUpperCase()}</small></div>
+          <button className="logout" onClick={logout} aria-label="Sign out" title="Sign out">↗</button>
+        </div>
+      </aside>
+      <section className="content">
+        <header className="topbar">
+          <div><p className="eyebrow">CONTROL CENTRE <span className="eyebrow-separator">/</span> OVERVIEW</p><h1>Overview</h1><p className="muted">Your TONBYT foundation at a glance.</p></div>
+          <div className="topbar-meta"><span className="live-indicator"><i /> SYSTEM ONLINE</span><div className="role-pill">{admin.role}</div></div>
+        </header>
+        <section className="welcome-strip">
+          <div><p className="eyebrow">WORKSPACE SUMMARY</p><h2>Welcome back.</h2><p>Here’s the latest snapshot of your TONBYT community.</p></div>
+          <div className="welcome-symbol" aria-hidden="true">✦</div>
+        </section>
+        <div className="section-heading"><div><p className="eyebrow">AT A GLANCE</p><h2>Platform metrics</h2></div><span className="updated-label">LIVE ACCOUNT DATA</span></div>
+        <div className="metrics">
+          <article className="metric metric-primary"><div className="metric-top"><span>Total users</span><i>◎</i></div><strong>{metrics?.totalUsers ?? "—"}</strong><small>All connected Telegram accounts</small></article>
+          <article className="metric"><div className="metric-top"><span>New this week</span><i>↗</i></div><strong>{metrics?.newUsersLast7Days ?? "—"}</strong><small>Accounts created in the last 7 days</small></article>
+          <article className="metric"><div className="metric-top"><span>Active admins</span><i>⌘</i></div><strong>{metrics?.activeAdmins ?? "—"}</strong><small>Enabled operator accounts</small></article>
+        </div>
+        <article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">COMMUNITY</p><h2>Recent users</h2><p className="muted">Latest Telegram accounts connected to TONBYT.</p></div><span className="count-pill">{users.length} shown</span></div>
+          <div className="table-wrap"><table><thead><tr><th>USER</th><th>TELEGRAM</th><th>ONBOARDING</th><th>JOINED</th></tr></thead><tbody>
+            {users.map((user) => <tr key={user.id}><td><div className="user-cell"><span className="table-avatar">{(user.display_name || user.first_name).slice(0, 1).toUpperCase()}</span><strong>{user.display_name || user.first_name}</strong></div></td><td>{user.username ? "@" + user.username : "—"}</td><td><span className={user.onboarding_completed_at ? "status status-complete" : "status status-pending"}><i />{user.onboarding_completed_at ? "Complete" : "Pending"}</span></td><td>{new Date(user.created_at + "Z").toLocaleDateString()}</td></tr>)}
+            {!users.length && <tr><td className="empty-state" colSpan={4}>No users have connected yet.</td></tr>}
+          </tbody></table></div>
+        </article>
+        <footer className="content-footer"><span>TONBYT ADMIN</span><span>PHASE 1 · FOUNDATION</span></footer>
+      </section>
+    </main>
+  );
 }
-ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><App/></React.StrictMode>);
+
+ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);
