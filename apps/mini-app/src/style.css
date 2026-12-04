@@ -326,3 +326,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .identity-card .participation-tenure { margin:18px 0 12px; }
 .identity-card .participation-metric { color:var(--blue-soft); }
 .identity-card .participation-disclaimer { margin:14px 0 0; color:#9AA5B2; font-size:10px; line-height:1.55; }
+
+.identity-history { margin-top:16px; padding:18px; border:1px solid rgba(106,170,216,.18); border-radius:18px; background:#1D2733; }
+.identity-history-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid rgba(255,255,255,.06); }
+.identity-history-row strong { display:block; color:var(--text); font-size:12px; }
+.identity-history-row small,.identity-history-row time { color:#8D99A6; font-size:10px; }
+.identity-share-controls { margin-top:16px; }
+.identity-share-controls>p { margin:0 0 10px; color:var(--text); font-size:13px; font-weight:700; }
+.consent-toggle { display:flex; align-items:flex-start; gap:9px; color:#AEB8C3; font-size:11px; line-height:1.5; }
+.consent-toggle input { accent-color:#3298F0; margin-top:2px; }
+.identity-share-buttons { display:flex; gap:8px; margin-top:12px; }
+.identity-share-buttons button,.identity-share-url button { border:0; border-radius:10px; padding:10px 13px; color:#F8F8F8; background:#287FC6; font-size:11px; font-weight:700; }
+.identity-share-buttons button:disabled { opacity:.4; }
+.identity-share-url { display:flex; gap:8px; align-items:center; margin-top:12px; padding:8px; border-radius:10px; background:#151E27; }
+.identity-share-url span { flex:1; min-width:0; overflow-wrap:anywhere; color:#AEB8C3; font-size:10px; }
+.identity-share-url button { flex-shrink:0; }
