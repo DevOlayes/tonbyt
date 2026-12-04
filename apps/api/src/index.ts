@@ -209,10 +209,10 @@ app.post("/api/onboarding/complete",async c=>{
  if(c.env.FEATURE_ONBOARDING==="false")return c.json({error:"Onboarding unavailable"},503);
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
- const eligibilityUser=await c.env.DB.prepare("SELECT telegram_id FROM users WHERE telegram_id=?").bind(id).first<{telegram_id:string}>();
+ const eligibilityUser=await c.env.DB.prepare("undefined").bind(id).first<{id:string;telegram_id:string}>();
  if(!eligibilityUser)return c.json({error:"User not found"},404);
  const eligibilityEstimate=estimateTelegramAccountAgeFromId(eligibilityUser.telegram_id);
- await recordEligibilityVerification(c.env.DB,eligibilityUser.telegram_id,eligibilityUser.telegram_id,eligibilityEstimate);
+ await recordEligibilityVerification(c.env.DB,eligibilityUser.id,eligibilityUser.telegram_id,eligibilityEstimate);
  if(eligibilityEstimate.status!=="estimated")return c.json({error:"We cannot estimate your Telegram account age from the available reference range yet. Your onboarding is paused until a reliable verification result is available.",eligibility:"pending_verification"},403);
  if(!eligibilityEstimate.eligibleByEstimate)return c.json({error:"Your Telegram account is estimated to be younger than TONBYT's minimum three-month requirement. Please return when it qualifies.",eligibility:"not_yet_eligible_by_estimate"},403);
  const body=await c.req.json<{displayName?:string}>().catch(()=>null);
