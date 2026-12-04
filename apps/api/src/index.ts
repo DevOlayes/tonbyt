@@ -4,7 +4,7 @@ import { recordActivityEvent } from "./activity";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
-type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
+type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
 const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","admins.manage","settings.manage","audit.read"],admin:["dashboard.read","users.read","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
@@ -14,6 +14,37 @@ app.use("/api/*",async(c,next)=>{const origin=c.req.header("Origin");if(origin&&
 app.use("/api/*",async(c,next)=>{const start=Date.now();const requestId=crypto.randomUUID();await next();console.log(JSON.stringify({level:"info",event:"api_request",requestId,method:c.req.method,path:new URL(c.req.url).pathname,status:c.res.status,durationMs:Date.now()-start}));});
 app.onError((err,c)=>{console.error(JSON.stringify({level:"error",event:"api_error",path:new URL(c.req.url).pathname,message:err.message}));return c.json({error:"Internal server error"},500);});
 app.get("/health",c=>c.json({service:"tonbyt-api",status:"ok"}));
+app.post("/api/telegram/webhook",async c=>{
+ const expected=c.env.TELEGRAM_WEBHOOK_SECRET??"";
+ const supplied=c.req.header("X-Telegram-Bot-Api-Secret-Token")??"";
+ if(!expected||!constantTimeEqual(expected,supplied))return c.json({error:"Unauthorized webhook"},401);
+ const length=Number(c.req.header("Content-Length")??0);
+ if(length>65536)return c.json({error:"Payload too large"},413);
+ const update=await c.req.json<{update_id?:number;message?:{text?:string;chat?:{id?:number|string;type?:string};from?:{id?:number}}}>().catch(()=>null);
+ const message=update?.message;
+ const chatId=message?.chat?.id;
+ const text=typeof message?.text==="string"?message.text.trim():"";
+ if(!Number.isSafeInteger(update?.update_id)||chatId===undefined||message?.chat?.type!=="private"||!text.startsWith("/"))return c.json({ok:true});
+ const command=text.split(/\\s+/,1)[0].split("@")[0].toLowerCase();
+ if(command!=="/start"&&command!=="/help")return c.json({ok:true});
+ const miniAppUrl=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
+ const welcome="Welcome to TONBYT.\\n\\nDiscover your Telegram identity, explore TONBYT Core, earn BYT Points through eligible activities, and connect with the community.\\n\\nOpen TONBYT to begin. Your Telegram account must meet the minimum three-month eligibility requirement before onboarding can be completed.";
+ const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({
+   chat_id:chatId,
+   text:command==="/help"?"TONBYT helps you discover your Telegram identity and participate in the TONBYT community. Open the Mini App to continue.":welcome,
+   reply_markup:{inline_keyboard:[[{text:"Open TONBYT",web_app:{url:miniAppUrl}}]]}
+  })
+ });
+ if(!response.ok){
+  console.error(JSON.stringify({level:"error",event:"telegram_bot_send_failed",status:response.status,updateId:update?.update_id}));
+  return c.json({ok:false},502);
+ }
+ return c.json({ok:true});
+});
+
 app.get("/api/config",c=>c.json({features:{onboarding:c.env.FEATURE_ONBOARDING!=="false",admin:c.env.FEATURE_ADMIN!=="false"}}));
 app.post("/api/auth/telegram",async c=>{
  if(!c.env.TELEGRAM_BOT_TOKEN||!c.env.SESSION_SECRET)return c.json({error:"Authentication is not configured"},503);
