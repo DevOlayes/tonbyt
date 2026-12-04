@@ -30,6 +30,17 @@ async function getTelegramId(c:any):Promise<string|null>{const m=/^Bearer ([A-Za
 async function getAdmin(c:any){if(c.env.FEATURE_ADMIN==="false"||!c.env.SESSION_SECRET)return null;const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");if(!m)return null;const a=await verifyAdminSession(m[1],c.env.SESSION_SECRET);if(!a)return null;const row=await c.env.DB.prepare("SELECT is_active FROM admin_users WHERE id=?").bind(a.sub).first();return (row as {is_active:number}|null)?.is_active===1?a:null;}
 app.get("/api/me",async c=>{const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();return user?c.json({user},200,{"Cache-Control":"no-store"}):c.json({error:"User not found"},404);});
 app.post("/api/onboarding/complete",async c=>{if(c.env.FEATURE_ONBOARDING==="false")return c.json({error:"Onboarding unavailable"},503);const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);const body=await c.req.json<{displayName?:string}>().catch(()=>null);const name=typeof body?.displayName==="string"?body.displayName.trim():"";if(!name||name.length>40)return c.json({error:"Display name must be 1–40 characters"},400);await c.env.DB.prepare("UPDATE users SET display_name=?,onboarding_completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE telegram_id=?").bind(name,id).run();const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();return c.json({user},200,{"Cache-Control":"no-store"});});
+app.patch("/api/profile",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const body=await c.req.json<{displayName?:string}>().catch(()=>null);
+ const name=typeof body?.displayName==="string"?body.displayName.trim():"";
+ if(name.length<2||name.length>40)return c.json({error:"Display name must be between 2 and 40 characters"},400);
+ const result=await c.env.DB.prepare("UPDATE users SET display_name=?,updated_at=CURRENT_TIMESTAMP WHERE telegram_id=?").bind(name,id).run();
+ if(!result.meta.changes)return c.json({error:"User profile not found"},404);
+ const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();
+ return c.json({user},200,{"Cache-Control":"no-store"});
+});
 app.post("/api/admin/auth/login",async c=>{
  if(c.env.FEATURE_ADMIN==="false")return c.json({error:"Admin access disabled"},503);
  if(!c.env.SESSION_SECRET||!c.env.ADMIN_EMAIL||!c.env.ADMIN_PASSWORD)return c.json({error:"Admin login is not configured"},503);
