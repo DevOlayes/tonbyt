@@ -83,7 +83,7 @@ app.get("/api/identity/summary",async c=>{
  const estimate=estimateTelegramAccountAgeFromId(user.telegram_id);
  await recordEligibilityVerification(c.env.DB,user.id,user.telegram_id,estimate);
  const snapshot=buildIdentitySnapshot(estimate,{username:user.username,photoUrl:user.photo_url,languageCode:user.language_code});
- let saved=await c.env.DB.prepare("SELECT id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at FROM identity_results WHERE user_id=? ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<any>();
+ let saved=await c.env.DB.prepare("SELECT id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<any>();
  if(!saved && snapshot.combinedTitle){
   saved=await c.env.DB.prepare("INSERT INTO identity_results (user_id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at) VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at")
    .bind(user.id,snapshot.seniorityCategory,snapshot.activityCategory,snapshot.combinedTitle,snapshot.seniorityMethod,snapshot.activityMethod,snapshot.seniorityConfidence,snapshot.activityConfidence).first<any>();
@@ -229,7 +229,7 @@ app.post("/api/onboarding/complete",async c=>{
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"onboarding_completed",sourceType:"onboarding",sourceReference:user.id,idempotencyKey:"onboarding_completed:"+user.id,occurredAt:user.onboarding_completed_at??undefined});
  const identitySnapshot=buildIdentitySnapshot(eligibilityEstimate,{username:user.username,photoUrl:user.photo_url,languageCode:user.language_code});
  if(identitySnapshot.combinedTitle){
-  const existing=await c.env.DB.prepare("SELECT id FROM identity_results WHERE user_id=? ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<{id:string}>();
+  const existing=await c.env.DB.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<{id:string}>();
   if(!existing)await c.env.DB.prepare("INSERT INTO identity_results (user_id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at) VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)").bind(user.id,identitySnapshot.seniorityCategory,identitySnapshot.activityCategory,identitySnapshot.combinedTitle,identitySnapshot.seniorityMethod,identitySnapshot.activityMethod,identitySnapshot.seniorityConfidence,identitySnapshot.activityConfidence).run();
  }
  return c.json({user,identity:{status:identitySnapshot.combinedTitle?"estimated":"partial",...identitySnapshot}},200,{"Cache-Control":"no-store"});
