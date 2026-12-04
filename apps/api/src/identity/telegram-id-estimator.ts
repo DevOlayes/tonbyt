@@ -5,6 +5,7 @@ export type TelegramIdEstimate = {
   source: "telegram_user_id_interpolation";
   estimatedRegistrationDate: string;
   estimatedAgeDays: number;
+  estimatedAgeMonths: number;
   eligibleByEstimate: boolean;
   confidence: "low";
   uncertainty: "not_calibrated";
@@ -96,12 +97,16 @@ export function estimateTelegramAccountAgeFromId(
   }
 
   const ageDays = Math.max(0, Math.floor((now.getTime() - estimatedDate.getTime()) / 86_400_000));
+  let estimatedAgeMonths = Math.max(0, (now.getUTCFullYear() - estimatedDate.getUTCFullYear()) * 12 + now.getUTCMonth() - estimatedDate.getUTCMonth());
+  while (estimatedAgeMonths > 0 && estimatedTimestamp > subtractCalendarMonths(now, estimatedAgeMonths).getTime()) estimatedAgeMonths--;
+  while (estimatedTimestamp <= subtractCalendarMonths(now, estimatedAgeMonths + 1).getTime()) estimatedAgeMonths++;
   const minimumEligibleDate = subtractCalendarMonths(now, 3);
   return {
     status: "estimated",
     source: "telegram_user_id_interpolation",
     estimatedRegistrationDate: estimatedDate.toISOString(),
     estimatedAgeDays: ageDays,
+    estimatedAgeMonths,
     eligibleByEstimate: estimatedDate <= minimumEligibleDate,
     confidence: "low",
     uncertainty: "not_calibrated",
