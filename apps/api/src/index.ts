@@ -4,7 +4,7 @@ import { recordActivityEvent } from "./activity";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
-type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;TELEGRAM_WEBHOOK_SETUP_SECRET?:string;MINI_APP_URL?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
+type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
 const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","admins.manage","settings.manage","audit.read"],admin:["dashboard.read","users.read","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
@@ -44,26 +44,6 @@ app.post("/api/telegram/webhook",async c=>{
   return c.json({ok:false},502);
  }
  return c.json({ok:true});
-});
-
-app.post("/api/internal/telegram/register-webhook",async c=>{
- const setupSecret=c.env.TELEGRAM_WEBHOOK_SETUP_SECRET??"";
- const supplied=c.req.header("X-TONBYT-Webhook-Setup")??"";
- if(!setupSecret||!constantTimeEqual(setupSecret,supplied))return c.json({error:"Unauthorized"},401);
- if(!c.env.TELEGRAM_BOT_TOKEN||!c.env.TELEGRAM_WEBHOOK_SECRET)return c.json({error:"Telegram webhook configuration is incomplete"},503);
- let webhookUrl:string;
- try{
-  const appUrl=new URL(c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/");
-  if(appUrl.protocol!=="https:")return c.json({error:"Mini App URL must use HTTPS"},500);
-  webhookUrl=new URL("/api/telegram/webhook",appUrl).toString();
- }catch{return c.json({error:"Mini App URL is invalid"},500);}
- const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/setWebhook",{
-  method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({url:webhookUrl,secret_token:c.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message"],drop_pending_updates:false})
- });
- const result=await response.json<{ok?:boolean;description?:string}>().catch((): {ok?:boolean;description?:string} => ({ok:false}));
- if(!response.ok||!result.ok)return c.json({error:"Telegram rejected webhook registration",description:result.description??"Unknown Telegram API error"},502);
- return c.json({ok:true,webhookUrl});
 });
 
 app.get("/api/config",c=>c.json({features:{onboarding:c.env.FEATURE_ONBOARDING!=="false",admin:c.env.FEATURE_ADMIN!=="false"}}));
