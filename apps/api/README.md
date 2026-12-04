@@ -1,40 +1,40 @@
 # TONBYT API
 
-## Required secrets
+## Required Worker secrets
+Set these with Wrangler or the deployment workflow; never commit real values:
+- TELEGRAM_BOT_TOKEN
+- SESSION_SECRET
+- ADMIN_EMAIL
+- ADMIN_PASSWORD_HASH
 
-Set Worker secrets using Wrangler (never commit real values):
+Set APP_ORIGIN to the exact Mini App origin and ADMIN_ORIGIN to the exact Admin origin. Local development can use .dev.vars copied from .dev.vars.example.
 
-```sh
-npx wrangler secret put TELEGRAM_BOT_TOKEN
-npx wrangler secret put SESSION_SECRET
-```
-
-Set `APP_ORIGIN` as a Worker environment variable to the exact deployed Mini
-App origin. Local development can use `.dev.vars`, copied from
-`.dev.vars.example`.
-
-## D1
-
-Create a dedicated development D1 database, update the placeholder database ID
-in `wrangler.jsonc`, then apply migrations locally before remote development:
+## Initial Admin account
+The first login using ADMIN_EMAIL and ADMIN_PASSWORD_HASH provisions that address as the owner role. The password hash uses PBKDF2-SHA-256 with 310,000 iterations and a unique random salt. Generate it locally:
 
 ```sh
-npx wrangler d1 migrations apply tonbyt-dev --local
-npx wrangler d1 migrations apply tonbyt-dev --remote
+read -s ADMIN_PASSWORD
+export ADMIN_PASSWORD
+node scripts/generate-admin-password-hash.mjs
+unset ADMIN_PASSWORD
 ```
 
-Do not run remote commands until the intended development database is verified.
+Store the resulting hash as the GitHub Actions secret ADMIN_PASSWORD_HASH and the intended owner email as ADMIN_EMAIL. Never paste the password or hash into chat, source control, or logs. Admin sessions expire after eight hours. MFA is intentionally not part of this product's Phase 1.
 
-## Authentication contract
+## D1 migrations
+Apply migrations to the intended database:
 
-- `POST /api/auth/telegram` accepts Telegram Web App `initData`.
-- The Worker validates Telegram's HMAC signature and auth timestamp using the
-  bot token; the client is never trusted to assert a Telegram user identity.
-- A user record is created or updated in D1.
-- The response includes a seven-day signed bearer token and the public user
-  profile. The token is held in sessionStorage by the Mini App.
-- `GET /api/me` returns the authenticated user's profile.
+```sh
+npx wrangler d1 migrations apply tonbyt-dev --remote --config apps/api/wrangler.jsonc
+```
 
-The session signing secret must be a long, random secret. Rotate it to revoke
-all issued sessions. Add rate limiting and operational monitoring before
-production launch.
+## Authentication
+- POST /api/auth/telegram accepts Telegram Web App initData, validates its HMAC and auth timestamp server-side, and creates/updates a D1 user.
+- The response contains a seven-day signed bearer session.
+- GET /api/me returns the authenticated profile.
+- POST /api/onboarding/complete stores the user's display name.
+- POST /api/admin/auth/login authenticates the provisioned Admin account.
+- GET /api/admin/me and /api/admin/overview require an active Admin session.
+- GET /api/admin/users is read-only and available to the Admin roles.
+
+The session signing secret must be long and random. Rotating it revokes all issued sessions. Feature flags can disable onboarding or Admin endpoints using FEATURE_ONBOARDING=false or FEATURE_ADMIN=false.
