@@ -54,6 +54,19 @@ type IdentitySummary = {
   };
   eligibility: { status: string; minimumAgeMonths: number; confidence?: string; reason?: string };
 };
+type IdentityHistoryItem = {
+  id: string;
+  seniority_category: string | null;
+  activity_category: string | null;
+  combined_title: string | null;
+  seniority_percentile: number | null;
+  activity_percentile: number | null;
+  seniority_method: string | null;
+  activity_method: string | null;
+  seniority_confidence: string | null;
+  activity_confidence: string | null;
+  calculated_at: string;
+};
 type ActivityTimelineEvent = { event_type: string; source_type: string; occurred_at: string };
 type Screen = "loading" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -63,6 +76,9 @@ function App() {
   const [user, setUser] = useState<User | null>(null);
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
   const [identity, setIdentity] = useState<IdentitySummary | null>(null);
+  const [identityHistory, setIdentityHistory] = useState<IdentityHistoryItem[]>([]);
+  const [shareConsent, setShareConsent] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
@@ -80,7 +96,11 @@ function App() {
         ...init.headers,
       },
     });
-    const data = await response.json().catch(() => ({})) as { user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary; identity?: IdentitySummary; error?: string };
+    const data = await response.json().catch(() => ({})) as {
+      user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
+      identity?: IdentitySummary; history?: IdentityHistoryItem[];
+      consent?: { active: boolean }; share?: { url: string }; error?: string;
+    };
     if (!response.ok) {
       if (response.status === 401) {
         sessionStorage.removeItem("tonbyt_session");
@@ -127,15 +147,19 @@ function App() {
           const identityResult = await request("/api/identity/summary");
           setIdentity(identityResult.identity ?? null);
           eligibleByEstimate = identityResult.identity?.eligibility?.status === "eligible_by_estimate";
+        } catch { setIdentity(null); }
+        try {
           const participationResult = await request("/api/participation/summary");
           setParticipation(participationResult.participation ?? null);
           const activityResult = await request("/api/participation/activity?limit=8");
           setActivityEvents(activityResult.events ?? []);
-        } catch {
-          setIdentity(null);
-          setParticipation(null);
-          setActivityEvents([]);
-        }
+        } catch { setParticipation(null); setActivityEvents([]); }
+        try {
+          const historyResult = await request("/api/identity/history");
+          setIdentityHistory(historyResult.history ?? []);
+          const consentResult = await request("/api/identity/share-consent");
+          setShareConsent(consentResult.consent?.active ?? false);
+        } catch { setIdentityHistory([]); setShareConsent(false); }
         setScreen(profile.user.onboarding_completed_at ? "home" : eligibleByEstimate ? "onboarding" : "eligibility");
       } catch (cause) {
         setScreen("error");
@@ -144,6 +168,29 @@ function App() {
     };
     void start();
   }, [request]);
+
+  const updateShareConsent = async (accepted: boolean) => {
+    setBusy(true); setError(""); setShareUrl("");
+    try {
+      await request("/api/identity/share-consent", { method: "POST", body: JSON.stringify({ accepted }) });
+      setShareConsent(accepted);
+      setNotice(accepted ? "Identity-card sharing enabled. You can revoke it at any time." : "Identity-card sharing consent revoked. Existing links have been disabled.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update sharing consent.");
+    } finally { setBusy(false); }
+  };
+
+  const createIdentityShare = async (cardType: "full" | "simplified") => {
+    setBusy(true); setError(""); setShareUrl("");
+    try {
+      const result = await request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) });
+      if (!result.share?.url) throw new Error("The identity share link could not be created.");
+      setShareUrl(result.share.url);
+      setNotice(cardType === "full" ? "Full identity share link created." : "Simplified identity share link created.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to create identity share link.");
+    } finally { setBusy(false); }
+  };
 
   const saveProfile = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -284,7 +331,7 @@ function App() {
               {identity.seniority.estimate ? (
                 <>
                   <div className="participation-tenure">
-                    <span className="participation-metric">{Math.floor(identity.seniority.estimate.estimatedAgeDays / 30.4375)}</span>
+                    <span className="participation-metric">{identity.seniority.estimate.estimatedAgeMonths}</span>
                     <span className="participation-metric-label">estimated months on Telegram</span>
                   </div>
                   <div className="participation-detail"><span>Estimated account start</span><strong>{new Date(identity.seniority.estimate.estimatedRegistrationDate).toLocaleDateString(undefined,{month:"short",year:"numeric"})}</strong></div>
@@ -293,6 +340,26 @@ function App() {
               ) : (
                 <p className="participation-disclaimer">{identity.seniority.reason}</p>
               )}
+            </section>
+          )}
+          {identityHistory.length > 0 && (
+            <section className="identity-history" aria-labelledby="identity-history-title">
+              <div className="activity-timeline-heading"><div><p className="eyebrow">YOUR IDENTITY</p><h2 id="identity-history-title">Identity history</h2></div><span>{identityHistory.length} RESULTS</span></div>
+              {identityHistory.map((item) => (
+                <div className="identity-history-row" key={item.id}>
+                  <div><strong>{item.combined_title ?? "Identity result"}</strong><small>{item.seniority_category ?? "Seniority pending"} · {item.activity_category ?? "Activity pending"}</small></div>
+                  <time>{new Date(item.calculated_at.replace(" ","T") + (item.calculated_at.includes("Z") ? "" : "Z")).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}</time>
+                </div>
+              ))}
+              <div className="identity-share-controls">
+                <p>Share your identity card</p>
+                <label className="consent-toggle"><input type="checkbox" checked={shareConsent} disabled={busy} onChange={event => void updateShareConsent(event.target.checked)} /> I agree to share my identity card through a trackable TONBYT link.</label>
+                <div className="identity-share-buttons">
+                  <button type="button" disabled={!shareConsent || busy} onClick={() => void createIdentityShare("full")}>Full card</button>
+                  <button type="button" disabled={!shareConsent || busy} onClick={() => void createIdentityShare("simplified")}>Simplified card</button>
+                </div>
+                {shareUrl && <div className="identity-share-url"><span>{shareUrl}</span><button type="button" onClick={() => void navigator.clipboard?.writeText(shareUrl)}>Copy link</button></div>}
+              </div>
             </section>
           )}
           {participation && (
