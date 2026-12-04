@@ -7,7 +7,7 @@
     {
       "binding": "DB",
       "database_name": "tonbyt-dev",
-      "database_id": "REPLACE_WITH_DEV_D1_DATABASE_ID",
+      "database_id": "fc00276f-216b-4905-ba39-d2435b079704",
       "migrations_dir": "migrations"
     }
   ]
