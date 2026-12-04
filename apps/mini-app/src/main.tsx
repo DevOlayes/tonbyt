@@ -45,7 +45,8 @@ type IdentitySummary = {
     reason: string;
     estimate?: {
       estimatedRegistrationDate: string;
-      estimatedAgeDays: number;\n      estimatedAgeMonths: number;
+      estimatedAgeDays: number;
+      estimatedAgeMonths: number;
       eligibleByEstimate: boolean;
       confidence: string;
       uncertainty: string;
