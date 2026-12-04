@@ -9,12 +9,12 @@ async function derive(password:string,salt:Uint8Array,iterations:number):Promise
 }
 export async function hashAdminPassword(password:string):Promise<string>{
  const salt=crypto.getRandomValues(new Uint8Array(16));
- const hash=new Uint8Array(await derive(password,salt,310000));
+ const hash=new Uint8Array(await derive(password,salt,100000));
  return ["pbkdf2","310000",b64u(salt),b64u(hash)].join("$");
 }
 export async function verifyAdminPassword(password:string,stored:string):Promise<boolean>{
  const [scheme,it,salt,hash]=stored.split("$"); const n=Number(it);
- if(scheme!=="pbkdf2"||!Number.isInteger(n)||n<100000||n>1000000||!salt||!hash)return false;
+ if(scheme!=="pbkdf2"||!Number.isInteger(n)||n<100000||n>100000||!salt||!hash)return false;
  try{const a=new Uint8Array(await derive(password,unb64u(salt),n));const b=unb64u(hash);if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0;}catch{return false;}
 }
 export type AdminRole="owner"|"admin"|"support"|"viewer";
