@@ -8,12 +8,16 @@ const KEY = "tonbyt_admin_session";
 type Admin = { id: string; email: string; role: string };
 type Metrics = { totalUsers: number; activeAdmins: number; newUsersLast7Days: number };
 type User = { id: string; first_name: string; username: string | null; display_name: string | null; onboarding_completed_at: string | null; created_at: string };
+type TelegramWebhook = { configured: boolean; url: string; pendingUpdateCount: number; lastError: string | null; lastErrorAt: number | null };
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem(KEY) ?? "");
   const [admin, setAdmin] = useState<Admin | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [users, setUsers] = useState<User[]>([]);
+  const [webhook, setWebhook] = useState<TelegramWebhook | null>(null);
+  const [webhookBusy, setWebhookBusy] = useState(false);
+  const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -36,6 +40,10 @@ function App() {
     setAdmin(adminData.admin);
     setMetrics(overviewData.metrics);
     setUsers(usersData.users);
+    if (adminData.admin.role === "owner") {
+      const webhookResponse = await fetch(API + "/api/admin/telegram/webhook", { headers });
+      if (webhookResponse.ok) { const webhookData = await webhookResponse.json() as { webhook: TelegramWebhook }; setWebhook(webhookData.webhook); }
+    }
   };
 
   useEffect(() => {
@@ -71,6 +79,22 @@ function App() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const registerTelegramWebhook = async () => {
+    setWebhookBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(API + "/api/admin/telegram/webhook/register", {
+        method: "POST", headers: { Authorization: "Bearer " + token },
+      });
+      const data = await response.json() as { ok?: boolean; url?: string; error?: string; description?: string };
+      if (!response.ok || !data.ok) throw new Error(data.description ?? data.error ?? "Unable to register Telegram webhook.");
+      const refreshed = await fetch(API + "/api/admin/telegram/webhook", { headers: { Authorization: "Bearer " + token } });
+      if (refreshed.ok) { const result = await refreshed.json() as { webhook: TelegramWebhook }; setWebhook(result.webhook); }
+      setNotice("Telegram webhook registered successfully.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to register Telegram webhook.");
+    } finally { setWebhookBusy(false); }
   };
 
   const logout = () => {
@@ -136,6 +160,19 @@ function App() {
           <article className="metric"><div className="metric-top"><span>New this week</span><i>↗</i></div><strong>{metrics?.newUsersLast7Days ?? "—"}</strong><small>Accounts created in the last 7 days</small></article>
           <article className="metric"><div className="metric-top"><span>Active admins</span><i>⌘</i></div><strong>{metrics?.activeAdmins ?? "—"}</strong><small>Enabled operator accounts</small></article>
         </div>
+        {admin.role === "owner" && (
+          <article className="panel integration-panel">
+            <div className="panel-heading"><div><p className="eyebrow">TELEGRAM INTEGRATION</p><h2>Bot webhook</h2><p className="muted">Connect Telegram updates to the TONBYT bot entry flow.</p></div><span className={webhook?.configured ? "status status-complete" : "status status-pending"}><i />{webhook?.configured ? "Connected" : "Not connected"}</span></div>
+            <div className="integration-details">
+              <div><small>Webhook endpoint</small><strong>{webhook?.url || "https://tonbyt-api-dev.kyledicks2002.workers.dev/api/telegram/webhook"}</strong></div>
+              <div><small>Pending updates</small><strong>{webhook?.pendingUpdateCount ?? "—"}</strong></div>
+              {webhook?.lastError && <p className="error">Telegram's last delivery error: {webhook.lastError}</p>}
+            </div>
+            <button className="integration-action" onClick={() => void registerTelegramWebhook()} disabled={webhookBusy}>{webhookBusy ? "Connecting…" : webhook?.configured ? "Refresh webhook registration" : "Connect Telegram bot"}</button>
+            {notice && <p className="success-notice" role="status">{notice}</p>}
+            {error && <p className="error" role="alert">{error}</p>}
+          </article>
+        )}
         <article className="panel">
           <div className="panel-heading"><div><p className="eyebrow">COMMUNITY</p><h2>Recent users</h2><p className="muted">Latest Telegram accounts connected to TONBYT.</p></div><span className="count-pill">{users.length} shown</span></div>
           <div className="table-wrap"><table><thead><tr><th>USER</th><th>TELEGRAM</th><th>ONBOARDING</th><th>JOINED</th></tr></thead><tbody>
