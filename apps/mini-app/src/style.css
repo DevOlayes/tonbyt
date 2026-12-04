@@ -320,3 +320,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .onboarding-overview > div { display:grid; gap:4px; padding:12px 14px; border:1px solid rgba(255,255,255,.055); border-radius:13px; background:rgba(29,39,51,.72); }
 .onboarding-overview strong { color:#F8F8F8; font-size:12px; }
 .onboarding-overview span { color:#9AA5B2; font-size:11px; line-height:1.5; }
+
+.identity-card { margin-top:15px; padding:19px 20px; border:1px solid rgba(106,170,216,.22); border-radius:18px; background:linear-gradient(145deg,#202F3D,#1D2733); }
+.identity-card .participation-card-heading h2 { margin:0; color:var(--text); font-size:17px; }
+.identity-card .participation-tenure { margin:18px 0 12px; }
+.identity-card .participation-metric { color:var(--blue-soft); }
+.identity-card .participation-disclaimer { margin:14px 0 0; color:#9AA5B2; font-size:10px; line-height:1.55; }
