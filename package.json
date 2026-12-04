@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "build:deploy": "npm run build --workspace=@tonbyt/mini-app && npm run build --workspace=@tonbyt/admin && rm -rf apps/api/public && mkdir -p apps/api/public/admin && cp -R apps/mini-app/dist/. apps/api/public/ && cp -R apps/admin/dist/. apps/api/public/admin/"
   },
   "overrides": {
     "rollup": "4.69.3"
