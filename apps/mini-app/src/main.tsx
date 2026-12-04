@@ -52,7 +52,13 @@ function App() {
       },
     });
     const data = await response.json().catch(() => ({})) as { user?: User; error?: string };
-    if (!response.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
+    if (!response.ok) {
+      if (response.status === 401) {
+        sessionStorage.removeItem("tonbyt_session");
+        throw new Error("Your session has expired. Close and reopen TONBYT in Telegram to reconnect.");
+      }
+      throw new Error(data.error ?? "Something went wrong. Please try again.");
+    }
     return data;
   }, []);
 
@@ -124,6 +130,24 @@ function App() {
     }
   };
 
+  useEffect(() => {
+    const backButton = window.Telegram?.WebApp?.BackButton;
+    if (!backButton) return;
+    const goBack = () => {
+      setEditing(false);
+      setError("");
+      setNotice("");
+      setScreen("home");
+    };
+    if (screen === "profile") {
+      backButton.show();
+      backButton.onClick(goBack);
+    } else {
+      backButton.hide();
+    }
+    return () => backButton.offClick(goBack);
+  }, [screen]);
+
   const displayName = user?.display_name || user?.first_name || "TONBYT member";
   const initials = displayName.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "T";
 
@@ -154,6 +178,7 @@ function App() {
           <h1>Let's get you<br />connected.</h1>
           <p className="supporting-copy">{error}</p>
           <p className="micro-copy">TONBYT accounts are securely connected through Telegram.</p>
+          <button className="primary-button" type="button" onClick={() => window.location.reload()}>Try again <span>↻</span></button>
         </section>
       )}
 
