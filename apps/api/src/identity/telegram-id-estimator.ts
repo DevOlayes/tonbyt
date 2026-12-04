@@ -73,7 +73,7 @@ function subtractCalendarMonths(date: Date, months: number): Date {
 export function estimateTelegramAccountAgeFromId(
   telegramUserId: string | number,
   now: Date = new Date(),
-  anchors: readonly Anchor[] = rawAnchors as Anchor[],
+  anchors: readonly Anchor[] = rawAnchors as unknown as Anchor[],
 ): TelegramIdEstimateResult {
   const id = typeof telegramUserId === "string" ? Number(telegramUserId) : telegramUserId;
   if (!Number.isSafeInteger(id) || id <= 0) return { status: "unavailable", reason: "invalid_user_id" };
