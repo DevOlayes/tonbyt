@@ -48,6 +48,12 @@ export function evaluateTelegramEligibility(
   }
 
   const verifiedRegistration = { month: registration.month, year: registration.year };
+  if (elapsedCalendarMonths === 4) {
+    return {
+      status: "pending_verification",
+      reason: "Month-only evidence cannot establish whether the account is already older than four months at this boundary.",
+    };
+  }
   if (elapsedCalendarMonths > 4) {
     return {
       status: "eligible",
