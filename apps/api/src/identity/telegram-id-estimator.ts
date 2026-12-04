@@ -1,0 +1,110 @@
+import rawAnchors from "./telegram-id-anchors.json";
+
+export type TelegramIdEstimate = {
+  status: "estimated";
+  source: "telegram_user_id_interpolation";
+  estimatedRegistrationDate: string;
+  estimatedAgeDays: number;
+  eligibleByEstimate: boolean;
+  confidence: "low";
+  uncertainty: "not_calibrated";
+  anchorCount: number;
+};
+
+export type TelegramIdEstimateResult =
+  | TelegramIdEstimate
+  | { status: "unavailable"; reason: "invalid_user_id" | "outside_dataset_range" | "insufficient_dataset" };
+
+type Anchor = readonly [number, string];
+
+function parseDate(value: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const timestamp = Date.parse(value + "T00:00:00.000Z");
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value
+    ? timestamp
+    : null;
+}
+
+/** Isotonic regression removes backwards date jumps in noisy public anchor data. */
+function monotonicAnchors(points: readonly Anchor[]): Array<{ id: number; timestamp: number }> {
+  const sorted = points
+    .map(([id, date]) => ({ id, timestamp: parseDate(date) }))
+    .filter((point): point is { id: number; timestamp: number } =>
+      Number.isSafeInteger(point.id) && point.id > 0 && point.timestamp !== null
+    )
+    .sort((a, b) => a.id - b.id);
+
+  const unique = sorted.filter((point, index) => index === 0 || point.id !== sorted[index - 1].id);
+  const blocks: Array<{ start: number; end: number; sum: number; count: number }> = [];
+
+  unique.forEach((point, index) => {
+    blocks.push({ start: index, end: index, sum: point.timestamp, count: 1 });
+    while (blocks.length > 1) {
+      const right = blocks[blocks.length - 1];
+      const left = blocks[blocks.length - 2];
+      if (left.sum / left.count <= right.sum / right.count) break;
+      blocks.splice(-2, 2, {
+        start: left.start,
+        end: right.end,
+        sum: left.sum + right.sum,
+        count: left.count + right.count,
+      });
+    }
+  });
+
+  const fitted = new Array<number>(unique.length);
+  for (const block of blocks) {
+    const mean = block.sum / block.count;
+    for (let i = block.start; i <= block.end; i++) fitted[i] = mean;
+  }
+  return unique.map((point, index) => ({ id: point.id, timestamp: fitted[index] }));
+}
+
+function subtractCalendarMonths(date: Date, months: number): Date {
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth();
+  const day = date.getUTCDate();
+  const target = new Date(Date.UTC(year, month - months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(day, lastDay));
+  return target;
+}
+
+export function estimateTelegramAccountAgeFromId(
+  telegramUserId: string | number,
+  now: Date = new Date(),
+  anchors: readonly Anchor[] = rawAnchors as Anchor[],
+): TelegramIdEstimateResult {
+  const id = typeof telegramUserId === "string" ? Number(telegramUserId) : telegramUserId;
+  if (!Number.isSafeInteger(id) || id <= 0) return { status: "unavailable", reason: "invalid_user_id" };
+
+  const points = monotonicAnchors(anchors);
+  if (points.length < 2) return { status: "unavailable", reason: "insufficient_dataset" };
+  if (id < points[0].id || id > points[points.length - 1].id) {
+    return { status: "unavailable", reason: "outside_dataset_range" };
+  }
+
+  let upperIndex = points.findIndex(point => point.id >= id);
+  if (upperIndex < 0) upperIndex = points.length - 1;
+  const upper = points[upperIndex];
+  const lower = points[Math.max(0, upperIndex - 1)];
+  const ratio = upper.id === lower.id ? 0 : (id - lower.id) / (upper.id - lower.id);
+  const estimatedTimestamp = lower.timestamp + ratio * (upper.timestamp - lower.timestamp);
+  const estimatedDate = new Date(estimatedTimestamp);
+  if (!Number.isFinite(estimatedDate.getTime()) || estimatedDate > now) {
+    return { status: "unavailable", reason: "outside_dataset_range" };
+  }
+
+  const ageDays = Math.max(0, Math.floor((now.getTime() - estimatedDate.getTime()) / 86_400_000));
+  const minimumEligibleDate = subtractCalendarMonths(now, 3);
+  return {
+    status: "estimated",
+    source: "telegram_user_id_interpolation",
+    estimatedRegistrationDate: estimatedDate.toISOString(),
+    estimatedAgeDays: ageDays,
+    eligibleByEstimate: estimatedDate <= minimumEligibleDate,
+    confidence: "low",
+    uncertainty: "not_calibrated",
+    anchorCount: points.length,
+  };
+}
