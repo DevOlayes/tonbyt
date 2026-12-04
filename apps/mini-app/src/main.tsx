@@ -48,7 +48,7 @@ function App() {
   return (
     <main className="app-shell">
       <section className="welcome-card" aria-live="polite">
-        <div className="brand-mark" aria-hidden="true">TB</div>
+        <div className="brand-wordmark" aria-label="TONBYT">TONBYT</div>
         <p className="eyebrow">TONBYT</p>
         <h1>{status === "ready" ? `Welcome, ${user?.first_name}` : status === "error" ? "Let’s get you connected" : "Welcome"}</h1>
         <p className="status-copy">{status === "ready" ? "Your Telegram account is securely connected." : message}</p>
