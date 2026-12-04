@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
+import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
@@ -77,21 +78,26 @@ app.get("/api/me",async c=>{const id=await getTelegramId(c);if(!id)return c.json
 app.get("/api/identity/summary",async c=>{
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
- const user=await c.env.DB.prepare("SELECT id,telegram_id,created_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;telegram_id:string;created_at:string}>();
+ const user=await c.env.DB.prepare("SELECT id,telegram_id,created_at,username,photo_url,language_code FROM users WHERE telegram_id=?").bind(id).first<{id:string;telegram_id:string;created_at:string;username:string|null;photo_url:string|null;language_code:string|null}>();
  if(!user)return c.json({error:"User not found"},404);
- const idEstimate=estimateTelegramAccountAgeFromId(user.telegram_id);
- await recordEligibilityVerification(c.env.DB,user.id,user.telegram_id,idEstimate);
- const seniority=idEstimate.status==="estimated"
-  ? {status:"estimated",category:null,reason:"Telegram Seniority is estimated from the numeric Telegram user ID because direct Telegram registration metadata is not yet connected. This is an approximation, not Telegram-verified.",estimate:idEstimate}
-  : {status:"pending_verification",category:null,reason:"Direct Telegram registration metadata is not yet connected, and the local Telegram ID estimate is unavailable for this ID range.",estimate:idEstimate};
+ const estimate=estimateTelegramAccountAgeFromId(user.telegram_id);
+ await recordEligibilityVerification(c.env.DB,user.id,user.telegram_id,estimate);
+ const snapshot=buildIdentitySnapshot(estimate,{username:user.username,photoUrl:user.photo_url,languageCode:user.language_code});
+ let saved=await c.env.DB.prepare("SELECT id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at FROM identity_results WHERE user_id=? ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<any>();
+ if(!saved && snapshot.combinedTitle){
+  saved=await c.env.DB.prepare("INSERT INTO identity_results (user_id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at) VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at")
+   .bind(user.id,snapshot.seniorityCategory,snapshot.activityCategory,snapshot.combinedTitle,snapshot.seniorityMethod,snapshot.activityMethod,snapshot.seniorityConfidence,snapshot.activityConfidence).first<any>();
+ }
+ const seniority=estimate.status==="estimated"
+  ? {status:"estimated",category:snapshot.seniorityCategory,reason:"Estimated from public numeric Telegram ID reference points. This is an approximation, not Telegram-verified.",estimate}
+  : {status:"unavailable",category:null,reason:"No reliable numeric-ID reference estimate is available for this account.",estimate};
  return c.json({identity:{
   seniority,
-  eligibility:idEstimate.status==="estimated"
-   ? {status:idEstimate.eligibleByEstimate?"eligible_by_estimate":"not_yet_eligible_by_estimate",minimumAgeMonths:3,source:idEstimate.source,confidence:idEstimate.confidence}
-   : {status:"pending_verification",minimumAgeMonths:3,reason:"No direct registration result or in-range ID estimate is available."},
-  activity:{status:"pending_methodology",category:null,reason:"Telegram-wide activity cannot be inferred from TONBYT participation. A technically accessible, privacy-compliant Telegram activity methodology is still under investigation."},
-  combinedTitle:{status:"unavailable",value:null},
-  percentile:{status:"withheld",reason:"A representative, privacy-safe comparison cohort and validated methodology have not been established."},
+  eligibility:estimate.status==="estimated"?{status:estimate.eligibleByEstimate?"eligible_by_estimate":"not_yet_eligible_by_estimate",minimumAgeMonths:3,source:estimate.source,confidence:"low"}:{status:"unavailable",minimumAgeMonths:3},
+  activity:{status:"estimated",category:snapshot.activityCategory,score:snapshot.activityScore,confidence:"low",method:snapshot.activityMethod,explanation:"A profile-footprint proxy based only on visible username, profile-photo presence and language metadata. It does not claim to measure private Telegram usage or message activity."},
+  combinedTitle:{status:saved?.combined_title?"estimated":"awaiting_seniority_reference",value:saved?.combined_title??null},
+  percentile:{status:"withheld",reason:"True population percentiles require a representative comparison cohort; no synthetic percentile is presented."},
+  result:saved??null,
   platformTenure:{status:"tonbyt_observed",firstSeenAt:user.created_at}
  }},200,{"Cache-Control":"no-store"});
 });
@@ -213,8 +219,7 @@ app.post("/api/onboarding/complete",async c=>{
  if(!eligibilityUser)return c.json({error:"User not found"},404);
  const eligibilityEstimate=estimateTelegramAccountAgeFromId(eligibilityUser.telegram_id);
  await recordEligibilityVerification(c.env.DB,eligibilityUser.id,eligibilityUser.telegram_id,eligibilityEstimate);
- if(eligibilityEstimate.status!=="estimated")return c.json({error:"We cannot estimate your Telegram account age from the available reference range yet. Your onboarding is paused until a reliable verification result is available.",eligibility:"pending_verification"},403);
- if(!eligibilityEstimate.eligibleByEstimate)return c.json({error:"Your Telegram account is estimated to be younger than TONBYT's minimum three-month requirement. Please return when it qualifies.",eligibility:"not_yet_eligible_by_estimate"},403);
+ if(eligibilityEstimate.status==="estimated"&&!eligibilityEstimate.eligibleByEstimate)return c.json({error:"Your Telegram account is estimated to be younger than TONBYT's minimum three-month requirement. Please return when it qualifies.",eligibility:"not_yet_eligible_by_estimate"},403);
  const body=await c.req.json<{displayName?:string}>().catch(()=>null);
  const name=typeof body?.displayName==="string"?body.displayName.trim():"";
  if(name.length<2||name.length>40)return c.json({error:"Display name must be between 2 and 40 characters"},400);
@@ -222,7 +227,12 @@ app.post("/api/onboarding/complete",async c=>{
  const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();
  if(!user)return c.json({error:"User not found"},404);
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"onboarding_completed",sourceType:"onboarding",sourceReference:user.id,idempotencyKey:"onboarding_completed:"+user.id,occurredAt:user.onboarding_completed_at??undefined});
- return c.json({user},200,{"Cache-Control":"no-store"});
+ const identitySnapshot=buildIdentitySnapshot(eligibilityEstimate,{username:user.username,photoUrl:user.photo_url,languageCode:user.language_code});
+ if(identitySnapshot.combinedTitle){
+  const existing=await c.env.DB.prepare("SELECT id FROM identity_results WHERE user_id=? ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<{id:string}>();
+  if(!existing)await c.env.DB.prepare("INSERT INTO identity_results (user_id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at) VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)").bind(user.id,identitySnapshot.seniorityCategory,identitySnapshot.activityCategory,identitySnapshot.combinedTitle,identitySnapshot.seniorityMethod,identitySnapshot.activityMethod,identitySnapshot.seniorityConfidence,identitySnapshot.activityConfidence).run();
+ }
+ return c.json({user,identity:{status:identitySnapshot.combinedTitle?"estimated":"partial",...identitySnapshot}},200,{"Cache-Control":"no-store"});
 });
 app.patch("/api/profile",async c=>{
  const id=await getTelegramId(c);
