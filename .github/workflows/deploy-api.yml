@@ -1,0 +1,51 @@
+name: Deploy API to Cloudflare (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tonbyt-api-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+      APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Validate deployment configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID TELEGRAM_BOT_TOKEN SESSION_SECRET APP_ORIGIN; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub configuration: $name"
+              exit 1
+            fi
+          done
+      - name: Apply remote D1 migrations
+        run: npx wrangler d1 migrations apply tonbyt-dev --remote --config apps/api/wrangler.jsonc
+      - name: Deploy API Worker
+        run: npx wrangler deploy --config apps/api/wrangler.jsonc --var "APP_ORIGIN:${APP_ORIGIN}"
+      - name: Configure Worker secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$TELEGRAM_BOT_TOKEN" | npx wrangler secret put TELEGRAM_BOT_TOKEN --config apps/api/wrangler.jsonc
+          printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config apps/api/wrangler.jsonc
