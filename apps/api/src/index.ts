@@ -84,6 +84,73 @@ app.get("/api/identity/summary",async c=>{
   platformTenure:{status:"tonbyt_observed",firstSeenAt:user.created_at}
  }},200,{"Cache-Control":"no-store"});
 });
+app.get("/api/identity/history",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const history=await c.env.DB.prepare("SELECT id,seniority_category,activity_category,combined_title,seniority_percentile,activity_percentile,seniority_method,activity_method,seniority_confidence,activity_confidence,activity_window_start,activity_window_end,calculated_at FROM identity_results WHERE user_id=? ORDER BY calculated_at DESC LIMIT 25").bind(user.id).all();
+ return c.json({history:history.results??[]},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/identity/share-consent",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const body=await c.req.json<{accepted?:boolean}>().catch(()=>null);
+ if(body?.accepted!==true){
+  await c.env.DB.prepare("UPDATE identity_share_links SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=? AND revoked_at IS NULL").bind(user.id).run();
+  await c.env.DB.prepare("UPDATE identity_share_consents SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=? AND revoked_at IS NULL").bind(user.id).run();
+  return c.json({consent:"revoked",linksRevoked:true});
+ }
+ const consent=await c.env.DB.prepare("INSERT INTO identity_share_consents (user_id,policy_version) VALUES (?,?) RETURNING id,consented_at").bind(user.id,"identity-sharing-v1").first<{id:string;consented_at:string}>();
+ if(!consent)return c.json({error:"Unable to record sharing consent"},500);
+ return c.json({consent:"active",consentId:consent.id,consentedAt:consent.consented_at});
+});
+app.post("/api/identity/shares",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const body=await c.req.json<{cardType?:string}>().catch(()=>null);
+ if(body?.cardType!=="full"&&body?.cardType!=="simplified")return c.json({error:"cardType must be full or simplified"},400);
+ const consent=await c.env.DB.prepare("SELECT id FROM identity_share_consents WHERE user_id=? AND revoked_at IS NULL ORDER BY consented_at DESC LIMIT 1").bind(user.id).first<{id:string}>();
+ if(!consent)return c.json({error:"Identity-card sharing consent is required"},403);
+ const identity=await c.env.DB.prepare("SELECT id,combined_title FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<{id:string;combined_title:string}>();
+ if(!identity)return c.json({error:"A completed identity result is required before creating a share link"},409);
+ const bytes=new Uint8Array(32);
+ crypto.getRandomValues(bytes);
+ const token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+ const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+ const share=await c.env.DB.prepare("INSERT INTO identity_share_links (user_id,identity_result_id,consent_id,card_type,token_hash) VALUES (?,?,?,?,?) RETURNING id,card_type,created_at").bind(user.id,identity.id,consent.id,body.cardType,tokenHash).first<{id:string;card_type:string;created_at:string}>();
+ if(!share)return c.json({error:"Unable to create identity share link"},500);
+ const base=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
+ const shareUrl=new URL("/",base).toString()+"#share="+token;
+ return c.json({share:{id:share.id,cardType:share.card_type,createdAt:share.created_at,url:shareUrl}},201,{"Cache-Control":"no-store"});
+});
+app.delete("/api/identity/shares/:shareId",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const result=await c.env.DB.prepare("UPDATE identity_share_links SET revoked_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(c.req.param("shareId"),user.id).run();
+ return c.json({revoked:(result.meta.changes??0)>0});
+});
+app.post("/api/identity/shares/preview",async c=>{
+ const body=await c.req.json<{token?:string}>().catch(()=>null);
+ const token=typeof body?.token==="string"?body.token:"";
+ if(!/^[a-f0-9]{64}$/.test(token))return c.json({error:"Invalid share link"},404);
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+ const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+ const share=await c.env.DB.prepare("SELECT l.id,l.card_type,l.identity_result_id,r.seniority_category,r.activity_category,r.combined_title FROM identity_share_links l JOIN identity_share_consents s ON s.id=l.consent_id JOIN identity_results r ON r.id=l.identity_result_id WHERE l.token_hash=? AND l.revoked_at IS NULL AND s.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at>CURRENT_TIMESTAMP)").bind(tokenHash).first<{id:string;card_type:string;identity_result_id:string;seniority_category:string;activity_category:string;combined_title:string}>();
+ if(!share)return c.json({error:"This identity share link is no longer available"},404);
+ await c.env.DB.batch([
+  c.env.DB.prepare("UPDATE identity_share_links SET click_count=click_count+1,last_clicked_at=CURRENT_TIMESTAMP WHERE id=?").bind(share.id),
+  c.env.DB.prepare("INSERT INTO identity_share_clicks (share_link_id) VALUES (?)").bind(share.id)
+ ]);
+ return c.json({preview:{cardType:share.card_type,seniorityCategory:share.seniority_category,activityCategory:share.activity_category,combinedTitle:share.combined_title,percentiles:"hidden_until_identity_discovery"}},200,{"Cache-Control":"no-store"});
+});
 app.get("/api/participation/summary",async c=>{
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
