@@ -36,6 +36,19 @@ app.get("/api/identity/summary",async c=>{
  if(!id)return c.json({error:"Unauthorized"},401);
  const user=await c.env.DB.prepare("SELECT id,created_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;created_at:string}>();
  if(!user)return c.json({error:"User not found"},404);
+ return c.json({identity:{
+  seniority:{status:"pending_verification",category:null,reason:"Telegram Bot API does not expose account creation dates. A compliant verification source has not yet been selected or validated."},
+  activity:{status:"pending_methodology",category:null,reason:"Telegram-wide activity cannot be inferred from TONBYT participation. A technically accessible, privacy-compliant Telegram activity methodology is still under investigation."},
+  combinedTitle:{status:"unavailable",value:null},
+  percentile:{status:"withheld",reason:"A representative, privacy-safe comparison cohort and validated methodology have not been established."},
+  platformTenure:{status:"tonbyt_observed",firstSeenAt:user.created_at}
+ }},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/participation/summary",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id,created_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;created_at:string}>();
+ if(!user)return c.json({error:"User not found"},404);
  const firstSeen=Date.parse(user.created_at.replace(" ","T")+"Z");
  const tenureDays=Number.isFinite(firstSeen)?Math.max(0,Math.floor((Date.now()-firstSeen)/86_400_000)):null;
  const engagementFilter="event_type IN ('checkin_completed','task_completed','referral_qualified','core_cycle_collected')";
@@ -46,24 +59,18 @@ app.get("/api/identity/summary",async c=>{
   c.env.DB.prepare("SELECT COUNT(DISTINCT date(occurred_at)) AS total FROM activity_events WHERE user_id=? AND "+engagementFilter+" AND datetime(occurred_at)>=datetime('now','-30 days')").bind(user.id).first<{total:number}>(),
   c.env.DB.prepare("SELECT MAX(occurred_at) AS last FROM activity_events WHERE user_id=? AND "+engagementFilter).bind(user.id).first<{last:string|null}>()
  ]);
- const eventCount=allTime?.total??0;
- return c.json({identity:{
+ return c.json({participation:{
   tonbytTenure:{status:"tonbyt_observed",firstSeenAt:user.created_at,days:tenureDays},
-  telegramSeniority:{status:"unavailable",reason:"Telegram does not provide account creation dates through the Bot API."},
-  activity:{
-   status:eventCount>0?"tonbyt_observed":"awaiting_engagement",
-   methodology:"Server-confirmed check-ins, completed tasks, qualified referrals and collected TONBYT Core cycles only. Account creation and onboarding are milestones, not engagement.",
-   totalEngagementEvents:eventCount,
-   engagementEventsLast7Days:last7?.total??0,
-   engagementEventsLast30Days:last30?.total??0,
-   activeDaysLast30Days:activeDays?.total??0,
-   lastEngagementAt:lastActivity?.last??null,
-   windows:"Rolling 7-day and 30-day windows; active days are distinct UTC calendar dates."
-  },
-  percentile:{status:"withheld",reason:"A representative comparison cohort has not been established."}
+  status:(allTime?.total??0)>0?"participating":"awaiting_first_qualifying_action",
+  totalEngagementEvents:allTime?.total??0,
+  engagementEventsLast7Days:last7?.total??0,
+  engagementEventsLast30Days:last30?.total??0,
+  activeDaysLast30Days:activeDays?.total??0,
+  lastEngagementAt:lastActivity?.last??null,
+  windows:"Rolling 7-day and 30-day windows; active days are distinct UTC calendar dates."
  }},200,{"Cache-Control":"no-store"});
 });
-app.get("/api/identity/activity",async c=>{
+app.get("/api/participation/activity",async c=>{
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
