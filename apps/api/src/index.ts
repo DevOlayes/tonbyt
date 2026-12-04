@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
+import { recordEligibilityVerification } from "./identity/eligibility-records";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
@@ -79,6 +80,7 @@ app.get("/api/identity/summary",async c=>{
  const user=await c.env.DB.prepare("SELECT id,telegram_id,created_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;telegram_id:string;created_at:string}>();
  if(!user)return c.json({error:"User not found"},404);
  const idEstimate=estimateTelegramAccountAgeFromId(user.telegram_id);
+ await recordEligibilityVerification(c.env.DB,user.id,user.telegram_id,idEstimate);
  const seniority=idEstimate.status==="estimated"
   ? {status:"estimated",category:null,reason:"Telegram Seniority is estimated from the numeric Telegram user ID because direct Telegram registration metadata is not yet connected. This is an approximation, not Telegram-verified.",estimate:idEstimate}
   : {status:"pending_verification",category:null,reason:"Direct Telegram registration metadata is not yet connected, and the local Telegram ID estimate is unavailable for this ID range.",estimate:idEstimate};
@@ -210,6 +212,7 @@ app.post("/api/onboarding/complete",async c=>{
  const eligibilityUser=await c.env.DB.prepare("SELECT telegram_id FROM users WHERE telegram_id=?").bind(id).first<{telegram_id:string}>();
  if(!eligibilityUser)return c.json({error:"User not found"},404);
  const eligibilityEstimate=estimateTelegramAccountAgeFromId(eligibilityUser.telegram_id);
+ await recordEligibilityVerification(c.env.DB,eligibilityUser.telegram_id,eligibilityUser.telegram_id,eligibilityEstimate);
  if(eligibilityEstimate.status!=="estimated")return c.json({error:"We cannot estimate your Telegram account age from the available reference range yet. Your onboarding is paused until a reliable verification result is available.",eligibility:"pending_verification"},403);
  if(!eligibilityEstimate.eligibleByEstimate)return c.json({error:"Your Telegram account is estimated to be younger than TONBYT's minimum three-month requirement. Please return when it qualifies.",eligibility:"not_yet_eligible_by_estimate"},403);
  const body=await c.req.json<{displayName?:string}>().catch(()=>null);
