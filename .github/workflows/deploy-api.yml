@@ -39,9 +39,80 @@ jobs:
           done
           if [[ -n "$ADMIN_EMAIL" && -z "$ADMIN_PASSWORD" ]] || [[ -z "$ADMIN_EMAIL" && -n "$ADMIN_PASSWORD" ]]; then echo "::error::Set both ADMIN_EMAIL and ADMIN_PASSWORD, or leave both empty."; exit 1; fi
           if [[ -n "$ADMIN_PASSWORD" && "${#ADMIN_PASSWORD}" -lt 12 ]]; then echo "::error::ADMIN_PASSWORD must be at least 12 characters."; exit 1; fi
-      - name: Confirm Cloudflare account and D1 access
+      - name: Verify Cloudflare API token and required account permissions
+        shell: bash
         run: |
-          npx wrangler d1 list
+          set -euo pipefail
+          verify="$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify)"
+          token_status="$(jq -r '.result.status // "unknown"' <<< "$verify")"
+          echo "Cloudflare API token status: $token_status"
+          if [[ "$token_status" != "active" ]]; then
+            echo "::error::The GitHub CLOUDFLARE_API_TOKEN is not active."
+            exit 1
+          fi
+          for endpoint in "d1/database" "workers/scripts"; do
+            response="$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -w '\n%{http_code}' "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/$endpoint")"
+            http_code="${response##*      - name: Build Telegram Mini App
+        run: npm run build --workspace=@tonbyt/mini-app
+      - name: Build Admin dashboard at /admin
+        run: npm run build --workspace=@tonbyt/admin
+      - name: Assemble one Worker asset directory
+        run: |
+          rm -rf apps/api/public
+          mkdir -p apps/api/public/admin
+          cp -R apps/mini-app/dist/. apps/api/public/
+          cp -R apps/admin/dist/. apps/api/public/admin/
+      - name: Apply remote D1 migrations
+        run: npx wrangler d1 migrations apply tonbyt-dev --remote --config apps/api/wrangler.jsonc
+      - name: Configure Worker secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$TELEGRAM_BOT_TOKEN" | npx wrangler secret put TELEGRAM_BOT_TOKEN --config apps/api/wrangler.jsonc
+          printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config apps/api/wrangler.jsonc
+          if [[ -n "$ADMIN_EMAIL" && -n "$ADMIN_PASSWORD" ]]; then
+            printf '%s' "$ADMIN_EMAIL" | npx wrangler secret put ADMIN_EMAIL --config apps/api/wrangler.jsonc
+            printf '%s' "$ADMIN_PASSWORD" | npx wrangler secret put ADMIN_PASSWORD --config apps/api/wrangler.jsonc
+          else
+            echo "::warning::Admin owner credentials are not set yet. The Admin page will load, but login remains disabled until ADMIN_EMAIL and ADMIN_PASSWORD are added as GitHub Actions secrets."
+          fi
+      - name: Deploy the Mini App, Admin and API on the same Worker
+        run: npx wrangler deploy --config apps/api/wrangler.jsonc
+\n'}"
+            body="${response%      - name: Build Telegram Mini App
+        run: npm run build --workspace=@tonbyt/mini-app
+      - name: Build Admin dashboard at /admin
+        run: npm run build --workspace=@tonbyt/admin
+      - name: Assemble one Worker asset directory
+        run: |
+          rm -rf apps/api/public
+          mkdir -p apps/api/public/admin
+          cp -R apps/mini-app/dist/. apps/api/public/
+          cp -R apps/admin/dist/. apps/api/public/admin/
+      - name: Apply remote D1 migrations
+        run: npx wrangler d1 migrations apply tonbyt-dev --remote --config apps/api/wrangler.jsonc
+      - name: Configure Worker secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$TELEGRAM_BOT_TOKEN" | npx wrangler secret put TELEGRAM_BOT_TOKEN --config apps/api/wrangler.jsonc
+          printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config apps/api/wrangler.jsonc
+          if [[ -n "$ADMIN_EMAIL" && -n "$ADMIN_PASSWORD" ]]; then
+            printf '%s' "$ADMIN_EMAIL" | npx wrangler secret put ADMIN_EMAIL --config apps/api/wrangler.jsonc
+            printf '%s' "$ADMIN_PASSWORD" | npx wrangler secret put ADMIN_PASSWORD --config apps/api/wrangler.jsonc
+          else
+            echo "::warning::Admin owner credentials are not set yet. The Admin page will load, but login remains disabled until ADMIN_EMAIL and ADMIN_PASSWORD are added as GitHub Actions secrets."
+          fi
+      - name: Deploy the Mini App, Admin and API on the same Worker
+        run: npx wrangler deploy --config apps/api/wrangler.jsonc
+\n'*}"
+            if [[ "$http_code" != "200" ]] || [[ "$(jq -r '.success // false' <<< "$body")" != "true" ]]; then
+              echo "::error::Cloudflare token cannot access /accounts/$CLOUDFLARE_ACCOUNT_ID/$endpoint (HTTP $http_code)."
+              jq -r '.errors[]?.message' <<< "$body"
+              exit 1
+            fi
+            echo "Cloudflare permission check passed: $endpoint"
+          done
       - name: Build Telegram Mini App
         run: npm run build --workspace=@tonbyt/mini-app
       - name: Build Admin dashboard at /admin
