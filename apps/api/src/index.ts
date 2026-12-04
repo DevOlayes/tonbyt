@@ -38,15 +38,28 @@ app.get("/api/identity/summary",async c=>{
  if(!user)return c.json({error:"User not found"},404);
  const firstSeen=Date.parse(user.created_at.replace(" ","T")+"Z");
  const tenureDays=Number.isFinite(firstSeen)?Math.max(0,Math.floor((Date.now()-firstSeen)/86_400_000)):null;
- const [totals,recent,last]=await Promise.all([
-  c.env.DB.prepare("SELECT COUNT(*) AS total FROM activity_events WHERE user_id=?").bind(user.id).first<{total:number}>(),
-  c.env.DB.prepare("SELECT COUNT(*) AS total FROM activity_events WHERE user_id=? AND occurred_at>=datetime('now','-30 days')").bind(user.id).first<{total:number}>(),
-  c.env.DB.prepare("SELECT MAX(occurred_at) AS last FROM activity_events WHERE user_id=?").bind(user.id).first<{last:string|null}>()
+ const engagementFilter="event_type IN ('checkin_completed','task_completed','referral_qualified','core_cycle_collected')";
+ const [allTime,last7,last30,activeDays,lastActivity]=await Promise.all([
+  c.env.DB.prepare("SELECT COUNT(*) AS total FROM activity_events WHERE user_id=? AND "+engagementFilter).bind(user.id).first<{total:number}>(),
+  c.env.DB.prepare("SELECT COUNT(*) AS total FROM activity_events WHERE user_id=? AND "+engagementFilter+" AND datetime(occurred_at)>=datetime('now','-7 days')").bind(user.id).first<{total:number}>(),
+  c.env.DB.prepare("SELECT COUNT(*) AS total FROM activity_events WHERE user_id=? AND "+engagementFilter+" AND datetime(occurred_at)>=datetime('now','-30 days')").bind(user.id).first<{total:number}>(),
+  c.env.DB.prepare("SELECT COUNT(DISTINCT date(occurred_at)) AS total FROM activity_events WHERE user_id=? AND "+engagementFilter+" AND datetime(occurred_at)>=datetime('now','-30 days')").bind(user.id).first<{total:number}>(),
+  c.env.DB.prepare("SELECT MAX(occurred_at) AS last FROM activity_events WHERE user_id=? AND "+engagementFilter).bind(user.id).first<{last:string|null}>()
  ]);
+ const eventCount=allTime?.total??0;
  return c.json({identity:{
   tonbytTenure:{status:"tonbyt_observed",firstSeenAt:user.created_at,days:tenureDays},
   telegramSeniority:{status:"unavailable",reason:"Telegram does not provide account creation dates through the Bot API."},
-  activity:{status:(totals?.total??0)>0?"tonbyt_observed":"not_yet_measured",totalEvents:totals?.total??0,last30Days:recent?.total??0,lastActivityAt:last?.last??null,reason:"Counts include only server-confirmed TONBYT events recorded by this platform."},
+  activity:{
+   status:eventCount>0?"tonbyt_observed":"awaiting_engagement",
+   methodology:"Server-confirmed check-ins, completed tasks, qualified referrals and collected TONBYT Core cycles only. Account creation and onboarding are milestones, not engagement.",
+   totalEngagementEvents:eventCount,
+   engagementEventsLast7Days:last7?.total??0,
+   engagementEventsLast30Days:last30?.total??0,
+   activeDaysLast30Days:activeDays?.total??0,
+   lastEngagementAt:lastActivity?.last??null,
+   windows:"Rolling 7-day and 30-day windows; active days are distinct UTC calendar dates."
+  },
   percentile:{status:"withheld",reason:"A representative comparison cohort has not been established."}
  }},200,{"Cache-Control":"no-store"});
 });
@@ -57,7 +70,7 @@ app.get("/api/identity/activity",async c=>{
  if(!user)return c.json({error:"User not found"},404);
  const limit=Math.min(50,Math.max(1,Number(c.req.query("limit")??20)||20));
  const rows=await c.env.DB.prepare("SELECT event_type,source_type,occurred_at FROM activity_events WHERE user_id=? ORDER BY occurred_at DESC,id DESC LIMIT ?").bind(user.id,limit).all<{event_type:string;source_type:string;occurred_at:string}>();
- return c.json({events:rows.results??[],limit,scope:"TONBYT-observed"},200,{"Cache-Control":"no-store"});
+ return c.json({events:rows.results??[],limit,scope:"TONBYT-observed milestones and engagement events"},200,{"Cache-Control":"no-store"});
 });
 app.post("/api/onboarding/complete",async c=>{
  if(c.env.FEATURE_ONBOARDING==="false")return c.json({error:"Onboarding unavailable"},503);
