@@ -209,12 +209,12 @@ function App() {
         <section className="welcome-panel onboarding-panel">
           <p className="eyebrow">A GOOD PLACE TO START</p>
           <h1>First, what should<br />we call you?</h1>
-          <p className="supporting-copy">Set up your profile and get introduced to the TONBYT experience. You can change your display name whenever you like.</p>
+          <p className="supporting-copy">TONBYT is a Telegram-native identity-discovery, engagement and rewards community. Set up your profile to begin; you can change your display name whenever you like.</p>
           <div className="onboarding-overview">
-            <div><strong>Discover your identity</strong><span>Explore your Telegram Seniority and estimated Activity, with clear explanations of what can be verified.</span></div>
-            <div><strong>Activate TONBYT Core</strong><span>Build your participation through Core cycles and platform activities.</span></div>
-            <div><strong>Understand your rewards</strong><span>TONBYT is the primary earning currency. BYT Points are used for selected rewards and features.</span></div>
-            <div><strong>Grow with the community</strong><span>Complete tasks and invite friends through the direct referral programme.</span></div>
+            <div><strong>Discover your identity</strong><span>Discover your Telegram Seniority and estimated Activity. Results will distinguish verified information, estimates and unavailable data.</span></div>
+            <div><strong>Activate TONBYT Core</strong><span>Activate TONBYT Core for an eight-hour cycle and collect its server-calculated reward when complete.</span></div>
+            <div><strong>Understand your rewards</strong><span>TONBYT is the primary earning currency. BYT Points are a selective reward and spending currency for selected features.</span></div>
+            <div><strong>Grow with the community</strong><span>Complete tasks and invite friends through TONBYT's one-level direct referral programme.</span></div>
           </div>
           <form className="profile-form" onSubmit={saveProfile}>
             <label htmlFor="display-name">Your display name</label>
