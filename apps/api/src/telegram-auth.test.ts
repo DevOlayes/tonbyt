@@ -14,9 +14,9 @@ async function hmac(key: Uint8Array, value: string): Promise<ArrayBuffer> {
 function hex(value: ArrayBuffer): string {
   return [...new Uint8Array(value)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
-async function signedInitData(token: string): Promise<string> {
+async function signedInitData(token: string, authDate = Math.floor(Date.now() / 1000)): Promise<string> {
   const params = new URLSearchParams({
-    auth_date: String(Math.floor(Date.now() / 1000)),
+    auth_date: String(authDate),
     query_id: "test-query",
     user: JSON.stringify({ id: 123456, first_name: "Test", username: "tester" }),
   });
@@ -39,6 +39,14 @@ describe("validateTelegramInitData", () => {
   it("rejects a signature made with a different bot token", async () => {
     const initData = await signedInitData("test-bot-token");
     await expect(validateTelegramInitData(initData, "wrong-token")).resolves.toBeNull();
+  });
+
+  it("rejects stale and future-dated authentication data", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const stale = await signedInitData("test-bot-token", now - 86_401);
+    const future = await signedInitData("test-bot-token", now + 120);
+    await expect(validateTelegramInitData(stale, "test-bot-token")).resolves.toBeNull();
+    await expect(validateTelegramInitData(future, "test-bot-token")).resolves.toBeNull();
   });
 
   it("rejects missing and malformed init data", async () => {
