@@ -10,7 +10,7 @@ import { recordEligibilityVerification } from "./identity/eligibility-records";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
 import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, applyGlobalReduction } from "./tasks";
-import { verifyTonProof } from "./ton-proof";
+import { verifyTonProof, normalizeTonWalletAddress } from "./ton-proof";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
@@ -586,7 +586,7 @@ app.post("/api/ton-proof/verify",async c=>{
  const expectedDomain=new URL(c.env.MINI_APP_URL??c.req.url).host;
  const valid=await verifyTonProof({address:body.address,network:body.network,publicKey:body.public_key,proof:body.proof,expectedDomain,expectedNetwork:c.env.TON_NETWORK??"-239",expectedPayload:body.proof.payload});if(!valid)return c.json({error:"TON wallet proof is invalid or uses an unsupported wallet contract"},401);
  const consumed=await c.env.DB.prepare("UPDATE ton_proof_nonces SET consumed_at=CURRENT_TIMESTAMP WHERE id=? AND consumed_at IS NULL AND expires_at>datetime('now')").bind(nonce.id).run();if(!(consumed.meta.changes??0))return c.json({error:"TON proof challenge has already been consumed"},409);
- try{await c.env.DB.prepare("INSERT INTO ton_wallet_connections(user_id,wallet_address,network,app_name,verified_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET wallet_address=excluded.wallet_address,network=excluded.network,app_name=excluded.app_name,verified_at=CURRENT_TIMESTAMP").bind(user.id,body.address,body.network,body.appName.slice(0,100)).run();}catch{return c.json({error:"This wallet address is already linked to another TONBYT account"},409);}
+ try{await c.env.DB.prepare("INSERT INTO ton_wallet_connections(user_id,wallet_address,network,app_name,verified_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET wallet_address=excluded.wallet_address,network=excluded.network,app_name=excluded.app_name,verified_at=CURRENT_TIMESTAMP").bind(user.id,normalizeTonWalletAddress(body.address),body.network,body.appName.slice(0,100)).run();}catch{return c.json({error:"This wallet address is already linked to another TONBYT account"},409);}
  return c.json({verified:true,address:body.address,network:body.network},200,{"Cache-Control":"no-store"});
 });
 
@@ -596,7 +596,7 @@ app.post("/api/tasks/wallet/connect",async c=>{
  if(!user)return c.json({error:"User not found"},404);
  const body=await c.req.json<{address?:string;appName?:string}>().catch(()=>null);
  if(typeof body?.address!=="string"||body.address.length<20||body.address.length>128||typeof body.appName!=="string"||body.appName.length<1||body.appName.length>100)return c.json({error:"A valid connected TON wallet and wallet app are required"},400);
- const verified=await c.env.DB.prepare("SELECT wallet_address FROM ton_wallet_connections WHERE user_id=? AND wallet_address=? AND verified_at>=datetime('now','-10 minutes')").bind(user.id,body.address).first();if(!verified)return c.json({error:"Verify wallet ownership with TON Connect proof before claiming this reward"},403);
+ const verified=await c.env.DB.prepare("SELECT wallet_address FROM ton_wallet_connections WHERE user_id=? AND wallet_address=? AND verified_at>=datetime('now','-10 minutes')").bind(user.id,normalizeTonWalletAddress(body.address)).first();if(!verified)return c.json({error:"Verify wallet ownership with TON Connect proof before claiming this reward"},403);
  const task=await c.env.DB.prepare("SELECT id FROM tasks WHERE task_key='connect_ton_wallet' AND enabled=1 AND verification_method='automatic'").first<{id:string}>();
  if(!task)return c.json({error:"Automatic wallet rewards are not enabled"},409);
  const result=await completeAutomaticTask(c.env.DB,user.id,"connect_ton_wallet");
