@@ -71,3 +71,26 @@ export async function reviewTask(db:D1Database,adminId:string,submissionId:strin
  await db.batch(statements);
  return {ok:true as const,status:"reward_credited",amounts:{TONBYT:tonbyt,BYT_POINTS:points},qualifyingForCore:row.qualifying_for_core===1,taskKey:row.task_key,userId:row.user_id};
 }
+
+/** Credit a server-observed automatic task exactly once per UTC day (or once ever). */
+export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:string,occurredAt=new Date()) {
+ const task=await db.prepare("SELECT id,frequency,tonbyt_reward,byt_points_reward FROM tasks WHERE task_key=? AND enabled=1 AND verification_method='automatic'").bind(taskKey).first<{id:string;frequency:string;tonbyt_reward:number;byt_points_reward:number}>();
+ if(!task)return {ok:false as const,reason:"task_not_available"};
+ const date=occurredAt.toISOString().slice(0,10);
+ const submissionId=crypto.randomUUID();
+ const idem=task.frequency==="daily"?"automatic-task:"+userId+":"+taskKey+":"+date:"automatic-task:"+userId+":"+taskKey;
+ const statements:D1PreparedStatement[]=[
+  db.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at) VALUES(?,?,?,'reward_credited',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").bind(submissionId,userId,task.id,idem)
+ ];
+ if(task.frequency==="daily") statements.push(db.prepare("INSERT OR IGNORE INTO task_daily_claims(user_id,task_id,claim_date,submission_id) SELECT ?,?,?,? WHERE changes()=1").bind(userId,task.id,date,submissionId));
+ const tonbyt=applyGlobalReduction(task.tonbyt_reward),points=applyGlobalReduction(task.byt_points_reward);
+ for(const [currency,amount] of [["TONBYT",tonbyt],["BYT_POINTS",points]] as const) {
+  if(!amount)continue;
+  statements.push(
+   db.prepare("INSERT OR IGNORE INTO task_reward_ledger(user_id,task_id,submission_id,currency,amount,idempotency_key) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND idempotency_key=?)").bind(userId,task.id,submissionId,currency,amount,idem+":"+currency,submissionId,idem),
+   db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,?,? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(userId,currency,amount)
+  );
+ }
+ const result=await db.batch(statements);
+ return {ok:(result[0].meta.changes??0)>0,amounts:{TONBYT:tonbyt,BYT_POINTS:points}};
+}
