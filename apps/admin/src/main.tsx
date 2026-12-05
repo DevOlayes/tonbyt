@@ -45,7 +45,9 @@ function App() {
     setAdmin(adminData.admin);
     setMetrics(overviewData.metrics);
     setUsers(usersData.users);
-    if (adminData.admin.role === "owner") {\n      const settingsResponse = await fetch(API + "/api/admin/core/settings", { headers });\n      if (settingsResponse.ok) { const settingsData = await settingsResponse.json() as {settings:CoreSetting[]}; setCoreSettings(Object.fromEntries(settingsData.settings.map((item)=>[item.setting_key,item.setting_value]))); }
+    if (adminData.admin.role === "owner") {
+      const settingsResponse = await fetch(API + "/api/admin/core/settings", { headers });
+      if (settingsResponse.ok) { const settingsData = await settingsResponse.json() as {settings:CoreSetting[]}; setCoreSettings(Object.fromEntries(settingsData.settings.map((item)=>[item.setting_key,item.setting_value]))); }
       const webhookResponse = await fetch(API + "/api/admin/telegram/webhook", { headers });
       if (webhookResponse.ok) { const webhookData = await webhookResponse.json() as { webhook: TelegramWebhook }; setWebhook(webhookData.webhook); }
     }
