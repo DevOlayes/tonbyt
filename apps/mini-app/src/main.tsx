@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { TonConnectButton, TonConnectUIProvider, useTonWallet } from "@tonconnect/ui-react";
+import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
 
@@ -82,6 +82,7 @@ const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
 function App() {
   const wallet = useTonWallet();
+  const [tonConnectUI] = useTonConnectUI();
   const [screen, setScreen] = useState<Screen>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
@@ -140,27 +141,52 @@ function App() {
     return data;
   }, []);
 
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    void request("/api/ton-proof/payload", { method: "POST" })
+      .then(result => { if (!cancelled && result.payload) tonConnectUI.setConnectRequestParameters({ state: "ready", value: { tonProof: result.payload } }); })
+      .catch(() => { /* Wallet linking remains unavailable until the API can issue a proof challenge. */ });
+    return () => { cancelled = true; };
+  }, [user?.id, tonConnectUI, request]);
+
   const walletRewarded = useRef<string | null>(null);
   useEffect(() => {
     if (!wallet || !user || !tasks.some(task => task.task_key === "connect_ton_wallet")) return;
     const connectionKey = wallet.account.address + ":" + wallet.device.appName;
     if (walletRewarded.current === connectionKey) return;
+    const reply = (wallet as any).connectItems?.tonProof;
+    if (!reply || !("proof" in reply)) {
+      setError("This wallet did not return a TON proof. Disconnect and reconnect using a wallet that supports TON Connect proof.");
+      return;
+    }
     walletRewarded.current = connectionKey;
     void (async () => {
       try {
+        await request("/api/ton-proof/verify", {
+          method: "POST",
+          body: JSON.stringify({
+            address: wallet.account.address,
+            network: wallet.account.chain,
+            public_key: wallet.account.publicKey,
+            appName: wallet.device.appName,
+            proof: { ...reply.proof, state_init: wallet.account.walletStateInit },
+          }),
+        });
         const result = await request("/api/tasks/wallet/connect", {
           method: "POST",
           body: JSON.stringify({ address: wallet.account.address, appName: wallet.device.appName }),
         });
         setTasks(await request("/api/tasks").then(r => r.tasks ?? []));
         setRewards(await request("/api/rewards/summary").then(r => r.rewards ?? null));
-        if (result.rewardCredited) setNotice("TON wallet connected successfully. Your wallet-task reward has been credited automatically.");
+        if (result.rewardCredited) setNotice("TON wallet ownership verified. Your wallet-task reward has been credited automatically.");
       } catch (cause) {
         walletRewarded.current = null;
-        setError(cause instanceof Error ? cause.message : "Unable to confirm your TON wallet connection.");
+        setError(cause instanceof Error ? cause.message : "Unable to verify TON wallet ownership.");
       }
     })();
   }, [wallet?.account.address, wallet?.device.appName, user?.id, tasks, request]);
+
 
   useEffect(() => {
     const start = async () => {
