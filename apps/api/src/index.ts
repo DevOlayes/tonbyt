@@ -497,6 +497,19 @@ app.put("/api/admin/social-tasks/:key",async c=>{
 });
 
 app.get("/admin",c=>c.redirect("/admin/",308));
+app.get("/tonconnect-manifest.json",async c=>{
+ const response=await c.env.ASSETS.fetch(c.req.raw);
+ const headers=new Headers(response.headers);
+ headers.set("Access-Control-Allow-Origin","*");
+ headers.set("Cache-Control","public, max-age=3600");
+ return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+});
+app.get("/tonbyt-icon.png",async c=>{
+ const response=await c.env.ASSETS.fetch(c.req.raw);
+ const headers=new Headers(response.headers);
+ headers.set("Access-Control-Allow-Origin","*");
+ return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+});
 app.all("/api/*",c=>c.json({error:"Not found"},404));
 app.all("*",c=>c.env.ASSETS.fetch(c.req.raw));
 export default app;
