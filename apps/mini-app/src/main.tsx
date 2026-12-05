@@ -82,7 +82,9 @@ function App() {
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
   const [rewards, setRewards] = useState<RewardSummary | null>(null);
   const [core, setCore] = useState<CoreSummary | null>(null);
-  const [coreBusy, setCoreBusy] = useState(false);\n  const [autoClaimPricing, setAutoClaimPricing] = useState<Array<{durationDays:number;bytPointsCost:number|null}>>([]);\n  const [autoClaimActive, setAutoClaimActive] = useState<{duration_days:number;expires_at:string}|null>(null);
+  const [coreBusy, setCoreBusy] = useState(false);
+  const [autoClaimPricing, setAutoClaimPricing] = useState<Array<{durationDays:number;bytPointsCost:number|null}>>([]);
+  const [autoClaimActive, setAutoClaimActive] = useState<{duration_days:number;expires_at:string}|null>(null);
   const [clock, setClock] = useState(Date.now());
   const [identity, setIdentity] = useState<IdentitySummary | null>(null);
   const [identityHistory, setIdentityHistory] = useState<IdentityHistoryItem[]>([]);
@@ -175,7 +177,8 @@ function App() {
         setUser(profile.user);
         setName(profile.user.display_name || "");
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
-        try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }\n        try { const autoClaimResult = await request("/api/core/auto-claim/pricing"); setAutoClaimPricing(autoClaimResult.pricing ?? []); setAutoClaimActive(autoClaimResult.active ?? null); } catch { setAutoClaimPricing([]); setAutoClaimActive(null); }
+        try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }
+        try { const autoClaimResult = await request("/api/core/auto-claim/pricing"); setAutoClaimPricing(autoClaimResult.pricing ?? []); setAutoClaimActive(autoClaimResult.active ?? null); } catch { setAutoClaimPricing([]); setAutoClaimActive(null); }
         let eligibleByEstimate = false;
         try {
           const identityResult = await request("/api/identity/summary");
