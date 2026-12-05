@@ -17,7 +17,7 @@
 - Daily Core activation and collection task bonuses are separate from the Core cycle reward and are limited to one task bonus per user per day.
 
 ### TON Connect wallet task
-- The Mini App now uses the official `@tonconnect/ui-react` wallet picker and hosts a public TON Connect manifest plus a 180×180 PNG app icon.
+- The Mini App now uses the official `@tonconnect/ui-react` wallet picker. The Worker serves a host-aware TON Connect manifest with public cross-origin access and a 180×180 PNG app icon, so the manifest points at the active app origin rather than a hard-coded development hostname.
 - The picker uses the current TON Connect wallet registry rather than a hard-coded wallet list. The registry currently includes Keeper, Gram Wallet, Walt (formerly Wallet in Telegram), Telegram Wallet, and other registered TON Connect wallets.
 - The member connects a wallet, then submits the displayed wallet address and wallet-app name for Admin review.
 - The task remains manually reviewed. A browser-side connection event is not represented as server-verified cryptographic proof; no automatic wallet reward is issued merely because the client reports a connection.
@@ -26,7 +26,7 @@
 ### Tracked referral invitation sharing
 - Each member can create a unique Telegram deep link using the bot's `/start ref_<token>` payload.
 - Only a SHA-256 hash of the random token is stored in D1; the raw token is returned once to the member.
-- The webhook records unique Telegram visitors, ignores self-clicks, and ignores duplicate visits from the same Telegram account.
+- The webhook records unique Telegram visitors, ignores self-clicks, and ignores duplicate visits from the same Telegram account. Click insertion and count updates are batched atomically; reward and activity processing are retried idempotently on webhook redelivery.
 - The first unique visit completes the one-time referral-sharing task and invokes the idempotent reward ledger.
 - This Phase 5 feature tracks invitation clicks only. It does not pay referral commissions or qualify direct referrals; the 8% commission and referral-stage logic remain Phase 6 work.
 
