@@ -15,7 +15,11 @@ export const CHECKIN_MILESTONES: Record<number, { tonbyt: number; bytPoints: num
   30: { tonbyt: 713, bytPoints: 285 },
 };
 
-export function getCheckinMilestoneReward(streak: number) {\n  return CHECKIN_MILESTONES[streak] ?? { tonbyt: 0, bytPoints: 0 };\n}\n\ntype CheckinState = {
+export function getCheckinMilestoneReward(streak: number) {
+  return CHECKIN_MILESTONES[streak] ?? { tonbyt: 0, bytPoints: 0 };
+}
+
+type CheckinState = {
   current_streak: number;
   last_checkin_date: string | null;
   grace_days: number;
