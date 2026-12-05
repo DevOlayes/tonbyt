@@ -48,6 +48,36 @@ describe("Telegram bot webhook", () => {
     expect(payload.text).toContain("minimum three-month eligibility requirement");
   });
 
+  it("does not count the inviter opening their own tracked referral link", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const batch = vi.fn();
+    const db = {
+      prepare: vi.fn(() => ({
+        bind: vi.fn(() => ({
+          first: vi.fn().mockResolvedValue({ id: "share-link-1", user_id: "owner-1", telegram_id: "12345" }),
+        })),
+      })),
+      batch,
+    };
+
+    const response = await app.request("/api/telegram/webhook", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Telegram-Bot-Api-Secret-Token": env.TELEGRAM_WEBHOOK_SECRET,
+      },
+      body: JSON.stringify({
+        update_id: 44,
+        message: { text: "/start ref_0123456789abcdef0123456789abcdef", chat: { id: 12345, type: "private" }, from: { id: 12345 } },
+      }),
+    }, { ...env, DB: db } as never);
+
+    expect(response.status).toBe(200);
+    expect(db.prepare).toHaveBeenCalledOnce();
+    expect(batch).not.toHaveBeenCalled();
+  });
+
   it("ignores non-private messages and unrelated commands", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
