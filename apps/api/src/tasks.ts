@@ -14,7 +14,8 @@ export async function listTasks(db:D1Database,userId:string) {
   WHEN t.frequency='once' AND EXISTS(SELECT 1 FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status='reward_credited') THEN 'reward_credited'
   WHEN t.frequency='daily' AND EXISTS(SELECT 1 FROM task_daily_claims d WHERE d.user_id=? AND d.task_id=t.id AND d.claim_date=date('now')) THEN 'reward_credited'
   ELSE COALESCE((SELECT s.status FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status IN ('started','submitted','under_review','approved','rejected') ORDER BY s.created_at DESC LIMIT 1),'available')
- END AS status
+ END AS status,
+ (SELECT s.review_reason FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id ORDER BY s.created_at DESC LIMIT 1) AS review_reason
  FROM tasks t WHERE t.enabled=1 AND (t.category!='social' OR (t.destination_url IS NOT NULL AND trim(t.destination_url)!=''))
  ORDER BY t.sort_order,t.title
  `).bind(userId,userId,userId,userId).all<TaskRow>();
