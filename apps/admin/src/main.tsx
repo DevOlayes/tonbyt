@@ -144,7 +144,7 @@ function App() {
   const saveSocialTask = async (item:SocialTask) => {
     setCoreBusy(true);setError("");setNotice("");
     try {
-      const response=await fetch(API+"/api/admin/social-tasks/"+encodeURIComponent(item.setting_key),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({url:item.destination_url??"",enabled:item.enabled===1})});
+      const response=await fetch(API+"/api/admin/social-tasks/"+encodeURIComponent(item.setting_key),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({url:item.destination_url??"",enabled:true})});
       const data=await response.json() as {error?:string;enabled?:boolean};
       if(!response.ok)throw new Error(data.error??"Unable to save social destination.");
       setSocialTasks(old=>old.map(row=>row.setting_key===item.setting_key?{...row,enabled:data.enabled?1:0,destination_url:item.destination_url}:row));
@@ -271,7 +271,7 @@ function App() {
           <article className="panel">
             <div className="panel-heading"><div><p className="eyebrow">COMMUNITY & SOCIAL</p><h2>Social task destinations</h2><p className="muted">Add the official links when they are ready. A social task stays hidden from members until a valid destination is saved and enabled. External follows are reviewed manually; TONBYT will not pretend it can verify them automatically.</p></div></div>
             <div className="core-setting-grid">
-              {socialTasks.map(item=><label key={item.setting_key}>{item.display_name}<div className="core-setting-input"><input type="url" value={item.destination_url??""} placeholder="https://…" onChange={e=>setSocialTasks(old=>old.map(row=>row.setting_key===item.setting_key?{...row,destination_url:e.target.value}:row))}/><button disabled={coreBusy||!item.destination_url?.trim()} onClick={()=>void saveSocialTask(item)}>Save & enable</button></div><small>{item.enabled===1?"Enabled":"Not active — link required"}</small></label>)}
+              {socialTasks.map(item=><label key={item.setting_key}>{item.display_name}<div className="core-setting-input"><input type="url" value={item.destination_url??""} placeholder="https://…" onChange={e=>setSocialTasks(old=>old.map(row=>row.setting_key===item.setting_key?{...row,destination_url:e.target.value}:row))}/><button disabled={coreBusy||!item.destination_url?.trim()} onClick={()=>void saveSocialTask(item)}>Save & enable</button>{item.enabled===1&&<button className="secondary-button" disabled={coreBusy} onClick={()=>void saveSocialTask({...item,enabled:0})}>Disable</button>}</div><small>{item.enabled===1?"Enabled":"Not active — link required"}</small></label>)}
             </div>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
