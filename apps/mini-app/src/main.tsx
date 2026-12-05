@@ -110,7 +110,7 @@ function App() {
     const data = await response.json().catch(() => ({})) as {
       user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
       identity?: IdentitySummary; history?: IdentityHistoryItem[]; core?: CoreSummary; collection?: { amount: number; currency: "TONBYT" };
-      consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; error?: string;
+      consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; autoClaim?: {durationDays:number;bytPointsCost:number;startsAt:string;expiresAt:string}; error?: string;
     };
     if (!response.ok) {
       if (response.status === 401) {
