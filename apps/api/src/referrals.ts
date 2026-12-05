@@ -21,6 +21,7 @@ export const FOUNDERS_TIERS = [
 
 type Db = D1Database;
 type Attribution = {id:string;referrer_user_id:string;referred_user_id:string;qualified_at:string|null;first_core_activated_at:string|null;active_at:string|null};
+export function parseCampaignDate(value:string|null|undefined) { return value ? Date.parse(value.includes("T")?value:value.replace(" ","T")+"Z") : Number.NaN; }
 
 async function creditReferralReward(db:Db,userId:string,type:"referral_stage"|"referral_milestone"|"referral_commission"|"founders_tier",reference:string,key:string,tonbyt:number,bytPoints:number,metadata:Record<string,unknown>={}) {
  const statements:D1PreparedStatement[]=[];
@@ -159,7 +160,7 @@ export async function getFoundersStatus(db:Db,userId:string) {
   db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='join_official_channel' LIMIT 1").bind(userId).first<{id:string}>(),
   db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(userId).first<{id:string}>()
  ]);
- const now=Date.now();const starts=campaign?.starts_at?Date.parse(campaign.starts_at.replace(" ","T")+"Z"):-Infinity;const ends=campaign?.ends_at?Date.parse(campaign.ends_at.replace(" ","T")+"Z"):Infinity;
+ const now=Date.now();const starts=campaign?.starts_at?parseCampaignDate(campaign.starts_at):-Infinity;const ends=campaign?.ends_at?parseCampaignDate(campaign.ends_at):Infinity;
  const campaignOpen=!!campaign&&campaign.enabled===1&&now>=starts&&now<=ends;
  const qualified=count?.total??0;
  const eligible=(tiers.results??[]).filter((t:any)=>t.enabled&&qualified>=t.qualified_referrals_required).sort((a:any,b:any)=>b.qualified_referrals_required-a.qualified_referrals_required)[0]??null;
@@ -190,7 +191,7 @@ export async function reviewFoundersQualification(db:Db,reviewId:string,adminId:
   db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='join_official_channel' LIMIT 1").bind(row.user_id).first<{id:string}>(),
   db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(row.user_id).first<{id:string}>()
  ]);
- const now=Date.now(),starts=campaign?.starts_at?Date.parse(campaign.starts_at.replace(" ","T")+"Z"):-Infinity,ends=campaign?.ends_at?Date.parse(campaign.ends_at.replace(" ","T")+"Z"):Infinity;
+ const now=Date.now(),starts=campaign?.starts_at?parseCampaignDate(campaign.starts_at):-Infinity,ends=campaign?.ends_at?parseCampaignDate(campaign.ends_at):Infinity;
  if(!campaign||campaign.enabled!==1||now<starts||now>ends||!tierRow||tierRow.enabled!==1||(count?.total??0)<tierRow.qualified_referrals_required||!identity||!channel||!wallet)return {ok:false as const,reason:"founders_requirements_changed" as const};
  const key="founders-tier:"+row.user_id+":"+row.tier_key;
  await db.batch([
