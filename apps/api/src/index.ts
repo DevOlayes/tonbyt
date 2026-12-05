@@ -28,11 +28,38 @@ app.post("/api/telegram/webhook",async c=>{
  if(!expected||!constantTimeEqual(expected,supplied))return c.json({error:"Unauthorized webhook"},401);
  const length=Number(c.req.header("Content-Length")??0);
  if(length>65536)return c.json({error:"Payload too large"},413);
- const update=await c.req.json<{update_id?:number;message?:{text?:string;chat?:{id?:number|string;type?:string};from?:{id?:number}};my_chat_member?:{chat?:{id?:number|string;type?:string;username?:string;title?:string};new_chat_member?:{status?:string}};channel_post?:{chat?:{id?:number|string;type?:string;username?:string;title?:string}}}>().catch(()=>null);
+ const update=await c.req.json<{update_id?:number;message?:{text?:string;chat?:{id?:number|string;type?:string};from?:{id?:number}};my_chat_member?:{chat?:{id?:number|string;type?:string;username?:string;title?:string};new_chat_member?:{status?:string}};channel_post?:{chat?:{id?:number|string;type?:string;username?:string;title?:string}};chat_member?:{chat?:{id?:number|string;type?:string;username?:string;title?:string};date?:number;old_chat_member?:{status?:string;user?:{id?:number}};new_chat_member?:{status?:string;is_member?:boolean;user?:{id?:number}}}}>().catch(()=>null);
  if(!Number.isSafeInteger(update?.update_id))return c.json({ok:true});
  const botMembership=update?.my_chat_member;
  if(botMembership?.chat?.type==="channel"&&botMembership.chat.id!==undefined&&botMembership.new_chat_member?.status){
   await c.env.DB.prepare("INSERT INTO telegram_channel_chats(chat_id,username,title,bot_status,updated_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(chat_id) DO UPDATE SET username=excluded.username,title=excluded.title,bot_status=excluded.bot_status,updated_at=CURRENT_TIMESTAMP").bind(String(botMembership.chat.id),botMembership.chat.username??null,botMembership.chat.title??null,botMembership.new_chat_member.status).run();
+ }
+ const memberUpdate=update?.chat_member;
+ if(memberUpdate?.chat?.type==="channel"&&memberUpdate.chat.id!==undefined&&memberUpdate.new_chat_member?.user?.id!==undefined){
+  const chatId=String(memberUpdate.chat.id);
+  await c.env.DB.prepare("INSERT INTO telegram_channel_chats(chat_id,username,title,bot_status,updated_at) VALUES(?,?,?,'administrator',CURRENT_TIMESTAMP) ON CONFLICT(chat_id) DO UPDATE SET username=excluded.username,title=excluded.title,updated_at=CURRENT_TIMESTAMP").bind(chatId,memberUpdate.chat.username??null,memberUpdate.chat.title??null).run();
+  const oldStatus=memberUpdate.old_chat_member?.status??"left";
+  const newStatus=memberUpdate.new_chat_member.status;
+  const wasMember=["member","administrator","creator"].includes(oldStatus)||(oldStatus==="restricted"&&memberUpdate.old_chat_member?.is_member===true);
+  const isMember=["member","administrator","creator"].includes(newStatus??"")||(newStatus==="restricted"&&memberUpdate.new_chat_member.is_member===true);
+  if(isMember&&!wasMember){
+   const task=await c.env.DB.prepare("SELECT destination_url,enabled FROM tasks WHERE task_key='join_official_channel' AND verification_method='automatic'").first<{destination_url:string|null;enabled:number}>();
+   let matches=false;
+   if(task?.enabled===1&&task.destination_url){
+    try{
+     const target=new URL(task.destination_url);const slug=target.pathname.split("/").filter(Boolean)[0]??"";
+     if(/^[A-Za-z0-9_]{5,64}$/.test(slug)&&slug!=="c"&&slug!=="joinchat")matches=(memberUpdate.chat.username??"").toLowerCase()===slug.toLowerCase();
+     else{
+      const registered=await c.env.DB.prepare("SELECT COUNT(*) AS count FROM telegram_channel_chats WHERE bot_status IN ('administrator','creator')").first<{count:number}>();
+      matches=(registered?.count??0)===1;
+     }
+    }catch{matches=false;}
+   }
+   if(matches){
+    const joinedUser=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(String(memberUpdate.new_chat_member.user.id)).first<{id:string}>();
+    if(joinedUser)await completeAutomaticTask(c.env.DB,joinedUser.id,"join_official_channel",memberUpdate.date?new Date(memberUpdate.date*1000).toISOString():undefined);
+   }
+  }
  }
  const channelPost=update?.channel_post;
  if(channelPost?.chat?.type==="channel"&&channelPost.chat.id!==undefined){
