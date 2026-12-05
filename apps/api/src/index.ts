@@ -119,6 +119,18 @@ app.post("/api/telegram/webhook",async c=>{
  try{telegramResult=JSON.parse(telegramBody) as typeof telegramResult;}catch{}
  if(!response.ok||telegramResult.ok===false){
   console.error(JSON.stringify({level:"error",event:"telegram_bot_send_failed",status:response.status,errorCode:telegramResult.error_code,description:telegramResult.description,updateId:update?.update_id,command}));
+  if(command==="/start"){
+   const fallback=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({chat_id:chatId,text:welcome,reply_markup:replyMarkup})
+   });
+   const fallbackBody=await fallback.clone().text();
+   let fallbackResult:{ok?:boolean;description?:string}={};
+   try{fallbackResult=JSON.parse(fallbackBody) as typeof fallbackResult;}catch{}
+   if(fallback.ok&&fallbackResult.ok!==false)return c.json({ok:true,photoFallback:true});
+   console.error(JSON.stringify({level:"error",event:"telegram_welcome_fallback_failed",status:fallback.status,description:fallbackResult.description,updateId:update?.update_id}));
+  }
+  // Acknowledge permanent Bot API rejections so Telegram does not retry forever.
   return c.json({ok:true,deliveryError:true},200);
  }
  return c.json({ok:true});
