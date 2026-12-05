@@ -136,15 +136,18 @@ export async function grantCoreBoost(db: D1Database, input: {
  const expiresAt = new Date(now.getTime()+hours*3600000).toISOString().replace("T"," ").replace("Z","");
  const inserted=await db.prepare("INSERT OR IGNORE INTO core_boosts(user_id,boost_type,percentage,starts_at,expires_at,source_reference,idempotency_key) VALUES(?,?,?,?,?,?,?) RETURNING id")
   .bind(input.userId,input.boostType,BOOST_PERCENT[input.boostType],startsAt,expiresAt,input.sourceReference,input.idempotencyKey).first<{id:string}>();
- const existing=inserted??await db.prepare("SELECT id FROM core_boosts WHERE idempotency_key=?").bind(input.idempotencyKey).first<{id:string}>();
+ const existing=inserted
+  ? {id:inserted.id,user_id:input.userId,boost_type:input.boostType,percentage:BOOST_PERCENT[input.boostType],starts_at:startsAt,expires_at:expiresAt}
+  : await db.prepare("SELECT id,user_id,boost_type,percentage,starts_at,expires_at FROM core_boosts WHERE idempotency_key=?").bind(input.idempotencyKey).first<{id:string;user_id:string;boost_type:CoreBoostType;percentage:number;starts_at:string;expires_at:string}>();
  if(!existing?.id) return {ok:false as const,reason:"duplicate_or_invalid_boost" as const};
- return {ok:true as const,boost:{id:existing.id,boostType:input.boostType,percentage:BOOST_PERCENT[input.boostType],startsAt,expiresAt}};
+ if(existing.user_id!==input.userId) return {ok:false as const,reason:"idempotency_key_conflict" as const};
+ return {ok:true as const,boost:{id:existing.id,boostType:existing.boost_type,percentage:existing.percentage,startsAt:existing.starts_at,expiresAt:existing.expires_at}};
 }
 
 export async function getAutoClaimPricing(db: D1Database) {
  const rows = await db.prepare("SELECT setting_key,setting_value FROM core_settings WHERE setting_key LIKE 'auto_claim_price_%_day'").all<{setting_key:string;setting_value:string}>();
  const values = new Map((rows.results??[]).map(r=>[r.setting_key,r.setting_value]));
- return [1,2,3,4].map(days=>({durationDays:days,bytPointsCost:Number(values.get("auto_claim_price_"+days+"_day"))||null}));
+ return [1,2,3,4].map(days=>{const price=Number(values.get("auto_claim_price_"+days+"_day"));return {durationDays:days,bytPointsCost:Number.isSafeInteger(price)&&price>0?price:null};});
 }
 
 export async function purchaseCoreAutoClaim(db: D1Database,input:{
