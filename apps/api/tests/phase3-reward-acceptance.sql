@@ -64,5 +64,20 @@ SELECT CASE WHEN
  AND (SELECT COUNT(*) FROM reward_policy_versions)=0
  THEN 1 ELSE 0 END;
 
-SELECT CASE WHEN COUNT(*)=3 AND MIN(ok)=1 THEN 'PASS: Phase 3 reward ledger, idempotency, spend and reconciliation' ELSE 'FAIL: Phase 3 reward acceptance' END AS phase3_reward_acceptance
+-- Database uniqueness guards protect Core activation and UTC-day check-in retries.
+INSERT OR IGNORE INTO core_cycles(id,user_id,level,rate_per_cycle,activated_at,completes_at,status)
+VALUES('phase3-core-cycle-a','phase3-reward-audit-user','Starter',380,CURRENT_TIMESTAMP,datetime('now','+8 hours'),'active');
+INSERT OR IGNORE INTO core_cycles(id,user_id,level,rate_per_cycle,activated_at,completes_at,status)
+VALUES('phase3-core-cycle-b','phase3-reward-audit-user','Starter',380,CURRENT_TIMESTAMP,datetime('now','+8 hours'),'active');
+INSERT INTO phase3_reward_assertions
+SELECT CASE WHEN (SELECT COUNT(*) FROM core_cycles WHERE user_id='phase3-reward-audit-user' AND status IN ('active','ready'))=1 THEN 1 ELSE 0 END;
+
+INSERT OR IGNORE INTO daily_checkins(id,user_id,checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward)
+VALUES('phase3-checkin-a','phase3-reward-audit-user','2026-12-05',1,1,95,0);
+INSERT OR IGNORE INTO daily_checkins(id,user_id,checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward)
+VALUES('phase3-checkin-b','phase3-reward-audit-user','2026-12-05',1,1,95,0);
+INSERT INTO phase3_reward_assertions
+SELECT CASE WHEN (SELECT COUNT(*) FROM daily_checkins WHERE user_id='phase3-reward-audit-user' AND checkin_date='2026-12-05')=1 THEN 1 ELSE 0 END;
+
+SELECT CASE WHEN COUNT(*)=5 AND MIN(ok)=1 THEN 'PASS: Phase 3 reward ledger, idempotency, spend and reconciliation' ELSE 'FAIL: Phase 3 reward acceptance' END AS phase3_reward_acceptance
 FROM phase3_reward_assertions;
