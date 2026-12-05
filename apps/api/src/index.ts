@@ -105,7 +105,7 @@ app.post("/api/telegram/webhook",async c=>{
   // Telegram fetches the public Worker static asset directly. This avoids
   // multipart forwarding edge cases while keeping the image, caption and keyboard
   // in one sendPhoto request.
-  const photoUrl=new URL("/tonbyt-welcome.jpg",c.req.url).toString();
+  const photoUrl="https://raw.githubusercontent.com/DevOlayes/tonbyt/main/apps/api/assets/tonbyt-welcome.jpg";
   response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendPhoto",{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({chat_id:chatId,photo:photoUrl,caption:welcome,reply_markup:replyMarkup})
