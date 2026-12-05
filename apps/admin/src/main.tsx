@@ -424,6 +424,7 @@ function App() {
         {admin.role === "owner" && (
           <article className="panel">
             <div className="panel-heading"><div><p className="eyebrow">PHASE 6 · FOUNDING WHITELIST</p><h2>Founders campaign control</h2><p className="muted">The campaign starts closed. Set confirmed dates before opening it. Founders tier rewards are separate from referral rewards.</p></div><span className="count-pill">{foundersReviews.filter(x=>x.status==="pending").length} pending reviews</span></div>
+            {foundersCampaign?.starts_at&&foundersCampaign?.ends_at&&<p className="muted">{foundersCampaign.enabled?"Campaign countdown: "+Math.max(0,Math.ceil((Date.parse(foundersCampaign.ends_at.replace(" ","T")+"Z")-Date.now())/86400000))+" days remaining":"Campaign opens in "+Math.max(0,Math.ceil((Date.parse(foundersCampaign.starts_at.replace(" ","T")+"Z")-Date.now())/86400000))+" days"}.</p>}
             {foundersCampaign&&<div className="core-setting-grid">
               <label><input type="checkbox" checked={Boolean(foundersCampaign.enabled)} onChange={e=>setFoundersCampaign((old:any)=>({...old,enabled:e.target.checked}))}/> Campaign enabled</label>
               <label>Campaign start<input type="datetime-local" value={foundersCampaign.starts_at?foundersCampaign.starts_at.replace(" ","T").slice(0,16):""} onChange={e=>setFoundersCampaign((old:any)=>({...old,starts_at:e.target.value||null}))}/></label>
