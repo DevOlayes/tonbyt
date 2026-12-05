@@ -217,13 +217,13 @@ function App() {
         )}
         {admin.role === "owner" && (
           <article className="panel">
-            <div className="panel-heading"><div><p className="eyebrow">TONBYT CORE</p><h2>Core configuration</h2><p className="muted">Set Auto-Claim prices and boost durations before these features can be used.</p></div></div>
+            <div className="panel-heading"><div><p className="eyebrow">TONBYT CORE</p><h2>Core configuration</h2><p className="muted">Set Auto-Claim prices, boost durations and the final check-in reward schedule. Values are the actual credited amounts; the blueprint’s 5% reduction is already applied.</p></div></div>
             <div className="core-setting-grid">
               {[
                 ["auto_claim_price_1_day","Auto-Claim · 1 day"],["auto_claim_price_2_day","Auto-Claim · 2 days"],
                 ["auto_claim_price_3_day","Auto-Claim · 3 days"],["auto_claim_price_4_day","Auto-Claim · 4 days"],
                 ["core_boost_standard_duration_hours","Standard boost · hours"],["core_boost_strong_duration_hours","Strong boost · hours"],
-                ["core_boost_special_event_duration_hours","Special event boost · hours"]
+                ["core_boost_special_event_duration_hours","Special event boost · hours"],\n                ...Array.from({length:7},(_,i)=>[[`checkin_day_${i+1}_tonbyt`,`Check-in day ${i+1} · TONBYT`],[`checkin_day_${i+1}_byt_points`,`Check-in day ${i+1} · BYT Points`]]).flat(),\n                ["checkin_milestone_14_tonbyt","Day 14 milestone · TONBYT"],["checkin_milestone_14_byt_points","Day 14 milestone · BYT Points"],["checkin_milestone_30_tonbyt","Day 30 milestone · TONBYT"],["checkin_milestone_30_byt_points","Day 30 milestone · BYT Points"]
               ].map(([key,label])=><label key={key}>{label}<div className="core-setting-input"><input type="number" min="1" step="1" value={coreSettings[key]??""} placeholder="Not configured" onChange={e=>setCoreSettings(old=>({...old,[key]:e.target.value}))}/><button disabled={coreBusy||!coreSettings[key]||Number(coreSettings[key])<=0} onClick={()=>void saveCoreSetting(key)}>Save</button></div></label>)}
             </div>
             <div className="core-boost-grant">
