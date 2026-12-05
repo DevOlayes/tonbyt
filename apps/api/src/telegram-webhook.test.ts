@@ -48,6 +48,31 @@ describe("Telegram bot webhook", () => {
     expect(payload.text).toContain("minimum three-month eligibility requirement");
   });
 
+  it("replies to private /help with the Mini App entry point", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await app.request("/api/telegram/webhook", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Telegram-Bot-Api-Secret-Token": env.TELEGRAM_WEBHOOK_SECRET,
+      },
+      body: JSON.stringify({
+        update_id: 45,
+        message: { text: "/help@tonbyt_bot", chat: { id: 67890, type: "private" }, from: { id: 67890 } },
+      }),
+    }, env as never);
+
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const request = fetchMock.mock.calls[0][1] as RequestInit;
+    const payload = JSON.parse(String(request.body));
+    expect(payload.chat_id).toBe(67890);
+    expect(payload.text).toContain("discover your Telegram identity");
+    expect(payload.reply_markup.inline_keyboard[0][0].web_app.url).toBe(env.MINI_APP_URL);
+  });
+
   it("does not count the inviter opening their own tracked referral link", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
