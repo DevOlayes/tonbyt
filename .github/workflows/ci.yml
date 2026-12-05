@@ -105,6 +105,7 @@ jobs:
           await check("/api/mystery-boxes", 401, "Mystery Box catalogue authentication");
           await check("/api/mystery-boxes/open", 401, "Mystery Box opening authentication", { method: "POST" });
           await check("/api/admin/mystery-boxes", 401, "Mystery Box admin configuration authentication");
+          await check("/api/admin/mystery-boxes/openings", 401, "Mystery Box admin opening inspection authentication");
           await check("/api/founders/request-review", 401, "Founders qualification request authentication", { method: "POST" });
           await check("/api/admin/referrals/overview", 401, "Referral admin overview authentication");
           await check("/api/admin/founders/campaign", 401, "Founders campaign admin authentication");
