@@ -28,11 +28,15 @@ app.post("/api/telegram/webhook",async c=>{
  if(!expected||!constantTimeEqual(expected,supplied))return c.json({error:"Unauthorized webhook"},401);
  const length=Number(c.req.header("Content-Length")??0);
  if(length>65536)return c.json({error:"Payload too large"},413);
- const update=await c.req.json<{update_id?:number;message?:{text?:string;chat?:{id?:number|string;type?:string};from?:{id?:number}};my_chat_member?:{chat?:{id?:number|string;type?:string;username?:string;title?:string};new_chat_member?:{status?:string}}}>().catch(()=>null);
+ const update=await c.req.json<{update_id?:number;message?:{text?:string;chat?:{id?:number|string;type?:string};from?:{id?:number}};my_chat_member?:{chat?:{id?:number|string;type?:string;username?:string;title?:string};new_chat_member?:{status?:string}};channel_post?:{chat?:{id?:number|string;type?:string;username?:string;title?:string}}}>().catch(()=>null);
  if(!Number.isSafeInteger(update?.update_id))return c.json({ok:true});
  const botMembership=update?.my_chat_member;
  if(botMembership?.chat?.type==="channel"&&botMembership.chat.id!==undefined&&botMembership.new_chat_member?.status){
   await c.env.DB.prepare("INSERT INTO telegram_channel_chats(chat_id,username,title,bot_status,updated_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(chat_id) DO UPDATE SET username=excluded.username,title=excluded.title,bot_status=excluded.bot_status,updated_at=CURRENT_TIMESTAMP").bind(String(botMembership.chat.id),botMembership.chat.username??null,botMembership.chat.title??null,botMembership.new_chat_member.status).run();
+ }
+ const channelPost=update?.channel_post;
+ if(channelPost?.chat?.type==="channel"&&channelPost.chat.id!==undefined){
+  await c.env.DB.prepare("INSERT INTO telegram_channel_chats(chat_id,username,title,bot_status,updated_at) VALUES(?,?,?,'administrator',CURRENT_TIMESTAMP) ON CONFLICT(chat_id) DO UPDATE SET username=excluded.username,title=excluded.title,updated_at=CURRENT_TIMESTAMP").bind(String(channelPost.chat.id),channelPost.chat.username??null,channelPost.chat.title??null).run();
  }
  const message=update?.message;
  const chatId=message?.chat?.id;
@@ -424,7 +428,7 @@ app.post("/api/admin/telegram/webhook/register",async c=>{
  }catch{return c.json({error:"Mini App URL is invalid"},500);}
  const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/setWebhook",{
   method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({url:webhookUrl,secret_token:c.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message","my_chat_member","chat_member"],drop_pending_updates:false,max_connections:40})
+  body:JSON.stringify({url:webhookUrl,secret_token:c.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message","channel_post","my_chat_member","chat_member"],drop_pending_updates:false,max_connections:40})
  });
  const result=await response.json<{ok?:boolean;description?:string}>().catch((): {ok?:boolean;description?:string}=>({ok:false}));
  if(!response.ok||!result.ok)return c.json({error:"Telegram rejected webhook registration",description:result.description??"Unknown Telegram API error"},502);
