@@ -14,6 +14,7 @@ type SocialTask = {setting_key:string;display_name:string;destination_url:string
 type TaskSubmission = {id:string;user_id:string;first_name:string;username:string|null;task_key:string;title:string;status:string;submission_text:string|null;submitted_at:string|null};
 type ChallengeAdmin = {id:string;title:string;description:string;challenge_type:string;starts_at:string;ends_at:string;enabled:number;featured:number;objective_count:number;participant_count:number};
 type AdminTask = {id:string;task_key:string;title:string;enabled:number;archived_at:string|null;starts_at:string|null;ends_at:string|null;participant_limit:number|null;participation_count:number};
+type TaskScheduleDraft = {startsAt:string;endsAt:string;participantLimit:string};
 type TaskAnalytics = {tasks:Array<{task_key:string;title:string;submissions:number;rewarded:number}>;statuses:Array<{status:string;count:number}>;challenges:Array<{title:string;challenge_type:string;participants:number}>};
 
 function App() {
@@ -27,6 +28,7 @@ function App() {
   const [taskSubmissions,setTaskSubmissions]=useState<TaskSubmission[]>([]);
   const [challenges,setChallenges]=useState<ChallengeAdmin[]>([]);
   const [adminTasks,setAdminTasks]=useState<AdminTask[]>([]);
+  const [taskScheduleDrafts,setTaskScheduleDrafts]=useState<Record<string,TaskScheduleDraft>>({});
   const [taskAnalytics,setTaskAnalytics]=useState<TaskAnalytics|null>(null);
   const [challengeDraft,setChallengeDraft]=useState({title:"",description:"",challengeType:"weekly",startsAt:new Date().toISOString().slice(0,16),endsAt:new Date(Date.now()+7*86400000).toISOString().slice(0,16),objectiveTitle:"Complete qualifying tasks",objectiveDescription:"Complete verified TONBYT tasks during this challenge.",eventType:"task_completed",requiredCount:"3",objective2Title:"Complete daily check-ins",objective2Description:"Complete verified daily check-ins during this challenge.",eventType2:"checkin_completed",requiredCount2:"3",objective3Title:"Collect TONBYT Core",objective3Description:"Collect completed TONBYT Core cycles during this challenge.",eventType3:"core_cycle_collected",requiredCount3:"2",featured:true});
   const [reviewReasons,setReviewReasons]=useState<Record<string,string>>({});
@@ -150,6 +152,18 @@ function App() {
       setNotice(decision==="approve"?"Task approved and reward credited.":"Task submission rejected.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to review task submission.");}
     finally{setReviewBusy(null);}
+  };
+
+  const saveTaskSchedule = async (item:AdminTask) => {
+    const draft=taskScheduleDrafts[item.id]??{startsAt:item.starts_at?.slice(0,16)??"",endsAt:item.ends_at?.slice(0,16)??"",participantLimit:item.participant_limit?.toString()??""};
+    setCoreBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/tasks/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({starts_at:draft.startsAt?new Date(draft.startsAt).toISOString():null,ends_at:draft.endsAt?new Date(draft.endsAt).toISOString():null,participant_limit:draft.participantLimit?Number(draft.participantLimit):null})});
+      const data=await response.json() as {error?:string};if(!response.ok)throw new Error(data.error??"Unable to save task schedule.");
+      const refreshed=await fetch(API+"/api/admin/tasks",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const result=await refreshed.json() as {tasks:AdminTask[]};setAdminTasks(result.tasks);}
+      setNotice("Task schedule and participant cap saved.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to save task schedule.");}
+    finally{setCoreBusy(false);}
   };
 
   const changeTaskState = async (item:AdminTask,action:"toggle"|"duplicate"|"archive") => {
@@ -319,7 +333,13 @@ function App() {
         {admin.role === "owner" && (
           <article className="panel">
             <div className="panel-heading"><div><p className="eyebrow">PHASE 5 · TASK OPERATIONS</p><h2>Task catalogue management</h2><p className="muted">Pause, duplicate and archive tasks. Scheduling and participant limits are available through the task configuration API.</p></div><span className="count-pill">{adminTasks.length} tasks</span></div>
-            <div className="review-queue">{adminTasks.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.task_key} · {item.participation_count} participations{item.participant_limit? " / "+item.participant_limit+" limit":""}</p></div><span className={item.archived_at?"status status-pending":item.enabled?"status status-complete":"status status-pending"}>{item.archived_at?"ARCHIVED":item.enabled?"ACTIVE":"PAUSED"}</span></div><div className="review-actions">{!item.archived_at&&<><button disabled={coreBusy} onClick={()=>void changeTaskState(item,"toggle")}>{item.enabled?"Pause":"Enable"}</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void changeTaskState(item,"duplicate")}>Duplicate</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void changeTaskState(item,"archive")}>Archive</button></>}</div></section>)}</div>
+            <div className="review-queue">{adminTasks.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.task_key} · {item.participation_count} participations{item.participant_limit? " / "+item.participant_limit+" limit":""}</p></div><span className={item.archived_at?"status status-pending":item.enabled?"status status-complete":"status status-pending"}>{item.archived_at?"ARCHIVED":item.enabled?"ACTIVE":"PAUSED"}</span></div>{!item.archived_at&&<div className="core-setting-grid">
+              <label>Starts at<input type="datetime-local" value={(taskScheduleDrafts[item.id]?.startsAt??item.starts_at?.slice(0,16))??""} onChange={e=>setTaskScheduleDrafts(old=>({...old,[item.id]:{startsAt:e.target.value,endsAt:old[item.id]?.endsAt??item.ends_at?.slice(0,16)??"",participantLimit:old[item.id]?.participantLimit??item.participant_limit?.toString()??""}}))}/></label>
+              <label>Ends at<input type="datetime-local" value={(taskScheduleDrafts[item.id]?.endsAt??item.ends_at?.slice(0,16))??""} onChange={e=>setTaskScheduleDrafts(old=>({...old,[item.id]:{startsAt:old[item.id]?.startsAt??item.starts_at?.slice(0,16)??"",endsAt:e.target.value,participantLimit:old[item.id]?.participantLimit??item.participant_limit?.toString()??""}}))}/></label>
+              <label>Unique participant limit<input type="number" min="1" step="1" value={taskScheduleDrafts[item.id]?.participantLimit??item.participant_limit?.toString()??""} placeholder="Unlimited" onChange={e=>setTaskScheduleDrafts(old=>({...old,[item.id]:{startsAt:old[item.id]?.startsAt??item.starts_at?.slice(0,16)??"",endsAt:old[item.id]?.endsAt??item.ends_at?.slice(0,16)??"",participantLimit:e.target.value}}))}/></label>
+              <button disabled={coreBusy} onClick={()=>void saveTaskSchedule(item)}>Save schedule</button>
+            </div>}
+            <div className="review-actions">{!item.archived_at&&<><button disabled={coreBusy} onClick={()=>void changeTaskState(item,"toggle")}>{item.enabled?"Pause":"Enable"}</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void changeTaskState(item,"duplicate")}>Duplicate</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void changeTaskState(item,"archive")}>Archive</button></>}</div></section>)}</div>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
         )}
