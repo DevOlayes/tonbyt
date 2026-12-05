@@ -6,11 +6,10 @@
 - Identity history and share links read the persisted result, so sharing cannot silently recalculate a different title.
 
 ## Seniority estimate
-- Uses the vendored public Telegram numeric-ID/date anchors with monotonic smoothing and interpolation.
-- IDs outside the observed anchor range use a nearest-edge linear extrapolation, clamped to Telegram's launch date and the current date.
+- Uses the vendored public Telegram numeric-ID/date anchors with monotonic smoothing and interpolation only between observed anchors.
+- IDs outside the observed anchor range return unavailable; the estimator does not extrapolate.
 - All numeric-ID-derived dates are explicitly low-confidence and uncalibrated estimates. They are not dates supplied or verified by Telegram.
 - The minimum account-age rule remains three calendar months. The estimate is not proof of account age; users close to the boundary may be misclassified. A direct Telegram registration-month source is not exposed by the Bot API.
-
 ## Activity estimate
 - The baseline activity category is a **public profile-footprint proxy**, based only on username presence, profile-photo presence and language metadata already supplied by Telegram authentication.
 - It does not inspect private chats, last-seen status, phone numbers, other conversations, or TONBYT engagement events.
