@@ -1,4 +1,4 @@
-import { Address, Cell, contractAddress, loadStateInit, WalletContractV3R2, WalletContractV4 } from "@ton/ton";
+import { Address, Cell, contractAddress, loadStateInit, WalletContractV3R2, WalletContractV4, WalletContractV5R1 } from "@ton/ton";
 import { sha256 } from "@ton/crypto";
 import { Buffer } from "buffer";
 import nacl from "tweetnacl";
@@ -16,11 +16,13 @@ function publicKeyFromStateInit(stateInit: ReturnType<typeof loadStateInit>): Bu
   const supported = [
     { wallet: WalletContractV3R2.create({ workchain: 0, publicKey: Buffer.alloc(32) }), version: 3 },
     { wallet: WalletContractV4.create({ workchain: 0, publicKey: Buffer.alloc(32) }), version: 4 },
+    { wallet: WalletContractV5R1.create({ workchain: 0, publicKey: Buffer.alloc(32) }), version: 5 },
   ];
   for (const candidate of supported) {
     try {
       if (!candidate.wallet.init.code.equals(stateInit.code)) continue;
       const data = stateInit.data.beginParse();
+      if (candidate.version === 5) data.loadBoolean(); // signature authentication enabled
       data.loadUint(32); // seqno
       data.loadUint(32); // wallet id
       return data.loadBuffer(32);
