@@ -8,6 +8,7 @@ declare global {
     Telegram?: {
       WebApp?: {
         initData: string;
+        initDataUnsafe?: { user?: { id?: number } };
         ready: () => void;
         expand: () => void;
         setHeaderColor?: (value: string) => void;
@@ -252,7 +253,7 @@ function App() {
           setReferralData(referralResult.referrals??null);
           const founderState=foundersResult.founders??null;
           setFoundersData(founderState);
-          const landingKey="tonbyt:founders-first-landing:"+String(user?.id??"member");
+          const landingKey="tonbyt:founders-first-landing:"+String(user?.id??window.Telegram?.WebApp?.initDataUnsafe?.user?.id??"member");
           if(founderState?.campaign?.open&&founderState?.requirements?.identityDiscovery&&!localStorage.getItem(landingKey)){
             localStorage.setItem(landingKey,"1");
             setActiveTab("founders");
