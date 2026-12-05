@@ -26,6 +26,8 @@ A temporary, uniquely named test user was created in the development database, e
 - Check-in batch created one daily check-in, one positive TONBYT ledger row, and a TONBYT balance of 95.
 - A zero-valued BYT Points reward created neither a ledger row nor a wallet row, respecting the positive-amount ledger constraint.
 - Check-in activity and Core progress incremented once; replaying the same idempotency key left the progress count at one.
+- Core collection moved a completed cycle to `collected`, created exactly one TONBYT ledger row, credited 380 TONBYT, and recorded one collection event.
+- Replaying the Auto-Claim purchase SQL debited BYT Points only once (500 to 400) and left exactly one active claim.
 - The partial unique index rejected a second open Core cycle for the same user.
 - The partial unique index rejected a second active Auto-Claim for the same user.
 - The reward-ledger CHECK constraint rejected an amount of zero.
