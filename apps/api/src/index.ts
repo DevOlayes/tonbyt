@@ -253,6 +253,8 @@ app.post("/api/core/auto-claim/purchase",async c=>{
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
  const body=await c.req.json<{durationDays?:number;idempotencyKey?:string}>().catch(()=>null);
  if(!body||typeof body.idempotencyKey!=="string"||body.idempotencyKey.length<8||body.idempotencyKey.length>120)return c.json({error:"A valid idempotencyKey is required"},400);
+ const eligible=await c.env.DB.prepare("SELECT u.onboarding_completed_at, r.id AS identity_id FROM users u LEFT JOIN identity_results r ON r.user_id=u.id AND r.combined_title IS NOT NULL WHERE u.id=? ORDER BY r.calculated_at DESC LIMIT 1").bind(user.id).first<{onboarding_completed_at:string|null;identity_id:string|null}>();
+ if(!eligible?.onboarding_completed_at||!eligible.identity_id)return c.json({error:"complete_onboarding_and_identity"},409);
  const result=await purchaseCoreAutoClaim(c.env.DB,{userId:user.id,durationDays:Number(body.durationDays),idempotencyKey:"autoclaim:"+user.id+":"+body.idempotencyKey});
  if(!result.ok)return c.json({error:result.reason},409);
  return c.json({autoClaim:result.claim,pricing:await getAutoClaimPricing(c.env.DB)},201,{"Cache-Control":"no-store"});
@@ -267,7 +269,7 @@ app.put("/api/admin/core/settings",async c=>{
  const body=await c.req.json<{key?:string;value?:string|number}>().catch(()=>null);
  if(typeof body?.key!=="string"||(typeof body.value!=="string"&&typeof body.value!=="number"))return c.json({error:"key and numeric value are required"},400);
  if(!await setCoreSetting(c.env.DB,body.key,String(body.value)))return c.json({error:"Unsupported setting or invalid positive numeric value"},400);
- await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id,details) VALUES(?,'core.setting.update','core_setting',?,?)").bind(a.sub,body.key,JSON.stringify({value:String(body.value)})).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,'core.setting.update','core_setting')").bind(a.sub).run();
  return c.json({updated:true,key:body.key});
 });
 app.post("/api/admin/core/boosts",async c=>{
@@ -277,7 +279,7 @@ app.post("/api/admin/core/boosts",async c=>{
  const exists=await c.env.DB.prepare("SELECT id FROM users WHERE id=?").bind(body.userId).first<{id:string}>();if(!exists)return c.json({error:"User not found"},404);
  const result=await grantCoreBoost(c.env.DB,{userId:body.userId,boostType:body.boostType as "standard"|"strong"|"special_event",sourceReference:body.sourceReference??"admin",idempotencyKey:"admin-boost:"+body.idempotencyKey});
  if(!result.ok)return c.json({error:result.reason},409);
- await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id,details) VALUES(?,'core.boost.grant','core_boost',?,?)").bind(a.sub,body.userId,JSON.stringify({boostType:body.boostType})).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,'core.boost.grant','core_boost')").bind(a.sub).run();
  return c.json({boost:result.boost},201);
 });
 app.get("/api/rewards/summary",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); return c.json({rewards:await getRewardSummary(c.env.DB,user.id)},200,{"Cache-Control":"no-store"}); });
