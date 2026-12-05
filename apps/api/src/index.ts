@@ -551,7 +551,7 @@ app.post("/api/tasks/telegram-channel/verify",async c=>{
  if(!["t.me","www.t.me","telegram.me","www.telegram.me"].includes(url.hostname.toLowerCase()))return c.json({error:"The official channel destination is not a supported Telegram link"},409);
  const slug=url.pathname.split("/").filter(Boolean)[0]??"";
  let chatTarget:string;
- if(/^[A-Za-z0-9_]{5,64}$/.test(slug)&&slug!=="joinchat")chatTarget="@"+slug;
+ if(/^[A-Za-z0-9_]{5,64}$/.test(slug)&&slug!=="joinchat"&&slug!=="c")chatTarget="@"+slug;
  else{
   const channels=await c.env.DB.prepare("SELECT chat_id FROM telegram_channel_chats WHERE bot_status IN (?,?) ORDER BY updated_at DESC LIMIT 2").bind("administrator","creator").all<{chat_id:string}>();
   if((channels.results??[]).length!==1)return c.json({error:"The private channel could not be uniquely matched. Ensure the bot is an administrator in only the configured channel, or use its public @username link."},409);
