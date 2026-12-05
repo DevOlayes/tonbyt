@@ -94,7 +94,7 @@ INSERT OR IGNORE INTO founders_tiers(tier_key,display_name,qualified_referrals_r
 
 CREATE TABLE IF NOT EXISTS founders_qualification_reviews (
  id TEXT PRIMARY KEY NOT NULL DEFAULT(lower(hex(randomblob(16)))),
- user_id TEXT NOT NULL UNIQUE,
+ user_id TEXT NOT NULL,
  tier_key TEXT NOT NULL CHECK(tier_key IN ('early_supporter','growth_supporter','founding_ambassador')),
  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
  review_reason TEXT,
@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS founders_qualification_reviews (
  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  FOREIGN KEY(user_id) REFERENCES users(id),
  FOREIGN KEY(reviewed_by) REFERENCES admin_users(id),
- FOREIGN KEY(tier_key) REFERENCES founders_tiers(tier_key)
+ FOREIGN KEY(tier_key) REFERENCES founders_tiers(tier_key),
+ UNIQUE(user_id,tier_key)
 );
 CREATE INDEX IF NOT EXISTS idx_founders_reviews_status ON founders_qualification_reviews(status,created_at DESC);
