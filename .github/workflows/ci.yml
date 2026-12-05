@@ -19,7 +19,7 @@ jobs:
       - run: npm run build:deploy
 
   phase1-smoke:
-    name: Phase 1 deployed smoke checks
+    name: Deployed API smoke checks (Phase 1 + Phase 4)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-latest
@@ -69,6 +69,17 @@ jobs:
           await check("/api/telegram/webhook", 401, "Telegram webhook secret enforcement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ update_id: 1 }) });
           await check("/api/identity/history", 401, "Identity history authentication");
           await check("/api/identity/share-consent", 401, "Identity sharing consent authentication");
+
+          // Phase 4 Core and engagement routes must be deployed and session-protected.
+          await check("/api/checkins/summary", 401, "Daily check-in summary authentication");
+          await check("/api/checkins/claim", 401, "Daily check-in claim authentication", { method: "POST" });
+          await check("/api/core/summary", 401, "Core summary authentication");
+          await check("/api/core/activate", 401, "Core activation authentication", { method: "POST" });
+          await check("/api/core/collect", 401, "Core collection authentication", { method: "POST" });
+          await check("/api/core/auto-claim/pricing", 401, "Auto-Claim pricing authentication");
+          await check("/api/core/auto-claim/purchase", 401, "Auto-Claim purchase authentication", { method: "POST" });
+          await check("/api/admin/core/settings", 401, "Core settings admin authentication");
+          await check("/api/rewards/summary", 401, "Reward summary authentication");
           await check("/api/telegram/bot-info", 200, "Telegram bot public information");
           await check("/api/admin/telegram/webhook", 401, "Telegram webhook admin status authentication");
           NODE
