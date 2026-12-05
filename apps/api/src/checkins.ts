@@ -19,6 +19,48 @@ export function getCheckinMilestoneReward(streak: number) {
   return CHECKIN_MILESTONES[streak] ?? { tonbyt: 0, bytPoints: 0 };
 }
 
+export type CheckinRewardSettings = {
+  schedule: Array<{ day: number; tonbyt: number; bytPoints: number }>;
+  milestones: Record<number, { tonbyt: number; bytPoints: number }>;
+};
+
+/** Resolve persisted admin overrides while keeping the published blueprint as a safe default. */
+export function resolveCheckinRewardSettings(
+  settings: Array<{ setting_key: string; setting_value: string }> = [],
+): CheckinRewardSettings {
+  const values = new Map(settings.map((setting) => [setting.setting_key, setting.setting_value]));
+  const readReward = (key: string, fallback: number) => {
+    const raw = values.get(key);
+    if (raw === undefined || raw.trim() === "") return fallback;
+    const parsed = Number(raw);
+    return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1_000_000 ? parsed : fallback;
+  };
+  return {
+    schedule: CHECKIN_SCHEDULE.map((day) => ({
+      day: day.day,
+      tonbyt: readReward(`checkin_day_${day.day}_tonbyt`, day.tonbyt),
+      bytPoints: readReward(`checkin_day_${day.day}_byt_points`, day.bytPoints),
+    })),
+    milestones: {
+      14: {
+        tonbyt: readReward("checkin_milestone_14_tonbyt", CHECKIN_MILESTONES[14].tonbyt),
+        bytPoints: readReward("checkin_milestone_14_byt_points", CHECKIN_MILESTONES[14].bytPoints),
+      },
+      30: {
+        tonbyt: readReward("checkin_milestone_30_tonbyt", CHECKIN_MILESTONES[30].tonbyt),
+        bytPoints: readReward("checkin_milestone_30_byt_points", CHECKIN_MILESTONES[30].bytPoints),
+      },
+    },
+  };
+}
+
+async function getConfiguredCheckinRewardSettings(db: D1Database): Promise<CheckinRewardSettings> {
+  const rows = await db.prepare(
+    "SELECT setting_key,setting_value FROM core_settings WHERE setting_key LIKE 'checkin_%'",
+  ).all<{ setting_key: string; setting_value: string }>();
+  return resolveCheckinRewardSettings(rows.results ?? []);
+}
+
 type CheckinState = {
   current_streak: number;
   last_checkin_date: string | null;
@@ -52,6 +94,7 @@ export async function getCheckinSummary(db: D1Database, userId: string, now = ne
   const state = await db.prepare(
     "SELECT current_streak,last_checkin_date,grace_days,successes_since_grace,version FROM checkin_state WHERE user_id=?"
   ).bind(userId).first<CheckinState>();
+  const configured = await getConfiguredCheckinRewardSettings(db);
   const recent = await db.prepare(
     "SELECT checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward,milestone_tonbyt,milestone_byt_points,grace_day_used FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 7"
   ).bind(userId).all();
@@ -92,8 +135,9 @@ export async function claimDailyCheckin(db: D1Database, userId: string, now = ne
   if (transition.gap <= 0) return { ok: false as const, reason: "already_checked_in" as const };
   const { graceUsed, streak, successes, graceEarned, graceDays } = transition;
   const scheduleDay = ((streak - 1) % 7) + 1;
-  const daily = CHECKIN_SCHEDULE[scheduleDay - 1];
-  const milestone = getCheckinMilestoneReward(streak);
+  const configured = await getConfiguredCheckinRewardSettings(db);
+  const daily = configured.schedule[scheduleDay - 1];
+  const milestone = configured.milestones[streak] ?? { tonbyt: 0, bytPoints: 0 };
   const id = crypto.randomUUID();
 
   const results = await db.batch([
@@ -104,8 +148,8 @@ export async function claimDailyCheckin(db: D1Database, userId: string, now = ne
       "INSERT OR IGNORE INTO daily_checkins(id,user_id,checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward,milestone_tonbyt,milestone_byt_points,grace_day_used) SELECT ?,?,?,?,?,?,?,?,?,? WHERE changes()=1"
     ).bind(id,userId,today,streak,scheduleDay,daily.tonbyt,daily.bytPoints,milestone.tonbyt,milestone.bytPoints,graceUsed?1:0),
     db.prepare(
-      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'daily_checkin',?,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE id=?) ON CONFLICT(idempotency_key) DO NOTHING"
-    ).bind(userId,daily.tonbyt,id,"checkin:"+userId+":"+today+":tonbyt",JSON.stringify({streakDay:streak,scheduleDay}),id),
+      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'daily_checkin',?,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE id=?) AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING"
+    ).bind(userId,daily.tonbyt,id,"checkin:"+userId+":"+today+":tonbyt",JSON.stringify({streakDay:streak,scheduleDay}),id,daily.tonbyt),
     db.prepare(
       "INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'TONBYT',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
     ).bind(userId,daily.tonbyt),
