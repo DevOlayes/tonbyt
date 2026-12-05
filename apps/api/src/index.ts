@@ -3,6 +3,7 @@ import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
 import { grantInitialReward, getRewardSummary } from "./rewards";
 import { getCoreSummary, activateCore, collectCore, grantCoreBoost, getAutoClaimPricing, purchaseCoreAutoClaim, setCoreSetting, processCoreAutoClaims, revokeCoreBoost } from "./core";
+import { getCheckinSummary, claimDailyCheckin } from "./checkins";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
 import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
@@ -213,6 +214,24 @@ app.get("/api/participation/activity",async c=>{
  const limit=Math.min(50,Math.max(1,Number(c.req.query("limit")??20)||20));
  const rows=await c.env.DB.prepare("SELECT event_type,source_type,occurred_at FROM activity_events WHERE user_id=? ORDER BY occurred_at DESC,id DESC LIMIT ?").bind(user.id,limit).all<{event_type:string;source_type:string;occurred_at:string}>();
  return c.json({events:rows.results??[],limit,scope:"TONBYT-observed milestones and engagement events"},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/checkins/calendar",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id,onboarding_completed_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;onboarding_completed_at:string|null}>();
+ if(!user)return c.json({error:"User not found"},404);
+ if(!user.onboarding_completed_at)return c.json({error:"Complete onboarding first"},409);
+ return c.json({checkins:await getCheckinSummary(c.env.DB,user.id)},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/checkins/claim",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id,onboarding_completed_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;onboarding_completed_at:string|null}>();
+ if(!user)return c.json({error:"User not found"},404);
+ if(!user.onboarding_completed_at)return c.json({error:"Complete onboarding first"},409);
+ const result=await claimDailyCheckin(c.env.DB,user.id);
+ if(!result.ok)return c.json({error:result.reason,checkins:await getCheckinSummary(c.env.DB,user.id)},409,{"Cache-Control":"no-store"});
+ return c.json({checkin:result.checkin,checkins:result.summary},201,{"Cache-Control":"no-store"});
 });
 app.get("/api/core/summary",async c=>{
  const id=await getTelegramId(c);
