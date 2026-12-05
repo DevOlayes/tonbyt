@@ -11,7 +11,7 @@ describe("Telegram bot webhook", () => {
     TELEGRAM_BOT_TOKEN: "test-bot-token",
     TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
     MINI_APP_URL: "https://tonbyt.example/",
-    ASSETS: { fetch: vi.fn().mockResolvedValue(new Response(new Blob(["tonbyt-image"], { type: "image/jpeg" }))) },
+    ASSETS: { fetch: vi.fn().mockImplementation(() => Promise.resolve(new Response(new Blob(["tonbyt-image"], { type: "image/jpeg" })))) },
   };
 
   it("rejects requests without the configured webhook secret", async () => {
