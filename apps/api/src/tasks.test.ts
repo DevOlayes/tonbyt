@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { applyGlobalReduction, calculateTaskRewardAmounts } from "./tasks";
+
+describe("Phase 5 task reward calculations", () => {
+  it("applies the blueprint's 5% reduction and rounds to whole units", () => {
+    expect(applyGlobalReduction(48)).toBe(46);
+    expect(applyGlobalReduction(238)).toBe(226);
+    expect(applyGlobalReduction(24)).toBe(23);
+    expect(applyGlobalReduction(0)).toBe(0);
+  });
+
+  it("credits normal community task rewards after the reduction", () => {
+    expect(calculateTaskRewardAmounts("useful_feedback", 190, 24)).toEqual({
+      TONBYT: 181,
+      BYT_POINTS: 23,
+    });
+  });
+
+  it("allows exceptional bug-report awards only within blueprint maximums", () => {
+    expect(calculateTaskRewardAmounts("reproduced_bug_report", 475, 71, {
+      tonbyt: 475,
+      bytPoints: 72,
+    })).toEqual({ TONBYT: 903, BYT_POINTS: 136 });
+    expect(calculateTaskRewardAmounts("reproduced_bug_report", 475, 71, {
+      tonbyt: 476,
+      bytPoints: 0,
+    })).toBeNull();
+  });
+
+  it("rejects exceptional bonuses for tasks other than reproduced bug reports", () => {
+    expect(calculateTaskRewardAmounts("useful_feedback", 190, 24, {
+      tonbyt: 1,
+      bytPoints: 0,
+    })).toBeNull();
+  });
+
+  it("rejects negative, fractional, and unsafe bonus amounts", () => {
+    expect(calculateTaskRewardAmounts("reproduced_bug_report", 475, 71, {
+      tonbyt: -1,
+      bytPoints: 0,
+    })).toBeNull();
+    expect(calculateTaskRewardAmounts("reproduced_bug_report", 475, 71, {
+      tonbyt: 0.5,
+      bytPoints: 0,
+    })).toBeNull();
+  });
+});
