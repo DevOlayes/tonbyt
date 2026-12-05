@@ -557,6 +557,12 @@ app.post("/api/tasks/telegram-channel/verify",async c=>{
   if((channels.results??[]).length!==1)return c.json({error:"The private channel could not be uniquely matched. Ensure the bot is an administrator in only the configured channel, or use its public @username link."},409);
   chatTarget=channels.results![0].chat_id;
  }
+ const botInfoResponse=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getMe");
+ const botInfo=await botInfoResponse.json<{ok?:boolean;result?:{id?:number}}>().catch(()=>null);
+ if(!botInfoResponse.ok||!botInfo?.ok||!Number.isSafeInteger(botInfo.result?.id))return c.json({error:"Unable to identify the TONBYT verification bot"},502);
+ const botMemberResponse=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getChatMember",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chatTarget,user_id:botInfo.result!.id})});
+ const botMember=await botMemberResponse.json<{ok?:boolean;result?:{status?:string}}>().catch(()=>null);
+ if(!botMemberResponse.ok||!botMember?.ok||!["administrator","creator"].includes(botMember.result?.status??""))return c.json({error:"The TONBYT bot must be an administrator in the official channel before membership can be verified"},409);
  const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getChatMember",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chatTarget,user_id:Number(user.telegram_id)})});
  const payload=await response.json<{ok?:boolean;description?:string;result?:{status?:string;is_member?:boolean}}>().catch(()=>null);
  if(!response.ok||!payload?.ok)return c.json({error:"The TONBYT bot could not verify channel membership. Confirm that the bot is an administrator in the configured channel.",telegramError:payload?.description??null},502);
