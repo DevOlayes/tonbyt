@@ -13,6 +13,7 @@ type CoreSetting = { setting_key:string; setting_value:string };
 type SocialTask = {setting_key:string;display_name:string;destination_url:string|null;enabled:number};
 type TaskSubmission = {id:string;user_id:string;first_name:string;username:string|null;task_key:string;title:string;status:string;submission_text:string|null;submitted_at:string|null};
 type ChallengeAdmin = {id:string;title:string;description:string;challenge_type:string;starts_at:string;ends_at:string;enabled:number;featured:number;objective_count:number;participant_count:number};
+type ChallengeEditDraft = {title:string;description:string;startsAt:string;endsAt:string};
 type AdminTask = {id:string;task_key:string;title:string;description:string;instructions:string;tonbyt_reward:number;byt_points_reward:number;frequency:string;verification_method:string;category:string;destination_url:string|null;enabled:number;archived_at:string|null;starts_at:string|null;ends_at:string|null;participant_limit:number|null;participation_count:number};
 type TaskEditDraft = {title:string;description:string;instructions:string;tonbytReward:string;bytPointsReward:string;frequency:string;verificationMethod:string;destinationUrl:string};
 type TaskScheduleDraft = {startsAt:string;endsAt:string;participantLimit:string};
@@ -28,6 +29,7 @@ function App() {
   const [socialTasks,setSocialTasks]=useState<SocialTask[]>([]);
   const [taskSubmissions,setTaskSubmissions]=useState<TaskSubmission[]>([]);
   const [challenges,setChallenges]=useState<ChallengeAdmin[]>([]);
+  const [challengeEditDrafts,setChallengeEditDrafts]=useState<Record<string,ChallengeEditDraft>>({});
   const [adminTasks,setAdminTasks]=useState<AdminTask[]>([]);
   const [taskScheduleDrafts,setTaskScheduleDrafts]=useState<Record<string,TaskScheduleDraft>>({});
   const [taskEditDrafts,setTaskEditDrafts]=useState<Record<string,TaskEditDraft>>({});
@@ -218,6 +220,18 @@ function App() {
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create challenge.");}
     finally{setCoreBusy(false);}
   };
+  const saveChallengeEdits = async (item:ChallengeAdmin) => {
+    const draft=challengeEditDrafts[item.id]??{title:item.title,description:item.description,startsAt:item.starts_at.slice(0,16),endsAt:item.ends_at.slice(0,16)};
+    setCoreBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/challenges/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({title:draft.title,description:draft.description,startsAt:new Date(draft.startsAt).toISOString(),endsAt:new Date(draft.endsAt).toISOString()})});
+      const data=await response.json() as {error?:string};if(!response.ok)throw new Error(data.error??"Unable to save challenge.");
+      const refreshed=await fetch(API+"/api/admin/challenges",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const result=await refreshed.json() as {challenges:ChallengeAdmin[]};setChallenges(result.challenges);}
+      setNotice("Challenge details saved.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to save challenge.");}
+    finally{setCoreBusy(false);}
+  };
+
   const duplicateChallenge = async (item:ChallengeAdmin) => {
     setCoreBusy(true);setError("");setNotice("");
     try {const response=await fetch(API+"/api/admin/challenges/"+encodeURIComponent(item.id)+"/duplicate",{method:"POST",headers:{Authorization:"Bearer "+token}});const data=await response.json() as {error?:string};if(!response.ok)throw new Error(data.error??"Unable to duplicate challenge.");const refreshed=await fetch(API+"/api/admin/challenges",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const result=await refreshed.json() as {challenges:ChallengeAdmin[]};setChallenges(result.challenges);}setNotice("Challenge duplicated as a disabled draft.");}
@@ -445,7 +459,15 @@ function App() {
               <label><input type="checkbox" checked={challengeDraft.featured} onChange={e=>setChallengeDraft(old=>({...old,featured:e.target.checked}))}/> Feature this challenge</label>
               <button className="integration-action" disabled={coreBusy||!challengeDraft.title.trim()||!challengeDraft.description.trim()||Number(challengeDraft.requiredCount)<1}>Create challenge</button>
             </form>
-            <div className="review-queue">{challenges.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.challenge_type.replaceAll("_"," ")} · {item.objective_count} objectives · {item.participant_count} completions</p></div><span className={item.enabled?"status status-complete":"status status-pending"}>{item.enabled?"ENABLED":"PAUSED"}</span></div><div className="review-actions"><button disabled={coreBusy} onClick={()=>void updateChallenge(item,item.enabled!==1)}>{item.enabled?"Pause":"Activate"}</button><button className="secondary-button" disabled={coreBusy||item.featured===1} onClick={()=>void updateChallenge(item,item.enabled===1,true)}>Feature</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void duplicateChallenge(item)}>Duplicate</button><button className="secondary-button" disabled={coreBusy||!item.enabled} onClick={()=>void archiveChallenge(item)}>Archive</button></div></section>)}</div>
+            <div className="review-queue">{challenges.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.challenge_type.replaceAll("_"," ")} · {item.objective_count} objectives · {item.participant_count} completions</p></div><span className={item.enabled?"status status-complete":"status status-pending"}>{item.enabled?"ENABLED":"PAUSED"}</span></div>
+            <div className="core-setting-grid">
+              <label>Challenge title<input value={challengeEditDrafts[item.id]?.title??item.title} onChange={e=>setChallengeEditDrafts(old=>({...old,[item.id]:{title:e.target.value,description:old[item.id]?.description??item.description,startsAt:old[item.id]?.startsAt??item.starts_at.slice(0,16),endsAt:old[item.id]?.endsAt??item.ends_at.slice(0,16)}}))}/></label>
+              <label>Description<textarea value={challengeEditDrafts[item.id]?.description??item.description} onChange={e=>setChallengeEditDrafts(old=>({...old,[item.id]:{title:old[item.id]?.title??item.title,description:e.target.value,startsAt:old[item.id]?.startsAt??item.starts_at.slice(0,16),endsAt:old[item.id]?.endsAt??item.ends_at.slice(0,16)}}))}/></label>
+              <label>Starts<input type="datetime-local" value={challengeEditDrafts[item.id]?.startsAt??item.starts_at.slice(0,16)} onChange={e=>setChallengeEditDrafts(old=>({...old,[item.id]:{title:old[item.id]?.title??item.title,description:old[item.id]?.description??item.description,startsAt:e.target.value,endsAt:old[item.id]?.endsAt??item.ends_at.slice(0,16)}}))}/></label>
+              <label>Ends<input type="datetime-local" value={challengeEditDrafts[item.id]?.endsAt??item.ends_at.slice(0,16)} onChange={e=>setChallengeEditDrafts(old=>({...old,[item.id]:{title:old[item.id]?.title??item.title,description:old[item.id]?.description??item.description,startsAt:old[item.id]?.startsAt??item.starts_at.slice(0,16),endsAt:e.target.value}}))}/></label>
+              <button disabled={coreBusy} onClick={()=>void saveChallengeEdits(item)}>Save challenge details</button>
+            </div>
+            <div className="review-actions"><button disabled={coreBusy} onClick={()=>void updateChallenge(item,item.enabled!==1)}>{item.enabled?"Pause":"Activate"}</button><button className="secondary-button" disabled={coreBusy||item.featured===1} onClick={()=>void updateChallenge(item,item.enabled===1,true)}>Feature</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void duplicateChallenge(item)}>Duplicate</button><button className="secondary-button" disabled={coreBusy||!item.enabled} onClick={()=>void archiveChallenge(item)}>Archive</button></div></section>)}</div>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
         )}
