@@ -109,7 +109,7 @@ function App() {
     });
     const data = await response.json().catch(() => ({})) as {
       user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
-      identity?: IdentitySummary; history?: IdentityHistoryItem[]; core?: CoreSummary;
+      identity?: IdentitySummary; history?: IdentityHistoryItem[]; core?: CoreSummary; collection?: { amount: number; currency: "TONBYT" };
       consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; error?: string;
     };
     if (!response.ok) {
