@@ -74,7 +74,7 @@ type IdentityHistoryItem = {
   calculated_at: string;
 };
 type ActivityTimelineEvent = { event_type: string; source_type: string; occurred_at: string };
-type TaskItem = {id:string;task_key:string;category:string;title:string;description:string;instructions:string;tonbyt_reward:number;byt_points_reward:number;frequency:string;verification_method:string;destination_url:string|null;status:string;review_reason?:string|null};
+type TaskItem = {id:string;task_key:string;category:string;title:string;description:string;instructions:string;tonbyt_reward:number;byt_points_reward:number;frequency:string;verification_method:string;destination_url:string|null;status:string;review_reason?:string|null};\ntype Challenge = {id:string;title:string;description:string;challenge_type:string;starts_at:string;ends_at:string;tonbyt_reward:number;byt_points_reward:number;featured:number;objectives:Array<{id:string;title:string;description:string;required_count:number;completed_count:number;complete:boolean}>;claimed:boolean;claimable:boolean};
 type SharePreview = { cardType: string; seniorityCategory: string | null; activityCategory: string | null; combinedTitle: string; percentiles: string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -101,7 +101,7 @@ function App() {
   const [sharePreview, setSharePreview] = useState<SharePreview | null>(null);
   const [shareBotUrl, setShareBotUrl] = useState("");
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
-  const [tasks,setTasks]=useState<TaskItem[]>([]);
+  const [tasks,setTasks]=useState<TaskItem[]>([]);\n  const [challenges,setChallenges]=useState<Challenge[]>([]);\n  const [leaderboards,setLeaderboards]=useState<{community:Array<any>;challenges:Array<any>}>({community:[],challenges:[]});\n  const [challengeBusy,setChallengeBusy]=useState<string|null>(null);
   const [taskDrafts,setTaskDrafts]=useState<Record<string,string>>({});
   const [taskBusy,setTaskBusy]=useState<string|null>(null);
   const [referralShareUrl,setReferralShareUrl]=useState("");
@@ -123,7 +123,7 @@ function App() {
     });
     const data = await response.json().catch(() => ({})) as {
       user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
-      identity?: IdentitySummary; history?: IdentityHistoryItem[]; tasks?:TaskItem[]; submission?:{id:string;status:string}; core?: CoreSummary; checkins?: CheckinSummary; checkin?: {tonbytReward:number;bytPointsReward:number;milestoneTonbyt:number;milestoneBytPoints:number;streakDay:number;graceDayUsed:boolean;graceDayEarned:boolean}; collection?: { amount: number; currency: "TONBYT" };
+      identity?: IdentitySummary; history?: IdentityHistoryItem[]; tasks?:TaskItem[]; challenges?:Challenge[]; submission?:{id:string;status:string}; core?: CoreSummary; checkins?: CheckinSummary; checkin?: {tonbytReward:number;bytPointsReward:number;milestoneTonbyt:number;milestoneBytPoints:number;streakDay:number;graceDayUsed:boolean;graceDayEarned:boolean}; collection?: { amount: number; currency: "TONBYT" };
       consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; rewardCredited?: boolean; alreadyCredited?: boolean; amounts?: {TONBYT:number;BYT_POINTS:number}; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; autoClaim?: {durationDays:number;bytPointsCost:number;startsAt:string;expiresAt:string}; error?: string; referralUrl?:string; linkId?:string;
     };
     if (!response.ok) {
@@ -211,7 +211,7 @@ function App() {
         setUser(profile.user);
         setName(profile.user.display_name || "");
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
-        try { setTasks(await request("/api/tasks").then(result=>result.tasks??[])); } catch { setTasks([]); }
+        try { setTasks(await request("/api/tasks").then(result=>result.tasks??[])); } catch { setTasks([]); }\n        try { setChallenges(await request("/api/challenges").then(result=>result.challenges??[])); } catch { setChallenges([]); }\n        try { const [community,challengeBoard]=await Promise.all([request("/api/leaderboards/weekly-community"),request("/api/leaderboards/challenges")]); setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[]}); } catch { setLeaderboards({community:[],challenges:[]}); }
         try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }
         try { const checkinResult = await request("/api/checkins/calendar"); setCheckins(checkinResult.checkins ?? null); } catch { setCheckins(null); }
         try { const autoClaimResult = await request("/api/core/auto-claim/pricing"); setAutoClaimPricing(autoClaimResult.pricing ?? []); setAutoClaimActive(autoClaimResult.active ?? null); } catch { setAutoClaimPricing([]); setAutoClaimActive(null); }
@@ -277,6 +277,17 @@ function App() {
       setNotice("Your task submission is under review. Rewards are credited only after approval.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to submit task.");}
     finally{setTaskBusy(null);}
+  };
+
+  const claimChallenge = async (challenge:Challenge) => {
+    setChallengeBusy(challenge.id);setError("");setNotice("");
+    try {
+      const result=await request("/api/challenges/"+encodeURIComponent(challenge.id)+"/claim",{method:"POST"});
+      setChallenges(await request("/api/challenges").then(r=>r.challenges??[]));
+      setRewards(await request("/api/rewards/summary").then(r=>r.rewards??null));
+      setNotice(result.alreadyClaimed?"This challenge reward has already been claimed.":"Challenge completed: +"+(result.amounts?.TONBYT??0).toLocaleString()+" TONBYT and +"+(result.amounts?.BYT_POINTS??0).toLocaleString()+" BYT Points.");
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to claim challenge reward.");}
+    finally{setChallengeBusy(null);}
   };
 
   const createReferralShareLink = async (task:TaskItem) => {
@@ -540,6 +551,22 @@ function App() {
               {task.task_key!=="connect_ton_wallet"&&task.task_key!=="first_referral_share"&&task.status==="available"&&task.verification_method==="manual"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void startTask(task)}>Start task <span>→</span></button>}{task.status==="available"&&task.verification_method==="automatic"&&task.task_key!=="first_referral_share"&&<p className="participation-disclaimer">Completed automatically when TONBYT verifies the required action.</p>}
               {(task.status==="started"||task.status==="rejected")&&<><textarea aria-label={"Evidence for "+task.title} value={taskDrafts[task.id]??""} onChange={e=>setTaskDrafts(old=>({...old,[task.id]:e.target.value}))} placeholder="Describe what you completed and add an evidence link where relevant."/><button className="primary-button" type="button" disabled={taskBusy===task.id||(taskDrafts[task.id]??"").trim().length<8} onClick={()=>void submitTask(task)}>Submit for review <span>→</span></button></>}
             </article>)}
+          </section>
+          <section className="participation-card" aria-labelledby="challenges-title">
+            <div className="participation-card-heading"><div><p className="eyebrow">SPECIAL CAMPAIGNS</p><h2 id="challenges-title">Challenges</h2></div><span className="participation-status">{challenges.length} ACTIVE</span></div>
+            {!challenges.length?<p className="participation-disclaimer">No active challenges right now. New weekly, monthly and special campaigns will appear here when scheduled.</p>:challenges.map(challenge=><article className="participation-detail" key={challenge.id} style={{display:"block",padding:"14px 0"}}>
+              <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"flex-start"}}><div><strong>{challenge.title}{challenge.featured===1?" · FEATURED":""}</strong><p className="participation-disclaimer">{challenge.description}</p><small>{challenge.challenge_type.replaceAll("_"," ")} · Ends {new Date(challenge.ends_at).toLocaleDateString()}</small></div><span className="participation-status">{challenge.claimed?"COMPLETED":challenge.claimable?"READY TO CLAIM":"IN PROGRESS"}</span></div>
+              <p><strong>{Math.round(challenge.tonbyt_reward*.95).toLocaleString()} TONBYT + {Math.round(challenge.byt_points_reward*.95).toLocaleString()} BYT Points</strong></p>
+              {challenge.objectives.map(objective=><div key={objective.id} className="participation-detail"><strong>{objective.title}</strong><p className="participation-disclaimer">{objective.description}</p><small>{Math.min(objective.completed_count,objective.required_count)} / {objective.required_count} verified</small></div>)}
+              {challenge.claimable&&<button className="primary-button" disabled={challengeBusy===challenge.id} onClick={()=>void claimChallenge(challenge)}>{challengeBusy===challenge.id?"Crediting…":"Claim challenge reward →"}</button>}
+            </article>)}
+          </section>
+          <section className="participation-card" aria-labelledby="leaderboard-title">
+            <div className="participation-card-heading"><div><p className="eyebrow">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Leaderboards</h2></div></div>
+            <h3>Weekly community engagement</h3>
+            {leaderboards.community.slice(0,10).map((row:any)=><div className="participation-detail" key={row.rank}><strong>#{row.rank} · {row.displayName}</strong><span>{row.activityCount} verified activities</span></div>)}
+            <h3>Special challenge achievements</h3>
+            {leaderboards.challenges.slice(0,10).map((row:any)=><div className="participation-detail" key={row.rank}><strong>#{row.rank} · {row.displayName}</strong><span>{row.achievements} achievements</span></div>)}
           </section>
           {checkins && (
             <section className="participation-card checkin-card" aria-labelledby="checkin-title">
