@@ -93,15 +93,27 @@ app.post("/api/telegram/webhook",async c=>{
  }
  const miniAppUrl=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
  const welcome="Welcome to TONBYT.\n\nDiscover your Telegram identity, explore TONBYT Core, earn BYT Points through eligible activities, and connect with the community.\n\nOpen TONBYT to begin. Your Telegram account must meet the minimum three-month eligibility requirement before onboarding can be completed.";
- const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
-  method:"POST",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({
-   chat_id:chatId,
-   text:command==="/help"?"TONBYT helps you discover your Telegram identity and participate in the TONBYT community. Open the Mini App to continue.":welcome,
-   reply_markup:{inline_keyboard:[[{text:"Open TONBYT",web_app:{url:miniAppUrl}}]]}
-  })
- });
+ const replyMarkup={inline_keyboard:[[{text:"Open TONBYT",web_app:{url:miniAppUrl}}]]};
+ let response:Response;
+ if(command==="/help"){
+  response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({chat_id:chatId,text:"TONBYT helps you discover your Telegram identity and participate in the TONBYT community. Open the Mini App to continue.",reply_markup:replyMarkup})
+  });
+ }else{
+  const asset=await c.env.ASSETS.fetch(new Request(new URL("/tonbyt-welcome.jpg",c.req.url)));
+  if(!asset.ok){
+   console.error(JSON.stringify({level:"error",event:"telegram_welcome_asset_missing",status:asset.status}));
+   return c.json({ok:false},502);
+  }
+  const form=new FormData();
+  form.set("chat_id",String(chatId));
+  form.set("photo",await asset.blob(),"tonbyt-welcome.jpg");
+  form.set("caption",welcome);
+  form.set("reply_markup",JSON.stringify(replyMarkup));
+  response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendPhoto",{method:"POST",body:form});
+ }
  if(!response.ok){
   console.error(JSON.stringify({level:"error",event:"telegram_bot_send_failed",status:response.status,updateId:update?.update_id}));
   return c.json({ok:false},502);

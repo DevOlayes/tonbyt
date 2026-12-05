@@ -11,6 +11,7 @@ describe("Telegram bot webhook", () => {
     TELEGRAM_BOT_TOKEN: "test-bot-token",
     TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
     MINI_APP_URL: "https://tonbyt.example/",
+    ASSETS: { fetch: vi.fn().mockResolvedValue(new Response(new Blob(["tonbyt-image"], { type: "image/jpeg" }))) },
   };
 
   it("rejects requests without the configured webhook secret", async () => {
@@ -42,10 +43,14 @@ describe("Telegram bot webhook", () => {
     expect(await response.json()).toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledOnce();
     const request = fetchMock.mock.calls[0][1] as RequestInit;
-    const payload = JSON.parse(String(request.body));
-    expect(payload.chat_id).toBe(12345);
-    expect(payload.reply_markup.inline_keyboard[0][0].web_app.url).toBe(env.MINI_APP_URL);
-    expect(payload.text).toContain("minimum three-month eligibility requirement");
+    expect(fetchMock.mock.calls[0][0]).toContain("/sendPhoto");
+    expect(request.body).toBeInstanceOf(FormData);
+    const payload = request.body as FormData;
+    expect(payload.get("chat_id")).toBe("12345");
+    expect(payload.get("photo")).toBeInstanceOf(Blob);
+    expect(payload.get("caption")).toContain("minimum three-month eligibility requirement");
+    const markup = JSON.parse(String(payload.get("reply_markup")));
+    expect(markup.inline_keyboard[0][0].web_app.url).toBe(env.MINI_APP_URL);
   });
 
   it("replies to private /help with the Mini App entry point", async () => {
@@ -67,6 +72,7 @@ describe("Telegram bot webhook", () => {
     expect(response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledOnce();
     const request = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(fetchMock.mock.calls[0][0]).toContain("/sendMessage");
     const payload = JSON.parse(String(request.body));
     expect(payload.chat_id).toBe(67890);
     expect(payload.text).toContain("discover your Telegram identity");
