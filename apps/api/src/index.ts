@@ -790,7 +790,7 @@ app.put("/api/admin/social-tasks/:key",async c=>{
   try{
    const appUrl=new URL(c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/");
    const webhookUrl=new URL("/api/telegram/webhook",appUrl).toString();
-   const hook=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:webhookUrl,secret_token:c.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message","my_chat_member","chat_member"],drop_pending_updates:false,max_connections:40})});
+   const hook=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:webhookUrl,secret_token:c.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message","channel_post","my_chat_member","chat_member"],drop_pending_updates:false,max_connections:40})});
    const hookResult=await hook.json<{ok?:boolean}>();webhookActivated=hook.ok&&hookResult.ok===true;
   }catch{webhookActivated=false;}
  }
