@@ -77,6 +77,18 @@ INSERT INTO wallet_balances(user_id,currency,balance)
 SELECT 'phase5-test-user','TONBYT',46 WHERE changes()=1
 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
 
+-- Replaying the same referral completion (for example after a Telegram webhook retry)
+-- must not create another submission, ledger entry, or wallet credit.
+INSERT INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at)
+VALUES('phase5-ref-sub-retry','phase5-test-user','task_share_referral','reward_credited','automatic-task:phase5-test-user:first_referral_share',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+ON CONFLICT(idempotency_key) DO NOTHING;
+INSERT OR IGNORE INTO task_reward_ledger(user_id,task_id,submission_id,currency,amount,idempotency_key)
+SELECT 'phase5-test-user','task_share_referral','phase5-ref-sub-retry','TONBYT',46,'automatic-task:phase5-test-user:first_referral_share:TONBYT'
+WHERE EXISTS(SELECT 1 FROM task_submissions WHERE id='phase5-ref-sub-retry' AND idempotency_key='automatic-task:phase5-test-user:first_referral_share');
+INSERT INTO wallet_balances(user_id,currency,balance)
+SELECT 'phase5-test-user','TONBYT',46 WHERE changes()=1
+ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
+
 -- Assertions fail the CI command if the task catalogue SQL, migration gates, or credit totals are wrong.
 INSERT INTO phase5_test_assertions
 SELECT CASE WHEN (SELECT balance FROM wallet_balances WHERE user_id='phase5-test-user' AND currency='TONBYT')=273 THEN 1 ELSE 0 END;
