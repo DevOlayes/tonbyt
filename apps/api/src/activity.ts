@@ -4,6 +4,7 @@ export type ActivityEventType =
   | "checkin_completed"
   | "task_completed"
   | "referral_qualified"
+  | "referral_invitation_clicked"
   | "core_cycle_activated"
   | "core_cycle_collected";
 
