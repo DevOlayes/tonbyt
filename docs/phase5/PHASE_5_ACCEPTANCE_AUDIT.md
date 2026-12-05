@@ -57,9 +57,9 @@ The two original gates are therefore superseded by working implementations; both
 - Development D1 social-task rows queried directly: channel, group, Instagram, YouTube, and TikTok all remain disabled with no destination URL until owner configuration.
 - Task catalogue SQL executed against development D1 successfully and returned the expected task rows, including the wallet and referral tasks.
 - CI includes a local D1 migration/reward-review smoke test. It applies all migrations and checks manual approval credit, duplicate approval idempotency, daily task duplicate protection, tracked referral click uniqueness, and expected wallet totals.
-- CI TypeScript checks, unit tests, and production build completed successfully on the Phase 5 integration commit.
+- CI run `47499964408` completed successfully: TypeScript checks, local D1 migrations and reward/review smoke, unit tests, production build, and deployed API smoke checks all passed.
 - Deployed development API smoke checks passed: task routes, wallet task routes, referral-link route, Admin review/social routes, TON Connect manifest, icon, Core/check-in routes, and existing auth boundaries.
-- Development Worker deployment completed successfully; deployed version: `972d788c-153a-446a-93b7-57e7ed437cb4`.
+- Development Worker deployment completed successfully; deployed version: `9a740296-904a-4a58-94fc-f4570cf298a9`.
 - Dependency audit on the successful CI run reported zero vulnerabilities.
 
 ## Boundaries and launch decision
