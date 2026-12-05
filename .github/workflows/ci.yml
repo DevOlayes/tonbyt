@@ -37,6 +37,7 @@ jobs:
         run: |
           npx wrangler d1 migrations apply tonbyt-dev --local --config apps/api/wrangler.jsonc
           npx wrangler d1 execute tonbyt-dev --local --config apps/api/wrangler.jsonc --file apps/api/tests/phase5-reward-review-smoke.sql
+          npx wrangler d1 execute tonbyt-dev --local --config apps/api/wrangler.jsonc --file apps/api/tests/phase3-reward-acceptance.sql
       - run: npm run test
       - run: npm run build:deploy
 
