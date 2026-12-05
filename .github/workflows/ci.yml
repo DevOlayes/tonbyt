@@ -89,7 +89,7 @@ jobs:
           await check("/api/identity/share-consent", 401, "Identity sharing consent authentication");
 
           // Phase 4 Core and engagement routes must be deployed and session-protected.
-          await check("/api/checkins/summary", 401, "Daily check-in summary authentication");
+          await check("/api/checkins/calendar", 401, "Daily check-in summary authentication");
           await check("/api/checkins/claim", 401, "Daily check-in claim authentication", { method: "POST" });
           await check("/api/core/summary", 401, "Core summary authentication");
           await check("/api/core/activate", 401, "Core activation authentication", { method: "POST" });
