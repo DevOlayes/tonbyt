@@ -406,6 +406,7 @@ app.post("/api/checkins/claim",async c=>{
  if(!user.onboarding_completed_at)return c.json({error:"Complete onboarding first"},409);
  const result=await claimDailyCheckin(c.env.DB,user.id);
  if(!result.ok)return c.json({error:result.reason,checkins:await getCheckinSummary(c.env.DB,user.id)},409,{"Cache-Control":"no-store"});
+ await evaluateReferralForUser(c.env.DB,user.id);
  return c.json({checkin:result.checkin,checkins:result.summary},201,{"Cache-Control":"no-store"});
 });
 app.get("/api/core/summary",async c=>{
@@ -431,7 +432,7 @@ app.post("/api/core/collect",async c=>{
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
  if(!user)return c.json({error:"User not found"},404);
  const result=await collectCore(c.env.DB,user.id);
- if(result.ok) { await completeAutomaticTask(c.env.DB,user.id,"collect_core_daily"); await creditReferralCommission(c.env.DB,user.id,result.cycleId,result.amount); }
+ if(result.ok) { await completeAutomaticTask(c.env.DB,user.id,"collect_core_daily"); await creditReferralCommission(c.env.DB,user.id,result.cycleId,result.amount); await evaluateReferralForUser(c.env.DB,user.id); }
  if(!result.ok)return c.json({error:result.reason,core:await getCoreSummary(c.env.DB,user.id)},409,{"Cache-Control":"no-store"});
  return c.json({collection:{amount:result.amount,currency:result.currency},core:result.summary},200,{"Cache-Control":"no-store"});
 });
