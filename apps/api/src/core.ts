@@ -165,7 +165,8 @@ export async function setCoreSetting(db:D1Database,key:string,value:string) {
  const allowed = /^(auto_claim_price_[1-4]_day|core_boost_(standard|strong|special_event)_duration_hours|checkin_day_[1-7]_(tonbyt|byt_points)|checkin_milestone_(14|30)_(tonbyt|byt_points))$/;
  if(!allowed.test(key)) return false;
  const numeric=Number(value);
- const isCheckinReward=key.startsWith("checkin_");\n if(!Number.isSafeInteger(numeric)||numeric<(isCheckinReward?0:1)||numeric>1000000) return false;
+ const isCheckinReward=key.startsWith("checkin_");
+ if(!Number.isSafeInteger(numeric)||numeric<(isCheckinReward?0:1)||numeric>1000000) return false;
  if(key.startsWith("core_boost_")&&numeric>720) return false;
  await db.prepare("INSERT INTO core_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,String(numeric)).run();
  return true;
