@@ -236,6 +236,7 @@ function App() {
         method: "POST",
         body: JSON.stringify({ durationDays, idempotencyKey: crypto.randomUUID() }),
       });
+      if (!result.autoClaim) throw new Error("Auto-Claim purchase confirmation was missing.");
       setAutoClaimActive({ duration_days: durationDays, expires_at: result.autoClaim.expiresAt });
       setRewards(await request("/api/rewards/summary").then((r) => r.rewards ?? null));
       setNotice("Auto-Claim is active for " + durationDays + " day" + (durationDays === 1 ? "" : "s") + ". Completed cycles will be collected automatically.");
