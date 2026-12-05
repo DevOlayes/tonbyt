@@ -142,9 +142,41 @@ SELECT CASE WHEN (SELECT amount FROM task_reward_ledger WHERE submission_id='pha
 INSERT INTO phase5_test_assertions
 SELECT CASE WHEN (SELECT COUNT(*) FROM tasks WHERE enabled=1 AND (category!='social' OR (destination_url IS NOT NULL AND trim(destination_url)!='')))>0 THEN 1 ELSE 0 END;
 
+-- Special challenge: blueprint weekly reward is reduced once and the claim is unique per user.
+INSERT INTO challenge_campaigns(id,challenge_key,title,description,challenge_type,starts_at,ends_at,tonbyt_reward,byt_points_reward,featured,enabled,created_by)
+VALUES('phase5-challenge','phase5-weekly','Phase 5 Weekly','Smoke test challenge','weekly',datetime('now','-1 day'),datetime('now','+6 days'),475,95,1,1,'phase5-test-admin');
+INSERT INTO challenge_objectives(id,challenge_id,objective_key,title,description,event_type,required_count,sort_order)
+VALUES('phase5-objective-1','phase5-challenge','objective-1','Tasks','Complete verified tasks','task_completed',2,0);
+INSERT INTO challenge_claims(id,challenge_id,user_id,tonbyt_amount,byt_points_amount)
+VALUES('phase5-challenge-claim','phase5-challenge','phase5-test-user',451,90)
+ON CONFLICT(challenge_id,user_id) DO NOTHING;
+INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata)
+VALUES('phase5-test-user','TONBYT',451,'special_challenge','phase5-challenge','challenge:phase5-challenge:phase5-test-user:TONBYT','{}')
+ON CONFLICT(idempotency_key) DO NOTHING;
+INSERT INTO wallet_balances(user_id,currency,balance)
+SELECT 'phase5-test-user','TONBYT',451 WHERE changes()=1
+ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
+INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata)
+VALUES('phase5-test-user','BYT_POINTS',90,'special_challenge','phase5-challenge','challenge:phase5-challenge:phase5-test-user:BYT_POINTS','{}')
+ON CONFLICT(idempotency_key) DO NOTHING;
+INSERT INTO wallet_balances(user_id,currency,balance)
+SELECT 'phase5-test-user','BYT_POINTS',90 WHERE changes()=1
+ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
+INSERT INTO challenge_claims(id,challenge_id,user_id,tonbyt_amount,byt_points_amount)
+VALUES('phase5-challenge-claim-retry','phase5-challenge','phase5-test-user',451,90)
+ON CONFLICT(challenge_id,user_id) DO NOTHING;
+INSERT INTO phase5_test_assertions
+SELECT CASE WHEN (SELECT COUNT(*) FROM challenge_claims WHERE challenge_id='phase5-challenge' AND user_id='phase5-test-user')=1
+ AND (SELECT amount FROM reward_ledger WHERE idempotency_key='challenge:phase5-challenge:phase5-test-user:TONBYT')=451
+ AND (SELECT amount FROM reward_ledger WHERE idempotency_key='challenge:phase5-challenge:phase5-test-user:BYT_POINTS')=90 THEN 1 ELSE 0 END;
+
 SELECT 'PHASE5_D1_REWARD_REVIEW_SMOKE_OK' AS result, COUNT(*) AS assertions_passed FROM phase5_test_assertions;
 
 DELETE FROM task_reward_ledger WHERE user_id='phase5-test-user';
+DELETE FROM reward_ledger WHERE user_id='phase5-test-user' AND reward_type='special_challenge';
+DELETE FROM challenge_claims WHERE challenge_id='phase5-challenge';
+DELETE FROM challenge_objectives WHERE challenge_id='phase5-challenge';
+DELETE FROM challenge_campaigns WHERE id='phase5-challenge';
 DELETE FROM task_daily_claims WHERE user_id='phase5-test-user';
 DELETE FROM task_submissions WHERE user_id='phase5-test-user';
 DELETE FROM referral_share_clicks WHERE share_link_id='phase5-ref-link';
