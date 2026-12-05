@@ -1,3 +1,4 @@
+import { recordActivityEvent } from "./activity";
 export const CORE_CYCLE_SECONDS = 8 * 60 * 60;
 export const CORE_STARTER_RATE = 380;
 
@@ -82,7 +83,9 @@ export async function activateCore(db: D1Database, userId: string) {
     "INSERT OR IGNORE INTO core_cycles(user_id,level,rate_per_cycle,activated_at,completes_at,status) VALUES(?,?,?,?,?,'active')"
   ).bind(userId, progress.level, rate, activatedAt, completesAt).run();
   if (!result.meta.changes) return { ok: false as const, reason: "activation_failed" as const };
-  return { ok: true as const, summary: await getCoreSummary(db, userId), boostPercentage: boost.percentage };
+  const summary = await getCoreSummary(db, userId);
+  await recordActivityEvent(db,{userId,eventType:"core_cycle_activated",sourceType:"core",sourceReference:summary.cycle?.id??userId,idempotencyKey:"core_cycle_activated:"+(summary.cycle?.id??userId)});
+  return { ok: true as const, summary, boostPercentage: boost.percentage };
 }
 
 export async function collectCore(db: D1Database, userId: string, now = Date.now()) {
@@ -98,7 +101,8 @@ export async function collectCore(db: D1Database, userId: string, now = Date.now
   ]);
   if (!(results[0].meta.changes ?? 0)) return { ok: false as const, reason: "already_collected" as const };
   if (!(results[1].meta.changes ?? 0)) return { ok: false as const, reason: "already_collected" as const };
-  return { ok: true as const, amount: cycle.rate_per_cycle, currency: "TONBYT" as const, summary: await getCoreSummary(db, userId) };
+  await recordActivityEvent(db,{userId,eventType:"core_cycle_collected",sourceType:"core",sourceReference:cycle.id,idempotencyKey:"core_cycle_collected:"+cycle.id});
+  return { ok: true as const, amount: cycle.rate_per_cycle, currency: "TONBYT" as const, cycleId: cycle.id, summary: await getCoreSummary(db, userId) };
 }
 
 
