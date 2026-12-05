@@ -6,7 +6,7 @@
 **Development Worker:** `tonbyt-api-dev`  
 **Development D1:** `tonbyt-dev`  
 **Cloudflare build:** `67359dbc-4a80-4f90-bb5c-549e9b908a05`  
-**Worker version:** `bf6229ee-babe-41bb-b90b-c09dfc2f9cc5`  
+**Worker version:** `ebf4db25-35f2-4e71-a3d1-2bb33888b368` (version 53)  
 **GitHub Actions:** `47560333556` — validate and deployed API smoke jobs succeeded.
 
 ## Blueprint requirements implemented
@@ -118,7 +118,7 @@ Owner-protected Admin APIs and the Admin control-centre panel support:
 - Admin build: passed.
 - Deployed development API smoke: passed, including authentication protection for new routes.
 - Cloudflare development migrations 0033 and 0034: applied successfully.
-- Cloudflare development Worker deployment: build `67359dbc-4a80-4f90-bb5c-549e9b908a05` is in progress; final Worker version is recorded after deployment completes.
+- Cloudflare development Worker deployment: successful; version 53 is active at 100% traffic.
 
 ## Deferred owner acceptance (not a development blocker)
 - Real multi-account Telegram referral journey and seven-day return qualification.
