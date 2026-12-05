@@ -47,7 +47,7 @@ app.post("/api/telegram/webhook",async c=>{
    if((inserted.meta.changes??0)>0){
     await c.env.DB.prepare("UPDATE referral_share_links SET click_count=click_count+1 WHERE id=?").bind(link.id).run();
     await completeAutomaticTask(c.env.DB,link.user_id,"first_referral_share");
-    await recordActivityEvent(c.env.DB,{userId:link.user_id,eventType:"referral_invitation_clicked",sourceType:"tracked_referral_share",sourceReference:link.id,idempotencyKey:"referral-share-click:"+link.id+":"+visitorTelegramId});
+    await recordActivityEvent(c.env.DB,{userId:link.user_id,eventType:"task_completed",sourceType:"tracked_referral_share",sourceReference:link.id,idempotencyKey:"referral-share-click:"+link.id+":"+visitorTelegramId});
    }
   }
  }
