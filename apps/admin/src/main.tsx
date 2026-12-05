@@ -29,6 +29,7 @@ function App() {
   const [challenges,setChallenges]=useState<ChallengeAdmin[]>([]);
   const [adminTasks,setAdminTasks]=useState<AdminTask[]>([]);
   const [taskScheduleDrafts,setTaskScheduleDrafts]=useState<Record<string,TaskScheduleDraft>>({});
+  const [taskDraft,setTaskDraft]=useState({taskKey:"community_task",category:"community",title:"",description:"",instructions:"",tonbytReward:"0",bytPointsReward:"0",frequency:"once",verificationMethod:"manual",destinationUrl:"",participantLimit:"",startsAt:"",endsAt:"",qualifyingForCore:false});
   const [taskAnalytics,setTaskAnalytics]=useState<TaskAnalytics|null>(null);
   const [challengeDraft,setChallengeDraft]=useState({title:"",description:"",challengeType:"weekly",startsAt:new Date().toISOString().slice(0,16),endsAt:new Date(Date.now()+7*86400000).toISOString().slice(0,16),objectiveTitle:"Complete qualifying tasks",objectiveDescription:"Complete verified TONBYT tasks during this challenge.",eventType:"task_completed",requiredCount:"3",objective2Title:"Complete daily check-ins",objective2Description:"Complete verified daily check-ins during this challenge.",eventType2:"checkin_completed",requiredCount2:"3",objective3Title:"Collect TONBYT Core",objective3Description:"Collect completed TONBYT Core cycles during this challenge.",eventType3:"core_cycle_collected",requiredCount3:"2",featured:true});
   const [reviewReasons,setReviewReasons]=useState<Record<string,string>>({});
@@ -152,6 +153,17 @@ function App() {
       setNotice(decision==="approve"?"Task approved and reward credited.":"Task submission rejected.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to review task submission.");}
     finally{setReviewBusy(null);}
+  };
+
+  const createTask = async (event:React.FormEvent) => {
+    event.preventDefault();setCoreBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/tasks",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({taskKey:taskDraft.taskKey,category:taskDraft.category,title:taskDraft.title,description:taskDraft.description,instructions:taskDraft.instructions,tonbytReward:Number(taskDraft.tonbytReward),bytPointsReward:Number(taskDraft.bytPointsReward),frequency:taskDraft.frequency,verificationMethod:taskDraft.verificationMethod,destinationUrl:taskDraft.destinationUrl||null,participantLimit:taskDraft.participantLimit?Number(taskDraft.participantLimit):null,startsAt:taskDraft.startsAt||null,endsAt:taskDraft.endsAt||null,qualifyingForCore:taskDraft.qualifyingForCore})});
+      const data=await response.json() as {error?:string};if(!response.ok)throw new Error(data.error??"Unable to create task.");
+      const refreshed=await fetch(API+"/api/admin/tasks",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const result=await refreshed.json() as {tasks:AdminTask[]};setAdminTasks(result.tasks);}
+      setTaskDraft(old=>({...old,taskKey:old.taskKey+"_2",title:"",description:"",instructions:""}));setNotice("Task created successfully.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to create task.");}
+    finally{setCoreBusy(false);}
   };
 
   const saveTaskSchedule = async (item:AdminTask) => {
@@ -339,6 +351,28 @@ function App() {
               </section>)}
             </div>}
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
+          </article>
+        )}
+        {admin.role === "owner" && (
+          <article className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">PHASE 5 · TASK CATALOGUE</p><h2>Create task</h2><p className="muted">Create a configurable task. Rewards are reduced once by the backend when credited.</p></div></div>
+            <form onSubmit={createTask} className="core-setting-grid">
+              <label>Task key<input required pattern="[a-z0-9_]{3,80}" value={taskDraft.taskKey} onChange={e=>setTaskDraft(old=>({...old,taskKey:e.target.value}))}/></label>
+              <label>Category<select value={taskDraft.category} onChange={e=>setTaskDraft(old=>({...old,category:e.target.value}))}><option value="getting_started">Getting Started</option><option value="daily_engagement">Daily Engagement</option><option value="community">Community</option><option value="sharing">Sharing</option><option value="social">Social</option></select></label>
+              <label>Title<input required maxLength={120} value={taskDraft.title} onChange={e=>setTaskDraft(old=>({...old,title:e.target.value}))}/></label>
+              <label>Description<textarea required maxLength={1000} value={taskDraft.description} onChange={e=>setTaskDraft(old=>({...old,description:e.target.value}))}/></label>
+              <label>Instructions<textarea required maxLength={2000} value={taskDraft.instructions} onChange={e=>setTaskDraft(old=>({...old,instructions:e.target.value}))}/></label>
+              <label>TONBYT reward<input type="number" min="0" step="1" value={taskDraft.tonbytReward} onChange={e=>setTaskDraft(old=>({...old,tonbytReward:e.target.value}))}/></label>
+              <label>BYT Points reward<input type="number" min="0" step="1" value={taskDraft.bytPointsReward} onChange={e=>setTaskDraft(old=>({...old,bytPointsReward:e.target.value}))}/></label>
+              <label>Frequency<select value={taskDraft.frequency} onChange={e=>setTaskDraft(old=>({...old,frequency:e.target.value}))}><option value="once">One time</option><option value="daily">Daily</option><option value="repeatable">Repeatable</option></select></label>
+              <label>Verification<select value={taskDraft.verificationMethod} onChange={e=>setTaskDraft(old=>({...old,verificationMethod:e.target.value}))}><option value="automatic">Automatic</option><option value="manual">Manual review</option><option value="tracked_link">Tracked link</option></select></label>
+              {taskDraft.category==="social"&&<label>HTTPS destination<input type="url" required value={taskDraft.destinationUrl} onChange={e=>setTaskDraft(old=>({...old,destinationUrl:e.target.value}))}/></label>}
+              <label>Starts at<input type="datetime-local" value={taskDraft.startsAt} onChange={e=>setTaskDraft(old=>({...old,startsAt:e.target.value}))}/></label>
+              <label>Ends at<input type="datetime-local" value={taskDraft.endsAt} onChange={e=>setTaskDraft(old=>({...old,endsAt:e.target.value}))}/></label>
+              <label>Participant limit<input type="number" min="1" step="1" value={taskDraft.participantLimit} onChange={e=>setTaskDraft(old=>({...old,participantLimit:e.target.value}))} placeholder="Unlimited"/></label>
+              <label><input type="checkbox" checked={taskDraft.qualifyingForCore} onChange={e=>setTaskDraft(old=>({...old,qualifyingForCore:e.target.checked}))}/> Qualifying Core activity</label>
+              <button className="integration-action" disabled={coreBusy||!taskDraft.title.trim()||!taskDraft.description.trim()||!taskDraft.instructions.trim()}>Create task</button>
+            </form>
           </article>
         )}
         {admin.role === "owner" && (
