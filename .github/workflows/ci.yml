@@ -33,11 +33,12 @@ jobs:
           }
           NODE
       - run: npm run typecheck
-      - name: Phase 5 D1 migrations and reward/review smoke
+      - name: Phase 5 and 6 D1 migrations and acceptance smoke
         run: |
           npx wrangler d1 migrations apply tonbyt-dev --local --config apps/api/wrangler.jsonc
           npx wrangler d1 execute tonbyt-dev --local --config apps/api/wrangler.jsonc --file apps/api/tests/phase5-reward-review-smoke.sql
           npx wrangler d1 execute tonbyt-dev --local --config apps/api/wrangler.jsonc --file apps/api/tests/phase3-reward-acceptance.sql
+          npx wrangler d1 execute tonbyt-dev --local --config apps/api/wrangler.jsonc --file apps/api/tests/phase6-referrals-acceptance.sql
       - run: npm run test
       - run: npm run build:deploy
 
@@ -98,6 +99,13 @@ jobs:
           await check("/api/tasks/task_wallet/start", 401, "Wallet task start authentication", { method: "POST" });
           await check("/api/tasks/task_wallet/submit", 401, "Wallet task submission authentication", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ submission: "smoke test wallet" }) });
           await check("/api/referrals/share-link", 401, "Tracked referral link authentication", { method: "POST" });
+          await check("/api/referrals/dashboard", 401, "Referral dashboard authentication");
+          await check("/api/founders/status", 401, "Founders status authentication");
+          await check("/api/founders/request-review", 401, "Founders qualification request authentication", { method: "POST" });
+          await check("/api/admin/referrals/overview", 401, "Referral admin overview authentication");
+          await check("/api/admin/founders/campaign", 401, "Founders campaign admin authentication");
+          await check("/api/admin/founders/reviews", 401, "Founders review queue admin authentication");
+          await check("/api/admin/founders/eligible.csv", 401, "Founders eligible export admin authentication");
           await check("/api/admin/tasks/submissions", 401, "Task review queue admin authentication");
           await check("/api/admin/social-tasks", 401, "Social task settings admin authentication");
           const manifest = await check("/tonconnect-manifest.json", 200, "TON Connect manifest");
