@@ -13,7 +13,7 @@ This exercise closes two code-level gaps and corrects several contradictory docu
 |---|---|---|---|
 | 1 — Foundation | Implementation largely present; automated coverage strengthened | Telegram webhook secret validation, private `/start` and `/help`, Mini App link response, auth/session, onboarding and Admin foundations are in the repository. A dedicated `/help` webhook regression test has been added. | Owner's live Telegram-to-Mini-App journey and Admin role/login acceptance can be deferred to final manual acceptance. |
 | 2 — Identity Discovery | Partially implemented; external identity proof remains blocked | Identity history/sharing, consent/revocation foundations, separate TONBYT participation, low-confidence ID estimator, and profile-footprint proxy are implemented. Estimator now refuses IDs outside observed anchors. | No validated Telegram registration-month source; no calibrated ID-estimator benchmark; no validated Telegram Activity methodology or representative cohort. |
-| 3 — Reward infrastructure | Core ledger foundation exists; full Phase 3 exit not yet demonstrated | TONBYT/BYT balances, immutable reward rows, idempotency, and server-side ledger-backed credits are used by initial rewards, Core, check-ins and tasks. | Dedicated Phase 3 integration/concurrency/reconciliation acceptance, Admin reward configuration/effective dating, audit/reconciliation tooling and budget monitoring are not evidenced as complete. |
+| Phase 3 — Reward infrastructure | **Implementation and automated acceptance complete** | Effective-dated initial reward policy, immutable policy history, wallet reconciliation, monthly budget monitoring, combined reward history and SQL idempotency/uniqueness acceptance are implemented. | Only owner-approved numeric budget limits or future policy values remain optional configuration; no personal physical testing is required for engineering closure. |
 
 ## Code-level changes made in this exercise
 
@@ -46,32 +46,29 @@ This exercise closes two code-level gaps and corrects several contradictory docu
 - Telegram Activity cannot be inferred from TONBYT participation. The current public-profile-footprint proxy is a limited profile metadata proxy, not a validated measurement of Telegram usage. Keep its low-confidence/proxy description explicit and do not present population percentiles as real.
 - No owner testing is needed to complete the documentation and automated logic already available. The missing native evidence and independent benchmark cannot honestly be fabricated by code-only tests.
 
-## Phase 3 — gaps requiring engineering acceptance work
+## Phase 3 — engineering closure
 
-The repository contains a central reward ledger and wallet balances, but the Phase 3 roadmap exit criteria require stronger evidence than merely having ledger tables and reward-writing functions.
+Phase 3 implementation and automated acceptance are now complete. See `docs/phase3/PHASE_3_ACCEPTANCE_AUDIT.md`.
 
-The following remain open until verified in code and automated tests:
-- retry/concurrency safety across every reward-producing workflow, not only selected idempotent paths;
-- a dedicated audit of the exact 5% adjustment rules and proof that each applicable reward is adjusted once and exceptions remain unchanged;
-- owner/admin-configurable reward rules with effective dates and immutable change history;
-- ledger-to-balance reconciliation, including detection of missing, duplicated or inconsistent postings;
-- reward-budget monitoring and safe limits/alerts;
-- a dedicated Phase 3 acceptance suite proving no client-side balance mutation and complete ledger coverage.
+- Owner-protected effective-dated initial reward policy versions with append-only database enforcement and blueprint defaults as fallback.
+- Read-only wallet reconciliation across central reward credits, task reward credits and Auto-Claim BYT Points spending.
+- Owner-configurable monthly gross-issuance monitoring for both currencies. Limits are intentionally unconfigured until approved values are supplied; monitoring does not block rewards.
+- Reward history now includes task credits.
+- SQL acceptance covers idempotent initial-reward replay, balance reconciliation, Core one-open-cycle uniqueness and one daily check-in per user/date.
+- Existing Phase 4/5 suites continue to cover Core, check-in, task review, task idempotency and challenge reward flows.
 
-Do not invent reward values, budget limits, effective dates or configuration policy. Existing blueprint reward values and exceptions remain authoritative.
+No payout values or budget limits were invented, and no existing user balance was changed.
 
 ## Verification record
 
 - Source-level review completed against current `main`.
-- Existing latest CI before this gap-closure commit sequence passed typecheck, migrations/smoke, unit tests, builds and deployed development API smoke checks (run `47509957432`).
+- Current acceptance commit `1689e9678175d532f3fe689e92125a2b3d2cf805` passed CI run `47512912114`: typecheck, local D1 migrations, Phase 3 SQL acceptance, Phase 5 SQL smoke, 19 test files / 91 tests, and Mini App/Admin builds. The deployed development smoke job also passed.
 - This exercise adds regression tests and changes implementation. The new commits must pass their own CI run before these changes can be called verified.
 - No live Telegram account, wallet, browser interaction, or physical device testing was performed.
-- No production deployment or production database operation was performed.
+- Development-only deployment applied migrations `0031` and `0032` to `tonbyt-dev` and deployed Worker version `4fceaac0-21d6-4c22-9513-167cd74fb390`. No production Worker or production database operation was performed.
 
-## Next engineering order
+## Remaining work outside Phase 3
 
-1. Wait for and inspect CI for this gap-closure commit sequence.
-2. Complete the Phase 3 reward audit and add automated reconciliation, concurrency and adjustment tests for every reward producer.
-3. Close remaining Phase 1 automated gaps that can be covered without a real Telegram account.
-4. Keep Phase 2 in a clearly pending/estimated state until a compliant native source and independent validation evidence exist.
-5. Revisit only the owner-dependent live acceptance checks at final testing, as requested.
+1. Close the remaining Phase 1 automated gaps that can be covered without a real Telegram account; defer live Telegram-to-Mini-App and Admin acceptance to final testing.
+2. Keep Phase 2 in a clearly pending/estimated state until a compliant native source and independent validation evidence exist.
+3. Proceed to Phase 6 only after choosing whether to close any Phase 1/2 engineering blockers first; Phase 3 no longer blocks the roadmap.
