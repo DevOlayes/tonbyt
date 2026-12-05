@@ -755,11 +755,17 @@ app.get("/api/admin/mystery-boxes",async c=>{
  const [catalogue,totals]=await Promise.all([getMysteryBoxCatalogue(c.env.DB),c.env.DB.prepare("SELECT tier_key,COUNT(*) AS openings,COALESCE(SUM(price_byt_points),0) AS points_spent,COALESCE(SUM(prize_tonbyt),0) AS tonbyt_paid FROM mystery_box_openings GROUP BY tier_key").all()]);
  return c.json({catalogue,totals:totals.results??[]},200,{"Cache-Control":"no-store"});
 });
+app.get("/api/admin/mystery-boxes/openings",async c=>{
+ const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const limit=Math.max(1,Math.min(100,Number(c.req.query("limit")??50)||50));
+ const rows=await c.env.DB.prepare("SELECT o.id,o.user_id,u.telegram_id,u.username,o.tier_key,o.price_byt_points,o.outcome_key,o.probability_percent,o.prize_tonbyt,o.boost_percentage,o.boost_duration_hours,o.created_at FROM mystery_box_openings o JOIN users u ON u.id=o.user_id ORDER BY o.created_at DESC LIMIT ?").bind(limit).all();
+ return c.json({openings:rows.results??[]},200,{"Cache-Control":"no-store"});
+});
 app.put("/api/admin/mystery-boxes",async c=>{
  const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
- const body=await c.req.json<{legalReviewed?:boolean;tiers?:Array<{tierKey:string;enabled:boolean;price:number;outcomes:Array<{outcomeKey:string;probability:number;minTonbyt:number|null;maxTonbyt:number|null;boostPercentage:number|null;boostDurationHours:number|null}>}>}>().catch(()=>null);
- if(!body||typeof body.legalReviewed!=="boolean"||!Array.isArray(body.tiers))return c.json({error:"Provide legalReviewed and all four tier configurations"},400);
- const ok=await configureMysteryBoxes(c.env.DB,{adminId:admin.sub,legalReviewed:body.legalReviewed,tiers:body.tiers as Array<{tierKey:MysteryBoxTierKey;enabled:boolean;price:number;outcomes:Array<{outcomeKey:MysteryBoxOutcomeKey;probability:number;minTonbyt:number|null;maxTonbyt:number|null;boostPercentage:number|null;boostDurationHours:number|null}>}>});
+ const body=await c.req.json<{legalReviewed?:boolean;perUserDailyLimit?:number|null;globalDailyLimit?:number|null;tiers?:Array<{tierKey:string;enabled:boolean;price:number;outcomes:Array<{outcomeKey:string;probability:number;minTonbyt:number|null;maxTonbyt:number|null;boostPercentage:number|null;boostDurationHours:number|null}>}>}>().catch(()=>null);
+ if(!body||typeof body.legalReviewed!=="boolean"||!Array.isArray(body.tiers)||!(body.perUserDailyLimit===null||Number.isSafeInteger(body.perUserDailyLimit)&&body.perUserDailyLimit!>0)||!(body.globalDailyLimit===null||Number.isSafeInteger(body.globalDailyLimit)&&body.globalDailyLimit!>0))return c.json({error:"Provide legalReviewed, valid optional daily limits and all four tier configurations"},400);
+ const ok=await configureMysteryBoxes(c.env.DB,{adminId:admin.sub,legalReviewed:body.legalReviewed,perUserDailyLimit:body.perUserDailyLimit??null,globalDailyLimit:body.globalDailyLimit??null,tiers:body.tiers as Array<{tierKey:MysteryBoxTierKey;enabled:boolean;price:number;outcomes:Array<{outcomeKey:MysteryBoxOutcomeKey;probability:number;minTonbyt:number|null;maxTonbyt:number|null;boostPercentage:number|null;boostDurationHours:number|null}>}>});
  if(!ok)return c.json({error:"Invalid configuration. All four tiers need five outcomes totalling exactly 100%; enabled tiers require recorded legal review."},400);
  return c.json({updated:true,catalogue:await getMysteryBoxCatalogue(c.env.DB)},200,{"Cache-Control":"no-store"});
 });
