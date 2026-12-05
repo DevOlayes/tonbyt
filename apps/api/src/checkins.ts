@@ -106,7 +106,7 @@ export async function getCheckinSummary(db: D1Database, userId: string, now = ne
   const recent = await db.prepare(
     "SELECT checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward,milestone_tonbyt,milestone_byt_points,grace_day_used FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 7"
   ).bind(userId).all();
-  const todayClaim = (recent.results ?? []).find((row: any) => row.checkin_date === today) ?? null;
+  const todayClaim = ((recent.results ?? []).find((row: any) => row.checkin_date === today) ?? null) as { schedule_day: number } | null;
   return {
     today,
     currentStreak: state?.current_streak ?? 0,
