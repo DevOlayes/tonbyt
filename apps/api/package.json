@@ -16,6 +16,6 @@
     "@cloudflare/workers-types": "^4.20250312.0",
     "typescript": "^5.8.2",
     "wrangler": "^4.7.1",
-    "vitest": "^3.0.8"
+    "vitest": "5.1.2"
   }
 }
