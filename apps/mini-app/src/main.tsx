@@ -433,7 +433,7 @@ function App() {
             <section className="participation-card core-card" aria-labelledby="core-title">
               <div className="participation-card-heading"><div><p className="eyebrow">TONBYT CORE</p><h2 id="core-title">Your earning cycle</h2></div><span className="participation-status">{core.cycle?.status === "ready" || core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE" : "STARTER"}</span></div>
               <div className="core-vessel" role="img" aria-label={core.cycle ? Math.round((core.progressSeconds / core.cycleDurationSeconds) * 100) + " percent cycle progress" : "TONBYT Core vessel"}>
-                <div className="core-vessel-liquid" style={{ height: (core.cycle ? Math.min(100, (Math.max(core.progressSeconds, Math.floor((clock - Date.parse(core.cycle.activated_at.replace(" ", "T") + "Z")) / 1000) / core.cycleDurationSeconds) * 100) : 0) + "%" }} />
+                <div className="core-vessel-liquid" style={{ height: coreProgressPercent + "%" }} />
                 <span>◇</span>
               </div>
               <div className="participation-tenure"><span className="participation-metric">{core.accumulated.toLocaleString()}</span><span className="participation-metric-label">TONBYT accumulated</span></div>
