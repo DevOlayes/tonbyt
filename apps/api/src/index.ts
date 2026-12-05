@@ -493,12 +493,12 @@ app.post("/api/challenges/:challengeId/claim",async c=>{
 app.get("/api/leaderboards/weekly-community",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
  const rows=await c.env.DB.prepare("SELECT u.id,u.display_name,u.first_name,COUNT(e.id) AS activity_count FROM activity_events e JOIN users u ON u.id=e.user_id WHERE e.event_type IN ('checkin_completed','task_completed','core_cycle_collected') AND e.occurred_at>=datetime('now','-7 days') GROUP BY u.id ORDER BY activity_count DESC,u.id ASC LIMIT 50").all();
- return c.json({period:"last_7_days",leaderboard:(rows.results??[]).map((r:any,i:number)=>({rank:i+1,userId:r.id,displayName:r.display_name||r.first_name,activityCount:r.activity_count}))},200,{"Cache-Control":"no-store"});
+ return c.json({period:"last_7_days",leaderboard:(rows.results??[]).map((r:any,i:number)=>({rank:i+1,displayName:r.display_name||r.first_name,activityCount:r.activity_count}))},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/leaderboards/challenges",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
  const rows=await c.env.DB.prepare("SELECT u.id,u.display_name,u.first_name,COUNT(cc.id) AS achievements FROM challenge_claims cc JOIN users u ON u.id=cc.user_id GROUP BY u.id ORDER BY achievements DESC,u.id ASC LIMIT 50").all();
- return c.json({period:"lifetime",leaderboard:(rows.results??[]).map((r:any,i:number)=>({rank:i+1,userId:r.id,displayName:r.display_name||r.first_name,achievements:r.achievements}))},200,{"Cache-Control":"no-store"});
+ return c.json({period:"lifetime",leaderboard:(rows.results??[]).map((r:any,i:number)=>({rank:i+1,displayName:r.display_name||r.first_name,achievements:r.achievements}))},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/admin/challenges",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
