@@ -54,7 +54,7 @@ describe("owner Telegram webhook administration", () => {
     const payload = JSON.parse(String(request.body));
     expect(payload.url).toBe("https://tonbyt.example/api/telegram/webhook");
     expect(payload.secret_token).toBe("test-webhook-secret");
-    expect(payload.allowed_updates).toEqual(["message"]);
+    expect(payload.allowed_updates).toEqual(["message", "my_chat_member", "chat_member"]);
     expect(env.DB.prepare).toHaveBeenCalledWith(expect.stringContaining("INSERT INTO admin_audit_log"));
   });
 
