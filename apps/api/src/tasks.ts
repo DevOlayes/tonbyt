@@ -42,19 +42,21 @@ export async function submitTask(db:D1Database,userId:string,taskId:string,text:
  await db.prepare("INSERT INTO task_submissions(id,user_id,task_id,status,submission_text,idempotency_key,submitted_at) VALUES(?,?,?,'under_review',?,?,CURRENT_TIMESTAMP)").bind(id,userId,taskId,content,"task-submit:"+userId+":"+taskId+":"+today+":"+id).run();
  return {ok:true as const,submission:{id,status:"under_review"}};
 }
-export async function reviewTask(db:D1Database,adminId:string,submissionId:string,decision:"approve"|"reject",reason?:string) {
+export async function reviewTask(db:D1Database,adminId:string,submissionId:string,decision:"approve"|"reject",reason?:string,exceptionalBonus:{tonbyt:number;bytPoints:number}={tonbyt:0,bytPoints:0}) {
  const row=await db.prepare(`
  SELECT s.id,s.user_id,s.task_id,s.status,t.task_key,t.frequency,t.tonbyt_reward,t.byt_points_reward,t.qualifying_for_core
  FROM task_submissions s JOIN tasks t ON t.id=s.task_id WHERE s.id=?
  `).bind(submissionId).first<{id:string;user_id:string;task_id:string;status:string;task_key:string;frequency:string;tonbyt_reward:number;byt_points_reward:number;qualifying_for_core:number}>();
  if(!row)return {ok:false as const,reason:"submission_not_found"};
+ const bonusTonbyt=exceptionalBonus.tonbyt,bonusPoints=exceptionalBonus.bytPoints;
+ if(!Number.isSafeInteger(bonusTonbyt)||!Number.isSafeInteger(bonusPoints)||bonusTonbyt<0||bonusPoints<0||((bonusTonbyt>0||bonusPoints>0)&&row.task_key!=="reproduced_bug_report")||row.tonbyt_reward+bonusTonbyt>950||row.byt_points_reward+bonusPoints>143)return {ok:false as const,reason:"invalid_exceptional_bonus"};
  if(row.status!=="under_review"&&row.status!=="submitted"&&row.status!=="approved")return {ok:false as const,reason:"submission_not_reviewable"};
  if(decision==="reject"){
   await db.prepare("UPDATE task_submissions SET status='rejected',review_reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('under_review','submitted','approved')").bind((reason??"").slice(0,1000)||"Submission did not meet the task requirements.",adminId,submissionId).run();
   return {ok:true as const,status:"rejected"};
  }
- const tonbyt=applyGlobalReduction(row.tonbyt_reward);
- const points=applyGlobalReduction(row.byt_points_reward);
+ const tonbyt=applyGlobalReduction(row.tonbyt_reward+bonusTonbyt);
+ const points=applyGlobalReduction(row.byt_points_reward+bonusPoints);
  const statements:D1PreparedStatement[]=[];
  await db.prepare("UPDATE task_submissions SET status='approved',reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(adminId,submissionId).run();
  for(const [currency,amount] of [["TONBYT",tonbyt],["BYT_POINTS",points]] as const){
