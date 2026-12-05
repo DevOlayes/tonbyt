@@ -5,10 +5,33 @@ const REWARDS: Record<InitialRewardType, Partial<Record<RewardCurrency, number>>
  identity_discovery_completed: { TONBYT: 238, BYT_POINTS: 24 },
 };
 export type RewardBalances = { TONBYT: number; BYT_POINTS: number };
+
+export async function getInitialRewardAmount(db:D1Database,rewardType:InitialRewardType,currency:RewardCurrency,now=new Date()) {
+ const policy=await db.prepare("SELECT amount FROM reward_policy_versions WHERE reward_type=? AND currency=? AND datetime(effective_from)<=datetime(?) AND (effective_until IS NULL OR datetime(effective_until)>datetime(?)) ORDER BY datetime(effective_from) DESC,created_at DESC LIMIT 1")
+  .bind(rewardType,currency,now.toISOString(),now.toISOString()).first<{amount:number}>();
+ return policy?.amount ?? REWARDS[rewardType][currency] ?? 0;
+}
+
+export async function createInitialRewardPolicyVersion(db:D1Database,input:{
+ rewardType:InitialRewardType;currency:RewardCurrency;amount:number;effectiveFrom:string;effectiveUntil:string|null;adminId:string;
+}) {
+ if(!Number.isSafeInteger(input.amount)||input.amount<=0||!Number.isFinite(Date.parse(input.effectiveFrom))||
+   (input.effectiveUntil!==null&&(!Number.isFinite(Date.parse(input.effectiveUntil))||Date.parse(input.effectiveUntil)<=Date.parse(input.effectiveFrom)))) return false;
+ const id=crypto.randomUUID();
+ try{
+  const result=await db.prepare("INSERT INTO reward_policy_versions(id,reward_type,currency,amount,effective_from,effective_until,created_by) VALUES(?,?,?,?,?,?,?)")
+   .bind(id,input.rewardType,input.currency,input.amount,new Date(input.effectiveFrom).toISOString(),input.effectiveUntil===null?null:new Date(input.effectiveUntil).toISOString(),input.adminId).run();
+  return (result.meta.changes??0)>0;
+ }catch{return false;}
+}
+
 export async function grantInitialReward(db: D1Database,userId: string,rewardType: InitialRewardType): Promise<{granted:boolean;amounts:Partial<Record<RewardCurrency,number>>;balances:RewardBalances}> {
- const amounts=REWARDS[rewardType]; const statements:D1PreparedStatement[]=[];
+ const amounts:Partial<Record<RewardCurrency,number>>={};
+ const statements:D1PreparedStatement[]=[];
  for(const currency of ["TONBYT","BYT_POINTS"] as const) {
-  const amount=amounts[currency]; if(!amount) continue;
+  const amount=await getInitialRewardAmount(db,rewardType,currency);
+  if(!amount) continue;
+  amounts[currency]=amount;
   const key=rewardType+":"+userId+":"+currency;
   statements.push(
    db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) VALUES(?,?,?,?,?,?,?) ON CONFLICT(idempotency_key) DO NOTHING").bind(userId,currency,amount,rewardType,userId,key,JSON.stringify({blueprint:"TONBYT3-page-6"})),
