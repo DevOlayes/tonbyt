@@ -440,7 +440,7 @@ type ChallengeObjectiveRow={id:string;objective_key:string;title:string;descript
 async function getChallengeProgress(db:D1Database,userId:string,challengeId:string,startsAt:string,endsAt:string,objectives:ChallengeObjectiveRow[]){
  const progress=[];
  for(const objective of objectives){
-  const row=await db.prepare("SELECT COUNT(*) AS count FROM activity_events WHERE user_id=? AND event_type=? AND occurred_at>=? AND occurred_at<=?").bind(userId,objective.event_type,startsAt,endsAt).first<{count:number}>();
+  const row=await db.prepare("SELECT COUNT(*) AS count FROM activity_events WHERE user_id=? AND event_type=? AND datetime(occurred_at)>=datetime(?) AND datetime(occurred_at)<=datetime(?)").bind(userId,objective.event_type,startsAt,endsAt).first<{count:number}>();
   const count=row?.count??0;
   progress.push({...objective,completed_count:count,complete:count>=objective.required_count});
  }
@@ -492,7 +492,7 @@ app.post("/api/challenges/:challengeId/claim",async c=>{
 });
 app.get("/api/leaderboards/weekly-community",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const rows=await c.env.DB.prepare("SELECT u.id,u.display_name,u.first_name,COUNT(e.id) AS activity_count FROM activity_events e JOIN users u ON u.id=e.user_id WHERE e.event_type IN ('checkin_completed','task_completed','core_cycle_collected') AND e.occurred_at>=datetime('now','-7 days') GROUP BY u.id ORDER BY activity_count DESC,u.id ASC LIMIT 50").all();
+ const rows=await c.env.DB.prepare("SELECT u.id,u.display_name,u.first_name,COUNT(e.id) AS activity_count FROM activity_events e JOIN users u ON u.id=e.user_id WHERE e.event_type IN ('checkin_completed','task_completed','core_cycle_collected') AND datetime(e.occurred_at)>=datetime('now','-7 days') GROUP BY u.id ORDER BY activity_count DESC,u.id ASC LIMIT 50").all();
  return c.json({period:"last_7_days",leaderboard:(rows.results??[]).map((r:any,i:number)=>({rank:i+1,displayName:r.display_name||r.first_name,activityCount:r.activity_count}))},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/leaderboards/challenges",async c=>{
