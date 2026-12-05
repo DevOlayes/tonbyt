@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECKIN_SCHEDULE, getCheckinMilestoneReward, calculateCheckinTransition } from "./checkins";
+import { CHECKIN_SCHEDULE, getCheckinMilestoneReward, calculateCheckinTransition, resolveCheckinRewardSettings } from "./checkins";
 
 describe("TONBYT daily check-in blueprint rewards", () => {
   it("uses the published seven-day final reward schedule", () => {
@@ -38,5 +38,35 @@ describe("TONBYT check-in streak and grace-day rules", () => {
   });
   it("does not accumulate a second grace day while one remains unused", () => {
     expect(calculateCheckinTransition(state({current_streak:13,grace_days:1,successes_since_grace:6}), "2026-12-05")).toMatchObject({streak:14,graceEarned:false,graceDays:1});
+  });
+});
+
+
+describe("TONBYT configurable check-in rewards", () => {
+  it("uses the blueprint defaults when no admin overrides exist", () => {
+    const configured = resolveCheckinRewardSettings([]);
+    expect(configured.schedule).toEqual(CHECKIN_SCHEDULE);
+    expect(configured.milestones[14]).toEqual({ tonbyt: 285, bytPoints: 143 });
+  });
+
+  it("applies valid zero and positive admin overrides to daily and milestone rewards", () => {
+    const configured = resolveCheckinRewardSettings([
+      { setting_key: "checkin_day_1_tonbyt", setting_value: "0" },
+      { setting_key: "checkin_day_1_byt_points", setting_value: "50" },
+      { setting_key: "checkin_milestone_14_tonbyt", setting_value: "400" },
+    ]);
+    expect(configured.schedule[0]).toEqual({ day: 1, tonbyt: 0, bytPoints: 50 });
+    expect(configured.milestones[14]).toEqual({ tonbyt: 400, bytPoints: 143 });
+  });
+
+  it("falls back to blueprint values for malformed or out-of-range settings", () => {
+    const configured = resolveCheckinRewardSettings([
+      { setting_key: "checkin_day_1_tonbyt", setting_value: "-1" },
+      { setting_key: "checkin_day_2_byt_points", setting_value: "1.5" },
+      { setting_key: "checkin_milestone_30_tonbyt", setting_value: "1000001" },
+    ]);
+    expect(configured.schedule[0].tonbyt).toBe(95);
+    expect(configured.schedule[1].bytPoints).toBe(0);
+    expect(configured.milestones[30].tonbyt).toBe(713);
   });
 });
