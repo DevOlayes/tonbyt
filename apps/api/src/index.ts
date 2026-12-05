@@ -705,7 +705,17 @@ app.put("/api/admin/social-tasks/:key",async c=>{
   c.env.DB.prepare("UPDATE tasks SET destination_url=?,enabled=?,verification_method=CASE WHEN ?='telegram_channel' THEN 'automatic' ELSE verification_method END,updated_at=CURRENT_TIMESTAMP WHERE task_key=?").bind(url||null,enabled?1:0,key,key==="telegram_channel"?"join_official_channel":"social_"+key)
  ]);
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'social_task.update','social_task',?)").bind(a.sub,key).run();
- return c.json({saved:true,enabled,destinationUrl:url||null});
+
+ let webhookActivated=false;
+ if(key==="telegram_channel"&&enabled&&c.env.TELEGRAM_BOT_TOKEN&&c.env.TELEGRAM_WEBHOOK_SECRET){
+  try{
+   const appUrl=new URL(c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/");
+   const webhookUrl=new URL("/api/telegram/webhook",appUrl).toString();
+   const hook=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:webhookUrl,secret_token:c.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message","my_chat_member","chat_member"],drop_pending_updates:false,max_connections:40})});
+   const hookResult=await hook.json<{ok?:boolean}>();webhookActivated=hook.ok&&hookResult.ok===true;
+  }catch{webhookActivated=false;}
+ }
+ return c.json({saved:true,enabled,destinationUrl:url||null,webhookActivated});
 });
 
 app.get("/admin",c=>c.redirect("/admin/",308));
