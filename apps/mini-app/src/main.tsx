@@ -495,7 +495,7 @@ function App() {
   return (
     <main className="app-shell">
       <header className="app-header">
-        <div className="brand-mark">T</div>
+        <img className="brand-logo-header" src="/brand/tonbyt-logo-white.png" alt="TONBYT" />
         <div className="brand-copy"><strong>TONBYT</strong><span>YOUR COMMUNITY. YOUR JOURNEY.</span></div>
         {user && screen !== "loading" && screen !== "error" && (
           <button className="header-avatar" aria-label="Open profile" onClick={() => { setError(""); setNotice(""); setScreen("profile"); }}>{initials}</button>
@@ -504,7 +504,7 @@ function App() {
 
       {screen === "loading" && (
         <section className="welcome-panel centered">
-          <div className="brand-orbit"><span>✦</span></div>
+          <div className="brand-orbit brand-orbit-logo"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT" /></div>
           <p className="eyebrow">WELCOME TO TONBYT</p>
           <h1>Your next chapter<br />starts here.</h1>
           <p className="supporting-copy">Connecting your Telegram account securely…</p>
@@ -525,7 +525,7 @@ function App() {
 
       {screen === "share" && sharePreview && (
         <section className="share-preview-screen">
-          <div className="brand-orbit"><span>◇</span></div>
+          <div className="brand-orbit brand-orbit-logo"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT" /></div>
           <p className="eyebrow">TONBYT IDENTITY CARD</p>
           <h1>{sharePreview.combinedTitle}</h1>
           <div className="share-preview-categories">
