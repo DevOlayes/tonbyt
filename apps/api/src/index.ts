@@ -28,11 +28,16 @@ app.post("/api/telegram/webhook",async c=>{
  if(!expected||!constantTimeEqual(expected,supplied))return c.json({error:"Unauthorized webhook"},401);
  const length=Number(c.req.header("Content-Length")??0);
  if(length>65536)return c.json({error:"Payload too large"},413);
- const update=await c.req.json<{update_id?:number;message?:{text?:string;chat?:{id?:number|string;type?:string};from?:{id?:number}}}>().catch(()=>null);
+ const update=await c.req.json<{update_id?:number;message?:{text?:string;chat?:{id?:number|string;type?:string};from?:{id?:number}};my_chat_member?:{chat?:{id?:number|string;type?:string;username?:string;title?:string};new_chat_member?:{status?:string}}}>().catch(()=>null);
+ if(!Number.isSafeInteger(update?.update_id))return c.json({ok:true});
+ const botMembership=update?.my_chat_member;
+ if(botMembership?.chat?.type==="channel"&&botMembership.chat.id!==undefined&&botMembership.new_chat_member?.status){
+  await c.env.DB.prepare("INSERT INTO telegram_channel_chats(chat_id,username,title,bot_status,updated_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(chat_id) DO UPDATE SET username=excluded.username,title=excluded.title,bot_status=excluded.bot_status,updated_at=CURRENT_TIMESTAMP").bind(String(botMembership.chat.id),botMembership.chat.username??null,botMembership.chat.title??null,botMembership.new_chat_member.status).run();
+ }
  const message=update?.message;
  const chatId=message?.chat?.id;
  const text=typeof message?.text==="string"?message.text.trim():"";
- if(!Number.isSafeInteger(update?.update_id)||chatId===undefined||message?.chat?.type!=="private"||!text.startsWith("/"))return c.json({ok:true});
+ if(chatId===undefined||message?.chat?.type!=="private"||!text.startsWith("/"))return c.json({ok:true});
  const parts=text.split(/\s+/);
  const command=parts[0].split("@")[0].toLowerCase();
  if(command!=="/start"&&command!=="/help")return c.json({ok:true});
@@ -419,7 +424,7 @@ app.post("/api/admin/telegram/webhook/register",async c=>{
  }catch{return c.json({error:"Mini App URL is invalid"},500);}
  const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/setWebhook",{
   method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({url:webhookUrl,secret_token:c.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message"],drop_pending_updates:false,max_connections:40})
+  body:JSON.stringify({url:webhookUrl,secret_token:c.env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message","my_chat_member","chat_member"],drop_pending_updates:false,max_connections:40})
  });
  const result=await response.json<{ok?:boolean;description?:string}>().catch((): {ok?:boolean;description?:string}=>({ok:false}));
  if(!response.ok||!result.ok)return c.json({error:"Telegram rejected webhook registration",description:result.description??"Unknown Telegram API error"},502);
@@ -545,8 +550,14 @@ app.post("/api/tasks/telegram-channel/verify",async c=>{
  let url:URL;try{url=new URL(task.destination_url);}catch{return c.json({error:"The configured Telegram channel link is invalid"},409);}
  if(!["t.me","www.t.me","telegram.me","www.telegram.me"].includes(url.hostname.toLowerCase()))return c.json({error:"The official channel destination is not a supported Telegram link"},409);
  const slug=url.pathname.split("/").filter(Boolean)[0]??"";
- if(!/^[A-Za-z0-9_]{5,64}$/.test(slug)||slug.startsWith("+")||slug==="joinchat")return c.json({error:"Membership verification requires a public Telegram channel username link. Private invite links require a known channel chat ID."},409);
- const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getChatMember",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:"@"+slug,user_id:Number(user.telegram_id)})});
+ let chatTarget:string;
+ if(/^[A-Za-z0-9_]{5,64}$/.test(slug)&&slug!=="joinchat")chatTarget="@"+slug;
+ else{
+  const channels=await c.env.DB.prepare("SELECT chat_id FROM telegram_channel_chats WHERE bot_status IN (?,?) ORDER BY updated_at DESC LIMIT 2").bind("administrator","creator").all<{chat_id:string}>();
+  if((channels.results??[]).length!==1)return c.json({error:"The private channel could not be uniquely matched. Ensure the bot is an administrator in only the configured channel, or use its public @username link."},409);
+  chatTarget=channels.results![0].chat_id;
+ }
+ const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getChatMember",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:chatTarget,user_id:Number(user.telegram_id)})});
  const payload=await response.json<{ok?:boolean;description?:string;result?:{status?:string;is_member?:boolean}}>().catch(()=>null);
  if(!response.ok||!payload?.ok)return c.json({error:"The TONBYT bot could not verify channel membership. Confirm that the bot is an administrator in the configured channel.",telegramError:payload?.description??null},502);
  const status=payload.result?.status;
