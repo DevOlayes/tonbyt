@@ -1,0 +1,73 @@
+export type TaskRow = {
+ id:string; task_key:string; category:string; title:string; description:string; instructions:string;
+ tonbyt_reward:number; byt_points_reward:number; frequency:string; verification_method:string;
+ qualifying_for_core:number; destination_url:string|null; enabled:number; status?:string;
+};
+export function applyGlobalReduction(amount:number):number {
+ return amount>0?Math.round(amount*0.95):0;
+}
+export async function listTasks(db:D1Database,userId:string) {
+ const result=await db.prepare(`
+ SELECT t.id,t.task_key,t.category,t.title,t.description,t.instructions,t.tonbyt_reward,t.byt_points_reward,
+ t.frequency,t.verification_method,t.qualifying_for_core,t.destination_url,t.enabled,
+ CASE
+  WHEN t.frequency='once' AND EXISTS(SELECT 1 FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status='reward_credited') THEN 'reward_credited'
+  WHEN t.frequency='daily' AND EXISTS(SELECT 1 FROM task_daily_claims d WHERE d.user_id=? AND d.task_id=t.id AND d.claim_date=date('now')) THEN 'reward_credited'
+  ELSE COALESCE((SELECT s.status FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status IN ('started','submitted','under_review','approved','rejected') ORDER BY s.created_at DESC LIMIT 1),'available')
+ END AS status
+ FROM tasks t WHERE t.enabled=1 AND (t.category!='social' OR (t.destination_url IS NOT NULL AND trim(t.destination_url)!=''))
+ ORDER BY t.sort_order,t.title
+ `).bind(userId,userId,userId).all<TaskRow>();
+ return result.results??[];
+}
+export async function startTask(db:D1Database,userId:string,taskId:string) {
+ const task=await db.prepare("SELECT id,frequency FROM tasks WHERE id=? AND enabled=1").bind(taskId).first<{id:string;frequency:string}>();
+ if(!task)return {ok:false as const,reason:"task_not_available"};
+ const existing=await db.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_id=? AND status IN ('started','submitted','under_review','approved','reward_credited') ORDER BY created_at DESC LIMIT 1").bind(userId,taskId).first<{id:string;status:string}>();
+ if(existing && task.frequency==='once')return {ok:true as const,submission:existing};
+ const id=crypto.randomUUID();
+ await db.prepare("INSERT INTO task_submissions(id,user_id,task_id,status,idempotency_key) VALUES(?,?,?,'started',?)").bind(id,userId,taskId,"task-start:"+userId+":"+taskId+":"+id).run();
+ return {ok:true as const,submission:{id,status:"started"}};
+}
+export async function submitTask(db:D1Database,userId:string,taskId:string,text:string) {
+ const task=await db.prepare("SELECT id,frequency,verification_method FROM tasks WHERE id=? AND enabled=1").bind(taskId).first<{id:string;frequency:string;verification_method:string}>();
+ if(!task)return {ok:false as const,reason:"task_not_available"};
+ const content=text.trim();
+ if(content.length<8||content.length>4000)return {ok:false as const,reason:"submission_must_be_8_to_4000_characters"};
+ const today= new Date().toISOString().slice(0,10);
+ const existing=await db.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_id=? AND status IN ('submitted','under_review','approved','reward_credited') ORDER BY created_at DESC LIMIT 1").bind(userId,taskId).first<{id:string;status:string}>();
+ if(existing && task.frequency==='once')return {ok:false as const,reason:"task_already_submitted"};
+ const id=crypto.randomUUID();
+ await db.prepare("INSERT INTO task_submissions(id,user_id,task_id,status,submission_text,idempotency_key,submitted_at) VALUES(?,?,?,'under_review',?,?,CURRENT_TIMESTAMP)").bind(id,userId,taskId,content,"task-submit:"+userId+":"+taskId+":"+today+":"+id).run();
+ return {ok:true as const,submission:{id,status:"under_review"}};
+}
+export async function reviewTask(db:D1Database,adminId:string,submissionId:string,decision:"approve"|"reject",reason?:string) {
+ const row=await db.prepare(`
+ SELECT s.id,s.user_id,s.task_id,s.status,t.task_key,t.frequency,t.tonbyt_reward,t.byt_points_reward,t.qualifying_for_core
+ FROM task_submissions s JOIN tasks t ON t.id=s.task_id WHERE s.id=?
+ `).bind(submissionId).first<{id:string;user_id:string;task_id:string;status:string;task_key:string;frequency:string;tonbyt_reward:number;byt_points_reward:number;qualifying_for_core:number}>();
+ if(!row)return {ok:false as const,reason:"submission_not_found"};
+ if(row.status!=="under_review"&&row.status!=="submitted"&&row.status!=="approved")return {ok:false as const,reason:"submission_not_reviewable"};
+ if(decision==="reject"){
+  await db.prepare("UPDATE task_submissions SET status='rejected',review_reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('under_review','submitted','approved')").bind((reason??"").slice(0,1000)||"Submission did not meet the task requirements.",adminId,submissionId).run();
+  return {ok:true as const,status:"rejected"};
+ }
+ const tonbyt=applyGlobalReduction(row.tonbyt_reward);
+ const points=applyGlobalReduction(row.byt_points_reward);
+ const statements:D1PreparedStatement[]=[];
+ await db.prepare("UPDATE task_submissions SET status='approved',reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(adminId,submissionId).run();
+ for(const [currency,amount] of [["TONBYT",tonbyt],["BYT_POINTS",points]] as const){
+  if(!amount)continue;
+  const key="task:"+submissionId+":"+currency;
+  statements.push(
+   db.prepare("INSERT INTO task_reward_ledger(user_id,task_id,submission_id,currency,amount,idempotency_key) VALUES(?,?,?,?,?,?) ON CONFLICT(idempotency_key) DO NOTHING").bind(row.user_id,row.task_id,submissionId,currency,amount,key),
+   db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,?,? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(row.user_id,currency,amount)
+  );
+ }
+ if(row.frequency==="daily"){
+  statements.push(db.prepare("INSERT OR IGNORE INTO task_daily_claims(user_id,task_id,claim_date,submission_id) VALUES(?,?,date('now'),?)").bind(row.user_id,row.task_id,submissionId));
+ }
+ statements.push(db.prepare("UPDATE task_submissions SET status='reward_credited',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(submissionId));
+ await db.batch(statements);
+ return {ok:true as const,status:"reward_credited",amounts:{TONBYT:tonbyt,BYT_POINTS:points},qualifyingForCore:row.qualifying_for_core===1,taskKey:row.task_key,userId:row.user_id};
+}
