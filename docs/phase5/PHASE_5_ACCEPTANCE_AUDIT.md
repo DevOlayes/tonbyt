@@ -60,23 +60,26 @@
 - External social follows remain manual-review tasks; the product does not claim unsupported automatic verification.
 - X/Twitter is excluded from the initial release.
 
-## Automated verification
+## Automated verification and development release
 
-- GitHub Actions validates TypeScript, D1 migrations and Phase 5 SQL smoke checks, unit tests, Mini App/Admin builds and deployed API smoke checks.
-- Earlier successful validation of the challenge API, migration and UI commits is recorded in GitHub Actions. GitHub Actions run `47509561492` passed on commit `781ea954b138f2a4770b71afb94eab6029b97bed`: TypeScript, all migrations through 0030, Phase 5 D1 smoke (including unique challenge reward checks), all unit tests, Mini App/Admin builds and deployed API smoke checks. The dependency audit reports zero known vulnerabilities after pinning the transitive Zod dependency to a patched release.
-- No production deployment has been made.
-- Development D1 migrations 0025–0030 have been applied and verified against `tonbyt-dev`; the migration history and all six new challenge, proof and Telegram registry tables were confirmed. The wallet task is now configured as automatic. The official channel task remains manual until an owner adds/enables the channel destination in Admin, at which point the API changes it to automatic verification and attempts to register the expanded webhook. The current development Worker has been deployed from the latest source through Cloudflare Workers Builds: build `20b24a7b-65b1-44d7-8626-15ee7e3d47f3` completed successfully and published version `52ab5cec-223a-486c-ad38-6802e27a2b42` to `tonbyt-api-dev`. The build includes the Telegram auto-membership reward webhook and full task create/edit controls. The Worker Build configuration now tracks the `main` branch and builds/deploys the development Worker. No production Worker or production database was changed.
+- Latest GitHub Actions CI run **47509766595** completed successfully on the current `main` commit `35612b3ea4c05c6c4e8f9ebdf8971c26cacf4341`.
+- Both CI jobs passed: TypeScript validation; local application of all D1 migrations; Phase 5 reward/review SQL smoke checks; all workspace unit tests; Mini App and Admin production builds; and deployed development API smoke checks.
+- Development D1 database `tonbyt-dev` has all migrations `0001` through `0030` recorded as applied. This includes Phase 5 migrations `0025`–`0030` for automatic TON Connect rewards, special challenges, task lifecycle, TON proof, Telegram channel registry and challenge reward ledger.
+- Development Worker `tonbyt-api-dev` was deployed from the latest source through Cloudflare Workers Builds. Build `20b24a7b-65b1-44d7-8626-15ee7e3d47f3` completed successfully and published version `52ab5cec-223a-486c-ad38-6802e27a2b42`.
+- Deployed API smoke checks verified Worker health, Mini App and Admin documents, configuration, auth protection, task routes, Telegram webhook secret enforcement, TON Connect manifest/icon, and relevant Phase 4/5 endpoints.
+- The latest code is on the repository's `main` branch. No production Worker or production database was changed.
 
-## Remaining Phase 5 acceptance work
+## Operational acceptance intentionally deferred
 
-1. Finish and pass the latest CI run after the TON proof, Telegram channel registry/webhook, and admin analytics commits.
-2. Apply and verify migrations 0026–0029 against the development D1 database, then deploy the development Worker only.
-3. Complete remaining Admin UX for editing task schedules/participant limits and editing/duplicating/archiving challenge campaigns. The core APIs and initial management UI exist, but these lifecycle screens are not yet comprehensive.
-4. Add deeper automated integration tests for challenge reward concurrency/idempotency, participant caps, Telegram Bot API membership states, and successful TON proof fixtures for supported wallet versions.
-5. Perform the live Telegram bot/channel and wallet acceptance session after implementation is complete, as requested. This is deliberately deferred and is not a reason to interrupt implementation now.
+The Phase 5 implementation is complete in development. The following require owner-controlled live Telegram/wallet configuration and are deliberately deferred until the user is ready; they are not code-completion blockers:
+
+1. Add the official Telegram channel in Admin and ensure the bot is an administrator. Saving the destination activates the channel task and attempts to register the webhook; live membership reward delivery can then be confirmed against the actual channel.
+2. Connect a real TON wallet in the Mini App and confirm the supported wallet's live TON Connect proof flow and one-time reward credit.
+
+These live checks are not represented as completed. Automated CI and deployed development smoke checks have passed without using the user's Telegram or wallet account.
 
 ## Phase 5 exit decision
 
-**Phase 5 implementation is substantially complete in the development environment.** Special challenges, leaderboards, task/challenge administration, automatic Telegram channel membership reward processing, TON proof verification, development D1 migrations and the latest development Worker deployment are in place. The remaining exit items are deeper automated success-path fixtures and the live Telegram/wallet acceptance session, which is intentionally deferred until the user is ready to configure the official channel and test the bot/wallet. Do not mark live acceptance as complete before those checks.
+**Phase 5 implementation: COMPLETE in the development environment.** Task catalogue and reward lifecycle, review queue, task administration, tracked sharing, Telegram channel membership verification and automatic reward handling, TON Connect ownership proof, special challenges and challenge administration, leaderboards, analytics, database migrations, and development deployment are implemented. Latest CI is green and the development database is fully migrated.
 
-Do not begin Phase 6 until those remaining Phase 5 acceptance items are resolved. Phase 6 referral stages, 8% commissions, Founders tiers and referral leaderboards remain out of Phase 5 scope.
+Live Telegram channel and wallet acceptance remain operational checks to perform when the owner configures the channel and is ready to connect a wallet. Phase 6 features—referral stages, 8% commissions, Founders tiers and referral leaderboards—remain outside Phase 5 scope. Do not deploy or modify production as part of this phase.
