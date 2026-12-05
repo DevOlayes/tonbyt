@@ -10,7 +10,8 @@ import { recordEligibilityVerification } from "./identity/eligibility-records";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
 import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, applyGlobalReduction } from "./tasks";
-type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
+import { verifyTonProof } from "./ton-proof";
+type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
 const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","admins.manage","settings.manage","audit.read","support.manage"],admin:["dashboard.read","users.read","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
@@ -555,12 +556,36 @@ app.post("/api/tasks/telegram-channel/verify",async c=>{
  if(!result.ok){const existing=await c.env.DB.prepare("SELECT id FROM task_submissions WHERE user_id=? AND task_id=? AND status='reward_credited' LIMIT 1").bind(user.id,task.id).first<{id:string}>();return c.json({ok:true,member:true,rewardCredited:false,alreadyCredited:Boolean(existing)},200,{"Cache-Control":"no-store"});}
  return c.json({ok:true,member:true,rewardCredited:true,amounts:result.amounts},200,{"Cache-Control":"no-store"});
 });
+
+app.post("/api/ton-proof/payload",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first();if(!user)return c.json({error:"User not found"},404);
+ const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);const payload=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(payload));const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+ await c.env.DB.prepare("INSERT INTO ton_proof_nonces(id,user_id,payload_hash,expires_at) VALUES(?,?,?,datetime('now','+5 minutes'))").bind(crypto.randomUUID(),user.id,hash).run();
+ return c.json({payload},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/ton-proof/verify",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first();if(!user)return c.json({error:"User not found"},404);
+ const body=await c.req.json().catch(()=>null);
+ if(!body||typeof body.address!=="string"||typeof body.network!=="string"||typeof body.appName!=="string"||!body.proof||typeof body.proof.payload!=="string"||typeof body.proof.state_init!=="string")return c.json({error:"A complete TON Connect proof and wallet account are required"},400);
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(body.proof.payload));const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+ const nonce=await c.env.DB.prepare("SELECT id FROM ton_proof_nonces WHERE user_id=? AND payload_hash=? AND consumed_at IS NULL AND expires_at>datetime('now')").bind(user.id,hash).first();if(!nonce)return c.json({error:"TON proof challenge is missing, expired or already used"},401);
+ const expectedDomain=new URL(c.env.MINI_APP_URL??c.req.url).host;
+ const valid=await verifyTonProof({address:body.address,network:body.network,publicKey:body.public_key,proof:body.proof,expectedDomain,expectedNetwork:c.env.TON_NETWORK??"-239",expectedPayload:body.proof.payload});if(!valid)return c.json({error:"TON wallet proof is invalid or uses an unsupported wallet contract"},401);
+ const consumed=await c.env.DB.prepare("UPDATE ton_proof_nonces SET consumed_at=CURRENT_TIMESTAMP WHERE id=? AND consumed_at IS NULL AND expires_at>datetime('now')").bind(nonce.id).run();if(!(consumed.meta.changes??0))return c.json({error:"TON proof challenge has already been consumed"},409);
+ try{await c.env.DB.prepare("INSERT INTO ton_wallet_connections(user_id,wallet_address,network,app_name,verified_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET wallet_address=excluded.wallet_address,network=excluded.network,app_name=excluded.app_name,verified_at=CURRENT_TIMESTAMP").bind(user.id,body.address,body.network,body.appName.slice(0,100)).run();}catch{return c.json({error:"This wallet address is already linked to another TONBYT account"},409);}
+ return c.json({verified:true,address:body.address,network:body.network},200,{"Cache-Control":"no-store"});
+});
+
 app.post("/api/tasks/wallet/connect",async c=>{
  const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
  if(!user)return c.json({error:"User not found"},404);
  const body=await c.req.json<{address?:string;appName?:string}>().catch(()=>null);
  if(typeof body?.address!=="string"||body.address.length<20||body.address.length>128||typeof body.appName!=="string"||body.appName.length<1||body.appName.length>100)return c.json({error:"A valid connected TON wallet and wallet app are required"},400);
+ const verified=await c.env.DB.prepare("SELECT wallet_address FROM ton_wallet_connections WHERE user_id=? AND wallet_address=? AND verified_at>=datetime('now','-10 minutes')").bind(user.id,body.address).first();if(!verified)return c.json({error:"Verify wallet ownership with TON Connect proof before claiming this reward"},403);
  const task=await c.env.DB.prepare("SELECT id FROM tasks WHERE task_key='connect_ton_wallet' AND enabled=1 AND verification_method='automatic'").first<{id:string}>();
  if(!task)return c.json({error:"Automatic wallet rewards are not enabled"},409);
  const result=await completeAutomaticTask(c.env.DB,user.id,"connect_ton_wallet");
