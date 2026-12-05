@@ -13,6 +13,7 @@ import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, ap
 import { verifyTonProof, normalizeTonWalletAddress } from "./ton-proof";
 import { getRewardReconciliation, getMonthlyRewardBudgetStatus, setMonthlyRewardBudget } from "./reward-audit";
 import { createReferralAttribution, attachPendingReferral, evaluateReferralForUser, creditReferralCommission, getReferralDashboard, getFoundersStatus, requestFoundersReview, reviewFoundersQualification } from "./referrals";
+import { getMysteryBoxCatalogue, getMysteryBoxHistory, openMysteryBox, configureMysteryBoxes, type MysteryBoxTierKey, type MysteryBoxOutcomeKey } from "./mystery-boxes";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
@@ -730,6 +731,37 @@ app.patch("/api/admin/challenges/:challengeId",async c=>{
  await c.env.DB.prepare("UPDATE challenge_campaigns SET title=COALESCE(?,title),description=COALESCE(?,description),starts_at=?,ends_at=?,enabled=COALESCE(?,enabled),featured=COALESCE(?,featured),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(body.title?.trim().slice(0,120)??null,body.description?.trim().slice(0,1000)??null,startsAt,endsAt,typeof body.enabled==="boolean"?(body.enabled?1:0):null,typeof body.featured==="boolean"?(body.featured?1:0):null,current.id).run();
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'challenge.update','challenge',?)").bind(a.sub,current.id).run();
  return c.json({updated:true});
+});
+
+
+app.get("/api/mystery-boxes",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const [catalogue,history,balance]=await Promise.all([getMysteryBoxCatalogue(c.env.DB),getMysteryBoxHistory(c.env.DB,user.id),c.env.DB.prepare("SELECT balance FROM wallet_balances WHERE user_id=? AND currency='BYT_POINTS'").bind(user.id).first<{balance:number}>()]);
+ return c.json({catalogue:{...catalogue,tiers:catalogue.tiers.filter(t=>t.enabled===1)},history,bytPoints:balance?.balance??0},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/mystery-boxes/open",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const body=await c.req.json<{tierKey?:string;idempotencyKey?:string}>().catch(()=>null);
+ if(!body||!["basic","plus","premium","elite"].includes(body.tierKey??"")||typeof body.idempotencyKey!=="string"||body.idempotencyKey.length<8||body.idempotencyKey.length>120)return c.json({error:"A supported tier and valid idempotencyKey are required"},400);
+ const result=await openMysteryBox(c.env.DB,{userId:user.id,tierKey:body.tierKey as MysteryBoxTierKey,idempotencyKey:body.idempotencyKey});
+ if(!result.ok)return c.json({error:result.reason},result.reason==="insufficient_byt_points"||result.reason==="tier_unavailable"?409:423);
+ const [history,balance]=await Promise.all([getMysteryBoxHistory(c.env.DB,user.id),c.env.DB.prepare("SELECT balance FROM wallet_balances WHERE user_id=? AND currency='BYT_POINTS'").bind(user.id).first<{balance:number}>()]);
+ return c.json({opening:result.opening,replayed:result.replayed,history,bytPoints:balance?.balance??0},result.replayed?200:201,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/mystery-boxes",async c=>{
+ const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const [catalogue,totals]=await Promise.all([getMysteryBoxCatalogue(c.env.DB),c.env.DB.prepare("SELECT tier_key,COUNT(*) AS openings,COALESCE(SUM(price_byt_points),0) AS points_spent,COALESCE(SUM(prize_tonbyt),0) AS tonbyt_paid FROM mystery_box_openings GROUP BY tier_key").all()]);
+ return c.json({catalogue,totals:totals.results??[]},200,{"Cache-Control":"no-store"});
+});
+app.put("/api/admin/mystery-boxes",async c=>{
+ const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{legalReviewed?:boolean;tiers?:Array<{tierKey:string;enabled:boolean;price:number;outcomes:Array<{outcomeKey:string;probability:number;minTonbyt:number|null;maxTonbyt:number|null;boostPercentage:number|null;boostDurationHours:number|null}>}>}>().catch(()=>null);
+ if(!body||typeof body.legalReviewed!=="boolean"||!Array.isArray(body.tiers))return c.json({error:"Provide legalReviewed and all four tier configurations"},400);
+ const ok=await configureMysteryBoxes(c.env.DB,{adminId:admin.sub,legalReviewed:body.legalReviewed,tiers:body.tiers as Array<{tierKey:MysteryBoxTierKey;enabled:boolean;price:number;outcomes:Array<{outcomeKey:MysteryBoxOutcomeKey;probability:number;minTonbyt:number|null;maxTonbyt:number|null;boostPercentage:number|null;boostDurationHours:number|null}>}>});
+ if(!ok)return c.json({error:"Invalid configuration. All four tiers need five outcomes totalling exactly 100%; enabled tiers require recorded legal review."},400);
+ return c.json({updated:true,catalogue:await getMysteryBoxCatalogue(c.env.DB)},200,{"Cache-Control":"no-store"});
 });
 
 app.get("/api/tasks",async c=>{
