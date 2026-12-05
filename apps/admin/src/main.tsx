@@ -27,6 +27,9 @@ function App() {
   const [webhook, setWebhook] = useState<TelegramWebhook | null>(null);
   const [coreSettings, setCoreSettings] = useState<Record<string,string>>({});
   const [socialTasks,setSocialTasks]=useState<SocialTask[]>([]);
+  const [foundersCampaign,setFoundersCampaign]=useState<any>(null);
+  const [foundersTiers,setFoundersTiers]=useState<any[]>([]);
+  const [foundersReviews,setFoundersReviews]=useState<any[]>([]);
   const [taskSubmissions,setTaskSubmissions]=useState<TaskSubmission[]>([]);
   const [challenges,setChallenges]=useState<ChallengeAdmin[]>([]);
   const [challengeEditDrafts,setChallengeEditDrafts]=useState<Record<string,ChallengeEditDraft>>({});
@@ -82,6 +85,10 @@ function App() {
       if (webhookResponse.ok) { const webhookData = await webhookResponse.json() as { webhook: TelegramWebhook }; setWebhook(webhookData.webhook); }
       const socialResponse=await fetch(API+"/api/admin/social-tasks",{headers});
       if(socialResponse.ok){const socialData=await socialResponse.json() as {socialTasks:SocialTask[]};setSocialTasks(socialData.socialTasks);}
+      const foundersCampaignResponse=await fetch(API+"/api/admin/founders/campaign",{headers});
+      if(foundersCampaignResponse.ok){const data=await foundersCampaignResponse.json() as {campaign:any;tiers:any[]};setFoundersCampaign(data.campaign);setFoundersTiers(data.tiers);}
+      const foundersReviewsResponse=await fetch(API+"/api/admin/founders/reviews",{headers});
+      if(foundersReviewsResponse.ok){const data=await foundersReviewsResponse.json() as {reviews:any[]};setFoundersReviews(data.reviews);}
     }
   };
 
@@ -134,6 +141,28 @@ function App() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to register Telegram webhook.");
     } finally { setWebhookBusy(false); }
+  };
+
+  const saveFoundersCampaign = async () => {
+    setCoreBusy(true);setError("");setNotice("");
+    try {
+      const payload={enabled:Boolean(foundersCampaign?.enabled),startsAt:foundersCampaign?.starts_at?new Date(foundersCampaign.starts_at.replace(" ","T")).toISOString():null,endsAt:foundersCampaign?.ends_at?new Date(foundersCampaign.ends_at.replace(" ","T")).toISOString():null,tiers:foundersTiers.map(t=>({key:t.tier_key,required:Number(t.qualified_referrals_required),tonbytReward:Number(t.tonbyt_reward),bytPointsReward:Number(t.byt_points_reward),enabled:Boolean(t.enabled)}))};
+      const response=await fetch(API+"/api/admin/founders/campaign",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
+      const data=await response.json() as {error?:string;campaign?:any;tiers?:any[]};
+      if(!response.ok)throw new Error(data.error??"Unable to save Founders campaign.");
+      setFoundersCampaign(data.campaign);setFoundersTiers(data.tiers??[]);setNotice("Founders campaign settings saved.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to save Founders campaign.");}
+    finally{setCoreBusy(false);}
+  };
+  const reviewFounder = async (item:any,decision:"approve"|"reject") => {
+    setReviewBusy(item.id);setError("");setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/founders/reviews/"+encodeURIComponent(item.id),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({decision,reason:reviewReasons[item.id]??""})});
+      const data=await response.json() as {error?:string};
+      if(!response.ok)throw new Error(data.error??"Unable to review Founders qualification.");
+      setFoundersReviews(old=>old.filter(row=>row.id!==item.id));setNotice(decision==="approve"?"Founders tier approved and rewards credited.":"Founders qualification rejected.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to review Founders qualification.");}
+    finally{setReviewBusy(null);}
   };
 
   const saveCoreSetting = async (key:string) => {
@@ -378,6 +407,33 @@ function App() {
                 <div className="review-actions"><button disabled={reviewBusy===item.id} onClick={()=>void reviewSubmission(item,"approve")}>Approve & credit reward</button><button className="secondary-button" disabled={reviewBusy===item.id||!(reviewReasons[item.id]??"").trim()} onClick={()=>void reviewSubmission(item,"reject")}>Reject submission</button></div>
               </section>)}
             </div>}
+            {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
+          </article>
+        )}
+        {admin.role === "owner" && (
+          <article className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">PHASE 6 · FOUNDING WHITELIST</p><h2>Founders campaign control</h2><p className="muted">The campaign starts closed. Set confirmed dates before opening it. Founders tier rewards are separate from referral rewards.</p></div><span className="count-pill">{foundersReviews.filter(x=>x.status==="pending").length} pending reviews</span></div>
+            {foundersCampaign&&<div className="core-setting-grid">
+              <label><input type="checkbox" checked={Boolean(foundersCampaign.enabled)} onChange={e=>setFoundersCampaign((old:any)=>({...old,enabled:e.target.checked}))}/> Campaign enabled</label>
+              <label>Campaign start<input type="datetime-local" value={foundersCampaign.starts_at?foundersCampaign.starts_at.replace(" ","T").slice(0,16):""} onChange={e=>setFoundersCampaign((old:any)=>({...old,starts_at:e.target.value||null}))}/></label>
+              <label>Campaign end<input type="datetime-local" value={foundersCampaign.ends_at?foundersCampaign.ends_at.replace(" ","T").slice(0,16):""} onChange={e=>setFoundersCampaign((old:any)=>({...old,ends_at:e.target.value||null}))}/></label>
+              {foundersTiers.map((tier:any)=><section className="review-item" key={tier.tier_key}>
+                <strong>{tier.display_name}</strong>
+                <label>Qualified referrals required<input type="number" min="1" value={tier.qualified_referrals_required} onChange={e=>setFoundersTiers(old=>old.map(x=>x.tier_key===tier.tier_key?{...x,qualified_referrals_required:Number(e.target.value)}:x))}/></label>
+                <label>TONBYT reward<input type="number" min="1" value={tier.tonbyt_reward} onChange={e=>setFoundersTiers(old=>old.map(x=>x.tier_key===tier.tier_key?{...x,tonbyt_reward:Number(e.target.value)}:x))}/></label>
+                <label>BYT Points reward<input type="number" min="0" value={tier.byt_points_reward} onChange={e=>setFoundersTiers(old=>old.map(x=>x.tier_key===tier.tier_key?{...x,byt_points_reward:Number(e.target.value)}:x))}/></label>
+                <label><input type="checkbox" checked={Boolean(tier.enabled)} onChange={e=>setFoundersTiers(old=>old.map(x=>x.tier_key===tier.tier_key?{...x,enabled:e.target.checked}:x))}/> Tier enabled</label>
+              </section>)}
+              <button className="integration-action" disabled={coreBusy} onClick={()=>void saveFoundersCampaign()}>{coreBusy?"Saving…":"Save Founders campaign settings"}</button>
+            </div>}
+            <h3>Founders qualification reviews</h3>
+            {!foundersReviews.filter(x=>x.status==="pending").length?<p className="muted">No Founders qualification requests are pending.</p>:foundersReviews.filter(x=>x.status==="pending").map((item:any)=><section className="review-item" key={item.id}>
+              <strong>{item.display_name||item.username||item.telegram_id} · {item.tier_key.replaceAll("_"," ")}</strong>
+              <p className="muted">Telegram ID: {item.telegram_id} · Submitted {new Date(item.created_at+"Z").toLocaleString()}</p>
+              <label>Review reason<textarea value={reviewReasons[item.id]??""} onChange={e=>setReviewReasons(old=>({...old,[item.id]:e.target.value}))} placeholder="Reason required when rejecting."/></label>
+              <div className="review-actions"><button disabled={reviewBusy===item.id} onClick={()=>void reviewFounder(item,"approve")}>Approve & credit tier reward</button><button className="secondary-button" disabled={reviewBusy===item.id||!(reviewReasons[item.id]??"").trim()} onClick={()=>void reviewFounder(item,"reject")}>Reject</button></div>
+            </section>)}
+            <a href={API+"/api/admin/founders/eligible.csv"} target="_blank" rel="noreferrer">Export Founders eligible list (CSV)</a>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
         )}
