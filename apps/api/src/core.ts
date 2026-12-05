@@ -44,10 +44,11 @@ export async function getCoreSummary(db: D1Database, userId: string, now = Date.
     "SELECT id,level,rate_per_cycle,activated_at,completes_at,status,collected_amount,collected_at FROM core_cycles WHERE user_id=? AND status IN ('active','ready') ORDER BY activated_at DESC LIMIT 1"
   ).bind(userId).first<CoreCycle>();
   if (!latest) {
+    const progress = await getCoreProgress(db, userId);
     const last = await db.prepare(
       "SELECT id,level,rate_per_cycle,activated_at,completes_at,status,collected_amount,collected_at FROM core_cycles WHERE user_id=? ORDER BY activated_at DESC LIMIT 1"
     ).bind(userId).first<CoreCycle>();
-    return { level: "Starter", ratePerCycle: CORE_STARTER_RATE, cycleDurationSeconds: CORE_CYCLE_SECONDS, cycle: null, lastCycle: last ?? null, canActivate: true, canCollect: false, progressSeconds: 0, remainingSeconds: 0, accumulated: 0 };
+    return { level: progress.level, ratePerCycle: progress.ratePerCycle, progress, boost: await getActiveCoreBoost(db, userId), cycleDurationSeconds: CORE_CYCLE_SECONDS, cycle: null, lastCycle: last ?? null, canActivate: true, canCollect: false, progressSeconds: 0, remainingSeconds: 0, accumulated: 0 };
   }
   const start = iso(latest.activated_at);
   const end = iso(latest.completes_at);
@@ -55,7 +56,7 @@ export async function getCoreSummary(db: D1Database, userId: string, now = Date.
   const elapsed = Math.max(0, Math.min(CORE_CYCLE_SECONDS, Math.floor((now - start) / 1000)));
   const accumulated = ready ? latest.rate_per_cycle : Math.floor(latest.rate_per_cycle * elapsed / CORE_CYCLE_SECONDS);
   return {
-    level: latest.level, ratePerCycle: latest.rate_per_cycle, cycleDurationSeconds: CORE_CYCLE_SECONDS,
+    level: latest.level, ratePerCycle: latest.rate_per_cycle, progress: await getCoreProgress(db, userId), boost: await getActiveCoreBoost(db, userId), cycleDurationSeconds: CORE_CYCLE_SECONDS,
     cycle: { ...latest, status: ready ? "ready" : "active" },
     lastCycle: null, canActivate: false, canCollect: ready,
     progressSeconds: elapsed, remainingSeconds: Math.max(0, Math.ceil((end - now) / 1000)), accumulated
@@ -71,6 +72,9 @@ export async function activateCore(db: D1Database, userId: string) {
   }
   const summary = await getCoreSummary(db, userId);
   if (summary.cycle) return { ok: false as const, reason: summary.canCollect ? "collect_completed_cycle" as const : "cycle_already_active" as const };
+  const progress = await getCoreProgress(db, userId);
+  const boost = await getActiveCoreBoost(db, userId);
+  const rate = Math.round(progress.ratePerCycle * (100 + boost.percentage) / 100);
   const now = new Date();
   const activatedAt = now.toISOString().replace("T", " ").replace("Z", "");
   const completesAt = new Date(now.getTime() + CORE_CYCLE_SECONDS * 1000).toISOString().replace("T", " ").replace("Z", "");
