@@ -73,7 +73,7 @@ type IdentityHistoryItem = {
   calculated_at: string;
 };
 type ActivityTimelineEvent = { event_type: string; source_type: string; occurred_at: string };
-type TaskItem = {id:string;task_key:string;category:string;title:string;description:string;instructions:string;tonbyt_reward:number;byt_points_reward:number;frequency:string;verification_method:string;destination_url:string|null;status:string};
+type TaskItem = {id:string;task_key:string;category:string;title:string;description:string;instructions:string;tonbyt_reward:number;byt_points_reward:number;frequency:string;verification_method:string;destination_url:string|null;status:string;review_reason?:string|null};
 type SharePreview = { cardType: string; seniorityCategory: string | null; activityCategory: string | null; combinedTitle: string; percentiles: string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -493,7 +493,7 @@ function App() {
           <section className="participation-card" aria-labelledby="tasks-title">
             <div className="participation-card-heading"><div><p className="eyebrow">TASKS & COMMUNITY</p><h2 id="tasks-title">Earn through participation</h2></div><span className="participation-status">{tasks.length} AVAILABLE</span></div>
             {tasks.length===0?<p className="participation-disclaimer">Tasks will appear here as they become available. Social tasks are activated by the TONBYT team when official links are configured.</p>:tasks.map(task=><article className="participation-detail" key={task.id} style={{display:"block",padding:"14px 0"}}>
-              <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"flex-start"}}><div><strong>{task.title}</strong><p className="participation-disclaimer">{task.description}</p><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div><span className="participation-status">{task.status.replaceAll("_"," ").toUpperCase()}</span></div>
+              <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"flex-start"}}><div><strong>{task.title}</strong><p className="participation-disclaimer">{task.description}</p><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div><span className="participation-status">{task.status.replaceAll("_"," ").toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer">Review note: {task.review_reason}</p>}</div>
               <p className="participation-disclaimer">{task.instructions}</p>
               {task.destination_url&&<a href={task.destination_url} target="_blank" rel="noreferrer" className="text-button">Open official link ↗</a>}
               {task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void startTask(task)}>Start task <span>→</span></button>}
