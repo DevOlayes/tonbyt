@@ -285,6 +285,17 @@ function App() {
     finally{setTaskBusy(null);}
   };
 
+  const verifyTelegramChannel = async (task:TaskItem) => {
+    setTaskBusy(task.id);setError("");setNotice("");
+    try {
+      const result=await request("/api/tasks/telegram-channel/verify",{method:"POST"});
+      setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
+      setRewards(await request("/api/rewards/summary").then(r=>r.rewards??null));
+      setNotice(result.rewardCredited?"Telegram channel membership verified. Your reward has been credited automatically.":"Your membership is verified; this one-time reward was already credited.");
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to verify Telegram channel membership.");}
+    finally{setTaskBusy(null);}
+  };
+
   const claimChallenge = async (challenge:Challenge) => {
     setChallengeBusy(challenge.id);setError("");setNotice("");
     try {
@@ -551,6 +562,7 @@ function App() {
               <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"flex-start"}}><div><strong>{task.title}</strong><p className="participation-disclaimer">{task.description}</p><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div><span className="participation-status">{task.status.replaceAll("_"," ").toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer">Review note: {task.review_reason}</p>}</div>
               <p className="participation-disclaimer">{task.instructions}</p>
               {task.destination_url&&<a href={task.destination_url} target="_blank" rel="noreferrer" className="text-button">Open official link ↗</a>}
+              {task.task_key==="join_official_channel"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void verifyTelegramChannel(task)}>{taskBusy===task.id?"Checking membership…":"I joined — verify membership →"}</button>}
               {task.task_key==="connect_ton_wallet"&&<div className="ton-connect-task"><TonConnectButton />{wallet&&<p className="participation-disclaimer">Connected with {wallet.device.appName}. Your wallet connection is being confirmed and the one-time reward is credited automatically.</p>}</div>}
               {task.task_key==="first_referral_share"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void createReferralShareLink(task)}>Create tracked invitation <span>→</span></button>}
               {task.task_key==="first_referral_share"&&referralShareUrl&&<div className="identity-share-url"><span>{referralShareUrl}</span><button type="button" onClick={()=>void navigator.clipboard?.writeText(referralShareUrl)}>Copy link</button></div>}
