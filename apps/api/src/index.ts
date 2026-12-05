@@ -13,7 +13,7 @@ import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask } f
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
-const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","admins.manage","settings.manage","audit.read"],admin:["dashboard.read","users.read","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
+const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","admins.manage","settings.manage","audit.read","support.manage"],admin:["dashboard.read","users.read","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
 const hasPermission=(admin:AdminClaims,permission:string)=>permissions[admin.role]?.includes(permission)??false;
 const app=new Hono<{Bindings:Bindings}>();
 app.use("/api/*",async(c,next)=>{const origin=c.req.header("Origin");if(origin&&origin!==new URL(c.req.url).origin&&origin!=="http://localhost:5173"&&origin!=="http://localhost:5174")return c.json({error:"Origin not allowed"},403);await next();});
