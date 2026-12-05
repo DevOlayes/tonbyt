@@ -86,3 +86,7 @@ export async function verifyTonProof(input: {
     return false;
   }
 }
+
+export function normalizeTonWalletAddress(address: string): string {
+  return Address.parse(address).toRawString();
+}
