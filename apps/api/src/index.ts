@@ -32,8 +32,25 @@ app.post("/api/telegram/webhook",async c=>{
  const chatId=message?.chat?.id;
  const text=typeof message?.text==="string"?message.text.trim():"";
  if(!Number.isSafeInteger(update?.update_id)||chatId===undefined||message?.chat?.type!=="private"||!text.startsWith("/"))return c.json({ok:true});
- const command=text.split(/\s+/,1)[0].split("@")[0].toLowerCase();
+ const parts=text.split(/\\s+/);
+ const command=parts[0].split("@")[0].toLowerCase();
  if(command!=="/start"&&command!=="/help")return c.json({ok:true});
+ const startPayload=command==="/start"&&typeof parts[1]==="string"?parts[1]:"";
+ if(startPayload.startsWith("ref_")&&/^ref_[a-f0-9]{32}$/.test(startPayload)&&message?.from?.id){
+  const token=startPayload.slice(4);
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  const link=await c.env.DB.prepare("SELECT l.id,l.user_id,u.telegram_id FROM referral_share_links l JOIN users u ON u.id=l.user_id WHERE l.token_hash=? AND l.revoked_at IS NULL").bind(tokenHash).first<{id:string;user_id:string;telegram_id:string}>();
+  const visitorTelegramId=String(message.from.id);
+  if(link&&link.telegram_id!==visitorTelegramId){
+   const inserted=await c.env.DB.prepare("INSERT OR IGNORE INTO referral_share_clicks(share_link_id,visitor_telegram_id) VALUES(?,?)").bind(link.id,visitorTelegramId).run();
+   if((inserted.meta.changes??0)>0){
+    await c.env.DB.prepare("UPDATE referral_share_links SET click_count=click_count+1 WHERE id=?").bind(link.id).run();
+    await completeAutomaticTask(c.env.DB,link.user_id,"first_referral_share");
+    await recordActivityEvent(c.env.DB,{userId:link.user_id,eventType:"referral_invitation_clicked",sourceType:"tracked_referral_share",sourceReference:link.id,idempotencyKey:"referral-share-click:"+link.id+":"+visitorTelegramId});
+   }
+  }
+ }
  const miniAppUrl=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
  const welcome="Welcome to TONBYT.\n\nDiscover your Telegram identity, explore TONBYT Core, earn BYT Points through eligible activities, and connect with the community.\n\nOpen TONBYT to begin. Your Telegram account must meet the minimum three-month eligibility requirement before onboarding can be completed.";
  const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
@@ -60,6 +77,25 @@ app.get("/api/telegram/bot-info",async c=>{
  const username=result.result?.username;
  if(!result.ok||!username)return c.json({error:"Telegram bot username is unavailable"},502);
  return c.json({username,url:"https://t.me/"+username},200,{"Cache-Control":"public, max-age=3600"});
+});
+app.post("/api/referrals/share-link",async c=>{
+ const telegramId=await getTelegramId(c);
+ if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot is not configured"},503);
+ const botResponse=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getMe");
+ if(!botResponse.ok)return c.json({error:"Unable to load Telegram bot information"},502);
+ const botData=await botResponse.json<{ok?:boolean;result?:{username?:string}}>();
+ const username=botData.result?.username;
+ if(!botData.ok||!username)return c.json({error:"Telegram bot username is unavailable"},502);
+ const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+ const token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+ const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+ const link=await c.env.DB.prepare("INSERT INTO referral_share_links(user_id,token_hash) VALUES(?,?) RETURNING id").bind(user.id,tokenHash).first<{id:string}>();
+ if(!link)return c.json({error:"Unable to create a tracked invitation"},500);
+ return c.json({referralUrl:"https://t.me/"+username+"?start=ref_"+token,linkId:link.id,tracking:"unique Telegram opens; self-clicks excluded"},201,{"Cache-Control":"no-store"});
 });
 app.get("/api/config",c=>c.json({features:{onboarding:c.env.FEATURE_ONBOARDING!=="false",admin:c.env.FEATURE_ADMIN!=="false"}}));
 app.post("/api/auth/telegram",async c=>{
