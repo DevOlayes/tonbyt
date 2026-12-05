@@ -113,6 +113,9 @@ jobs:
           await check("/api/core/auto-claim/pricing", 401, "Auto-Claim pricing authentication");
           await check("/api/core/auto-claim/purchase", 401, "Auto-Claim purchase authentication", { method: "POST" });
           await check("/api/admin/core/settings", 401, "Core settings admin authentication");
+          await check("/api/admin/rewards/reconciliation", 401, "Reward reconciliation admin authentication");
+          await check("/api/admin/rewards/budgets", 401, "Reward budget admin authentication");
+          await check("/api/admin/rewards/policies", 401, "Reward policy admin authentication");
           await check("/api/rewards/summary", 401, "Reward summary authentication");
           await check("/api/telegram/bot-info", 200, "Telegram bot public information");
           await check("/api/admin/telegram/webhook", 401, "Telegram webhook admin status authentication");
