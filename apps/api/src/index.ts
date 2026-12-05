@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
+import { grantInitialReward, getRewardSummary } from "./rewards";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
 import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
@@ -78,7 +79,7 @@ app.get("/api/me",async c=>{const id=await getTelegramId(c);if(!id)return c.json
 app.get("/api/identity/summary",async c=>{
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
- const user=await c.env.DB.prepare("SELECT id,telegram_id,created_at,username,photo_url,language_code FROM users WHERE telegram_id=?").bind(id).first<{id:string;telegram_id:string;created_at:string;username:string|null;photo_url:string|null;language_code:string|null}>();
+ const user=await c.env.DB.prepare("SELECT id,telegram_id,created_at,username,photo_url,language_code,onboarding_completed_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;telegram_id:string;created_at:string;username:string|null;photo_url:string|null;language_code:string|null;onboarding_completed_at:string|null}>();
  if(!user)return c.json({error:"User not found"},404);
  const estimate=estimateTelegramAccountAgeFromId(user.telegram_id);
  await recordEligibilityVerification(c.env.DB,user.id,user.telegram_id,estimate);
@@ -88,6 +89,7 @@ app.get("/api/identity/summary",async c=>{
   saved=await c.env.DB.prepare("INSERT INTO identity_results (user_id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at) VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at")
    .bind(user.id,snapshot.seniorityCategory,snapshot.activityCategory,snapshot.combinedTitle,snapshot.seniorityMethod,snapshot.activityMethod,snapshot.seniorityConfidence,snapshot.activityConfidence).first<any>();
  }
+ if(user.onboarding_completed_at && saved?.combined_title) await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");
  const seniority=estimate.status==="estimated"
   ? {status:"estimated",category:snapshot.seniorityCategory,reason:"Estimated from public numeric Telegram ID reference points. This is an approximation, not Telegram-verified.",estimate}
   : {status:"unavailable",category:null,reason:"No reliable numeric-ID reference estimate is available for this account.",estimate};
@@ -211,6 +213,7 @@ app.get("/api/participation/activity",async c=>{
  const rows=await c.env.DB.prepare("SELECT event_type,source_type,occurred_at FROM activity_events WHERE user_id=? ORDER BY occurred_at DESC,id DESC LIMIT ?").bind(user.id,limit).all<{event_type:string;source_type:string;occurred_at:string}>();
  return c.json({events:rows.results??[],limit,scope:"TONBYT-observed milestones and engagement events"},200,{"Cache-Control":"no-store"});
 });
+app.get("/api/rewards/summary",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); return c.json({rewards:await getRewardSummary(c.env.DB,user.id)},200,{"Cache-Control":"no-store"}); });
 app.post("/api/onboarding/complete",async c=>{
  if(c.env.FEATURE_ONBOARDING==="false")return c.json({error:"Onboarding unavailable"},503);
  const id=await getTelegramId(c);
@@ -232,7 +235,11 @@ app.post("/api/onboarding/complete",async c=>{
   const existing=await c.env.DB.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<{id:string}>();
   if(!existing)await c.env.DB.prepare("INSERT INTO identity_results (user_id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at) VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)").bind(user.id,identitySnapshot.seniorityCategory,identitySnapshot.activityCategory,identitySnapshot.combinedTitle,identitySnapshot.seniorityMethod,identitySnapshot.activityMethod,identitySnapshot.seniorityConfidence,identitySnapshot.activityConfidence).run();
  }
- return c.json({user,identity:{status:identitySnapshot.combinedTitle?"estimated":"partial",...identitySnapshot}},200,{"Cache-Control":"no-store"});
+ const onboardingReward=await grantInitialReward(c.env.DB,user.id,"onboarding_completed");
+ const completedIdentity=await c.env.DB.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL LIMIT 1").bind(user.id).first<{id:string}>();
+ const identityReward=completedIdentity?await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed"):null;
+ const rewardSummary=await getRewardSummary(c.env.DB,user.id);
+ return c.json({user,identity:{status:identitySnapshot.combinedTitle?"estimated":"partial",...identitySnapshot},rewards:{onboarding:onboardingReward,identityDiscovery:identityReward,balances:rewardSummary.balances}},200,{"Cache-Control":"no-store"});
 });
 app.patch("/api/profile",async c=>{
  const id=await getTelegramId(c);
