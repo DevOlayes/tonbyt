@@ -20,6 +20,7 @@ function App() {
   const [coreSettings, setCoreSettings] = useState<Record<string,string>>({});
   const [boostUserId, setBoostUserId] = useState("");
   const [boostType, setBoostType] = useState("standard");
+  const [lastBoostId, setLastBoostId] = useState("");
   const [coreBusy, setCoreBusy] = useState(false);
   const [webhookBusy, setWebhookBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -118,11 +119,24 @@ function App() {
     setCoreBusy(true); setError(""); setNotice("");
     try {
       const response=await fetch(API+"/api/admin/core/boosts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({userId:boostUserId,boostType,idempotencyKey:crypto.randomUUID(),sourceReference:"admin_console"})});
-      const data=await response.json() as {error?:string};
+      const data=await response.json() as {error?:string;boost?:{id:string}};
       if(!response.ok) throw new Error(data.error??"Unable to grant boost.");
+      setLastBoostId(data.boost?.id??"");
       setNotice("Core boost granted successfully.");
     } catch(cause) { setError(cause instanceof Error?cause.message:"Unable to grant boost."); }
     finally { setCoreBusy(false); }
+  };
+
+  const revokeBoost = async () => {
+    if(!lastBoostId)return;
+    setCoreBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/core/boosts/"+encodeURIComponent(lastBoostId),{method:"DELETE",headers:{Authorization:"Bearer "+token}});
+      const data=await response.json() as {revoked?:boolean;error?:string};
+      if(!response.ok||!data.revoked)throw new Error(data.error??"This boost is no longer active.");
+      setLastBoostId("");setNotice("Core boost revoked.");
+    } catch(cause) {setError(cause instanceof Error?cause.message:"Unable to revoke boost.");}
+    finally {setCoreBusy(false);}
   };
 
   const logout = () => {
@@ -216,7 +230,7 @@ function App() {
               <h3>Grant a Core boost</h3>
               <label>User ID<input value={boostUserId} onChange={e=>setBoostUserId(e.target.value)} placeholder="Paste the user's internal ID"/></label>
               <label>Boost type<select value={boostType} onChange={e=>setBoostType(e.target.value)}><option value="standard">Standard · +10%</option><option value="strong">Strong · +20%</option><option value="special_event">Special event · +30%</option></select></label>
-              <button className="integration-action" disabled={coreBusy||!boostUserId.trim()} onClick={()=>void grantBoost()}>Grant boost</button>
+              <button className="integration-action" disabled={coreBusy||!boostUserId.trim()} onClick={()=>void grantBoost()}>Grant boost</button>\n              {lastBoostId && <button className="integration-action" disabled={coreBusy} onClick={()=>void revokeBoost()}>Revoke latest boost</button>}
             </div>
             {notice && <p className="success-notice" role="status">{notice}</p>}
             {error && <p className="error" role="alert">{error}</p>}
