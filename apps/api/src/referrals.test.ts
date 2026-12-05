@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { calculateReferralCommission, REFERRAL_MILESTONES, REFERRAL_STAGES, FOUNDERS_TIERS } from "./referrals";
+import { calculateReferralCommission, parseCampaignDate, REFERRAL_MILESTONES, REFERRAL_STAGES, FOUNDERS_TIERS } from "./referrals";
 
 describe("Phase 6 blueprint referral and Founders rules", () => {
+  it("parses Founders campaign timestamps stored as ISO or SQLite datetime strings", () => {
+    expect(parseCampaignDate("2026-12-08T00:00:00.000Z")).toBe(Date.parse("2026-12-08T00:00:00.000Z"));
+    expect(parseCampaignDate("2026-12-08 00:00:00")).toBe(Date.parse("2026-12-08T00:00:00Z"));
+    expect(Number.isNaN(parseCampaignDate(null))).toBe(true);
+  });
+
   it("uses the three published final referral-stage rewards without applying the global reduction again", () => {
     expect(REFERRAL_STAGES.qualified).toEqual({ tonbyt: 238, bytPoints: 24 });
     expect(REFERRAL_STAGES.first_activation).toEqual({ tonbyt: 333, bytPoints: 48 });
