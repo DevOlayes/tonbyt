@@ -144,19 +144,19 @@ export async function getReferralDashboard(db:Db,userId:string) {
 }
 
 export async function getFoundersStatus(db:Db,userId:string) {
- const [campaign,tiers,count,identity,channel,wallet,review]=await Promise.all([
+ const [campaign,tiers,count,identity,channel,wallet]=await Promise.all([
   db.prepare("SELECT campaign_name,enabled,starts_at,ends_at FROM founders_campaign_settings WHERE id='default'").first<{campaign_name:string;enabled:number;starts_at:string|null;ends_at:string|null}>(),
   db.prepare("SELECT tier_key,display_name,qualified_referrals_required,tonbyt_reward,byt_points_reward,enabled FROM founders_tiers ORDER BY qualified_referrals_required").all(),
   db.prepare("SELECT COUNT(*) AS total FROM referral_attributions WHERE referrer_user_id=? AND qualified_at IS NOT NULL").bind(userId).first<{total:number}>(),
   db.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL LIMIT 1").bind(userId).first<{id:string}>(),
   db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='join_official_channel' LIMIT 1").bind(userId).first<{id:string}>(),
-  db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(userId).first<{id:string}>(),
-  db.prepare("SELECT id,tier_key,status,review_reason FROM founders_qualification_reviews WHERE user_id=? AND tier_key=?").bind(userId,eligible?.tier_key??"__none__").first()
+  db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(userId).first<{id:string}>()
  ]);
  const now=Date.now();const starts=campaign?.starts_at?Date.parse(campaign.starts_at.replace(" ","T")+"Z"):-Infinity;const ends=campaign?.ends_at?Date.parse(campaign.ends_at.replace(" ","T")+"Z"):Infinity;
  const campaignOpen=!!campaign&&campaign.enabled===1&&now>=starts&&now<=ends;
  const qualified=count?.total??0;
  const eligible=(tiers.results??[]).filter((t:any)=>t.enabled&&qualified>=t.qualified_referrals_required).sort((a:any,b:any)=>b.qualified_referrals_required-a.qualified_referrals_required)[0]??null;
+ const review=eligible?await db.prepare("SELECT id,tier_key,status,review_reason FROM founders_qualification_reviews WHERE user_id=? AND tier_key=?").bind(userId,eligible.tier_key).first():null;
  const requirements={identityDiscovery:!!identity,officialChannel:!!channel,tonWallet:!!wallet,referralRequirement:!!eligible};
  return {campaign:{name:campaign?.campaign_name??"TONBYT Founding Whitelist",enabled:campaign?.enabled===1,startsAt:campaign?.starts_at??null,endsAt:campaign?.ends_at??null,open:campaignOpen},qualifiedReferrals:qualified,requirements,eligibleTier:eligible?{key:eligible.tier_key,name:eligible.display_name,referralsRequired:eligible.qualified_referrals_required,tonbytReward:eligible.tonbyt_reward,bytPointsReward:eligible.byt_points_reward}:null,tiers:tiers.results??[],review:review??null,canRequestReview:campaignOpen&&!!eligible&&Object.values(requirements).every(Boolean)&&(!review||review.status==="rejected")};
 }
