@@ -9,6 +9,7 @@ import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
+import { listTasks, startTask, submitTask, reviewTask } from "./tasks";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
@@ -384,6 +385,73 @@ app.post("/api/admin/telegram/webhook/register",async c=>{
 app.get("/api/admin/me",async c=>{const a=await getAdmin(c);return a?c.json({admin:a,permissions:permissions[a.role]},200,{"Cache-Control":"no-store"}):c.json({error:"Unauthorized"},401);});
 app.get("/api/admin/overview",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"dashboard.read"))return c.json({error:"Forbidden"},403);const [u,ad,n]=await Promise.all([c.env.DB.prepare("SELECT COUNT(*) count FROM users").first<{count:number}>(),c.env.DB.prepare("SELECT COUNT(*) count FROM admin_users WHERE is_active=1").first<{count:number}>(),c.env.DB.prepare("SELECT COUNT(*) count FROM users WHERE created_at>=datetime('now','-7 days')").first<{count:number}>()]);return c.json({admin:{email:a.email,role:a.role},metrics:{totalUsers:u?.count??0,activeAdmins:ad?.count??0,newUsersLast7Days:n?.count??0}});});
 app.get("/api/admin/users",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);const limit=Math.min(100,Math.max(1,Number(c.req.query("limit")??25)||25));const offset=Math.max(0,Number(c.req.query("offset")??0)||0);const result=await c.env.DB.prepare("SELECT id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?").bind(limit,offset).all();return c.json({users:result.results??[],limit,offset});});
+
+app.get("/api/tasks",async c=>{
+ const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id,onboarding_completed_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;onboarding_completed_at:string|null}>();
+ if(!user)return c.json({error:"User not found"},404);
+ return c.json({tasks:await listTasks(c.env.DB,user.id)},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/tasks/:taskId/start",async c=>{
+ const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id,onboarding_completed_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;onboarding_completed_at:string|null}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const result=await startTask(c.env.DB,user.id,c.req.param("taskId"));
+ return result.ok?c.json(result,200):c.json({error:result.reason},404);
+});
+app.post("/api/tasks/:taskId/submit",async c=>{
+ const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const body=await c.req.json<{submission?:string}>().catch(()=>null);
+ if(typeof body?.submission!=="string")return c.json({error:"A submission description or evidence link is required"},400);
+ const result=await submitTask(c.env.DB,user.id,c.req.param("taskId"),body.submission);
+ return result.ok?c.json(result,201):c.json({error:result.reason},409);
+});
+app.get("/api/admin/tasks/submissions",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
+ const status=c.req.query("status")??"under_review";
+ const rows=await c.env.DB.prepare("SELECT s.id,s.user_id,u.first_name,u.username,t.task_key,t.title,s.status,s.submission_text,s.submitted_at FROM task_submissions s JOIN users u ON u.id=s.user_id JOIN tasks t ON t.id=s.task_id WHERE s.status=? ORDER BY s.submitted_at ASC LIMIT 100").bind(status).all();
+ return c.json({submissions:rows.results??[]});
+});
+app.post("/api/admin/tasks/submissions/:submissionId/review",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{decision?:"approve"|"reject";reason?:string}>().catch(()=>null);
+ if(body?.decision!=="approve"&&body?.decision!=="reject")return c.json({error:"decision must be approve or reject"},400);
+ const result=await reviewTask(c.env.DB,a.sub,c.req.param("submissionId"),body.decision,body.reason);
+ if(!result.ok)return c.json({error:result.reason},404);
+ if(result.status==="reward_credited"&&result.qualifyingForCore){
+  await recordActivityEvent(c.env.DB,{userId:result.userId,eventType:"task_completed",sourceType:"qualifying_task",sourceReference:result.taskKey,idempotencyKey:"qualifying-task:"+c.req.param("submissionId")});
+ }
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"task.submission."+body.decision,"task_submission",c.req.param("submissionId")).run();
+ return c.json(result);
+});
+app.get("/api/admin/social-tasks",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT setting_key,display_name,destination_url,enabled,updated_at FROM social_task_settings ORDER BY display_name").all();
+ return c.json({socialTasks:rows.results??[]});
+});
+app.put("/api/admin/social-tasks/:key",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const key=c.req.param("key");
+ const current=await c.env.DB.prepare("SELECT setting_key,display_name FROM social_task_settings WHERE setting_key=?").bind(key).first<{setting_key:string;display_name:string}>();
+ if(!current)return c.json({error:"Unknown social task"},404);
+ const body=await c.req.json<{url?:string|null;enabled?:boolean}>().catch(()=>null);
+ const url=typeof body?.url==="string"?body.url.trim():"";
+ if(url&&!/^https:\/\/(t\.me|telegram\.me|www\.instagram\.com|instagram\.com|www\.youtube\.com|youtube\.com|youtu\.be|www\.tiktok\.com|tiktok\.com)\//i.test(url))return c.json({error:"Use a valid HTTPS link for a supported social destination"},400);
+ const enabled=body?.enabled===true&&Boolean(url);
+ await c.env.DB.batch([
+  c.env.DB.prepare("UPDATE social_task_settings SET destination_url=?,enabled=?,updated_at=CURRENT_TIMESTAMP WHERE setting_key=?").bind(url||null,enabled?1:0,key),
+  c.env.DB.prepare("UPDATE tasks SET destination_url=?,enabled=?,updated_at=CURRENT_TIMESTAMP WHERE task_key=?").bind(url||null,enabled?1:0,key==="telegram_channel"?"join_official_channel":"social_"+key)
+ ]);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'social_task.update','social_task',?)").bind(a.sub,key).run();
+ return c.json({saved:true,enabled,destinationUrl:url||null});
+});
+
 app.get("/admin",c=>c.redirect("/admin/",308));
 app.all("/api/*",c=>c.json({error:"Not found"},404));
 app.all("*",c=>c.env.ASSETS.fetch(c.req.raw));
