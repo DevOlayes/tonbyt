@@ -4,13 +4,22 @@ DELETE FROM phase6_assertions;
 
 INSERT OR IGNORE INTO users(id,telegram_id,first_name) VALUES
  ('phase6-referrer','990000000061','Referrer'),
+ ('phase6-referrer-two','990000000063','Second Referrer'),
  ('phase6-referred','990000000062','Referred');
 
 INSERT OR IGNORE INTO referral_share_links(id,user_id,token_hash) VALUES
- ('phase6-share-link','phase6-referrer','phase6-token-hash');
+ ('phase6-share-link','phase6-referrer','phase6-token-hash'),
+ ('phase6-share-link-two','phase6-referrer-two','phase6-token-hash-two');
 
 INSERT OR IGNORE INTO referral_attributions(referrer_user_id,referred_telegram_id,referred_user_id,share_link_id,attribution_status)
 VALUES('phase6-referrer','990000000062','phase6-referred','phase6-share-link','attributed');
+
+-- Self-referral is rejected at the database boundary.
+INSERT OR IGNORE INTO referral_attributions(referrer_user_id,referred_telegram_id,referred_user_id,share_link_id,attribution_status)
+VALUES('phase6-referrer','990000000061','phase6-referrer','phase6-share-link','attributed');
+-- First attribution wins; a second referrer cannot claim the same Telegram account.
+INSERT OR IGNORE INTO referral_attributions(referrer_user_id,referred_telegram_id,referred_user_id,share_link_id,attribution_status)
+VALUES('phase6-referrer-two','990000000062','phase6-referred','phase6-share-link-two','attributed');
 
 INSERT OR IGNORE INTO referral_stage_events(referral_id,stage,idempotency_key)
 SELECT id,'qualified','phase6-stage-qualified' FROM referral_attributions WHERE referred_telegram_id='990000000062';
