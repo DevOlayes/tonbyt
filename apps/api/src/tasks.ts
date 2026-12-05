@@ -7,6 +7,13 @@ export type TaskRow = {
 export function applyGlobalReduction(amount:number):number {
  return amount>0?Math.round(amount*0.95):0;
 }
+export function calculateTaskRewardAmounts(taskKey:string,tonbytReward:number,bytPointsReward:number,bonus:{tonbyt:number;bytPoints:number}={tonbyt:0,bytPoints:0}) {
+ const {tonbyt,bytPoints}=bonus;
+ if(!Number.isSafeInteger(tonbyt)||!Number.isSafeInteger(bytPoints)||tonbyt<0||bytPoints<0||
+   ((tonbyt>0||bytPoints>0)&&taskKey!=="reproduced_bug_report")||
+   tonbytReward+tonbyt>950||bytPointsReward+bytPoints>143) return null;
+ return {TONBYT:applyGlobalReduction(tonbytReward+tonbyt),BYT_POINTS:applyGlobalReduction(bytPointsReward+bytPoints)};
+}
 export async function listTasks(db:D1Database,userId:string) {
  const result=await db.prepare(`
  SELECT t.id,t.task_key,t.category,t.title,t.description,t.instructions,\n CASE t.task_key WHEN 'complete_onboarding' THEN 48 WHEN 'identity_discovery' THEN 238 ELSE t.tonbyt_reward END AS tonbyt_reward,\n CASE t.task_key WHEN 'identity_discovery' THEN 24 ELSE t.byt_points_reward END AS byt_points_reward,
@@ -49,15 +56,15 @@ export async function reviewTask(db:D1Database,adminId:string,submissionId:strin
  FROM task_submissions s JOIN tasks t ON t.id=s.task_id WHERE s.id=?
  `).bind(submissionId).first<{id:string;user_id:string;task_id:string;status:string;task_key:string;frequency:string;tonbyt_reward:number;byt_points_reward:number;qualifying_for_core:number}>();
  if(!row)return {ok:false as const,reason:"submission_not_found"};
- const bonusTonbyt=exceptionalBonus.tonbyt,bonusPoints=exceptionalBonus.bytPoints;
- if(!Number.isSafeInteger(bonusTonbyt)||!Number.isSafeInteger(bonusPoints)||bonusTonbyt<0||bonusPoints<0||((bonusTonbyt>0||bonusPoints>0)&&row.task_key!=="reproduced_bug_report")||row.tonbyt_reward+bonusTonbyt>950||row.byt_points_reward+bonusPoints>143)return {ok:false as const,reason:"invalid_exceptional_bonus"};
+ const rewardAmounts=calculateTaskRewardAmounts(row.task_key,row.tonbyt_reward,row.byt_points_reward,exceptionalBonus);
+ if(!rewardAmounts)return {ok:false as const,reason:"invalid_exceptional_bonus"};
  if(row.status!=="under_review"&&row.status!=="submitted"&&row.status!=="approved")return {ok:false as const,reason:"submission_not_reviewable"};
  if(decision==="reject"){
   await db.prepare("UPDATE task_submissions SET status='rejected',review_reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('under_review','submitted','approved')").bind((reason??"").slice(0,1000)||"Submission did not meet the task requirements.",adminId,submissionId).run();
   return {ok:true as const,status:"rejected"};
  }
- const tonbyt=applyGlobalReduction(row.tonbyt_reward+bonusTonbyt);
- const points=applyGlobalReduction(row.byt_points_reward+bonusPoints);
+ const tonbyt=rewardAmounts.TONBYT;
+ const points=rewardAmounts.BYT_POINTS;
  const statements:D1PreparedStatement[]=[];
  await db.prepare("UPDATE task_submissions SET status='approved',reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(adminId,submissionId).run();
  for(const [currency,amount] of [["TONBYT",tonbyt],["BYT_POINTS",points]] as const){
