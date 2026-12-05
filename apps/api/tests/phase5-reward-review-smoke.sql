@@ -23,6 +23,12 @@ SELECT 'phase5-test-user','BYT_POINTS',23 WHERE changes()=1
 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
 UPDATE task_submissions SET status='reward_credited' WHERE id='phase5-manual-sub';
 
+-- Rejection preserves the moderator reason and must never create a reward ledger entry.
+INSERT INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at)
+VALUES('phase5-rejected-sub','phase5-test-user','task_feedback','submitted','phase5-rejected-test',CURRENT_TIMESTAMP);
+UPDATE task_submissions SET status='rejected',review_reason='Evidence was not reproducible'
+WHERE id='phase5-rejected-sub';
+
 -- Replaying an approval must not credit either currency twice.
 INSERT INTO task_reward_ledger(user_id,task_id,submission_id,currency,amount,idempotency_key)
 VALUES('phase5-test-user','task_feedback','phase5-manual-sub','TONBYT',181,'phase5-manual-sub:TONBYT')
@@ -90,6 +96,10 @@ SELECT 'phase5-test-user','TONBYT',46 WHERE changes()=1
 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
 
 -- Assertions fail the CI command if the task catalogue SQL, migration gates, or credit totals are wrong.
+INSERT INTO phase5_test_assertions
+SELECT CASE WHEN (SELECT status FROM task_submissions WHERE id='phase5-rejected-sub')='rejected'
+ AND (SELECT review_reason FROM task_submissions WHERE id='phase5-rejected-sub')='Evidence was not reproducible'
+ AND NOT EXISTS(SELECT 1 FROM task_reward_ledger WHERE submission_id='phase5-rejected-sub') THEN 1 ELSE 0 END;
 INSERT INTO phase5_test_assertions
 SELECT CASE WHEN (SELECT balance FROM wallet_balances WHERE user_id='phase5-test-user' AND currency='TONBYT')=273 THEN 1 ELSE 0 END;
 INSERT INTO phase5_test_assertions
