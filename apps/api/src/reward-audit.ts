@@ -16,6 +16,8 @@ export async function getRewardReconciliation(db: D1Database) {
       SELECT user_id,currency,amount AS delta FROM task_reward_ledger
       UNION ALL
       SELECT user_id,'BYT_POINTS' AS currency,-byt_points_cost AS delta FROM core_auto_claims
+      UNION ALL
+      SELECT user_id,'BYT_POINTS' AS currency,-price_byt_points AS delta FROM mystery_box_openings
     ),
     expected AS (
       SELECT user_id,currency,SUM(delta) AS expected_balance
