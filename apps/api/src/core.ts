@@ -160,7 +160,8 @@ export async function setCoreSetting(db:D1Database,key:string,value:string) {
  const allowed = /^(auto_claim_price_[1-4]_day|core_boost_(standard|strong|special_event)_duration_hours)$/;
  if(!allowed.test(key)) return false;
  const numeric=Number(value);
- if(!Number.isSafeInteger(numeric)||numeric<=0||numeric>1000000) return false;\n if(key.startsWith("core_boost_")&&numeric>720) return false;
+ if(!Number.isSafeInteger(numeric)||numeric<=0||numeric>1000000) return false;
+ if(key.startsWith("core_boost_")&&numeric>720) return false;
  await db.prepare("INSERT INTO core_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,String(numeric)).run();
  return true;
 }
