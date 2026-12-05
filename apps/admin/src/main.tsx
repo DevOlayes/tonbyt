@@ -8,14 +8,14 @@ const KEY = "tonbyt_admin_session";
 type Admin = { id: string; email: string; role: string };
 type Metrics = { totalUsers: number; activeAdmins: number; newUsersLast7Days: number };
 type User = { id: string; first_name: string; username: string | null; display_name: string | null; onboarding_completed_at: string | null; created_at: string };
-type TelegramWebhook = { configured: boolean; url: string; pendingUpdateCount: number; lastError: string | null; lastErrorAt: number | null };
+type TelegramWebhook = { configured: boolean; url: string; pendingUpdateCount: number; lastError: string | null; lastErrorAt: number | null };\ntype CoreSetting = { setting_key:string; setting_value:string };
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem(KEY) ?? "");
   const [admin, setAdmin] = useState<Admin | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [users, setUsers] = useState<User[]>([]);
-  const [webhook, setWebhook] = useState<TelegramWebhook | null>(null);
+  const [webhook, setWebhook] = useState<TelegramWebhook | null>(null);\n  const [coreSettings, setCoreSettings] = useState<Record<string,string>>({});\n  const [boostUserId, setBoostUserId] = useState("");\n  const [boostType, setBoostType] = useState("standard");\n  const [coreBusy, setCoreBusy] = useState(false);
   const [webhookBusy, setWebhookBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
@@ -40,7 +40,7 @@ function App() {
     setAdmin(adminData.admin);
     setMetrics(overviewData.metrics);
     setUsers(usersData.users);
-    if (adminData.admin.role === "owner") {
+    if (adminData.admin.role === "owner") {\n      const settingsResponse = await fetch(API + "/api/admin/core/settings", { headers });\n      if (settingsResponse.ok) { const settingsData = await settingsResponse.json() as {settings:CoreSetting[]}; setCoreSettings(Object.fromEntries(settingsData.settings.map((item)=>[item.setting_key,item.setting_value]))); }
       const webhookResponse = await fetch(API + "/api/admin/telegram/webhook", { headers });
       if (webhookResponse.ok) { const webhookData = await webhookResponse.json() as { webhook: TelegramWebhook }; setWebhook(webhookData.webhook); }
     }
@@ -95,6 +95,27 @@ function App() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to register Telegram webhook.");
     } finally { setWebhookBusy(false); }
+  };
+
+  const saveCoreSetting = async (key:string) => {
+    setCoreBusy(true); setError(""); setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/core/settings",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({key,value:coreSettings[key]})});
+      const data=await response.json() as {error?:string};
+      if(!response.ok) throw new Error(data.error??"Unable to save Core setting.");
+      setNotice("Saved "+key.replaceAll("_"," ")+".");
+    } catch(cause) { setError(cause instanceof Error?cause.message:"Unable to save Core setting."); }
+    finally { setCoreBusy(false); }
+  };
+  const grantBoost = async () => {
+    setCoreBusy(true); setError(""); setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/core/boosts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({userId:boostUserId,boostType,idempotencyKey:crypto.randomUUID(),sourceReference:"admin_console"})});
+      const data=await response.json() as {error?:string};
+      if(!response.ok) throw new Error(data.error??"Unable to grant boost.");
+      setNotice("Core boost granted successfully.");
+    } catch(cause) { setError(cause instanceof Error?cause.message:"Unable to grant boost."); }
+    finally { setCoreBusy(false); }
   };
 
   const logout = () => {
