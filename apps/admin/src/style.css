@@ -174,3 +174,9 @@ td strong { color: #E5EBF1; font-size: 10px; }
 .review-actions button { border:0; border-radius:9px; padding:10px 13px; background:#287FC6; color:#fff; font-size:11px; font-weight:750; cursor:pointer; }
 .review-actions .secondary-button { background:transparent; border:1px solid var(--line); color:#DCE5ED; }
 .review-actions button:disabled { opacity:.45; cursor:wait; }
+
+.exceptional-bonus { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; padding:12px; border:1px solid var(--line); border-radius:10px; }
+.exceptional-bonus strong,.exceptional-bonus p { grid-column:1/-1; margin:0; }
+.exceptional-bonus label { display:grid; gap:6px; color:#AAB5C0; font-size:11px; }
+.exceptional-bonus input { min-width:0; width:100%; box-sizing:border-box; height:38px; padding:0 9px; border:1px solid var(--line); border-radius:8px; background:#151E27; color:#F8F8F8; }
+@media(max-width:640px) { .exceptional-bonus { grid-template-columns:1fr; } .exceptional-bonus strong,.exceptional-bonus p { grid-column:auto; } }
