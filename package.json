@@ -15,7 +15,8 @@
     "deploy": "wrangler d1 migrations apply tonbyt-dev --remote --config apps/api/wrangler.jsonc && wrangler deploy --config apps/api/wrangler.jsonc"
   },
   "overrides": {
-    "rollup": "4.69.3"
+    "rollup": "4.69.3",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "wrangler": "4.171.0"
