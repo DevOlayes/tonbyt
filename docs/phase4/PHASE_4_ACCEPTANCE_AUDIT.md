@@ -59,7 +59,7 @@ A temporary, uniquely named test user was created in the development database, e
 | Full authenticated Core/check-in journey | NOT RUN | Development D1 has no user records/test session; no real-user reward mutation was attempted |
 | Task/referral progression producers | NOT IMPLEMENTED | No task-completion or verified-referral producer/workflow is present yet; those belong to the planned Phase 5/6 work |
 | Auto-Claim/boost operational configuration | PENDING | Admin price and duration settings are blank; product-owner values are required |
-| Dependency advisory triage | PENDING | Earlier install output reported 1 moderate and 2 critical vulnerabilities; CI is now configured to print the exact advisories |
+| Dependency advisory triage | PENDING | `npm audit` reports 1 moderate and 2 critical vulnerabilities in `@vitest/mocker`, `tinypool`, and direct dependency `vitest`; automated remediation proposes a major Vitest 5.1.2 upgrade, which needs separate validation |
 
 ## Why Phase 4 remains open
 
