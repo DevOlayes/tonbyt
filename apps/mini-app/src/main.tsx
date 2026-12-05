@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
 
@@ -87,6 +87,7 @@ function App() {
   const [autoClaimActive, setAutoClaimActive] = useState<{duration_days:number;expires_at:string}|null>(null);
   const [autoClaimRequestKey, setAutoClaimRequestKey] = useState<string | null>(null);
   const [clock, setClock] = useState(Date.now());
+  const refreshedCoreCycle = useRef<string | null>(null);
   const [identity, setIdentity] = useState<IdentitySummary | null>(null);
   const [identityHistory, setIdentityHistory] = useState<IdentityHistoryItem[]>([]);
   const [shareConsent, setShareConsent] = useState(false);
@@ -218,6 +219,15 @@ function App() {
     setCore(result.core ?? null);
   };
 
+  useEffect(() => {
+    if (!core?.cycle || core.canCollect) return;
+    const completesAt = Date.parse(core.cycle.completes_at.replace(" ", "T") + "Z");
+    if (clock >= completesAt && refreshedCoreCycle.current !== core.cycle.id) {
+      refreshedCoreCycle.current = core.cycle.id;
+      void refreshCore().catch(() => { /* The server will retry on the next app refresh. */ });
+    }
+  }, [clock, core?.cycle?.id, core?.cycle?.completes_at, core?.canCollect]);
+
   const activateCoreCycle = async () => {
     setCoreBusy(true); setError(""); setNotice("");
     try {
@@ -343,7 +353,9 @@ function App() {
 
   const displayName = user?.display_name || user?.first_name || "TONBYT member";
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "T";
-  const coreProgressPercent = core?.cycle ? Math.min(100, Math.max(0, core.progressSeconds / core.cycleDurationSeconds * 100)) : 0;
+  const coreElapsedSeconds = core?.cycle ? Math.max(core.progressSeconds, Math.floor((clock - Date.parse(core.cycle.activated_at.replace(" ", "T") + "Z")) / 1000)) : 0;
+  const coreProgressPercent = core?.cycle ? Math.min(100, coreElapsedSeconds / core.cycleDurationSeconds * 100) : 0;
+  const coreRemainingSeconds = core?.cycle ? Math.max(0, Math.ceil((Date.parse(core.cycle.completes_at.replace(" ", "T") + "Z") - clock) / 1000)) : 0;
 
   return (
     <main className="app-shell">
@@ -445,7 +457,7 @@ function App() {
               <div className="participation-tenure"><span className="participation-metric">{core.accumulated.toLocaleString()}</span><span className="participation-metric-label">TONBYT accumulated</span></div>
               <div className="participation-detail"><span>Core level</span><strong>{core.level}</strong></div>
               <div className="participation-detail"><span>Reward per 8-hour cycle</span><strong>{core.ratePerCycle.toLocaleString()} TONBYT</strong></div>
-              {core.cycle && <div className="participation-detail"><span>{core.canCollect ? "Cycle complete" : "Time remaining"}</span><strong>{core.canCollect ? "Ready to collect" : new Date(clock + core.remainingSeconds * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong></div>}
+              {core.cycle && <div className="participation-detail"><span>{core.canCollect ? "Cycle complete" : "Time remaining"}</span><strong>{core.canCollect ? "Ready to collect" : new Date(coreRemainingSeconds * 1000).toISOString().slice(11, 19)}</strong></div>}
               {!core.cycle && <p className="participation-disclaimer">Your Starter Core is ready. Activate to begin an eight-hour cycle. Your reward is calculated and secured by TONBYT's server.</p>}
               {core.canCollect ? <button className="primary-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate TONBYT Core"} <span>→</span></button> : <p className="participation-disclaimer">Your cycle continues while you're away. The full reward stays available until you collect it.</p>}
             </section>
