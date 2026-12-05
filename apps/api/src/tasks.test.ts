@@ -16,6 +16,13 @@ describe("Phase 5 task reward calculations", () => {
     });
   });
 
+  it("credits the TON Connect wallet task at 90 TONBYT after the global reduction", () => {
+    expect(calculateTaskRewardAmounts("connect_ton_wallet", 95, 0)).toEqual({
+      TONBYT: 90,
+      BYT_POINTS: 0,
+    });
+  });
+
   it("allows exceptional bug-report awards only within blueprint maximums", () => {
     expect(calculateTaskRewardAmounts("reproduced_bug_report", 475, 71, {
       tonbyt: 475,
