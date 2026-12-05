@@ -16,4 +16,5 @@ INSERT OR IGNORE INTO mystery_box_openings(id,user_id,tier_key,price_byt_points,
 INSERT OR IGNORE INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key) VALUES('phase7-box-user','TONBYT',900,'mystery_box_prize','phase7-opening-duplicate','phase7-prize-idem');
 INSERT INTO phase7_assertions SELECT CASE WHEN (SELECT COUNT(*) FROM mystery_box_openings WHERE idempotency_key='phase7-idem')=1 AND (SELECT COUNT(*) FROM reward_ledger WHERE idempotency_key='phase7-prize-idem')=1 THEN 1 ELSE 0 END;
 INSERT INTO phase7_assertions SELECT CASE WHEN (SELECT enabled FROM mystery_box_tiers WHERE tier_key='basic')=0 AND (SELECT legal_reviewed FROM mystery_box_settings WHERE id='default')=0 THEN 1 ELSE 0 END;
-SELECT CASE WHEN MIN(ok)=1 AND COUNT(*)=7 THEN 'PHASE7_ACCEPTANCE_OK' ELSE 'PHASE7_ACCEPTANCE_FAILED' END AS phase7_result FROM phase7_assertions;
+INSERT INTO phase7_assertions SELECT CASE WHEN (SELECT per_user_daily_limit FROM mystery_box_settings WHERE id='default') IS NULL AND (SELECT global_daily_limit FROM mystery_box_settings WHERE id='default') IS NULL THEN 1 ELSE 0 END;
+SELECT CASE WHEN MIN(ok)=1 AND COUNT(*)=8 THEN 'PHASE7_ACCEPTANCE_OK' ELSE 'PHASE7_ACCEPTANCE_FAILED' END AS phase7_result FROM phase7_assertions;
