@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
 import { grantInitialReward, getRewardSummary } from "./rewards";
-import { getCoreSummary, activateCore, collectCore, grantCoreBoost, getAutoClaimPricing, purchaseCoreAutoClaim, setCoreSetting, processCoreAutoClaims } from "./core";
+import { getCoreSummary, activateCore, collectCore, grantCoreBoost, getAutoClaimPricing, purchaseCoreAutoClaim, setCoreSetting, processCoreAutoClaims, revokeCoreBoost } from "./core";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
 import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
@@ -279,6 +279,12 @@ app.post("/api/admin/core/boosts",async c=>{
  if(!result.ok)return c.json({error:result.reason},409);
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,'core.boost.grant','core_boost')").bind(a.sub).run();
  return c.json({boost:result.boost},201);
+});
+app.delete("/api/admin/core/boosts/:boostId",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const revoked=await revokeCoreBoost(c.env.DB,c.req.param("boostId"));
+ if(revoked)await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,'core.boost.revoke','core_boost')").bind(a.sub).run();
+ return c.json({revoked});
 });
 app.get("/api/rewards/summary",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); return c.json({rewards:await getRewardSummary(c.env.DB,user.id)},200,{"Cache-Control":"no-store"}); });
 app.post("/api/onboarding/complete",async c=>{
