@@ -143,6 +143,17 @@ function App() {
     } finally { setWebhookBusy(false); }
   };
 
+  const exportFoundersEligible = async () => {
+    setError("");setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/founders/eligible.csv",{headers:{Authorization:"Bearer "+token}});
+      if(!response.ok)throw new Error("Unable to export Founders eligible list.");
+      const url=URL.createObjectURL(await response.blob());
+      const link=document.createElement("a");link.href=url;link.download="tonbyt-founders-eligible.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+      setNotice("Founders eligible list exported.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to export Founders eligible list.");}
+  };
+
   const saveFoundersCampaign = async () => {
     setCoreBusy(true);setError("");setNotice("");
     try {
@@ -433,7 +444,7 @@ function App() {
               <label>Review reason<textarea value={reviewReasons[item.id]??""} onChange={e=>setReviewReasons(old=>({...old,[item.id]:e.target.value}))} placeholder="Reason required when rejecting."/></label>
               <div className="review-actions"><button disabled={reviewBusy===item.id} onClick={()=>void reviewFounder(item,"approve")}>Approve & credit tier reward</button><button className="secondary-button" disabled={reviewBusy===item.id||!(reviewReasons[item.id]??"").trim()} onClick={()=>void reviewFounder(item,"reject")}>Reject</button></div>
             </section>)}
-            <a href={API+"/api/admin/founders/eligible.csv"} target="_blank" rel="noreferrer">Export Founders eligible list (CSV)</a>
+            <button className="integration-action" onClick={()=>void exportFoundersEligible()}>Export Founders eligible list (CSV)</button>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
         )}
