@@ -90,22 +90,16 @@ export function estimateTelegramAccountAgeFromId(
 
   const points = getMonotonicAnchors(anchors);
   if (points.length < 2) return { status: "unavailable", reason: "insufficient_dataset" };
-  let estimatedTimestamp: number;
-  if (id < points[0].id) {
-    const first = points[0], second = points[1];
-    const perId = (second.timestamp - first.timestamp) / (second.id - first.id);
-    estimatedTimestamp = first.timestamp + (id - first.id) * perId;
-  } else if (id > points[points.length - 1].id) {
-    const last = points[points.length - 1], previous = points[points.length - 2];
-    const perId = (last.timestamp - previous.timestamp) / (last.id - previous.id);
-    estimatedTimestamp = last.timestamp + (id - last.id) * perId;
-  } else {
-    const upperIndex = points.findIndex(point => point.id >= id);
-    const upper = points[upperIndex];
-    const lower = points[Math.max(0, upperIndex - 1)];
-    const ratio = upper.id === lower.id ? 0 : (id - lower.id) / (upper.id - lower.id);
-    estimatedTimestamp = lower.timestamp + ratio * (upper.timestamp - lower.timestamp);
+  // Sparse anchors do not justify extrapolation. Outside the observed range,
+  // return unavailable rather than manufacturing a date or eligibility result.
+  if (id < points[0].id || id > points[points.length - 1].id) {
+    return { status: "unavailable", reason: "outside_dataset_range" };
   }
+  const upperIndex = points.findIndex(point => point.id >= id);
+  const upper = points[upperIndex];
+  const lower = points[Math.max(0, upperIndex - 1)];
+  const ratio = upper.id === lower.id ? 0 : (id - lower.id) / (upper.id - lower.id);
+  const estimatedTimestamp = lower.timestamp + ratio * (upper.timestamp - lower.timestamp);
   // Telegram launched in August 2013. Clamp edge extrapolations to the valid calendar.
   const launch = Date.parse("2013-08-14T00:00:00.000Z");
   estimatedTimestamp = Math.max(launch, Math.min(now.getTime(), estimatedTimestamp));
