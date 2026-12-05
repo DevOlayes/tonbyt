@@ -128,7 +128,7 @@ function App() {
     const data = await response.json().catch(() => ({})) as {
       user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
       identity?: IdentitySummary; history?: IdentityHistoryItem[]; tasks?:TaskItem[]; challenges?:Challenge[]; submission?:{id:string;status:string}; core?: CoreSummary; checkins?: CheckinSummary; checkin?: {tonbytReward:number;bytPointsReward:number;milestoneTonbyt:number;milestoneBytPoints:number;streakDay:number;graceDayUsed:boolean;graceDayEarned:boolean}; collection?: { amount: number; currency: "TONBYT" };
-      consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; rewardCredited?: boolean; alreadyCredited?: boolean; amounts?: {TONBYT:number;BYT_POINTS:number}; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; autoClaim?: {durationDays:number;bytPointsCost:number;startsAt:string;expiresAt:string}; error?: string; referralUrl?:string; linkId?:string;
+      consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; leaderboard?: Array<{rank:number;displayName:string;activityCount?:number;achievements?:number}>; rewardCredited?: boolean; alreadyCredited?: boolean; alreadyClaimed?: boolean; amounts?: {TONBYT:number;BYT_POINTS:number}; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; autoClaim?: {durationDays:number;bytPointsCost:number;startsAt:string;expiresAt:string}; error?: string; referralUrl?:string; linkId?:string;
     };
     if (!response.ok) {
       if (response.status === 401) {
