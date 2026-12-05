@@ -131,4 +131,4 @@ These decisions must remain visible in architecture documentation. Other product
 
 ## Current execution position
 
-Phase 1 and Phase 2 are closed for development by owner direction; manual Telegram and visual acceptance is deferred to the owner's final testing. Phases 3, 4, 5 and 6 have completed their development implementation and automated acceptance. The next implementation phase is **Phase 7 — Mystery Boxes**, followed by the remaining Phase 8 Admin completion and Phase 9 launch verification.
+Phase 1 and Phase 2 are closed for development by owner direction; manual Telegram and visual acceptance is deferred to the owner's final testing. Phases 3, 4, 5, 6 and 7 have completed their development implementation and automated acceptance. The next implementation phase is **Phase 8 — Admin completion**, followed by Phase 9 testing and launch verification. Phase 7 remains disabled for live use until legal review is recorded and an owner enables the tiers.
