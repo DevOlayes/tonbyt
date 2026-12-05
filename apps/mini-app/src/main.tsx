@@ -338,6 +338,7 @@ function App() {
 
   const displayName = user?.display_name || user?.first_name || "TONBYT member";
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "T";
+  const coreProgressPercent = core?.cycle ? Math.min(100, Math.max(0, core.progressSeconds / core.cycleDurationSeconds * 100)) : 0;
 
   return (
     <main className="app-shell">
