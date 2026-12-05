@@ -79,7 +79,7 @@ describe("TONBYT check-in schedule presentation", () => {
   });
 
   it("marks the next cycle day as current after an unclaimed streak day", () => {
-    const schedule = getCheckinScheduleStatuses(7, null);
+    const schedule = getCheckinScheduleStatuses(6, null);
     expect(schedule.slice(0, 6).every((day) => day.status === "completed")).toBe(true);
     expect(schedule[6].status).toBe("current");
   });
