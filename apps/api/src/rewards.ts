@@ -1,5 +1,5 @@
 export type RewardCurrency = "TONBYT" | "BYT_POINTS";
-export type InitialRewardType = "onboarding_completed" | "identity_discovery_completed";
+export type InitialRewardType = "onboarding_completed" | "identity_discovery_completed" | "core_cycle_collected" | "daily_checkin" | "checkin_milestone";
 const REWARDS: Record<InitialRewardType, Partial<Record<RewardCurrency, number>>> = {
  onboarding_completed: { TONBYT: 48 },
  identity_discovery_completed: { TONBYT: 238, BYT_POINTS: 24 },
