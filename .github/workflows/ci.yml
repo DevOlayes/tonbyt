@@ -99,8 +99,10 @@ jobs:
           await check("/api/referrals/share-link", 401, "Tracked referral link authentication", { method: "POST" });
           await check("/api/admin/tasks/submissions", 401, "Task review queue admin authentication");
           await check("/api/admin/social-tasks", 401, "Social task settings admin authentication");
-          await check("/tonconnect-manifest.json", 200, "TON Connect manifest");
-          await check("/tonbyt-icon.png", 200, "TONBYT wallet connector PNG icon");
+          const manifest = await check("/tonconnect-manifest.json", 200, "TON Connect manifest");
+          if (manifest.response.headers.get("access-control-allow-origin") !== "*") throw new Error("TON Connect manifest must allow cross-origin wallet fetches");
+          const walletIcon = await check("/tonbyt-icon.png", 200, "TONBYT wallet connector PNG icon");
+          if (walletIcon.response.headers.get("access-control-allow-origin") !== "*") throw new Error("TON Connect icon must allow cross-origin wallet fetches");
 
           // Phase 4 Core and engagement routes must be deployed and session-protected.
           await check("/api/checkins/calendar", 401, "Daily check-in summary authentication");
