@@ -1,0 +1,130 @@
+import { recordActivityEvent } from "./activity";
+
+export const CHECKIN_SCHEDULE = [
+  { day: 1, tonbyt: 95, bytPoints: 0 },
+  { day: 2, tonbyt: 119, bytPoints: 0 },
+  { day: 3, tonbyt: 143, bytPoints: 24 },
+  { day: 4, tonbyt: 119, bytPoints: 0 },
+  { day: 5, tonbyt: 143, bytPoints: 0 },
+  { day: 6, tonbyt: 166, bytPoints: 0 },
+  { day: 7, tonbyt: 190, bytPoints: 95 },
+] as const;
+
+const MILESTONES: Record<number, { tonbyt: number; bytPoints: number }> = {
+  14: { tonbyt: 285, bytPoints: 143 },
+  30: { tonbyt: 713, bytPoints: 285 },
+};
+
+type CheckinState = {
+  current_streak: number;
+  last_checkin_date: string | null;
+  grace_days: number;
+  successes_since_grace: number;
+  version: number;
+};
+
+function utcDate(date = new Date()): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function dayDifference(from: string, to: string): number {
+  return Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86_400_000);
+}
+
+export async function getCheckinSummary(db: D1Database, userId: string, now = new Date()) {
+  await db.prepare("INSERT OR IGNORE INTO checkin_state(user_id) VALUES(?)").bind(userId).run();
+  const today = utcDate(now);
+  const state = await db.prepare(
+    "SELECT current_streak,last_checkin_date,grace_days,successes_since_grace,version FROM checkin_state WHERE user_id=?"
+  ).bind(userId).first<CheckinState>();
+  const recent = await db.prepare(
+    "SELECT checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward,milestone_tonbyt,milestone_byt_points,grace_day_used FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 7"
+  ).bind(userId).all();
+  const todayClaim = (recent.results ?? []).find((row: any) => row.checkin_date === today) ?? null;
+  const currentDay = state?.current_streak ? ((state.current_streak - 1) % 7) + 1 : 1;
+  return {
+    today,
+    currentStreak: state?.current_streak ?? 0,
+    lastCheckinDate: state?.last_checkin_date ?? null,
+    graceDaysAvailable: state?.grace_days ?? 0,
+    successesSinceGrace: state?.successes_since_grace ?? 0,
+    canClaim: !todayClaim,
+    todayClaim,
+    schedule: CHECKIN_SCHEDULE.map((item) => ({
+      ...item,
+      status: todayClaim && item.day === todayClaim.schedule_day ? "completed" : item.day < currentDay ? "completed" : item.day === currentDay ? "current" : "upcoming",
+    })),
+    recent: recent.results ?? [],
+    nextMilestone: state?.current_streak && state.current_streak < 14 ? 14 : state?.current_streak && state.current_streak < 30 ? 30 : null,
+  };
+}
+
+/**
+ * Claims the UTC calendar day's reward. The optimistic version update and
+ * unique daily row make retries and concurrent requests safe.
+ */
+export async function claimDailyCheckin(db: D1Database, userId: string, now = new Date()) {
+  await db.prepare("INSERT OR IGNORE INTO checkin_state(user_id) VALUES(?)").bind(userId).run();
+  const today = utcDate(now);
+  const state = await db.prepare(
+    "SELECT current_streak,last_checkin_date,grace_days,successes_since_grace,version FROM checkin_state WHERE user_id=?"
+  ).bind(userId).first<CheckinState>();
+  if (!state) return { ok: false as const, reason: "checkin_state_unavailable" as const };
+  const existing = await db.prepare("SELECT id FROM daily_checkins WHERE user_id=? AND checkin_date=?").bind(userId, today).first();
+  if (existing) return { ok: false as const, reason: "already_checked_in" as const };
+
+  const gap = state.last_checkin_date ? dayDifference(state.last_checkin_date, today) : 1;
+  if (gap <= 0) return { ok: false as const, reason: "already_checked_in" as const };
+  const graceUsed = gap === 2 && state.grace_days > 0;
+  const reset = gap > 1 && !graceUsed;
+  const streak = reset ? 1 : state.current_streak + 1;
+  const successes = reset ? 1 : graceUsed ? 1 : state.successes_since_grace + 1;
+  const graceEarned = successes >= 7 && state.grace_days === 0;
+  const graceDays = graceUsed ? 0 : graceEarned ? 1 : state.grace_days;
+  const scheduleDay = ((streak - 1) % 7) + 1;
+  const daily = CHECKIN_SCHEDULE[scheduleDay - 1];
+  const milestone = MILESTONES[streak] ?? { tonbyt: 0, bytPoints: 0 };
+  const id = crypto.randomUUID();
+
+  const results = await db.batch([
+    db.prepare(
+      "UPDATE checkin_state SET current_streak=?,last_checkin_date=?,grace_days=?,successes_since_grace=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND version=? AND NOT EXISTS(SELECT 1 FROM daily_checkins WHERE user_id=? AND checkin_date=?)"
+    ).bind(streak, today, graceDays, successes, userId, state.version, userId, today),
+    db.prepare(
+      "INSERT OR IGNORE INTO daily_checkins(id,user_id,checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward,milestone_tonbyt,milestone_byt_points,grace_day_used) SELECT ?,?,?,?,?,?,?,?,?,? WHERE changes()=1"
+    ).bind(id,userId,today,streak,scheduleDay,daily.tonbyt,daily.bytPoints,milestone.tonbyt,milestone.bytPoints,graceUsed?1:0),
+    db.prepare(
+      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'daily_checkin',?,?,? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING"
+    ).bind(userId,daily.tonbyt,id,"checkin:"+userId+":"+today+":tonbyt",JSON.stringify({streakDay:streak,scheduleDay})),
+    db.prepare(
+      "INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'TONBYT',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
+    ).bind(userId,daily.tonbyt),
+    db.prepare(
+      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'BYT_POINTS',?,'daily_checkin',?,?,? WHERE changes()=1 AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING"
+    ).bind(userId,daily.bytPoints,id,"checkin:"+userId+":"+today+":byt",JSON.stringify({streakDay:streak,scheduleDay}),daily.bytPoints),
+    db.prepare(
+      "INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'BYT_POINTS',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
+    ).bind(userId,daily.bytPoints),
+    db.prepare(
+      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'checkin_milestone',?,?,? WHERE changes()=1 AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING"
+    ).bind(userId,milestone.tonbyt,id,"checkin:"+userId+":"+today+":milestone-tonbyt",JSON.stringify({streakDay:streak}),milestone.tonbyt),
+    db.prepare(
+      "INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'TONBYT',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
+    ).bind(userId,milestone.tonbyt),
+    db.prepare(
+      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'BYT_POINTS',?,'checkin_milestone',?,?,? WHERE changes()=1 AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING"
+    ).bind(userId,milestone.bytPoints,id,"checkin:"+userId+":"+today+":milestone-byt",JSON.stringify({streakDay:streak}),milestone.bytPoints),
+    db.prepare(
+      "INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'BYT_POINTS',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
+    ).bind(userId,milestone.bytPoints)
+  ]);
+  if (!(results[0].meta.changes ?? 0) || !(results[1].meta.changes ?? 0)) {
+    return { ok: false as const, reason: "already_checked_in" as const };
+  }
+  await recordActivityEvent(db,{userId,eventType:"checkin_completed",sourceType:"daily_checkin",sourceReference:id,idempotencyKey:"daily_checkin:"+userId+":"+today,occurredAt:now.toISOString()});
+  return {
+    ok: true as const,
+    checkin: { id, date: today, streakDay: streak, scheduleDay, tonbytReward: daily.tonbyt, bytPointsReward: daily.bytPoints, milestoneTonbyt: milestone.tonbyt, milestoneBytPoints: milestone.bytPoints, graceDayUsed: graceUsed, graceDayEarned: graceEarned },
+    summary: await getCheckinSummary(db,userId,now),
+  };
+}
