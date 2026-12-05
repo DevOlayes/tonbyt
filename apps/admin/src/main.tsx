@@ -23,6 +23,7 @@ function App() {
   const [socialTasks,setSocialTasks]=useState<SocialTask[]>([]);
   const [taskSubmissions,setTaskSubmissions]=useState<TaskSubmission[]>([]);
   const [reviewReasons,setReviewReasons]=useState<Record<string,string>>({});
+  const [exceptionalBonuses,setExceptionalBonuses]=useState<Record<string,{tonbyt:string;bytPoints:string}>>({});
   const [reviewBusy,setReviewBusy]=useState<string|null>(null);
   const [boostUserId, setBoostUserId] = useState("");
   const [boostType, setBoostType] = useState("standard");
@@ -131,7 +132,7 @@ function App() {
     if(decision==="reject" && !(reviewReasons[item.id]??"").trim()) { setError("Add a reason before rejecting a submission."); return; }
     setReviewBusy(item.id);setError("");setNotice("");
     try {
-      const response=await fetch(API+"/api/admin/tasks/submissions/"+encodeURIComponent(item.id)+"/review",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({decision,reason:reviewReasons[item.id]??""})});
+      const response=await fetch(API+"/api/admin/tasks/submissions/"+encodeURIComponent(item.id)+"/review",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({decision,reason:reviewReasons[item.id]??"",exceptionalBonus:{tonbyt:Number(exceptionalBonuses[item.id]?.tonbyt??0),bytPoints:Number(exceptionalBonuses[item.id]?.bytPoints??0)}})});
       const data=await response.json() as {error?:string};
       if(!response.ok)throw new Error(data.error??"Unable to review task submission.");
       setTaskSubmissions(old=>old.filter(row=>row.id!==item.id));
@@ -258,6 +259,7 @@ function App() {
               {taskSubmissions.map(item=><section className="review-item" key={item.id}>
                 <div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.first_name}{item.username?" · @"+item.username:""} · {item.submitted_at?new Date(item.submitted_at+"Z").toLocaleString():"Submission time unavailable"}</p></div><span className="status status-pending">UNDER REVIEW</span></div>
                 <p className="review-evidence">{item.submission_text||"No evidence text supplied."}</p>
+                {item.task_key==="reproduced_bug_report"&&<div className="exceptional-bonus"><strong>Exceptional bug-report award (optional)</strong><p className="muted">Additional original reward before the standard 5% reduction. Total award is capped at 950 TONBYT and 143 BYT Points.</p><label>Bonus TONBYT<input type="number" min="0" max="475" step="1" value={exceptionalBonuses[item.id]?.tonbyt??"0"} onChange={event=>setExceptionalBonuses(old=>({...old,[item.id]:{tonbyt:event.target.value,bytPoints:old[item.id]?.bytPoints??"0"}}))}/></label><label>Bonus BYT Points<input type="number" min="0" max="72" step="1" value={exceptionalBonuses[item.id]?.bytPoints??"0"} onChange={event=>setExceptionalBonuses(old=>({...old,[item.id]:{tonbyt:old[item.id]?.tonbyt??"0",bytPoints:event.target.value}}))}/></label></div>}
                 <label>Rejection reason (required to reject)<textarea value={reviewReasons[item.id]??""} onChange={event=>setReviewReasons(old=>({...old,[item.id]:event.target.value}))} placeholder="Explain what is missing or why this does not meet the task criteria."/></label>
                 <div className="review-actions"><button disabled={reviewBusy===item.id} onClick={()=>void reviewSubmission(item,"approve")}>Approve & credit reward</button><button className="secondary-button" disabled={reviewBusy===item.id||!(reviewReasons[item.id]??"").trim()} onClick={()=>void reviewSubmission(item,"reject")}>Reject submission</button></div>
               </section>)}
