@@ -43,12 +43,14 @@ app.post("/api/telegram/webhook",async c=>{
   const link=await c.env.DB.prepare("SELECT l.id,l.user_id,u.telegram_id FROM referral_share_links l JOIN users u ON u.id=l.user_id WHERE l.token_hash=? AND l.revoked_at IS NULL").bind(tokenHash).first<{id:string;user_id:string;telegram_id:string}>();
   const visitorTelegramId=String(message.from.id);
   if(link&&link.telegram_id!==visitorTelegramId){
-   const inserted=await c.env.DB.prepare("INSERT OR IGNORE INTO referral_share_clicks(share_link_id,visitor_telegram_id) VALUES(?,?)").bind(link.id,visitorTelegramId).run();
-   if((inserted.meta.changes??0)>0){
-    await c.env.DB.prepare("UPDATE referral_share_links SET click_count=click_count+1 WHERE id=?").bind(link.id).run();
-    await completeAutomaticTask(c.env.DB,link.user_id,"first_referral_share");
-    await recordActivityEvent(c.env.DB,{userId:link.user_id,eventType:"task_completed",sourceType:"tracked_referral_share",sourceReference:link.id,idempotencyKey:"referral-share-click:"+link.id+":"+visitorTelegramId});
-   }
+   await c.env.DB.batch([
+    c.env.DB.prepare("INSERT OR IGNORE INTO referral_share_clicks(share_link_id,visitor_telegram_id) VALUES(?,?)").bind(link.id,visitorTelegramId),
+    c.env.DB.prepare("UPDATE referral_share_links SET click_count=click_count+1 WHERE id=? AND changes()=1").bind(link.id)
+   ]);
+   // Retry-safe: a previous delivery may have stored the click before the reward/event step failed.
+   // Both downstream operations are independently idempotent, so retry them for every valid visit.
+   await completeAutomaticTask(c.env.DB,link.user_id,"first_referral_share");
+   await recordActivityEvent(c.env.DB,{userId:link.user_id,eventType:"task_completed",sourceType:"tracked_referral_share",sourceReference:link.id,idempotencyKey:"referral-share-click:"+link.id+":"+visitorTelegramId});
   }
  }
  const miniAppUrl=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
