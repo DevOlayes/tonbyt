@@ -14,3 +14,5 @@ Verified applied to the `tonbyt-dev` D1 database on 5 December 2026:
 The applied migration history was checked against `d1_migrations`; the Phase 4 schema includes Core cycles, progress, boosts, Auto-Claim, daily check-ins, reward-ledger support, and seeded check-in settings. Migration 0015 aligns the activity-event type constraint with the server-side event union, including `core_cycle_activated`.
 
 Before applying future migrations, verify the target is the development database, apply in numeric order, and confirm the `d1_migrations` table. Never point local or development commands at production.
+
+Migration 0035 adds Mystery Box tiers, outcome probabilities, legal-review activation gate, opening history and central reward-ledger support. Apply to development D1 only after CI migration smoke passes.
