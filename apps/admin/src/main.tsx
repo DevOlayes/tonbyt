@@ -13,6 +13,7 @@ type CoreSetting = { setting_key:string; setting_value:string };
 type SocialTask = {setting_key:string;display_name:string;destination_url:string|null;enabled:number};
 type TaskSubmission = {id:string;user_id:string;first_name:string;username:string|null;task_key:string;title:string;status:string;submission_text:string|null;submitted_at:string|null};
 type ChallengeAdmin = {id:string;title:string;description:string;challenge_type:string;starts_at:string;ends_at:string;enabled:number;featured:number;objective_count:number;participant_count:number};
+type AdminTask = {id:string;task_key:string;title:string;enabled:number;archived_at:string|null;starts_at:string|null;ends_at:string|null;participant_limit:number|null;participation_count:number};
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem(KEY) ?? "");
@@ -24,6 +25,7 @@ function App() {
   const [socialTasks,setSocialTasks]=useState<SocialTask[]>([]);
   const [taskSubmissions,setTaskSubmissions]=useState<TaskSubmission[]>([]);
   const [challenges,setChallenges]=useState<ChallengeAdmin[]>([]);
+  const [adminTasks,setAdminTasks]=useState<AdminTask[]>([]);
   const [challengeDraft,setChallengeDraft]=useState({title:"",description:"",challengeType:"weekly",startsAt:new Date().toISOString().slice(0,16),endsAt:new Date(Date.now()+7*86400000).toISOString().slice(0,16),objectiveTitle:"Complete 3 verified activities",objectiveDescription:"Complete qualifying TONBYT activities during this challenge.",eventType:"task_completed",requiredCount:"3",featured:true});
   const [reviewReasons,setReviewReasons]=useState<Record<string,string>>({});
   const [exceptionalBonuses,setExceptionalBonuses]=useState<Record<string,{tonbyt:string;bytPoints:string}>>({});
@@ -61,6 +63,7 @@ function App() {
       if(queueResponse.ok){const queueData=await queueResponse.json() as {submissions:TaskSubmission[]};setTaskSubmissions(queueData.submissions);}
     }
     if (adminData.admin.role === "owner") {
+      const taskResponse=await fetch(API+"/api/admin/tasks",{headers});if(taskResponse.ok){const taskData=await taskResponse.json() as {tasks:AdminTask[]};setAdminTasks(taskData.tasks);}
       const challengesResponse=await fetch(API+"/api/admin/challenges",{headers});
       if(challengesResponse.ok){const challengeData=await challengesResponse.json() as {challenges:ChallengeAdmin[]};setChallenges(challengeData.challenges);}
       const settingsResponse = await fetch(API + "/api/admin/core/settings", { headers });
@@ -144,6 +147,20 @@ function App() {
       setNotice(decision==="approve"?"Task approved and reward credited.":"Task submission rejected.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to review task submission.");}
     finally{setReviewBusy(null);}
+  };
+
+  const changeTaskState = async (item:AdminTask,action:"toggle"|"duplicate"|"archive") => {
+    setCoreBusy(true);setError("");setNotice("");
+    try {
+      const url=action==="duplicate"?"/api/admin/tasks/"+encodeURIComponent(item.id)+"/duplicate":action==="archive"?"/api/admin/tasks/"+encodeURIComponent(item.id)+"/archive":"/api/admin/tasks/"+encodeURIComponent(item.id);
+      const response=await fetch(API+url,{method:action==="toggle"?"PATCH":"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:action==="toggle"?JSON.stringify({enabled:item.enabled?0:1}):undefined});
+      const data=await response.json() as {error?:string};
+      if(!response.ok)throw new Error(data.error??"Unable to update task.");
+      const refreshed=await fetch(API+"/api/admin/tasks",{headers:{Authorization:"Bearer "+token}});
+      if(refreshed.ok){const result=await refreshed.json() as {tasks:AdminTask[]};setAdminTasks(result.tasks);}
+      setNotice(action==="duplicate"?"Task duplicated as a disabled draft.":action==="archive"?"Task archived.":"Task availability updated.");
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to update task.");}
+    finally{setCoreBusy(false);}
   };
 
   const createChallenge = async (event:React.FormEvent) => {
@@ -293,6 +310,13 @@ function App() {
                 <div className="review-actions"><button disabled={reviewBusy===item.id} onClick={()=>void reviewSubmission(item,"approve")}>Approve & credit reward</button><button className="secondary-button" disabled={reviewBusy===item.id||!(reviewReasons[item.id]??"").trim()} onClick={()=>void reviewSubmission(item,"reject")}>Reject submission</button></div>
               </section>)}
             </div>}
+            {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
+          </article>
+        )}
+        {admin.role === "owner" && (
+          <article className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">PHASE 5 · TASK OPERATIONS</p><h2>Task catalogue management</h2><p className="muted">Pause, duplicate and archive tasks. Scheduling and participant limits are available through the task configuration API.</p></div><span className="count-pill">{adminTasks.length} tasks</span></div>
+            <div className="review-queue">{adminTasks.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.task_key} · {item.participation_count} participations{item.participant_limit? " / "+item.participant_limit+" limit":""}</p></div><span className={item.archived_at?"status status-pending":item.enabled?"status status-complete":"status status-pending"}>{item.archived_at?"ARCHIVED":item.enabled?"ACTIVE":"PAUSED"}</span></div><div className="review-actions">{!item.archived_at&&<><button disabled={coreBusy} onClick={()=>void changeTaskState(item,"toggle")}>{item.enabled?"Pause":"Enable"}</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void changeTaskState(item,"duplicate")}>Duplicate</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void changeTaskState(item,"archive")}>Archive</button></>}</div></section>)}</div>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
         )}
