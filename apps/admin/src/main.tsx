@@ -8,14 +8,19 @@ const KEY = "tonbyt_admin_session";
 type Admin = { id: string; email: string; role: string };
 type Metrics = { totalUsers: number; activeAdmins: number; newUsersLast7Days: number };
 type User = { id: string; first_name: string; username: string | null; display_name: string | null; onboarding_completed_at: string | null; created_at: string };
-type TelegramWebhook = { configured: boolean; url: string; pendingUpdateCount: number; lastError: string | null; lastErrorAt: number | null };\ntype CoreSetting = { setting_key:string; setting_value:string };
+type TelegramWebhook = { configured: boolean; url: string; pendingUpdateCount: number; lastError: string | null; lastErrorAt: number | null };
+type CoreSetting = { setting_key:string; setting_value:string };
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem(KEY) ?? "");
   const [admin, setAdmin] = useState<Admin | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [users, setUsers] = useState<User[]>([]);
-  const [webhook, setWebhook] = useState<TelegramWebhook | null>(null);\n  const [coreSettings, setCoreSettings] = useState<Record<string,string>>({});\n  const [boostUserId, setBoostUserId] = useState("");\n  const [boostType, setBoostType] = useState("standard");\n  const [coreBusy, setCoreBusy] = useState(false);
+  const [webhook, setWebhook] = useState<TelegramWebhook | null>(null);
+  const [coreSettings, setCoreSettings] = useState<Record<string,string>>({});
+  const [boostUserId, setBoostUserId] = useState("");
+  const [boostType, setBoostType] = useState("standard");
+  const [coreBusy, setCoreBusy] = useState(false);
   const [webhookBusy, setWebhookBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
@@ -190,6 +195,27 @@ function App() {
               {webhook?.lastError && <p className="error">Telegram's last delivery error: {webhook.lastError}</p>}
             </div>
             <button className="integration-action" onClick={() => void registerTelegramWebhook()} disabled={webhookBusy}>{webhookBusy ? "Connecting…" : webhook?.configured ? "Refresh webhook registration" : "Connect Telegram bot"}</button>
+            {notice && <p className="success-notice" role="status">{notice}</p>}
+            {error && <p className="error" role="alert">{error}</p>}
+          </article>
+        )}
+        {admin.role === "owner" && (
+          <article className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">TONBYT CORE</p><h2>Core configuration</h2><p className="muted">Set Auto-Claim prices and boost durations before these features can be used.</p></div></div>
+            <div className="core-setting-grid">
+              {[
+                ["auto_claim_price_1_day","Auto-Claim · 1 day"],["auto_claim_price_2_day","Auto-Claim · 2 days"],
+                ["auto_claim_price_3_day","Auto-Claim · 3 days"],["auto_claim_price_4_day","Auto-Claim · 4 days"],
+                ["core_boost_standard_duration_hours","Standard boost · hours"],["core_boost_strong_duration_hours","Strong boost · hours"],
+                ["core_boost_special_event_duration_hours","Special event boost · hours"]
+              ].map(([key,label])=><label key={key}>{label}<div className="core-setting-input"><input type="number" min="1" step="1" value={coreSettings[key]??""} placeholder="Not configured" onChange={e=>setCoreSettings(old=>({...old,[key]:e.target.value}))}/><button disabled={coreBusy||!coreSettings[key]||Number(coreSettings[key])<=0} onClick={()=>void saveCoreSetting(key)}>Save</button></div></label>)}
+            </div>
+            <div className="core-boost-grant">
+              <h3>Grant a Core boost</h3>
+              <label>User ID<input value={boostUserId} onChange={e=>setBoostUserId(e.target.value)} placeholder="Paste the user's internal ID"/></label>
+              <label>Boost type<select value={boostType} onChange={e=>setBoostType(e.target.value)}><option value="standard">Standard · +10%</option><option value="strong">Strong · +20%</option><option value="special_event">Special event · +30%</option></select></label>
+              <button className="integration-action" disabled={coreBusy||!boostUserId.trim()} onClick={()=>void grantBoost()}>Grant boost</button>
+            </div>
             {notice && <p className="success-notice" role="status">{notice}</p>}
             {error && <p className="error" role="alert">{error}</p>}
           </article>
