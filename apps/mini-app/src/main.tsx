@@ -116,6 +116,9 @@ function App() {
   const [referralData,setReferralData]=useState<any>(null);
   const [foundersData,setFoundersData]=useState<any>(null);
   const [foundersBusy,setFoundersBusy]=useState(false);
+  const [mysteryBoxes,setMysteryBoxes]=useState<any>(null);
+  const [boxBusy,setBoxBusy]=useState(false);
+  const [boxNotice,setBoxNotice]=useState("");
   const [activeTab,setActiveTab]=useState("home");
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
@@ -255,6 +258,7 @@ function App() {
           setReferralData(referralResult.referrals??null);
           const founderState=foundersResult.founders??null;
           setFoundersData(founderState);
+          try { setMysteryBoxes(await request("/api/mystery-boxes")); } catch { setMysteryBoxes(null); }
           const landingKey="tonbyt:founders-first-landing:"+String(user?.id??window.Telegram?.WebApp?.initDataUnsafe?.user?.id??"member");
           if(founderState?.campaign?.open&&founderState?.requirements?.identityDiscovery&&!localStorage.getItem(landingKey)){
             localStorage.setItem(landingKey,"1");
@@ -648,6 +652,22 @@ function App() {
           </section>
           <section className="participation-card" id="tasks-tab" aria-labelledby="tasks-title">
             <div className="participation-card-heading"><div><p className="eyebrow">TASKS & COMMUNITY</p><h2 id="tasks-title">Earn through participation</h2></div><span className="participation-status">{tasks.length} AVAILABLE</span></div>
+            <div className="mystery-box-panel" style={{margin:"18px 0 22px",padding:"16px",borderRadius:18,background:"linear-gradient(145deg,rgba(20,75,145,.28),rgba(18,31,52,.9))",border:"1px solid rgba(75,160,255,.24)"}}>
+              <div className="participation-card-heading"><div><p className="eyebrow">MYSTERY GIFT BOXES</p><h3 style={{margin:0}}>Open a Mystery Box</h3></div><span className="participation-status">{(mysteryBoxes?.bytPoints??0).toLocaleString()} BYT POINTS</span></div>
+              <p className="participation-disclaimer">Use BYT Points to reveal a server-selected reward. Published probabilities apply to every opening; outcomes are not guaranteed to return the box price.</p>
+              {boxNotice&&<p className="participation-disclaimer" role="status">{boxNotice}</p>}
+              {(!mysteryBoxes?.catalogue?.tiers?.length)&&<p className="participation-disclaimer">Mystery Boxes are not available yet. They will appear here after the TONBYT team completes the required legal review and enables the campaign.</p>}
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(125px,1fr))",gap:10}}>
+                {(mysteryBoxes?.catalogue?.tiers??[]).map((tier:any)=><div key={tier.tier_key} style={{padding:12,borderRadius:14,background:"rgba(6,18,35,.55)",border:"1px solid rgba(120,170,220,.18)"}}>
+                  <strong>{tier.display_name}</strong><p className="participation-disclaimer">{tier.price_byt_points.toLocaleString()} BYT Points</p>
+                  <p className="participation-disclaimer">Small {tier.outcomes.find((o:any)=>o.outcome_key==="small")?.probability_percent}% · Medium {tier.outcomes.find((o:any)=>o.outcome_key==="medium")?.probability_percent}% · Large {tier.outcomes.find((o:any)=>o.outcome_key==="large")?.probability_percent}% · Boost {tier.outcomes.find((o:any)=>o.outcome_key==="boost")?.probability_percent}% · Jackpot {tier.outcomes.find((o:any)=>o.outcome_key==="jackpot")?.probability_percent}%</p>
+                  <button className="primary-button" type="button" disabled={boxBusy||(mysteryBoxes?.bytPoints??0)<tier.price_byt_points} onClick={()=>void (async()=>{setBoxBusy(true);setBoxNotice("");try{const result=await request("/api/mystery-boxes/open",{method:"POST",body:JSON.stringify({tierKey:tier.tier_key,idempotencyKey:crypto.randomUUID()})});setMysteryBoxes((prev:any)=>({...prev,history:result.history,bytPoints:result.bytPoints}));const opening=result.opening;setBoxNotice(opening.outcome_key==="boost"?`You received a +${opening.boost_percentage}% Core boost for ${opening.boost_duration_hours} hour(s).`:`You received ${opening.prize_tonbyt.toLocaleString()} TONBYT from your ${tier.display_name} box.`);}catch(cause){setBoxNotice(cause instanceof Error?cause.message:"Unable to open Mystery Box.");}finally{setBoxBusy(false);}})()}>{boxBusy?"Opening…":"Open "+tier.display_name}</button>
+                </div>)}
+              </div>
+              <h4 style={{marginBottom:8}}>Your recent openings</h4>
+              {(mysteryBoxes?.history??[]).slice(0,5).map((opening:any)=><div className="participation-detail" key={opening.id}><span>{opening.tier_key.toUpperCase()} · {opening.outcome_key.replaceAll("_"," ")}</span><strong>{opening.prize_tonbyt?opening.prize_tonbyt.toLocaleString()+" TONBYT":opening.boost_percentage+"% boost"}</strong></div>)}
+              <p className="participation-disclaimer">Chance-based rewards require legal/regulatory review before activation. No guaranteed profit or BYT Points cashback is offered.</p>
+            </div>
             {tasks.length===0?<p className="participation-disclaimer">Tasks will appear here as they become available. Social tasks are activated by the TONBYT team when official links are configured.</p>:tasks.map(task=><article className="participation-detail" key={task.id} style={{display:"block",padding:"14px 0"}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"flex-start"}}><div><strong>{task.title}</strong><p className="participation-disclaimer">{task.description}</p><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div><span className="participation-status">{task.status.replaceAll("_"," ").toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer">Review note: {task.review_reason}</p>}</div>
               <p className="participation-disclaimer">{task.instructions}</p>
