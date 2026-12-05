@@ -73,6 +73,7 @@ type IdentityHistoryItem = {
   calculated_at: string;
 };
 type ActivityTimelineEvent = { event_type: string; source_type: string; occurred_at: string };
+type TaskItem = {id:string;task_key:string;category:string;title:string;description:string;instructions:string;tonbyt_reward:number;byt_points_reward:number;frequency:string;verification_method:string;destination_url:string|null;status:string};
 type SharePreview = { cardType: string; seniorityCategory: string | null; activityCategory: string | null; combinedTitle: string; percentiles: string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -98,6 +99,9 @@ function App() {
   const [sharePreview, setSharePreview] = useState<SharePreview | null>(null);
   const [shareBotUrl, setShareBotUrl] = useState("");
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
+  const [tasks,setTasks]=useState<TaskItem[]>([]);
+  const [taskDrafts,setTaskDrafts]=useState<Record<string,string>>({});
+  const [taskBusy,setTaskBusy]=useState<string|null>(null);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -116,7 +120,7 @@ function App() {
     });
     const data = await response.json().catch(() => ({})) as {
       user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
-      identity?: IdentitySummary; history?: IdentityHistoryItem[]; core?: CoreSummary; checkins?: CheckinSummary; checkin?: {tonbytReward:number;bytPointsReward:number;milestoneTonbyt:number;milestoneBytPoints:number;streakDay:number;graceDayUsed:boolean;graceDayEarned:boolean}; collection?: { amount: number; currency: "TONBYT" };
+      identity?: IdentitySummary; history?: IdentityHistoryItem[]; tasks?:TaskItem[]; submission?:{id:string;status:string}; core?: CoreSummary; checkins?: CheckinSummary; checkin?: {tonbytReward:number;bytPointsReward:number;milestoneTonbyt:number;milestoneBytPoints:number;streakDay:number;graceDayUsed:boolean;graceDayEarned:boolean}; collection?: { amount: number; currency: "TONBYT" };
       consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; autoClaim?: {durationDays:number;bytPointsCost:number;startsAt:string;expiresAt:string}; error?: string;
     };
     if (!response.ok) {
@@ -231,6 +235,23 @@ function App() {
       void refreshCore().catch(() => { /* The server will retry on the next app refresh. */ });
     }
   }, [clock, core?.cycle?.id, core?.cycle?.completes_at, core?.canCollect]);
+
+  const startTask = async (task:TaskItem) => {
+    setTaskBusy(task.id);setError("");setNotice("");
+    try { await request("/api/tasks/"+encodeURIComponent(task.id)+"/start",{method:"POST"});setNotice("Task started: "+task.title+". Complete the instructions and submit your evidence below."); }
+    catch(cause){setError(cause instanceof Error?cause.message:"Unable to start task.");}
+    finally{setTaskBusy(null);}
+  };
+  const submitTask = async (task:TaskItem) => {
+    setTaskBusy(task.id);setError("");setNotice("");
+    try {
+      await request("/api/tasks/"+encodeURIComponent(task.id)+"/submit",{method:"POST",body:JSON.stringify({submission:taskDrafts[task.id]??""})});
+      setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
+      setTaskDrafts(old=>({...old,[task.id]:""}));
+      setNotice("Your task submission is under review. Rewards are credited only after approval.");
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to submit task.");}
+    finally{setTaskBusy(null);}
+  };
 
   const claimCheckin = async () => {
     setCheckinBusy(true); setError(""); setNotice("");
@@ -468,6 +489,16 @@ function App() {
             <p className="supporting-copy">Your TONBYT journey begins with identity discovery, then grows through Core, check-ins, tasks and referrals.</p>
           </section>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
+          <section className="participation-card" aria-labelledby="tasks-title">
+            <div className="participation-card-heading"><div><p className="eyebrow">TASKS & COMMUNITY</p><h2 id="tasks-title">Earn through participation</h2></div><span className="participation-status">{tasks.length} AVAILABLE</span></div>
+            {tasks.length===0?<p className="participation-disclaimer">Tasks will appear here as they become available. Social tasks are activated by the TONBYT team when official links are configured.</p>:tasks.map(task=><article className="participation-detail" key={task.id} style={{display:"block",padding:"14px 0"}}>
+              <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"flex-start"}}><div><strong>{task.title}</strong><p className="participation-disclaimer">{task.description}</p><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div><span className="participation-status">{task.status.replaceAll("_"," ").toUpperCase()}</span></div>
+              <p className="participation-disclaimer">{task.instructions}</p>
+              {task.destination_url&&<a href={task.destination_url} target="_blank" rel="noreferrer" className="text-button">Open official link ↗</a>}
+              {task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void startTask(task)}>Start task <span>→</span></button>}
+              {(task.status==="started"||task.status==="rejected")&&<><textarea aria-label={"Evidence for "+task.title} value={taskDrafts[task.id]??""} onChange={e=>setTaskDrafts(old=>({...old,[task.id]:e.target.value}))} placeholder="Describe what you completed and add an evidence link where relevant."/><button className="primary-button" type="button" disabled={taskBusy===task.id||(taskDrafts[task.id]??"").trim().length<8} onClick={()=>void submitTask(task)}>Submit for review <span>→</span></button></>}
+            </article>)}
+          </section>
           {checkins && (
             <section className="participation-card checkin-card" aria-labelledby="checkin-title">
               <div className="participation-card-heading"><div><p className="eyebrow">DAILY ENGAGEMENT</p><h2 id="checkin-title">Daily check-in</h2></div><span className="participation-status">{checkins.currentStreak} DAY STREAK</span></div>
