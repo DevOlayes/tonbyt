@@ -162,7 +162,7 @@ export async function purchaseCoreAutoClaim(db: D1Database,input:{
 }
 
 export async function setCoreSetting(db:D1Database,key:string,value:string) {
- const allowed = /^(auto_claim_price_[1-4]_day|core_boost_(standard|strong|special_event)_duration_hours)$/;
+ const allowed = /^(auto_claim_price_[1-4]_day|core_boost_(standard|strong|special_event)_duration_hours|checkin_day_[1-7]_(tonbyt|byt_points)|checkin_milestone_(14|30)_(tonbyt|byt_points))$/;
  if(!allowed.test(key)) return false;
  const numeric=Number(value);
  if(!Number.isSafeInteger(numeric)||numeric<=0||numeric>1000000) return false;
