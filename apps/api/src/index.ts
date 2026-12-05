@@ -249,6 +249,7 @@ app.post("/api/core/activate",async c=>{
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
  if(!user)return c.json({error:"User not found"},404);
  const result=await activateCore(c.env.DB,user.id);
+ if(result.ok) await completeAutomaticTask(c.env.DB,user.id,"activate_core_daily");
  if(!result.ok)return c.json({error:result.reason,core:await getCoreSummary(c.env.DB,user.id)},result.reason==="complete_onboarding_and_identity"?409:409);
  return c.json({core:result.summary},201,{"Cache-Control":"no-store"});
 });
@@ -258,6 +259,7 @@ app.post("/api/core/collect",async c=>{
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
  if(!user)return c.json({error:"User not found"},404);
  const result=await collectCore(c.env.DB,user.id);
+ if(result.ok) await completeAutomaticTask(c.env.DB,user.id,"collect_core_daily");
  if(!result.ok)return c.json({error:result.reason,core:await getCoreSummary(c.env.DB,user.id)},409,{"Cache-Control":"no-store"});
  return c.json({collection:{amount:result.amount,currency:result.currency},core:result.summary},200,{"Cache-Control":"no-store"});
 });
