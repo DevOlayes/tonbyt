@@ -1,5 +1,5 @@
 export type RewardCurrency = "TONBYT" | "BYT_POINTS";
-export type InitialRewardType = "onboarding_completed" | "identity_discovery_completed" | "core_cycle_collected" | "daily_checkin" | "checkin_milestone";
+export type InitialRewardType = "onboarding_completed" | "identity_discovery_completed";
 const REWARDS: Record<InitialRewardType, Partial<Record<RewardCurrency, number>>> = {
  onboarding_completed: { TONBYT: 48 },
  identity_discovery_completed: { TONBYT: 238, BYT_POINTS: 24 },
@@ -21,7 +21,7 @@ export async function grantInitialReward(db: D1Database,userId: string,rewardTyp
  const balances:RewardBalances={TONBYT:0,BYT_POINTS:0}; for(const row of rows.results??[]) balances[row.currency]=row.balance;
  return {granted,amounts,balances};
 }
-export async function getRewardSummary(db:D1Database,userId:string):Promise<{balances:RewardBalances;ledger:Array<{currency:RewardCurrency;amount:number;reward_type:InitialRewardType;created_at:string}>}> {
+export async function getRewardSummary(db:D1Database,userId:string):Promise<{balances:RewardBalances;ledger:Array<{currency:RewardCurrency;amount:number;reward_type:string;created_at:string}>}> {
  const [b,l]=await Promise.all([
   db.prepare("SELECT currency,balance FROM wallet_balances WHERE user_id=?").bind(userId).all<{currency:RewardCurrency;balance:number}>(),
   db.prepare("SELECT currency,amount,reward_type,created_at FROM reward_ledger WHERE user_id=? ORDER BY created_at DESC LIMIT 20").bind(userId).all<{currency:RewardCurrency;amount:number;reward_type:InitialRewardType;created_at:string}>()
