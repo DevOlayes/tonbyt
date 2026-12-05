@@ -18,7 +18,7 @@
 
 ### TON Connect wallet task
 - The Mini App now uses the official `@tonconnect/ui-react` wallet picker. The Worker serves a host-aware TON Connect manifest with public cross-origin access and a 180×180 PNG app icon, so the manifest points at the active app origin rather than a hard-coded development hostname.
-- The picker uses the current TON Connect wallet registry rather than a hard-coded wallet list. The registry currently includes Keeper, Gram Wallet, Walt (formerly Wallet in Telegram), Telegram Wallet, and other registered TON Connect wallets.
+- The picker uses the current TON Connect wallet registry rather than a hard-coded wallet list. The registry currently includes Keeper, Gram Wallet, WALTS (listed in the official registry as Walt), Telegram, and other registered TON Connect wallets.
 - The member connects a wallet, then submits the displayed wallet address and wallet-app name for Admin review.
 - The task remains manually reviewed. A browser-side connection event is not represented as server-verified cryptographic proof; no automatic wallet reward is issued merely because the client reports a connection.
 - The task reward is credited only after an authorized Admin approves the submission.
@@ -39,18 +39,19 @@
 
 ## Database migrations
 
-Development D1 reports migrations **0001–0023** applied in sequence, including:
+Development D1 reports migrations **0001–0024** applied in sequence, including:
 - 0016–0018: Phase 5 tasks, social tasks, and duplicate-payout safety.
 - 0019–0020: wallet and referral-sharing gates before the required integrations existed.
 - 0021: tracked referral invitation links and unique Telegram click attribution.
 - 0022: TON Connect wallet task enabled with manual verification.
 - 0023: wallet task instructions aligned with the current official TON Connect registry.
+- 0024: wallet task wording explicitly names Keeper, Gram Wallet, WALTS (registry label: Walt), Telegram, and other dynamically listed compatible wallets.
 
-The two original gates are therefore superseded by working implementations; both tasks are enabled in development with the correct verification modes.
+The two original gates are therefore superseded by working implementations; both tasks are enabled in development with the correct verification modes. Migration 0024 was applied directly to the development D1 database and its applied row and updated task copy were read back successfully.
 
 ## Verification performed
 
-- Development D1 migration table queried directly: all 23 migration names and applied timestamps were present.
+- Development D1 migration table queried directly: migrations 0001–0024 are present with applied timestamps, including the newly applied wallet-name migration.
 - Development D1 task rows queried directly:
   - `connect_ton_wallet`: enabled, manual verification, 95 original TONBYT reward.
   - `first_referral_share`: enabled, automatic tracked-click verification, 48 original TONBYT reward.
