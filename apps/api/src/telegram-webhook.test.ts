@@ -44,13 +44,12 @@ describe("Telegram bot webhook", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     const request = fetchMock.mock.calls[0][1] as RequestInit;
     expect(fetchMock.mock.calls[0][0]).toContain("/sendPhoto");
-    expect(request.body).toBeInstanceOf(FormData);
-    const payload = request.body as FormData;
-    expect(payload.get("chat_id")).toBe("12345");
-    expect(payload.get("photo")).toBeInstanceOf(Blob);
-    expect(payload.get("caption")).toContain("minimum three-month eligibility requirement");
-    const markup = JSON.parse(String(payload.get("reply_markup")));
-    expect(markup.inline_keyboard[0][0].web_app.url).toBe(env.MINI_APP_URL);
+    expect(request.headers).toEqual({"Content-Type":"application/json"});
+    const payload = JSON.parse(String(request.body));
+    expect(payload.chat_id).toBe(12345);
+    expect(payload.photo).toContain("/tonbyt-welcome.jpg");
+    expect(payload.caption).toContain("minimum three-month eligibility requirement");
+    expect(payload.reply_markup.inline_keyboard[0][0].web_app.url).toBe(env.MINI_APP_URL);
   });
 
   it("replies to private /help with the Mini App entry point", async () => {
