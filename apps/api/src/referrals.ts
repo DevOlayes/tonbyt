@@ -66,7 +66,8 @@ export async function evaluateReferralForUser(db:Db,referredUserId:string) {
   const stage=REFERRAL_STAGES.qualified;
   await db.batch([
    db.prepare("INSERT OR IGNORE INTO referral_stage_events(referral_id,stage,idempotency_key) VALUES(?,'qualified',?)").bind(referral.id,"referral-stage:"+referral.id+":qualified"),
-   db.prepare("UPDATE referral_attributions SET qualified_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND qualified_at IS NULL AND changes()=1").bind(referral.id)
+   db.prepare("UPDATE referral_attributions SET qualified_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND qualified_at IS NULL AND changes()=1").bind(referral.id),
+   db.prepare("INSERT INTO core_user_progress(user_id,verified_direct_referral_count) SELECT ?,1 WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET verified_direct_referral_count=core_user_progress.verified_direct_referral_count+1,updated_at=CURRENT_TIMESTAMP").bind(referral.referrer_user_id)
   ]);
   const credited=await db.prepare("SELECT id FROM referral_stage_events WHERE referral_id=? AND stage='qualified'").bind(referral.id).first<{id:string}>();
   if(credited){await creditReferralReward(db,referral.referrer_user_id,"referral_stage",referral.id,"referral-stage:"+referral.id+":qualified",stage.tonbyt,stage.bytPoints,{stage:"qualified",referredUserId});completed.push("qualified");}
@@ -113,11 +114,12 @@ export async function awardReferralMilestones(db:Db,userId:string) {
  return {qualifiedReferrals:total,awardedMilestones:awarded};
 }
 
+export function calculateReferralCommission(collectedAmount:number) { return Number.isSafeInteger(collectedAmount)&&collectedAmount>0?Math.round(collectedAmount*0.08):0; }
 export async function creditReferralCommission(db:Db,referredUserId:string,cycleId:string,collectedAmount:number) {
  if(!Number.isSafeInteger(collectedAmount)||collectedAmount<=0)return {credited:false,amount:0};
  const referral=await db.prepare("SELECT referrer_user_id,first_core_activated_at FROM referral_attributions WHERE referred_user_id=? AND attribution_status='attributed'").bind(referredUserId).first<{referrer_user_id:string;first_core_activated_at:string|null}>();
  if(!referral?.first_core_activated_at)return {credited:false,amount:0};
- const amount=Math.round(collectedAmount*0.08);
+ const amount=calculateReferralCommission(collectedAmount);
  if(amount<=0)return {credited:false,amount:0};
  const key="referral-commission:"+cycleId;
  const exists=await db.prepare("SELECT id FROM reward_ledger WHERE idempotency_key=?").bind(key+":TONBYT").first<{id:string}>();
