@@ -160,7 +160,7 @@ export async function setCoreSetting(db:D1Database,key:string,value:string) {
  const allowed = /^(auto_claim_price_[1-4]_day|core_boost_(standard|strong|special_event)_duration_hours)$/;
  if(!allowed.test(key)) return false;
  const numeric=Number(value);
- if(!Number.isSafeInteger(numeric)||numeric<=0||numeric>1000000) return false;
+ if(!Number.isSafeInteger(numeric)||numeric<=0||numeric>1000000) return false;\n if(key.startsWith("core_boost_")&&numeric>720) return false;
  await db.prepare("INSERT INTO core_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,String(numeric)).run();
  return true;
 }
@@ -183,4 +183,9 @@ export async function processCoreAutoClaims(db:D1Database,now=Date.now()) {
  await db.prepare("UPDATE core_auto_claims SET status='expired' WHERE status='active' AND datetime(expires_at)<=datetime(?)").bind(new Date(now).toISOString()).run();
  await db.prepare("UPDATE core_boosts SET status='expired' WHERE status='active' AND datetime(expires_at)<=datetime(?)").bind(new Date(now).toISOString()).run();
  return {claimsProcessed:(due.results??[]).length,collected,activated};
+}
+
+export async function revokeCoreBoost(db:D1Database,boostId:string) {
+ const result=await db.prepare("UPDATE core_boosts SET status='revoked' WHERE id=? AND status='active'").bind(boostId).run();
+ return (result.meta.changes??0)>0;
 }
