@@ -156,6 +156,7 @@ app.post("/api/identity/shares",async c=>{
  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
  const share=await c.env.DB.prepare("INSERT INTO identity_share_links (user_id,identity_result_id,consent_id,card_type,token_hash) VALUES (?,?,?,?,?) RETURNING id,card_type,created_at").bind(user.id,identity.id,consent.id,body.cardType,tokenHash).first<{id:string;card_type:string;created_at:string}>();
  if(!share)return c.json({error:"Unable to create identity share link"},500);
+ await completeAutomaticTask(c.env.DB,user.id,"first_identity_share");
  const base=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
  const shareUrl=new URL("/",base).toString()+"#share="+token;
  return c.json({share:{id:share.id,cardType:share.card_type,createdAt:share.created_at,url:shareUrl}},201,{"Cache-Control":"no-store"});
