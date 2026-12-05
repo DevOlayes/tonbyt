@@ -85,12 +85,12 @@ export async function activateCore(db: D1Database, userId: string) {
   return { ok: true as const, summary: await getCoreSummary(db, userId), boostPercentage: boost.percentage };
 }
 
-export async function collectCore(db: D1Database, userId: string) {
+export async function collectCore(db: D1Database, userId: string, now = Date.now()) {
   const cycle = await db.prepare(
     "SELECT id,level,rate_per_cycle,activated_at,completes_at,status FROM core_cycles WHERE user_id=? AND status IN ('active','ready') ORDER BY activated_at DESC LIMIT 1"
   ).bind(userId).first<CoreCycle>();
   if (!cycle) return { ok: false as const, reason: "no_collectible_cycle" as const };
-  if (Date.now() < iso(cycle.completes_at)) return { ok: false as const, reason: "cycle_not_complete" as const };
+  if (now < iso(cycle.completes_at)) return { ok: false as const, reason: "cycle_not_complete" as const };
   const results = await db.batch([
     db.prepare("UPDATE core_cycles SET status='collected',collected_amount=rate_per_cycle,collected_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND status IN ('active','ready') AND datetime(completes_at)<=CURRENT_TIMESTAMP").bind(cycle.id, userId),
     db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'core_cycle_collected',?,?,? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING").bind(userId, cycle.rate_per_cycle, cycle.id, "core_cycle:" + cycle.id, JSON.stringify({ level: cycle.level })),
@@ -99,4 +99,84 @@ export async function collectCore(db: D1Database, userId: string) {
   if (!(results[0].meta.changes ?? 0)) return { ok: false as const, reason: "already_collected" as const };
   if (!(results[1].meta.changes ?? 0)) return { ok: false as const, reason: "already_collected" as const };
   return { ok: true as const, amount: cycle.rate_per_cycle, currency: "TONBYT" as const, summary: await getCoreSummary(db, userId) };
+}
+
+
+export type CoreBoostType = "standard" | "strong" | "special_event";
+const BOOST_SETTING: Record<CoreBoostType, string> = {
+ standard: "core_boost_standard_duration_hours",
+ strong: "core_boost_strong_duration_hours",
+ special_event: "core_boost_special_event_duration_hours"
+};
+const BOOST_PERCENT: Record<CoreBoostType, number> = { standard: 10, strong: 20, special_event: 30 };
+
+export async function grantCoreBoost(db: D1Database, input: {
+ userId: string; boostType: CoreBoostType; sourceReference: string; idempotencyKey: string; now?: Date;
+}) {
+ const durationRow = await db.prepare("SELECT setting_value FROM core_settings WHERE setting_key=?")
+  .bind(BOOST_SETTING[input.boostType]).first<{setting_value:string}>();
+ const hours = Number(durationRow?.setting_value);
+ if (!Number.isInteger(hours) || hours <= 0 || hours > 24 * 30) return {ok:false as const,reason:"boost_duration_not_configured" as const};
+ const now = input.now ?? new Date();
+ const startsAt = now.toISOString().replace("T"," ").replace("Z","");
+ const expiresAt = new Date(now.getTime()+hours*3600000).toISOString().replace("T"," ").replace("Z","");
+ const result = await db.prepare("INSERT OR IGNORE INTO core_boosts(user_id,boost_type,percentage,starts_at,expires_at,source_reference,idempotency_key) VALUES(?,?,?,?,?,?,?)")
+  .bind(input.userId,input.boostType,BOOST_PERCENT[input.boostType],startsAt,expiresAt,input.sourceReference,input.idempotencyKey).run();
+ return result.meta.changes ? {ok:true as const,boost:{boostType:input.boostType,percentage:BOOST_PERCENT[input.boostType],startsAt,expiresAt}} : {ok:false as const,reason:"duplicate_or_invalid_boost" as const};
+}
+
+export async function getAutoClaimPricing(db: D1Database) {
+ const rows = await db.prepare("SELECT setting_key,setting_value FROM core_settings WHERE setting_key LIKE 'auto_claim_price_%_day'").all<{setting_key:string;setting_value:string}>();
+ const values = new Map((rows.results??[]).map(r=>[r.setting_key,r.setting_value]));
+ return [1,2,3,4].map(days=>({durationDays:days,bytPointsCost:Number(values.get("auto_claim_price_"+days+"_day"))||null}));
+}
+
+export async function purchaseCoreAutoClaim(db: D1Database,input:{
+ userId:string;durationDays:number;idempotencyKey:string;now?:Date;
+}) {
+ if(!Number.isInteger(input.durationDays)||input.durationDays<1||input.durationDays>4) return {ok:false as const,reason:"invalid_duration" as const};
+ const priceRow=await db.prepare("SELECT setting_value FROM core_settings WHERE setting_key=?").bind("auto_claim_price_"+input.durationDays+"_day").first<{setting_value:string}>();
+ const cost=Number(priceRow?.setting_value);
+ if(!Number.isSafeInteger(cost)||cost<=0) return {ok:false as const,reason:"auto_claim_price_not_configured" as const};
+ const active=await db.prepare("SELECT id FROM core_auto_claims WHERE user_id=? AND status='active' AND datetime(expires_at)>CURRENT_TIMESTAMP LIMIT 1").bind(input.userId).first<{id:string}>();
+ if(active) return {ok:false as const,reason:"auto_claim_already_active" as const};
+ const now=input.now??new Date();
+ const startsAt=now.toISOString().replace("T"," ").replace("Z","");
+ const expiresAt=new Date(now.getTime()+input.durationDays*86400000).toISOString().replace("T"," ").replace("Z","");
+ const results=await db.batch([
+  db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND currency='BYT_POINTS' AND balance>=? AND NOT EXISTS(SELECT 1 FROM core_auto_claims WHERE idempotency_key=?)").bind(cost,input.userId,cost,input.idempotencyKey),
+  db.prepare("INSERT INTO core_auto_claims(user_id,duration_days,starts_at,expires_at,byt_points_cost,idempotency_key) SELECT ?,?,?,?,?,? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING").bind(input.userId,input.durationDays,startsAt,expiresAt,cost,input.idempotencyKey)
+ ]);
+ if(!(results[0].meta.changes??0)) return {ok:false as const,reason:"insufficient_byt_points_or_duplicate" as const};
+ if(!(results[1].meta.changes??0)) return {ok:false as const,reason:"purchase_not_recorded" as const};
+ return {ok:true as const,claim:{durationDays:input.durationDays,bytPointsCost:cost,startsAt,expiresAt}};
+}
+
+export async function setCoreSetting(db:D1Database,key:string,value:string) {
+ const allowed = /^(auto_claim_price_[1-4]_day|core_boost_(standard|strong|special_event)_duration_hours)$/;
+ if(!allowed.test(key)) return false;
+ const numeric=Number(value);
+ if(!Number.isSafeInteger(numeric)||numeric<=0||numeric>1000000) return false;
+ await db.prepare("INSERT INTO core_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP").bind(key,String(numeric)).run();
+ return true;
+}
+
+export async function processCoreAutoClaims(db:D1Database,now=Date.now()) {
+ const due=await db.prepare("SELECT c.user_id,c.id AS claim_id FROM core_auto_claims c WHERE c.status='active' AND datetime(c.expires_at)>datetime(?)").bind(new Date(now).toISOString()).all<{user_id:string;claim_id:string}>();
+ let collected=0,activated=0;
+ for(const claim of due.results??[]) {
+  const cycle=await db.prepare("SELECT id,completes_at FROM core_cycles WHERE user_id=? AND status IN ('active','ready') ORDER BY activated_at DESC LIMIT 1").bind(claim.user_id).first<{id:string;completes_at:string}>();
+  if(cycle && now>=iso(cycle.completes_at)) {
+   const result=await collectCore(db,claim.user_id,now);
+   if(result.ok) collected++;
+  }
+  const stillActive=await db.prepare("SELECT id FROM core_cycles WHERE user_id=? AND status IN ('active','ready') LIMIT 1").bind(claim.user_id).first<{id:string}>();
+  if(!stillActive) {
+   const result=await activateCore(db,claim.user_id);
+   if(result.ok) activated++;
+  }
+ }
+ await db.prepare("UPDATE core_auto_claims SET status='expired' WHERE status='active' AND datetime(expires_at)<=datetime(?)").bind(new Date(now).toISOString()).run();
+ await db.prepare("UPDATE core_boosts SET status='expired' WHERE status='active' AND datetime(expires_at)<=datetime(?)").bind(new Date(now).toISOString()).run();
+ return {claimsProcessed:(due.results??[]).length,collected,activated};
 }
