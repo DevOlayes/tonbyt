@@ -53,7 +53,7 @@ export async function activateCore(db: D1Database, userId: string) {
   const activatedAt = now.toISOString().replace("T", " ").replace("Z", "");
   const completesAt = new Date(now.getTime() + CORE_CYCLE_SECONDS * 1000).toISOString().replace("T", " ").replace("Z", "");
   const result = await db.prepare(
-    "INSERT INTO core_cycles(user_id,level,rate_per_cycle,activated_at,completes_at,status) VALUES(?,'Starter',?,?,?,'active')"
+    "INSERT OR IGNORE INTO core_cycles(user_id,level,rate_per_cycle,activated_at,completes_at,status) VALUES(?,'Starter',?,?,?,'active')"
   ).bind(userId, CORE_STARTER_RATE, activatedAt, completesAt).run();
   if (!result.meta.changes) return { ok: false as const, reason: "activation_failed" as const };
   return { ok: true as const, summary: await getCoreSummary(db, userId) };
