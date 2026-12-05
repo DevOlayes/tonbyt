@@ -92,7 +92,7 @@ export async function evaluateReferralForUser(db:Db,referredUserId:string) {
  }
  const activationAt=firstCycle?.activated_at??referral.first_core_activated_at;
  if(activationAt&&!referral.active_at){
-  const qualifying=await db.prepare("SELECT id FROM activity_events WHERE user_id=? AND event_type IN ('checkin_completed','task_completed','core_cycle_collected') AND datetime(occurred_at)>datetime(?) AND datetime(occurred_at)<=datetime(?,'+7 days') ORDER BY occurred_at ASC LIMIT 1")
+  const qualifying=await db.prepare("SELECT id FROM activity_events WHERE user_id=? AND (event_type IN ('checkin_completed','core_cycle_collected') OR (event_type='task_completed' AND source_type='qualifying_task')) AND datetime(occurred_at)>datetime(?) AND datetime(occurred_at)<=datetime(?,'+7 days') ORDER BY occurred_at ASC LIMIT 1")
    .bind(referredUserId,activationAt,activationAt).first<{id:string}>();
   if(qualifying){
    await db.batch([
