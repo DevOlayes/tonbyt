@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
 import { grantInitialReward, getRewardSummary } from "./rewards";
-import { getCoreSummary, activateCore, collectCore } from "./core";
+import { getCoreSummary, activateCore, collectCore, grantCoreBoost, getAutoClaimPricing, purchaseCoreAutoClaim, setCoreSetting, processCoreAutoClaims } from "./core";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
 import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
@@ -241,6 +241,45 @@ app.post("/api/core/collect",async c=>{
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"core_cycle_collected",sourceType:"core",sourceReference:user.id,idempotencyKey:"core_cycle_collected:"+user.id+":"+Date.now()});
  return c.json({collection:{amount:result.amount,currency:result.currency},core:result.summary},200,{"Cache-Control":"no-store"});
 });
+app.get("/api/core/auto-claim/pricing",async c=>{
+ const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const pricing=await getAutoClaimPricing(c.env.DB);
+ const active=await c.env.DB.prepare("SELECT duration_days,starts_at,expires_at FROM core_auto_claims WHERE user_id=? AND status='active' AND datetime(expires_at)>CURRENT_TIMESTAMP ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+ return c.json({pricing,active},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/core/auto-claim/purchase",async c=>{
+ const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const body=await c.req.json<{durationDays?:number;idempotencyKey?:string}>().catch(()=>null);
+ if(!body||typeof body.idempotencyKey!=="string"||body.idempotencyKey.length<8||body.idempotencyKey.length>120)return c.json({error:"A valid idempotencyKey is required"},400);
+ const result=await purchaseCoreAutoClaim(c.env.DB,{userId:user.id,durationDays:Number(body.durationDays),idempotencyKey:"autoclaim:"+user.id+":"+body.idempotencyKey});
+ if(!result.ok)return c.json({error:result.reason},409);
+ return c.json({autoClaim:result.claim,pricing:await getAutoClaimPricing(c.env.DB)},201,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/core/settings",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT setting_key,setting_value,updated_at FROM core_settings ORDER BY setting_key").all();
+ return c.json({settings:rows.results??[]},200,{"Cache-Control":"no-store"});
+});
+app.put("/api/admin/core/settings",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{key?:string;value?:string|number}>().catch(()=>null);
+ if(typeof body?.key!=="string"||(typeof body.value!=="string"&&typeof body.value!=="number"))return c.json({error:"key and numeric value are required"},400);
+ if(!await setCoreSetting(c.env.DB,body.key,String(body.value)))return c.json({error:"Unsupported setting or invalid positive numeric value"},400);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id,details) VALUES(?,'core.setting.update','core_setting',?,?)").bind(a.sub,body.key,JSON.stringify({value:String(body.value)})).run();
+ return c.json({updated:true,key:body.key});
+});
+app.post("/api/admin/core/boosts",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{userId?:string;boostType?:string;sourceReference?:string;idempotencyKey?:string}>().catch(()=>null);
+ if(!body||typeof body.userId!=="string"||!["standard","strong","special_event"].includes(body.boostType??"")||typeof body.idempotencyKey!=="string"||body.idempotencyKey.length<8||body.idempotencyKey.length>120)return c.json({error:"userId, valid boostType and idempotencyKey are required"},400);
+ const exists=await c.env.DB.prepare("SELECT id FROM users WHERE id=?").bind(body.userId).first<{id:string}>();if(!exists)return c.json({error:"User not found"},404);
+ const result=await grantCoreBoost(c.env.DB,{userId:body.userId,boostType:body.boostType as "standard"|"strong"|"special_event",sourceReference:body.sourceReference??"admin",idempotencyKey:"admin-boost:"+body.idempotencyKey});
+ if(!result.ok)return c.json({error:result.reason},409);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id,details) VALUES(?,'core.boost.grant','core_boost',?,?)").bind(a.sub,body.userId,JSON.stringify({boostType:body.boostType})).run();
+ return c.json({boost:result.boost},201);
+});
 app.get("/api/rewards/summary",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); return c.json({rewards:await getRewardSummary(c.env.DB,user.id)},200,{"Cache-Control":"no-store"}); });
 app.post("/api/onboarding/complete",async c=>{
  if(c.env.FEATURE_ONBOARDING==="false")return c.json({error:"Onboarding unavailable"},503);
@@ -324,3 +363,9 @@ app.get("/admin",c=>c.redirect("/admin/",308));
 app.all("/api/*",c=>c.json({error:"Not found"},404));
 app.all("*",c=>c.env.ASSETS.fetch(c.req.raw));
 export default app;
+
+
+export async function scheduled(_controller: ScheduledController, env: Bindings, _ctx: ExecutionContext) {
+ const result=await processCoreAutoClaims(env.DB);
+ console.log(JSON.stringify({level:"info",event:"core_auto_claim_scheduled",...result}));
+}
