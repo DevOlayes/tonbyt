@@ -139,6 +139,8 @@ export async function purchaseCoreAutoClaim(db: D1Database,input:{
  userId:string;durationDays:number;idempotencyKey:string;now?:Date;
 }) {
  if(!Number.isInteger(input.durationDays)||input.durationDays<1||input.durationDays>4) return {ok:false as const,reason:"invalid_duration" as const};
+ const existing=await db.prepare("SELECT duration_days,byt_points_cost,starts_at,expires_at FROM core_auto_claims WHERE idempotency_key=?").bind(input.idempotencyKey).first<{duration_days:number;byt_points_cost:number;starts_at:string;expires_at:string}>();
+ if(existing) return {ok:true as const,claim:{durationDays:existing.duration_days,bytPointsCost:existing.byt_points_cost,startsAt:existing.starts_at,expiresAt:existing.expires_at}};
  const priceRow=await db.prepare("SELECT setting_value FROM core_settings WHERE setting_key=?").bind("auto_claim_price_"+input.durationDays+"_day").first<{setting_value:string}>();
  const cost=Number(priceRow?.setting_value);
  if(!Number.isSafeInteger(cost)||cost<=0) return {ok:false as const,reason:"auto_claim_price_not_configured" as const};
