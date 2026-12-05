@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECKIN_SCHEDULE, getCheckinMilestoneReward, calculateCheckinTransition, resolveCheckinRewardSettings } from "./checkins";
+import { CHECKIN_SCHEDULE, getCheckinMilestoneReward, calculateCheckinTransition, resolveCheckinRewardSettings, getCheckinScheduleStatuses } from "./checkins";
 
 describe("TONBYT daily check-in blueprint rewards", () => {
   it("uses the published seven-day final reward schedule", () => {
@@ -68,5 +68,27 @@ describe("TONBYT configurable check-in rewards", () => {
     expect(configured.schedule[0].tonbyt).toBe(95);
     expect(configured.schedule[1].bytPoints).toBe(0);
     expect(configured.milestones[30].tonbyt).toBe(713);
+  });
+});
+
+describe("TONBYT check-in schedule presentation", () => {
+  it("marks the first reward as current before the first claim", () => {
+    const schedule = getCheckinScheduleStatuses(0, null);
+    expect(schedule[0].status).toBe("current");
+    expect(schedule.slice(1).every((day) => day.status === "upcoming")).toBe(true);
+  });
+
+  it("marks the next cycle day as current after an unclaimed streak day", () => {
+    const schedule = getCheckinScheduleStatuses(7, null);
+    expect(schedule.slice(0, 6).every((day) => day.status === "completed")).toBe(true);
+    expect(schedule[6].status).toBe("current");
+  });
+
+  it("marks all days through the claimed schedule day as completed", () => {
+    const fullWeek = getCheckinScheduleStatuses(7, 7);
+    expect(fullWeek.every((day) => day.status === "completed")).toBe(true);
+    const newWeek = getCheckinScheduleStatuses(8, 1);
+    expect(newWeek[0].status).toBe("completed");
+    expect(newWeek.slice(1).every((day) => day.status === "upcoming")).toBe(true);
   });
 });
