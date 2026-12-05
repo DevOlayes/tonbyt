@@ -144,7 +144,7 @@ export async function purchaseCoreAutoClaim(db: D1Database,input:{
  const startsAt=now.toISOString().replace("T"," ").replace("Z","");
  const expiresAt=new Date(now.getTime()+input.durationDays*86400000).toISOString().replace("T"," ").replace("Z","");
  const results=await db.batch([
-  db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND currency='BYT_POINTS' AND balance>=? AND NOT EXISTS(SELECT 1 FROM core_auto_claims WHERE idempotency_key=?)").bind(cost,input.userId,cost,input.idempotencyKey),
+  db.prepare("UPDATE wallet_balances SET balance=balance-?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND currency='BYT_POINTS' AND balance>=? AND NOT EXISTS(SELECT 1 FROM core_auto_claims WHERE idempotency_key=? OR (user_id=? AND status='active' AND datetime(expires_at)>CURRENT_TIMESTAMP))").bind(cost,input.userId,cost,input.idempotencyKey,input.userId),
   db.prepare("INSERT INTO core_auto_claims(user_id,duration_days,starts_at,expires_at,byt_points_cost,idempotency_key) SELECT ?,?,?,?,?,? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING").bind(input.userId,input.durationDays,startsAt,expiresAt,cost,input.idempotencyKey)
  ]);
  if(!(results[0].meta.changes??0)) return {ok:false as const,reason:"insufficient_byt_points_or_duplicate" as const};
