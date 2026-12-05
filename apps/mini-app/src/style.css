@@ -350,3 +350,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .share-preview-categories span { display:block; margin-bottom:8px; color:#8D99A6; font-size:9px; letter-spacing:.12em; }
 .share-preview-categories strong { display:block; color:#F8F8F8; font-size:13px; }
 .share-preview-cta { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; margin:24px 0 14px; text-decoration:none; }
+
+/* TONBYT Core vessel */
+.core-card { overflow:hidden; }
+.core-vessel { position:relative; width:116px; height:148px; margin:22px auto 18px; overflow:hidden; display:flex; align-items:center; justify-content:center; border:2px solid rgba(106,170,216,.62); border-radius:48% 48% 40% 40% / 22% 22% 18% 18%; background:linear-gradient(180deg,rgba(50,152,240,.04),rgba(50,152,240,.1)); box-shadow:inset 0 0 22px rgba(50,152,240,.08),0 10px 30px rgba(0,0,0,.18); }
+.core-vessel-liquid { position:absolute; right:0; bottom:0; left:0; background:linear-gradient(180deg,rgba(106,170,216,.9),#3298F0 78%); transition:height .8s ease; opacity:.88; }
+.core-vessel-liquid::before { content:""; position:absolute; left:-10%; top:-7px; width:120%; height:14px; border-radius:50%; background:rgba(106,170,216,.7); }
+.core-vessel>span { position:relative; z-index:1; color:#F8F8F8; font-size:40px; text-shadow:0 2px 12px rgba(21,30,39,.45); }
+.core-card .primary-button { width:100%; margin-top:14px; }
