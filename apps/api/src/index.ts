@@ -543,11 +543,15 @@ app.post("/api/admin/challenges",async c=>{
 });
 app.patch("/api/admin/challenges/:challengeId",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
- const body=await c.req.json<{enabled?:boolean;featured?:boolean}>().catch(()=>null);
- const current=await c.env.DB.prepare("SELECT id FROM challenge_campaigns WHERE id=?").bind(c.req.param("challengeId")).first<{id:string}>();
- if(!current)return c.json({error:"Challenge not found"},404);
- if(body?.featured===true)await c.env.DB.prepare("UPDATE challenge_campaigns SET featured=0,updated_at=CURRENT_TIMESTAMP").run();
- await c.env.DB.prepare("UPDATE challenge_campaigns SET enabled=COALESCE(?,enabled),featured=COALESCE(?,featured),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(typeof body?.enabled==="boolean"?(body.enabled?1:0):null,typeof body?.featured==="boolean"?(body.featured?1:0):null,current.id).run();
+ const body=await c.req.json<any>().catch(()=>null);if(!body||typeof body!=="object")return c.json({error:"Invalid challenge update"},400);
+ const current=await c.env.DB.prepare("SELECT id,starts_at,ends_at FROM challenge_campaigns WHERE id=?").bind(c.req.param("challengeId")).first<any>();if(!current)return c.json({error:"Challenge not found"},404);
+ if(body.title!==undefined&&(typeof body.title!=="string"||!body.title.trim()||body.title.length>120))return c.json({error:"Challenge title must be 1–120 characters"},400);
+ if(body.description!==undefined&&(typeof body.description!=="string"||body.description.length>1000))return c.json({error:"Challenge description is too long"},400);
+ let startsAt=current.starts_at,endsAt=current.ends_at;
+ try{if(body.startsAt!==undefined)startsAt=new Date(body.startsAt).toISOString();if(body.endsAt!==undefined)endsAt=new Date(body.endsAt).toISOString();}catch{return c.json({error:"Invalid challenge date"},400);}
+ if(Date.parse(endsAt)<=Date.parse(startsAt))return c.json({error:"Challenge end date must be after its start date"},400);
+ if(body.featured===true)await c.env.DB.prepare("UPDATE challenge_campaigns SET featured=0,updated_at=CURRENT_TIMESTAMP").run();
+ await c.env.DB.prepare("UPDATE challenge_campaigns SET title=COALESCE(?,title),description=COALESCE(?,description),starts_at=?,ends_at=?,enabled=COALESCE(?,enabled),featured=COALESCE(?,featured),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(body.title?.trim().slice(0,120)??null,body.description?.trim().slice(0,1000)??null,startsAt,endsAt,typeof body.enabled==="boolean"?(body.enabled?1:0):null,typeof body.featured==="boolean"?(body.featured?1:0):null,current.id).run();
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'challenge.update','challenge',?)").bind(a.sub,current.id).run();
  return c.json({updated:true});
 });
