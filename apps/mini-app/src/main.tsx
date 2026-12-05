@@ -276,6 +276,7 @@ function App() {
     try {
       const result = await request("/api/core/activate", { method: "POST" });
       setCore(result.core ?? null);
+      setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
       setNotice("TONBYT Core is active. Your eight-hour cycle has started.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to activate TONBYT Core.");
@@ -307,6 +308,7 @@ function App() {
     try {
       const result = await request("/api/core/collect", { method: "POST" });
       setCore(result.core ?? null);
+      setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
       const rewardResult = await request("/api/rewards/summary");
       setRewards(rewardResult.rewards ?? null);
       setNotice("+" + Number(result.collection?.amount ?? 0).toLocaleString() + " TONBYT collected.");
