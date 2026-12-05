@@ -61,6 +61,28 @@ INSERT INTO wallet_balances(user_id,currency,balance)
 SELECT 'phase5-test-user','TONBYT',46 WHERE changes()=1
 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
 
+-- TON Connect wallet task: one successful session receives 90 TONBYT (95 x 0.95, rounded).
+INSERT INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at)
+VALUES('phase5-wallet-sub','phase5-test-user','task_wallet','reward_credited','automatic-task:phase5-test-user:connect_ton_wallet',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+ON CONFLICT(idempotency_key) DO NOTHING;
+INSERT OR IGNORE INTO task_reward_ledger(user_id,task_id,submission_id,currency,amount,idempotency_key)
+SELECT 'phase5-test-user','task_wallet','phase5-wallet-sub','TONBYT',90,'automatic-task:phase5-test-user:connect_ton_wallet:TONBYT'
+WHERE EXISTS(SELECT 1 FROM task_submissions WHERE id='phase5-wallet-sub' AND idempotency_key='automatic-task:phase5-test-user:connect_ton_wallet');
+INSERT INTO wallet_balances(user_id,currency,balance)
+SELECT 'phase5-test-user','TONBYT',90 WHERE changes()=1
+ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
+
+-- A repeated wallet-connect event must not create another submission or reward.
+INSERT INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at)
+VALUES('phase5-wallet-sub-retry','phase5-test-user','task_wallet','reward_credited','automatic-task:phase5-test-user:connect_ton_wallet',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+ON CONFLICT(idempotency_key) DO NOTHING;
+INSERT OR IGNORE INTO task_reward_ledger(user_id,task_id,submission_id,currency,amount,idempotency_key)
+SELECT 'phase5-test-user','task_wallet','phase5-wallet-sub-retry','TONBYT',90,'automatic-task:phase5-test-user:connect_ton_wallet:TONBYT'
+WHERE EXISTS(SELECT 1 FROM task_submissions WHERE id='phase5-wallet-sub-retry' AND idempotency_key='automatic-task:phase5-test-user:connect_ton_wallet');
+INSERT INTO wallet_balances(user_id,currency,balance)
+SELECT 'phase5-test-user','TONBYT',90 WHERE changes()=1
+ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
+
 -- Tracked referral sharing: unique Telegram visitors count once; self-clicks are excluded by the handler.
 INSERT INTO referral_share_links(id,user_id,token_hash) VALUES('phase5-ref-link','phase5-test-user','phase5-test-token-hash');
 INSERT OR IGNORE INTO referral_share_clicks(share_link_id,visitor_telegram_id)
@@ -101,19 +123,22 @@ SELECT CASE WHEN (SELECT status FROM task_submissions WHERE id='phase5-rejected-
  AND (SELECT review_reason FROM task_submissions WHERE id='phase5-rejected-sub')='Evidence was not reproducible'
  AND NOT EXISTS(SELECT 1 FROM task_reward_ledger WHERE submission_id='phase5-rejected-sub') THEN 1 ELSE 0 END;
 INSERT INTO phase5_test_assertions
-SELECT CASE WHEN (SELECT balance FROM wallet_balances WHERE user_id='phase5-test-user' AND currency='TONBYT')=273 THEN 1 ELSE 0 END;
+SELECT CASE WHEN (SELECT balance FROM wallet_balances WHERE user_id='phase5-test-user' AND currency='TONBYT')=363 THEN 1 ELSE 0 END;
 INSERT INTO phase5_test_assertions
 SELECT CASE WHEN (SELECT balance FROM wallet_balances WHERE user_id='phase5-test-user' AND currency='BYT_POINTS')=23 THEN 1 ELSE 0 END;
 INSERT INTO phase5_test_assertions
-SELECT CASE WHEN (SELECT COUNT(*) FROM task_reward_ledger WHERE user_id='phase5-test-user' AND currency='TONBYT')=3 THEN 1 ELSE 0 END;
+SELECT CASE WHEN (SELECT COUNT(*) FROM task_reward_ledger WHERE user_id='phase5-test-user' AND currency='TONBYT')=4 THEN 1 ELSE 0 END;
 INSERT INTO phase5_test_assertions
 SELECT CASE WHEN (SELECT COUNT(*) FROM task_daily_claims WHERE user_id='phase5-test-user')=1 THEN 1 ELSE 0 END;
 INSERT INTO phase5_test_assertions
 SELECT CASE WHEN (SELECT click_count FROM referral_share_links WHERE id='phase5-ref-link')=1 THEN 1 ELSE 0 END;
 INSERT INTO phase5_test_assertions
-SELECT CASE WHEN (SELECT enabled FROM tasks WHERE task_key='connect_ton_wallet')=1 AND (SELECT verification_method FROM tasks WHERE task_key='connect_ton_wallet')='manual' THEN 1 ELSE 0 END;
+SELECT CASE WHEN (SELECT enabled FROM tasks WHERE task_key='connect_ton_wallet')=1 AND (SELECT verification_method FROM tasks WHERE task_key='connect_ton_wallet')='automatic' THEN 1 ELSE 0 END;
 INSERT INTO phase5_test_assertions
 SELECT CASE WHEN (SELECT enabled FROM tasks WHERE task_key='first_referral_share')=1 THEN 1 ELSE 0 END;
+INSERT INTO phase5_test_assertions
+SELECT CASE WHEN (SELECT amount FROM task_reward_ledger WHERE submission_id='phase5-wallet-sub' AND currency='TONBYT')=90
+ AND (SELECT COUNT(*) FROM task_submissions WHERE user_id='phase5-test-user' AND task_id='task_wallet' AND status='reward_credited')=1 THEN 1 ELSE 0 END;
 INSERT INTO phase5_test_assertions
 SELECT CASE WHEN (SELECT COUNT(*) FROM tasks WHERE enabled=1 AND (category!='social' OR (destination_url IS NOT NULL AND trim(destination_url)!='')))>0 THEN 1 ELSE 0 END;
 
