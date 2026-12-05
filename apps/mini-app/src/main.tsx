@@ -74,7 +74,8 @@ type IdentityHistoryItem = {
   calculated_at: string;
 };
 type ActivityTimelineEvent = { event_type: string; source_type: string; occurred_at: string };
-type TaskItem = {id:string;task_key:string;category:string;title:string;description:string;instructions:string;tonbyt_reward:number;byt_points_reward:number;frequency:string;verification_method:string;destination_url:string|null;status:string;review_reason?:string|null};\ntype Challenge = {id:string;title:string;description:string;challenge_type:string;starts_at:string;ends_at:string;tonbyt_reward:number;byt_points_reward:number;featured:number;objectives:Array<{id:string;title:string;description:string;required_count:number;completed_count:number;complete:boolean}>;claimed:boolean;claimable:boolean};
+type TaskItem = {id:string;task_key:string;category:string;title:string;description:string;instructions:string;tonbyt_reward:number;byt_points_reward:number;frequency:string;verification_method:string;destination_url:string|null;status:string;review_reason?:string|null};
+type Challenge = {id:string;title:string;description:string;challenge_type:string;starts_at:string;ends_at:string;tonbyt_reward:number;byt_points_reward:number;featured:number;objectives:Array<{id:string;title:string;description:string;required_count:number;completed_count:number;complete:boolean}>;claimed:boolean;claimable:boolean};
 type SharePreview = { cardType: string; seniorityCategory: string | null; activityCategory: string | null; combinedTitle: string; percentiles: string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -101,7 +102,10 @@ function App() {
   const [sharePreview, setSharePreview] = useState<SharePreview | null>(null);
   const [shareBotUrl, setShareBotUrl] = useState("");
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
-  const [tasks,setTasks]=useState<TaskItem[]>([]);\n  const [challenges,setChallenges]=useState<Challenge[]>([]);\n  const [leaderboards,setLeaderboards]=useState<{community:Array<any>;challenges:Array<any>}>({community:[],challenges:[]});\n  const [challengeBusy,setChallengeBusy]=useState<string|null>(null);
+  const [tasks,setTasks]=useState<TaskItem[]>([]);
+  const [challenges,setChallenges]=useState<Challenge[]>([]);
+  const [leaderboards,setLeaderboards]=useState<{community:Array<any>;challenges:Array<any>}>({community:[],challenges:[]});
+  const [challengeBusy,setChallengeBusy]=useState<string|null>(null);
   const [taskDrafts,setTaskDrafts]=useState<Record<string,string>>({});
   const [taskBusy,setTaskBusy]=useState<string|null>(null);
   const [referralShareUrl,setReferralShareUrl]=useState("");
@@ -211,7 +215,9 @@ function App() {
         setUser(profile.user);
         setName(profile.user.display_name || "");
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
-        try { setTasks(await request("/api/tasks").then(result=>result.tasks??[])); } catch { setTasks([]); }\n        try { setChallenges(await request("/api/challenges").then(result=>result.challenges??[])); } catch { setChallenges([]); }\n        try { const [community,challengeBoard]=await Promise.all([request("/api/leaderboards/weekly-community"),request("/api/leaderboards/challenges")]); setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[]}); } catch { setLeaderboards({community:[],challenges:[]}); }
+        try { setTasks(await request("/api/tasks").then(result=>result.tasks??[])); } catch { setTasks([]); }
+        try { setChallenges(await request("/api/challenges").then(result=>result.challenges??[])); } catch { setChallenges([]); }
+        try { const [community,challengeBoard]=await Promise.all([request("/api/leaderboards/weekly-community"),request("/api/leaderboards/challenges")]); setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[]}); } catch { setLeaderboards({community:[],challenges:[]}); }
         try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }
         try { const checkinResult = await request("/api/checkins/calendar"); setCheckins(checkinResult.checkins ?? null); } catch { setCheckins(null); }
         try { const autoClaimResult = await request("/api/core/auto-claim/pricing"); setAutoClaimPricing(autoClaimResult.pricing ?? []); setAutoClaimActive(autoClaimResult.active ?? null); } catch { setAutoClaimPricing([]); setAutoClaimActive(null); }
