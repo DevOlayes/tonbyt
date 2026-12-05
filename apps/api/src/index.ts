@@ -11,6 +11,7 @@ import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
 import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, applyGlobalReduction } from "./tasks";
 import { verifyTonProof, normalizeTonWalletAddress } from "./ton-proof";
+import { getRewardReconciliation, getMonthlyRewardBudgetStatus, setMonthlyRewardBudget } from "./reward-audit";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
@@ -355,6 +356,28 @@ app.post("/api/core/auto-claim/purchase",async c=>{
  const result=await purchaseCoreAutoClaim(c.env.DB,{userId:user.id,durationDays:Number(body.durationDays),idempotencyKey:"autoclaim:"+user.id+":"+body.idempotencyKey});
  if(!result.ok)return c.json({error:result.reason},409);
  return c.json({autoClaim:result.claim,pricing:await getAutoClaimPricing(c.env.DB)},201,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/rewards/reconciliation",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"audit.read"))return c.json({error:"Forbidden"},403);
+ return c.json({reconciliation:await getRewardReconciliation(c.env.DB)},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/rewards/budgets",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ return c.json(await getMonthlyRewardBudgetStatus(c.env.DB),200,{"Cache-Control":"no-store"});
+});
+app.put("/api/admin/rewards/budgets",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{currency?:string;monthlyLimit?:number|null}>().catch(()=>null);
+ if(!body||!["TONBYT","BYT_POINTS"].includes(body.currency??"")||
+   !(body.monthlyLimit===null||(typeof body.monthlyLimit==="number"&&Number.isSafeInteger(body.monthlyLimit)&&body.monthlyLimit>0)))
+   return c.json({error:"Provide TONBYT or BYT_POINTS and a positive integer monthlyLimit, or null to leave monitoring unconfigured"},400);
+ const ok=await setMonthlyRewardBudget(c.env.DB,body.currency as "TONBYT"|"BYT_POINTS",body.monthlyLimit!,a.sub);
+ if(!ok)return c.json({error:"Invalid monthly budget"},400);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,'reward.budget.update','reward_budget')").bind(a.sub).run();
+ return c.json({updated:true,...await getMonthlyRewardBudgetStatus(c.env.DB)},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/admin/core/settings",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
