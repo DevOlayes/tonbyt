@@ -194,10 +194,10 @@ function App() {
     setCoreBusy(true);setError("");setNotice("");
     try {
       const response=await fetch(API+"/api/admin/social-tasks/"+encodeURIComponent(item.setting_key),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({url:item.destination_url??"",enabled:enable})});
-      const data=await response.json() as {error?:string;enabled?:boolean};
+      const data=await response.json() as {error?:string;enabled?:boolean;webhookActivated?:boolean};
       if(!response.ok)throw new Error(data.error??"Unable to save social destination.");
       setSocialTasks(old=>old.map(row=>row.setting_key===item.setting_key?{...row,enabled:data.enabled?1:0,destination_url:item.destination_url}:row));
-      setNotice(item.display_name+" settings saved.");
+      setNotice(item.display_name+" settings saved."+(item.setting_key==="telegram_channel"&&enable?(data.webhookActivated?" Telegram membership webhook activated.":" Membership webhook activation will be retried when bot credentials are configured."):""));
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to save social destination.");}
     finally{setCoreBusy(false);}
   };
