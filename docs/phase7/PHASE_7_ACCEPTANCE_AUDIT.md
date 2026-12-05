@@ -20,6 +20,6 @@ Blueprint source: TONBYT Master Project Blueprint, section 13 “Mystery Gift Bo
 
 ## Not yet launch-enabled
 - All four tiers remain disabled and legal review remains unrecorded. Owner/legal approval is required before any live opening.
-- Full visual Admin dashboard controls and reporting are part of Phase 8; Phase 7 provides owner-protected configuration APIs now.
+- Full visual Admin dashboard controls and reporting are part of Phase 8; Phase 7 provides owner-protected configuration and opening-inspection APIs now.
 - Real Telegram user opening, wallet/points journey, and visual acceptance are deferred to owner final testing as instructed.
 - No production database or Worker is changed.
