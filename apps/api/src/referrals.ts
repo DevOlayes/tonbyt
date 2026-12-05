@@ -171,7 +171,6 @@ export async function getFoundersStatus(db:Db,userId:string) {
 export async function requestFoundersReview(db:Db,userId:string) {
  const status=await getFoundersStatus(db,userId);
  if(!status.canRequestReview||!status.eligibleTier)return {ok:false as const,reason:"founders_requirements_not_met" as const};
- const key="founders-tier:"+userId+":"+status.eligibleTier.key;
  const row=await db.prepare("INSERT INTO founders_qualification_reviews(user_id,tier_key,status) VALUES(?,?,'pending') ON CONFLICT(user_id,tier_key) DO UPDATE SET status='pending',review_reason=NULL,reviewed_by=NULL,reviewed_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE founders_qualification_reviews.status='rejected' RETURNING id,status").bind(userId,status.eligibleTier.key).first<{id:string;status:string}>();
  return row?{ok:true as const,review:row}:{ok:false as const,reason:"review_already_exists" as const};
 }
@@ -183,8 +182,16 @@ export async function reviewFoundersQualification(db:Db,reviewId:string,adminId:
   await db.prepare("UPDATE founders_qualification_reviews SET status='rejected',review_reason=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind((reason??"").slice(0,1000)||"Requirements could not be verified.",adminId,reviewId).run();
   return {ok:true as const,status:"rejected" as const};
  }
- const status=await getFoundersStatus(db,row.user_id);
- if(!status.campaign.open||!status.eligibleTier||status.eligibleTier.key!==row.tier_key||!Object.values(status.requirements).every(Boolean))return {ok:false as const,reason:"founders_requirements_changed" as const};
+ const [campaign,tierRow,count,identity,channel,wallet]=await Promise.all([
+  db.prepare("SELECT enabled,starts_at,ends_at FROM founders_campaign_settings WHERE id='default'").first<{enabled:number;starts_at:string|null;ends_at:string|null}>(),
+  db.prepare("SELECT tier_key,qualified_referrals_required,tonbyt_reward,byt_points_reward,enabled FROM founders_tiers WHERE tier_key=?").bind(row.tier_key).first<{tier_key:string;qualified_referrals_required:number;tonbyt_reward:number;byt_points_reward:number;enabled:number}>(),
+  db.prepare("SELECT COUNT(*) AS total FROM referral_attributions WHERE referrer_user_id=? AND qualified_at IS NOT NULL").bind(row.user_id).first<{total:number}>(),
+  db.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL LIMIT 1").bind(row.user_id).first<{id:string}>(),
+  db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='join_official_channel' LIMIT 1").bind(row.user_id).first<{id:string}>(),
+  db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(row.user_id).first<{id:string}>()
+ ]);
+ const now=Date.now(),starts=campaign?.starts_at?Date.parse(campaign.starts_at.replace(" ","T")+"Z"):-Infinity,ends=campaign?.ends_at?Date.parse(campaign.ends_at.replace(" ","T")+"Z"):Infinity;
+ if(!campaign||campaign.enabled!==1||now<starts||now>ends||!tierRow||tierRow.enabled!==1||(count?.total??0)<tierRow.qualified_referrals_required||!identity||!channel||!wallet)return {ok:false as const,reason:"founders_requirements_changed" as const};
  const tier=FOUNDERS_TIERS.find(x=>x.key===row.tier_key);
  if(!tier)return {ok:false as const,reason:"unknown_tier" as const};
  const key="founders-tier:"+row.user_id+":"+row.tier_key;
