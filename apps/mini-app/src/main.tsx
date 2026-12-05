@@ -613,7 +613,7 @@ function App() {
           </section>
           <section className="participation-card" aria-labelledby="founders-title">
             <div className="participation-card-heading"><div><p className="eyebrow">TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">Founders</h2></div><span className="participation-status">{foundersData?.campaign?.open?"CAMPAIGN OPEN":"CAMPAIGN CLOSED"}</span></div>
-            <p className="participation-disclaimer">{foundersData?.campaign?.name ?? "TONBYT Founding Whitelist"} · {foundersData?.qualifiedReferrals ?? 0} qualified direct referrals.</p>
+            <p className="participation-disclaimer">{foundersData?.campaign?.name ?? "TONBYT Founding Whitelist"} · {foundersData?.qualifiedReferrals ?? 0} qualified direct referrals.</p>\n            <p className="participation-disclaimer">Wallet connection does not require a deposit. Approved Founders receive Founding Member status, an exclusive badge, early access to selected future features and higher-tier campaign access; undefined financial benefits are not promised.</p>
             <div className="participation-detail"><span>Identity discovery</span><strong>{foundersData?.requirements?.identityDiscovery?"Complete":"Required"}</strong></div>
             <div className="participation-detail"><span>Official TONBYT channel</span><strong>{foundersData?.requirements?.officialChannel?"Joined":"Required"}</strong></div>
             <div className="participation-detail"><span>TON wallet</span><strong>{foundersData?.requirements?.tonWallet?"Connected":"Required"}</strong></div>
