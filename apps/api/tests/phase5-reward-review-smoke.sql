@@ -33,24 +33,24 @@ ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excl
 
 -- Daily automatic reward: a second activation event on the same day must not credit again.
 INSERT INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at)
-VALUES('phase5-auto-sub-1','phase5-test-user','task_core_activate','reward_credited','automatic-task:phase5-test-user:activate_core_daily:2026-12-05',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+VALUES('phase5-auto-sub-1','phase5-test-user','task_core_activate','reward_credited','automatic-task:phase5-test-user:activate_core_daily:'||date('now'),CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
 ON CONFLICT(idempotency_key) DO NOTHING;
 INSERT OR IGNORE INTO task_daily_claims(user_id,task_id,claim_date,submission_id)
-SELECT 'phase5-test-user','task_core_activate','2026-12-05','phase5-auto-sub-1' WHERE changes()=1;
+SELECT 'phase5-test-user','task_core_activate',date('now'),'phase5-auto-sub-1' WHERE changes()=1;
 INSERT OR IGNORE INTO task_reward_ledger(user_id,task_id,submission_id,currency,amount,idempotency_key)
-SELECT 'phase5-test-user','task_core_activate','phase5-auto-sub-1','TONBYT',46,'automatic-task:phase5-test-user:activate_core_daily:2026-12-05:TONBYT'
-WHERE EXISTS(SELECT 1 FROM task_submissions WHERE id='phase5-auto-sub-1' AND idempotency_key='automatic-task:phase5-test-user:activate_core_daily:2026-12-05');
+SELECT 'phase5-test-user','task_core_activate','phase5-auto-sub-1','TONBYT',46,'automatic-task:phase5-test-user:activate_core_daily:'||date('now')||':TONBYT'
+WHERE EXISTS(SELECT 1 FROM task_submissions WHERE id='phase5-auto-sub-1' AND idempotency_key='automatic-task:phase5-test-user:activate_core_daily:'||date('now'));
 INSERT INTO wallet_balances(user_id,currency,balance)
 SELECT 'phase5-test-user','TONBYT',46 WHERE changes()=1
 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
 INSERT INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at)
-VALUES('phase5-auto-sub-2','phase5-test-user','task_core_activate','reward_credited','automatic-task:phase5-test-user:activate_core_daily:2026-12-05',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
+VALUES('phase5-auto-sub-2','phase5-test-user','task_core_activate','reward_credited','automatic-task:phase5-test-user:activate_core_daily:'||date('now'),CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
 ON CONFLICT(idempotency_key) DO NOTHING;
 INSERT OR IGNORE INTO task_daily_claims(user_id,task_id,claim_date,submission_id)
-SELECT 'phase5-test-user','task_core_activate','2026-12-05','phase5-auto-sub-2' WHERE changes()=1;
+SELECT 'phase5-test-user','task_core_activate',date('now'),'phase5-auto-sub-2' WHERE changes()=1;
 INSERT OR IGNORE INTO task_reward_ledger(user_id,task_id,submission_id,currency,amount,idempotency_key)
-SELECT 'phase5-test-user','task_core_activate','phase5-auto-sub-2','TONBYT',46,'automatic-task:phase5-test-user:activate_core_daily:2026-12-05:TONBYT'
-WHERE EXISTS(SELECT 1 FROM task_submissions WHERE id='phase5-auto-sub-2' AND idempotency_key='automatic-task:phase5-test-user:activate_core_daily:2026-12-05');
+SELECT 'phase5-test-user','task_core_activate','phase5-auto-sub-2','TONBYT',46,'automatic-task:phase5-test-user:activate_core_daily:'||date('now')||':TONBYT'
+WHERE EXISTS(SELECT 1 FROM task_submissions WHERE id='phase5-auto-sub-2' AND idempotency_key='automatic-task:phase5-test-user:activate_core_daily:'||date('now'));
 INSERT INTO wallet_balances(user_id,currency,balance)
 SELECT 'phase5-test-user','TONBYT',46 WHERE changes()=1
 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP;
