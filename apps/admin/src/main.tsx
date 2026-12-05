@@ -12,6 +12,7 @@ type TelegramWebhook = { configured: boolean; url: string; pendingUpdateCount: n
 type CoreSetting = { setting_key:string; setting_value:string };
 type SocialTask = {setting_key:string;display_name:string;destination_url:string|null;enabled:number};
 type TaskSubmission = {id:string;user_id:string;first_name:string;username:string|null;task_key:string;title:string;status:string;submission_text:string|null;submitted_at:string|null};
+type ChallengeAdmin = {id:string;title:string;description:string;challenge_type:string;starts_at:string;ends_at:string;enabled:number;featured:number;objective_count:number;participant_count:number};
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem(KEY) ?? "");
@@ -22,6 +23,8 @@ function App() {
   const [coreSettings, setCoreSettings] = useState<Record<string,string>>({});
   const [socialTasks,setSocialTasks]=useState<SocialTask[]>([]);
   const [taskSubmissions,setTaskSubmissions]=useState<TaskSubmission[]>([]);
+  const [challenges,setChallenges]=useState<ChallengeAdmin[]>([]);
+  const [challengeDraft,setChallengeDraft]=useState({title:"",description:"",challengeType:"weekly",startsAt:new Date().toISOString().slice(0,16),endsAt:new Date(Date.now()+7*86400000).toISOString().slice(0,16),objectiveTitle:"Complete 3 verified activities",objectiveDescription:"Complete qualifying TONBYT activities during this challenge.",eventType:"task_completed",requiredCount:"3",featured:true});
   const [reviewReasons,setReviewReasons]=useState<Record<string,string>>({});
   const [exceptionalBonuses,setExceptionalBonuses]=useState<Record<string,{tonbyt:string;bytPoints:string}>>({});
   const [reviewBusy,setReviewBusy]=useState<string|null>(null);
@@ -58,6 +61,8 @@ function App() {
       if(queueResponse.ok){const queueData=await queueResponse.json() as {submissions:TaskSubmission[]};setTaskSubmissions(queueData.submissions);}
     }
     if (adminData.admin.role === "owner") {
+      const challengesResponse=await fetch(API+"/api/admin/challenges",{headers});
+      if(challengesResponse.ok){const challengeData=await challengesResponse.json() as {challenges:ChallengeAdmin[]};setChallenges(challengeData.challenges);}
       const settingsResponse = await fetch(API + "/api/admin/core/settings", { headers });
       if (settingsResponse.ok) { const settingsData = await settingsResponse.json() as {settings:CoreSetting[]}; setCoreSettings(Object.fromEntries(settingsData.settings.map((item)=>[item.setting_key,item.setting_value]))); }
       const webhookResponse = await fetch(API + "/api/admin/telegram/webhook", { headers });
@@ -139,6 +144,30 @@ function App() {
       setNotice(decision==="approve"?"Task approved and reward credited.":"Task submission rejected.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to review task submission.");}
     finally{setReviewBusy(null);}
+  };
+
+  const createChallenge = async (event:React.FormEvent) => {
+    event.preventDefault();setCoreBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/challenges",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({title:challengeDraft.title,description:challengeDraft.description,challengeType:challengeDraft.challengeType,startsAt:new Date(challengeDraft.startsAt).toISOString(),endsAt:new Date(challengeDraft.endsAt).toISOString(),featured:challengeDraft.featured,objectives:[{title:challengeDraft.objectiveTitle,description:challengeDraft.objectiveDescription,eventType:challengeDraft.eventType,requiredCount:Number(challengeDraft.requiredCount)}]})});
+      const data=await response.json() as {error?:string};
+      if(!response.ok)throw new Error(data.error??"Unable to create challenge.");
+      const refreshed=await fetch(API+"/api/admin/challenges",{headers:{Authorization:"Bearer "+token}});
+      if(refreshed.ok){const result=await refreshed.json() as {challenges:ChallengeAdmin[]};setChallenges(result.challenges);}
+      setChallengeDraft(old=>({...old,title:"",description:""}));setNotice("Challenge created successfully.");
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create challenge.");}
+    finally{setCoreBusy(false);}
+  };
+  const updateChallenge = async (item:ChallengeAdmin,enabled:boolean,featured=item.featured===1) => {
+    setCoreBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/challenges/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({enabled,featured})});
+      const data=await response.json() as {error?:string};
+      if(!response.ok)throw new Error(data.error??"Unable to update challenge.");
+      setChallenges(old=>old.map(row=>row.id===item.id?{...row,enabled:enabled?1:0,featured:featured?1:0}:featured?{...row,featured:0}:row));
+      setNotice("Challenge settings updated.");
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to update challenge.");}
+    finally{setCoreBusy(false);}
   };
 
   const saveSocialTask = async (item:SocialTask,enable=true) => {
@@ -264,6 +293,26 @@ function App() {
                 <div className="review-actions"><button disabled={reviewBusy===item.id} onClick={()=>void reviewSubmission(item,"approve")}>Approve & credit reward</button><button className="secondary-button" disabled={reviewBusy===item.id||!(reviewReasons[item.id]??"").trim()} onClick={()=>void reviewSubmission(item,"reject")}>Reject submission</button></div>
               </section>)}
             </div>}
+            {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
+          </article>
+        )}
+        {admin.role === "owner" && (
+          <article className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">PHASE 5 · SPECIAL CAMPAIGNS</p><h2>Challenge management</h2><p className="muted">Create date-bounded challenges with server-verified objectives. Rewards follow the master blueprint.</p></div><span className="count-pill">{challenges.length} campaigns</span></div>
+            <form onSubmit={createChallenge} className="core-setting-grid">
+              <label>Challenge title<input required maxLength={120} value={challengeDraft.title} onChange={e=>setChallengeDraft(old=>({...old,title:e.target.value}))}/></label>
+              <label>Challenge type<select value={challengeDraft.challengeType} onChange={e=>setChallengeDraft(old=>({...old,challengeType:e.target.value}))}><option value="weekly">Weekly · 475 + 95</option><option value="monthly">Monthly · 950 + 285</option><option value="seasonal">Seasonal · 713 + 190</option><option value="limited_time">Limited-time · 285 + 48</option><option value="founding_member">Founding-member · 950 + 285</option></select></label>
+              <label>Description<textarea required maxLength={1000} value={challengeDraft.description} onChange={e=>setChallengeDraft(old=>({...old,description:e.target.value}))}/></label>
+              <label>Starts<input type="datetime-local" required value={challengeDraft.startsAt} onChange={e=>setChallengeDraft(old=>({...old,startsAt:e.target.value}))}/></label>
+              <label>Ends<input type="datetime-local" required value={challengeDraft.endsAt} onChange={e=>setChallengeDraft(old=>({...old,endsAt:e.target.value}))}/></label>
+              <label>Verified objective<select value={challengeDraft.eventType} onChange={e=>setChallengeDraft(old=>({...old,eventType:e.target.value}))}><option value="task_completed">Qualifying task completions</option><option value="checkin_completed">Daily check-ins</option><option value="core_cycle_collected">Core collections</option></select></label>
+              <label>Objective title<input required value={challengeDraft.objectiveTitle} onChange={e=>setChallengeDraft(old=>({...old,objectiveTitle:e.target.value}))}/></label>
+              <label>Objective description<input required value={challengeDraft.objectiveDescription} onChange={e=>setChallengeDraft(old=>({...old,objectiveDescription:e.target.value}))}/></label>
+              <label>Required verified events<input type="number" min="1" max="1000" required value={challengeDraft.requiredCount} onChange={e=>setChallengeDraft(old=>({...old,requiredCount:e.target.value}))}/></label>
+              <label><input type="checkbox" checked={challengeDraft.featured} onChange={e=>setChallengeDraft(old=>({...old,featured:e.target.checked}))}/> Feature this challenge</label>
+              <button className="integration-action" disabled={coreBusy||!challengeDraft.title.trim()||!challengeDraft.description.trim()||Number(challengeDraft.requiredCount)<1}>Create challenge</button>
+            </form>
+            <div className="review-queue">{challenges.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.challenge_type.replaceAll("_"," ")} · {item.objective_count} objectives · {item.participant_count} completions</p></div><span className={item.enabled?"status status-complete":"status status-pending"}>{item.enabled?"ENABLED":"PAUSED"}</span></div><div className="review-actions"><button disabled={coreBusy} onClick={()=>void updateChallenge(item,item.enabled!==1)}>{item.enabled?"Pause":"Activate"}</button><button className="secondary-button" disabled={coreBusy||item.featured===1} onClick={()=>void updateChallenge(item,item.enabled===1,true)}>Feature</button></div></section>)}</div>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
         )}
