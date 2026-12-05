@@ -1,7 +1,7 @@
 # Phase 4 Acceptance Audit
 
 **Audit date:** 5 December 2026  
-**Status:** OPEN — database and code-level regression checks pass; deployed runtime acceptance is blocked.
+**Status:** OPEN — database, code-level regression, deployment, and deployed API smoke gates pass; full authenticated/economic acceptance remains pending.
 
 ## Scope
 
@@ -55,7 +55,7 @@ A temporary, uniquely named test user was created in the development database, e
 | Mini App/Admin/API build | PASS | CI run `47464077425` and later validation jobs |
 | D1 migrations 0001–0015 | PASS | `d1_migrations` verified on `tonbyt-dev` |
 | D1 schema/constraint/idempotency smoke | PASS | Temporary fixture test described above; fixture removed |
-| Deployed Phase 4 API smoke | BLOCKED | The deployed Worker still returns HTTP 404 for `/api/checkins/summary`; current Phase 4 routes are not deployed |
+| Deployed Phase 4 API smoke | PASS | Worker deployed to development as version `dda72c93-0097-49f1-a359-d0b9cb5b2531`; CI run `47486911639` passed Phase 1 + Phase 4 deployed route/auth smoke checks. The smoke route was corrected from the nonexistent `/api/checkins/summary` to the implemented `/api/checkins/calendar`. |
 | Full authenticated Core/check-in journey | NOT RUN | Development D1 has no user records/test session; no real-user reward mutation was attempted |
 | Task/referral progression producers | NOT IMPLEMENTED | No task-completion or verified-referral producer/workflow is present yet; those belong to the planned Phase 5/6 work |
 | Auto-Claim/boost operational configuration | PENDING | Admin price and duration settings are blank; product-owner values are required |
@@ -63,16 +63,16 @@ A temporary, uniquely named test user was created in the development database, e
 
 ## Why Phase 4 remains open
 
-The latest deployed `tonbyt-api-dev` Worker version observed during this audit was version 31, deployed on 4 December 2026 at 23:57 UTC. The new Phase 4 API paths returned 404 from that deployed Worker. The code has passed typecheck, unit tests, and build, but a successful build is not a deployment. The updated deployed smoke gate correctly fails until the current `main` build is deployed to the development Worker.
+The `tonbyt-api-dev` Worker is now deployed from `main` commit `60fe804c12f3c974fa317755085c90c7a7d1a774`, as version `dda72c93-0097-49f1-a359-d0b9cb5b2531` (100% traffic). Cloudflare Workers Builds completed successfully, confirmed that no D1 migrations remained to apply, uploaded the Worker and static assets, and deployed the scheduled trigger. The first smoke rerun exposed a test-path typo (`/api/checkins/summary`); the implemented route is `/api/checkins/calendar`. I corrected the smoke test, redeployed the updated `main` commit, and the latest CI run `47486911639` passed both validation and deployed Phase 1 + Phase 4 API smoke jobs.
 
 Additionally, Core levels above the check-in-only thresholds depend on qualifying task and verified direct-referral events. The event counter infrastructure exists, but the corresponding Phase 5 task and Phase 6 referral workflows are not implemented. Those thresholds therefore cannot yet be accepted end-to-end.
 
 ## Required to close Phase 4
 
-1. Deploy the current `main` build to the **development** Worker and rerun the deployed Phase 4 smoke checks.
+1. Deployment to the **development** Worker and deployed Phase 4 smoke checks are complete and passing.
 2. Configure approved Auto-Claim prices and boost durations in Admin; do not invent economic values.
 3. Complete an authenticated end-to-end test using an approved test account, covering check-in, streak/milestone rewards, Core activation/collection, boost cap, and Auto-Claim.
 4. Triage and resolve the reported npm advisories.
 5. Keep task/referral level thresholds marked as dependent on Phase 5/6 until their real server-side event producers are implemented and tested.
 
-**Decision:** Phase 4 remains OPEN. Database and code-level regression work is materially advanced, but the deployed runtime gate and full upstream progression integrations are not yet accepted.
+**Decision:** Phase 4 remains OPEN. The development Worker deployment and deployed route/auth smoke gate now pass. Closure still requires approved Auto-Claim/boost configuration, a full authenticated end-to-end test, and dependency advisory triage. Task/referral progression producers remain Phase 5/6 dependencies.
