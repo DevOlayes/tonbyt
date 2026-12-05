@@ -13,3 +13,15 @@ CREATE TABLE IF NOT EXISTS reward_policy_versions (
 );
 CREATE INDEX IF NOT EXISTS idx_reward_policy_active
  ON reward_policy_versions(reward_type,currency,effective_from,effective_until);
+
+-- Policy versions are append-only so historical reward decisions remain auditable.
+CREATE TRIGGER IF NOT EXISTS trg_reward_policy_versions_no_update
+BEFORE UPDATE ON reward_policy_versions
+BEGIN
+ SELECT RAISE(ABORT,'reward policy versions are immutable');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_reward_policy_versions_no_delete
+BEFORE DELETE ON reward_policy_versions
+BEGIN
+ SELECT RAISE(ABORT,'reward policy versions are immutable');
+END;
