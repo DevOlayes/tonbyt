@@ -421,10 +421,11 @@ app.get("/api/admin/tasks/submissions",async c=>{
 app.post("/api/admin/tasks/submissions/:submissionId/review",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
  if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
- const body=await c.req.json<{decision?:"approve"|"reject";reason?:string}>().catch(()=>null);
+ const body=await c.req.json<{decision?:"approve"|"reject";reason?:string;exceptionalBonus?:{tonbyt?:number;bytPoints?:number}}>().catch(()=>null);
  if(body?.decision!=="approve"&&body?.decision!=="reject")return c.json({error:"decision must be approve or reject"},400);
- const result=await reviewTask(c.env.DB,a.sub,c.req.param("submissionId"),body.decision,body.reason);
- if(!result.ok)return c.json({error:result.reason},404);
+ const bonus={tonbyt:body.exceptionalBonus?.tonbyt??0,bytPoints:body.exceptionalBonus?.bytPoints??0};
+ const result=await reviewTask(c.env.DB,a.sub,c.req.param("submissionId"),body.decision,body.reason,bonus);
+ if(!result.ok)return c.json({error:result.reason},result.reason==="invalid_exceptional_bonus"?400:404);
  if(result.status==="reward_credited"&&result.qualifyingForCore){
   await recordActivityEvent(c.env.DB,{userId:result.userId,eventType:"task_completed",sourceType:"qualifying_task",sourceReference:result.taskKey,idempotencyKey:"qualifying-task:"+c.req.param("submissionId")});
  }
