@@ -435,6 +435,21 @@ app.get("/api/tasks",async c=>{
  if(!user)return c.json({error:"User not found"},404);
  return c.json({tasks:await listTasks(c.env.DB,user.id)},200,{"Cache-Control":"no-store"});
 });
+app.post("/api/tasks/wallet/connect",async c=>{
+ const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const body=await c.req.json<{address?:string;appName?:string}>().catch(()=>null);
+ if(typeof body?.address!=="string"||body.address.length<20||body.address.length>128||typeof body.appName!=="string"||body.appName.length<1||body.appName.length>100)return c.json({error:"A valid connected TON wallet and wallet app are required"},400);
+ const task=await c.env.DB.prepare("SELECT id FROM tasks WHERE task_key='connect_ton_wallet' AND enabled=1 AND verification_method='automatic'").first<{id:string}>();
+ if(!task)return c.json({error:"Automatic wallet rewards are not enabled"},409);
+ const result=await completeAutomaticTask(c.env.DB,user.id,"connect_ton_wallet");
+ if(!result.ok){
+  const existing=await c.env.DB.prepare("SELECT id FROM task_submissions WHERE user_id=? AND task_id=? AND status='reward_credited' LIMIT 1").bind(user.id,task.id).first<{id:string}>();
+  return c.json({ok:true,rewardCredited:false,alreadyCredited:Boolean(existing)},200,{"Cache-Control":"no-store"});
+ }
+ return c.json({ok:true,rewardCredited:true,amounts:result.amounts},200,{"Cache-Control":"no-store"});
+});
 app.post("/api/tasks/:taskId/start",async c=>{
  const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);
  const user=await c.env.DB.prepare("SELECT id,onboarding_completed_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;onboarding_completed_at:string|null}>();
