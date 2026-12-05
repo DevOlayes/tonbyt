@@ -30,6 +30,7 @@ type User = {
 };
 
 type CoreSummary = { level: string; ratePerCycle: number; cycleDurationSeconds: number; progress?: {checkins:number;qualifyingTasks:number;verifiedDirectReferrals:number;nextLevel?:{name:string;rate:number;checkins:number;tasks:number;referrals:number}|null}; boost?: {percentage:number;boosts:Array<{boost_type:string;percentage:number;expires_at:string}>}; cycle: { id: string; activated_at: string; completes_at: string; status: string } | null; canActivate: boolean; canCollect: boolean; progressSeconds: number; remainingSeconds: number; accumulated: number };
+type CheckinSummary = { today:string; currentStreak:number; lastCheckinDate:string|null; graceDaysAvailable:number; successesSinceGrace:number; canClaim:boolean; todayClaim?:unknown; schedule:Array<{day:number;tonbyt:number;bytPoints:number;status:string}>; recent:Array<{checkin_date:string;streak_day:number;schedule_day:number;grace_day_used:number}>; nextMilestone:number|null };
 type RewardSummary = { balances: { TONBYT: number; BYT_POINTS: number }; ledger: Array<{ currency: "TONBYT" | "BYT_POINTS"; amount: number; reward_type: string; created_at: string }> };
 type ParticipationSummary = {
   tonbytTenure: { status: string; firstSeenAt: string; days: number | null };
@@ -82,6 +83,8 @@ function App() {
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
   const [rewards, setRewards] = useState<RewardSummary | null>(null);
   const [core, setCore] = useState<CoreSummary | null>(null);
+  const [checkins, setCheckins] = useState<CheckinSummary | null>(null);
+  const [checkinBusy, setCheckinBusy] = useState(false);
   const [coreBusy, setCoreBusy] = useState(false);
   const [autoClaimPricing, setAutoClaimPricing] = useState<Array<{durationDays:number;bytPointsCost:number|null}>>([]);
   const [autoClaimActive, setAutoClaimActive] = useState<{duration_days:number;expires_at:string}|null>(null);
@@ -113,7 +116,7 @@ function App() {
     });
     const data = await response.json().catch(() => ({})) as {
       user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
-      identity?: IdentitySummary; history?: IdentityHistoryItem[]; core?: CoreSummary; collection?: { amount: number; currency: "TONBYT" };
+      identity?: IdentitySummary; history?: IdentityHistoryItem[]; core?: CoreSummary; checkins?: CheckinSummary; checkin?: {tonbytReward:number;bytPointsReward:number;milestoneTonbyt:number;milestoneBytPoints:number;streakDay:number;graceDayUsed:boolean;graceDayEarned:boolean}; collection?: { amount: number; currency: "TONBYT" };
       consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; autoClaim?: {durationDays:number;bytPointsCost:number;startsAt:string;expiresAt:string}; error?: string;
     };
     if (!response.ok) {
@@ -180,6 +183,7 @@ function App() {
         setName(profile.user.display_name || "");
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
         try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }
+        try { const checkinResult = await request("/api/checkins/calendar"); setCheckins(checkinResult.checkins ?? null); } catch { setCheckins(null); }
         try { const autoClaimResult = await request("/api/core/auto-claim/pricing"); setAutoClaimPricing(autoClaimResult.pricing ?? []); setAutoClaimActive(autoClaimResult.active ?? null); } catch { setAutoClaimPricing([]); setAutoClaimActive(null); }
         let eligibleByEstimate = false;
         try {
@@ -227,6 +231,23 @@ function App() {
       void refreshCore().catch(() => { /* The server will retry on the next app refresh. */ });
     }
   }, [clock, core?.cycle?.id, core?.cycle?.completes_at, core?.canCollect]);
+
+  const claimCheckin = async () => {
+    setCheckinBusy(true); setError(""); setNotice("");
+    try {
+      const result = await request("/api/checkins/claim", { method: "POST" });
+      if (!result.checkin || !result.checkins) throw new Error("Check-in confirmation was missing.");
+      setCheckins(result.checkins);
+      const totalTonbyt = result.checkin.tonbytReward + result.checkin.milestoneTonbyt;
+      const totalPoints = result.checkin.bytPointsReward + result.checkin.milestoneBytPoints;
+      setRewards(await request("/api/rewards/summary").then((r) => r.rewards ?? null));
+      setCore(await request("/api/core/summary").then((r) => r.core ?? null));
+      setNotice("Day " + result.checkin.streakDay + " check-in complete: +" + totalTonbyt.toLocaleString() + " TONBYT" + (totalPoints ? " and +" + totalPoints.toLocaleString() + " BYT Points" : "") + (result.checkin.graceDayUsed ? ". Your grace day protected your streak." : "") + (result.checkin.graceDayEarned ? " You earned one grace day." : ""));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to complete your daily check-in.");
+      try { const refreshed = await request("/api/checkins/calendar"); setCheckins(refreshed.checkins ?? null); } catch { /* Keep the last confirmed check-in state. */ }
+    } finally { setCheckinBusy(false); }
+  };
 
   const activateCoreCycle = async () => {
     setCoreBusy(true); setError(""); setNotice("");
@@ -447,6 +468,24 @@ function App() {
             <p className="supporting-copy">Your TONBYT journey begins with identity discovery, then grows through Core, check-ins, tasks and referrals.</p>
           </section>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
+          {checkins && (
+            <section className="participation-card checkin-card" aria-labelledby="checkin-title">
+              <div className="participation-card-heading"><div><p className="eyebrow">DAILY ENGAGEMENT</p><h2 id="checkin-title">Daily check-in</h2></div><span className="participation-status">{checkins.currentStreak} DAY STREAK</span></div>
+              <div className="checkin-rewards-strip">
+                {checkins.schedule.map((day) => (
+                  <div className={"checkin-day " + day.status} key={day.day} aria-label={"Day " + day.day + ": " + day.tonbyt + " TONBYT" + (day.bytPoints ? " and " + day.bytPoints + " BYT Points" : "")}>
+                    <span>DAY {day.day}</span><strong>{day.tonbyt}</strong><small>TONBYT</small>{day.bytPoints > 0 && <em>+{day.bytPoints} BP</em>}
+                  </div>
+                ))}
+              </div>
+              <div className="participation-detail"><span>Current streak</span><strong>{checkins.currentStreak} days</strong></div>
+              <div className="participation-detail"><span>Grace days available</span><strong>{checkins.graceDaysAvailable} / 1</strong></div>
+              <div className="participation-detail"><span>Successful check-ins toward next grace day</span><strong>{checkins.successesSinceGrace} / 7</strong></div>
+              {checkins.nextMilestone && <p className="participation-disclaimer">Next streak milestone: Day {checkins.nextMilestone}. Milestone rewards are additional to the seven-day schedule.</p>}
+              <button className="primary-button" type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()}>{checkinBusy ? "Checking in…" : checkins.canClaim ? "Claim today's check-in" : "Today's check-in complete"} <span>{checkins.canClaim ? "→" : "✓"}</span></button>
+              <p className="micro-copy">One check-in per UTC calendar day. A grace day protects one missed day but does not pay its reward. Two or more consecutive missed days reset the streak.</p>
+            </section>
+          )}
           {core && (
             <section className="participation-card core-card" aria-labelledby="core-title">
               <div className="participation-card-heading"><div><p className="eyebrow">TONBYT CORE</p><h2 id="core-title">Your earning cycle</h2></div><span className="participation-status">{core.cycle?.status === "ready" || core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE" : "STARTER"}</span></div>
