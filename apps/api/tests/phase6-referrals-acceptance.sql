@@ -67,21 +67,24 @@ SELECT CASE WHEN
  AND (SELECT enabled FROM founders_campaign_settings WHERE id='default')=0
  THEN 1 ELSE 0 END;
 
--- Exercise the same aggregate-safe eligibility query used by the owner CSV export.
-CREATE TEMP TABLE phase6_founders_export_smoke AS
-WITH qualified AS (
- SELECT referrer_user_id,COUNT(*) AS qualified_referrals
- FROM referral_attributions WHERE qualified_at IS NOT NULL GROUP BY referrer_user_id
-)
-SELECT u.telegram_id,u.username,u.display_name,q.qualified_referrals,
- (SELECT tier_key FROM founders_tiers WHERE enabled=1 AND qualified_referrals_required<=q.qualified_referrals ORDER BY qualified_referrals_required DESC LIMIT 1) AS tier_key,
- r.status AS review_status
-FROM qualified q JOIN users u ON u.id=q.referrer_user_id
-LEFT JOIN founders_qualification_reviews r ON r.user_id=u.id AND r.tier_key=(SELECT tier_key FROM founders_tiers WHERE enabled=1 AND qualified_referrals_required<=q.qualified_referrals ORDER BY qualified_referrals_required DESC LIMIT 1)
-WHERE q.qualified_referrals>=(SELECT MIN(qualified_referrals_required) FROM founders_tiers WHERE enabled=1)
- AND EXISTS(SELECT 1 FROM identity_results i WHERE i.user_id=u.id AND i.combined_title IS NOT NULL)
- AND EXISTS(SELECT 1 FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=u.id AND t.task_key='join_official_channel')
- AND EXISTS(SELECT 1 FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=u.id AND t.task_key='connect_ton_wallet');
+-- Exercise the same aggregate-safe eligibility query used by the owner CSV export without creating temporary schema objects.
+INSERT INTO phase6_assertions
+SELECT CASE WHEN (
+ SELECT COUNT(*) FROM (
+  WITH qualified AS (
+   SELECT referrer_user_id,COUNT(*) AS qualified_referrals
+   FROM referral_attributions WHERE qualified_at IS NOT NULL GROUP BY referrer_user_id
+  )
+  SELECT u.telegram_id,u.username,u.display_name,q.qualified_referrals,
+   (SELECT tier_key FROM founders_tiers WHERE enabled=1 AND qualified_referrals_required<=q.qualified_referrals ORDER BY qualified_referrals_required DESC LIMIT 1) AS tier_key,
+   r.status AS review_status
+  FROM qualified q JOIN users u ON u.id=q.referrer_user_id
+  LEFT JOIN founders_qualification_reviews r ON r.user_id=u.id AND r.tier_key=(SELECT tier_key FROM founders_tiers WHERE enabled=1 AND qualified_referrals_required<=q.qualified_referrals ORDER BY qualified_referrals_required DESC LIMIT 1)
+  WHERE q.qualified_referrals>=(SELECT MIN(qualified_referrals_required) FROM founders_tiers WHERE enabled=1)
+   AND EXISTS(SELECT 1 FROM identity_results i WHERE i.user_id=u.id AND i.combined_title IS NOT NULL)
+   AND EXISTS(SELECT 1 FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=u.id AND t.task_key='join_official_channel')
+   AND EXISTS(SELECT 1 FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=u.id AND t.task_key='connect_ton_wallet')
+ )
+)=0 THEN 1 ELSE 0 END;
 
-INSERT INTO phase6_assertions SELECT CASE WHEN (SELECT COUNT(*) FROM phase6_founders_export_smoke)=0 THEN 1 ELSE 0 END;
 SELECT CASE WHEN COUNT(*)=4 AND MIN(ok)=1 THEN 'PASS: Phase 6 direct referral attribution, active-stage timing, idempotency and Founders defaults' ELSE 'FAIL: Phase 6 acceptance' END AS phase6_acceptance FROM phase6_assertions;
