@@ -124,9 +124,11 @@ export async function grantCoreBoost(db: D1Database, input: {
  const now = input.now ?? new Date();
  const startsAt = now.toISOString().replace("T"," ").replace("Z","");
  const expiresAt = new Date(now.getTime()+hours*3600000).toISOString().replace("T"," ").replace("Z","");
- const result = await db.prepare("INSERT OR IGNORE INTO core_boosts(user_id,boost_type,percentage,starts_at,expires_at,source_reference,idempotency_key) VALUES(?,?,?,?,?,?,?)")
-  .bind(input.userId,input.boostType,BOOST_PERCENT[input.boostType],startsAt,expiresAt,input.sourceReference,input.idempotencyKey).run();
- return result.meta.changes ? {ok:true as const,boost:{boostType:input.boostType,percentage:BOOST_PERCENT[input.boostType],startsAt,expiresAt}} : {ok:false as const,reason:"duplicate_or_invalid_boost" as const};
+ const inserted=await db.prepare("INSERT OR IGNORE INTO core_boosts(user_id,boost_type,percentage,starts_at,expires_at,source_reference,idempotency_key) VALUES(?,?,?,?,?,?,?) RETURNING id")
+  .bind(input.userId,input.boostType,BOOST_PERCENT[input.boostType],startsAt,expiresAt,input.sourceReference,input.idempotencyKey).first<{id:string}>();
+ const existing=inserted??await db.prepare("SELECT id FROM core_boosts WHERE idempotency_key=?").bind(input.idempotencyKey).first<{id:string}>();
+ if(!existing?.id) return {ok:false as const,reason:"duplicate_or_invalid_boost" as const};
+ return {ok:true as const,boost:{id:existing.id,boostType:input.boostType,percentage:BOOST_PERCENT[input.boostType],startsAt,expiresAt}};
 }
 
 export async function getAutoClaimPricing(db: D1Database) {
