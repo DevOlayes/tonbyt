@@ -32,7 +32,7 @@ app.post("/api/telegram/webhook",async c=>{
  const chatId=message?.chat?.id;
  const text=typeof message?.text==="string"?message.text.trim():"";
  if(!Number.isSafeInteger(update?.update_id)||chatId===undefined||message?.chat?.type!=="private"||!text.startsWith("/"))return c.json({ok:true});
- const parts=text.split(/\\s+/);
+ const parts=text.split(/\s+/);
  const command=parts[0].split("@")[0].toLowerCase();
  if(command!=="/start"&&command!=="/help")return c.json({ok:true});
  const startPayload=command==="/start"&&typeof parts[1]==="string"?parts[1]:"";
