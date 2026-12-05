@@ -92,7 +92,8 @@ app.get("/api/identity/summary",async c=>{
   saved=await c.env.DB.prepare("INSERT INTO identity_results (user_id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at) VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at")
    .bind(user.id,snapshot.seniorityCategory,snapshot.activityCategory,snapshot.combinedTitle,snapshot.seniorityMethod,snapshot.activityMethod,snapshot.seniorityConfidence,snapshot.activityConfidence).first<any>();
  }
- if(user.onboarding_completed_at && saved?.combined_title) await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");\n if(user.onboarding_completed_at && saved?.combined_title) await completeAutomaticTask(c.env.DB,user.id,"identity_discovery");
+ if(user.onboarding_completed_at && saved?.combined_title) await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");
+ if(user.onboarding_completed_at && saved?.combined_title) await completeAutomaticTask(c.env.DB,user.id,"identity_discovery");
  const seniority=estimate.status==="estimated"
   ? {status:"estimated",category:snapshot.seniorityCategory,reason:"Estimated from public numeric Telegram ID reference points. This is an approximation, not Telegram-verified.",estimate}
   : {status:"unavailable",category:null,reason:"No reliable numeric-ID reference estimate is available for this account.",estimate};
@@ -325,6 +326,7 @@ app.post("/api/onboarding/complete",async c=>{
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"onboarding_completed",sourceType:"onboarding",sourceReference:user.id,idempotencyKey:"onboarding_completed:"+user.id,occurredAt:user.onboarding_completed_at??undefined});
  const identitySnapshot=buildIdentitySnapshot(eligibilityEstimate,{username:user.username,photoUrl:user.photo_url,languageCode:user.language_code});
  const onboardingReward=await grantInitialReward(c.env.DB,user.id,"onboarding_completed");
+ await completeAutomaticTask(c.env.DB,user.id,"complete_onboarding");
  const rewardSummary=await getRewardSummary(c.env.DB,user.id);
  return c.json({user,identity:{status:identitySnapshot.combinedTitle?"estimated":"partial",...identitySnapshot},rewards:{onboarding:onboardingReward,balances:rewardSummary.balances}},200,{"Cache-Control":"no-store"});
 });
