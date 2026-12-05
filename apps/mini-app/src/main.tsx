@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { TonConnectButton, TonConnectUIProvider, useTonWallet } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
 
@@ -79,6 +80,7 @@ type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "pro
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
 function App() {
+  const wallet = useTonWallet();
   const [screen, setScreen] = useState<Screen>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
@@ -102,6 +104,7 @@ function App() {
   const [tasks,setTasks]=useState<TaskItem[]>([]);
   const [taskDrafts,setTaskDrafts]=useState<Record<string,string>>({});
   const [taskBusy,setTaskBusy]=useState<string|null>(null);
+  const [referralShareUrl,setReferralShareUrl]=useState("");
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -121,7 +124,7 @@ function App() {
     const data = await response.json().catch(() => ({})) as {
       user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
       identity?: IdentitySummary; history?: IdentityHistoryItem[]; tasks?:TaskItem[]; submission?:{id:string;status:string}; core?: CoreSummary; checkins?: CheckinSummary; checkin?: {tonbytReward:number;bytPointsReward:number;milestoneTonbyt:number;milestoneBytPoints:number;streakDay:number;graceDayUsed:boolean;graceDayEarned:boolean}; collection?: { amount: number; currency: "TONBYT" };
-      consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; autoClaim?: {durationDays:number;bytPointsCost:number;startsAt:string;expiresAt:string}; error?: string;
+      consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; autoClaim?: {durationDays:number;bytPointsCost:number;startsAt:string;expiresAt:string}; error?: string; referralUrl?:string; linkId?:string;
     };
     if (!response.ok) {
       if (response.status === 401) {
@@ -132,6 +135,14 @@ function App() {
     }
     return data;
   }, []);
+
+  useEffect(() => {
+    if (!wallet) return;
+    const connectedTask = tasks.find(task => task.task_key === "connect_ton_wallet");
+    if (connectedTask) {
+      setTaskDrafts(old => ({ ...old, [connectedTask.id]: "Connected wallet app: " + wallet.device.appName + "\nTON wallet address: " + wallet.account.address }));
+    }
+  }, [wallet?.account.address, wallet?.device.appName, tasks]);
 
   useEffect(() => {
     const start = async () => {
@@ -251,6 +262,17 @@ function App() {
       setTaskDrafts(old=>({...old,[task.id]:""}));
       setNotice("Your task submission is under review. Rewards are credited only after approval.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to submit task.");}
+    finally{setTaskBusy(null);}
+  };
+
+  const createReferralShareLink = async (task:TaskItem) => {
+    setTaskBusy(task.id);setError("");setNotice("");
+    try {
+      const result=await request("/api/referrals/share-link",{method:"POST"});
+      if(!result.referralUrl)throw new Error("Tracked referral link was not returned.");
+      setReferralShareUrl(result.referralUrl);
+      setNotice("Your tracked invitation is ready. The first unique Telegram visit will complete this sharing task; your own clicks are excluded.");
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral invitation.");}
     finally{setTaskBusy(null);}
   };
 
@@ -498,7 +520,10 @@ function App() {
               <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"flex-start"}}><div><strong>{task.title}</strong><p className="participation-disclaimer">{task.description}</p><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div><span className="participation-status">{task.status.replaceAll("_"," ").toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer">Review note: {task.review_reason}</p>}</div>
               <p className="participation-disclaimer">{task.instructions}</p>
               {task.destination_url&&<a href={task.destination_url} target="_blank" rel="noreferrer" className="text-button">Open official link ↗</a>}
-              {task.status==="available"&&task.verification_method==="manual"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void startTask(task)}>Start task <span>→</span></button>}{task.status==="available"&&task.verification_method==="automatic"&&<p className="participation-disclaimer">Completed automatically when TONBYT verifies the required action.</p>}
+              {task.task_key==="connect_ton_wallet"&&<div className="ton-connect-task"><TonConnectButton />{wallet&&<><p className="participation-disclaimer">Connected with {wallet.device.appName}. Address: {wallet.account.address}</p>{task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void startTask(task)}>Submit connected wallet for review <span>→</span></button>}</>}</div>}
+              {task.task_key==="first_referral_share"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void createReferralShareLink(task)}>Create tracked invitation <span>→</span></button>}
+              {task.task_key==="first_referral_share"&&referralShareUrl&&<div className="identity-share-url"><span>{referralShareUrl}</span><button type="button" onClick={()=>void navigator.clipboard?.writeText(referralShareUrl)}>Copy link</button></div>}
+              {task.task_key!=="connect_ton_wallet"&&task.task_key!=="first_referral_share"&&task.status==="available"&&task.verification_method==="manual"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void startTask(task)}>Start task <span>→</span></button>}{task.status==="available"&&task.verification_method==="automatic"&&task.task_key!=="first_referral_share"&&<p className="participation-disclaimer">Completed automatically when TONBYT verifies the required action.</p>}
               {(task.status==="started"||task.status==="rejected")&&<><textarea aria-label={"Evidence for "+task.title} value={taskDrafts[task.id]??""} onChange={e=>setTaskDrafts(old=>({...old,[task.id]:e.target.value}))} placeholder="Describe what you completed and add an evidence link where relevant."/><button className="primary-button" type="button" disabled={taskBusy===task.id||(taskDrafts[task.id]??"").trim().length<8} onClick={()=>void submitTask(task)}>Submit for review <span>→</span></button></>}
             </article>)}
           </section>
@@ -690,4 +715,4 @@ function App() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);
+ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><TonConnectUIProvider manifestUrl={window.location.origin + "/tonconnect-manifest.json"}><App /></TonConnectUIProvider></React.StrictMode>);
