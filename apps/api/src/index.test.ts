@@ -21,10 +21,16 @@ function createDatabase() {
   };
   return {
     user,
+    async batch(statements: Array<{ run: () => Promise<{ meta: { changes: number } }> }>) {
+      const results = [];
+      for (const statement of statements) results.push(await statement.run());
+      return results;
+    },
     prepare(sql: string) {
       let values: unknown[] = [];
       return {
         bind(...args: unknown[]) { values = args; return this; },
+        async all() { return { results: [] }; },
         async run() {
           if (sql.startsWith("UPDATE users SET display_name=")) {
             user.display_name = values[0];
@@ -35,7 +41,11 @@ function createDatabase() {
           }
           return { meta: { changes: 1 } };
         },
-        async first() { return { ...user }; },
+        async first() {
+          if (sql.includes("identity_results")) return null;
+          if (sql.includes("SELECT currency,balance")) return null;
+          return { ...user };
+        },
       };
     },
   };
