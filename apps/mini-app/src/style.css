@@ -358,3 +358,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .core-vessel-liquid::before { content:""; position:absolute; left:-10%; top:-7px; width:120%; height:14px; border-radius:50%; background:rgba(106,170,216,.7); }
 .core-vessel>span { position:relative; z-index:1; color:#F8F8F8; font-size:40px; text-shadow:0 2px 12px rgba(21,30,39,.45); }
 .core-card .primary-button { width:100%; margin-top:14px; }
+
+
+.auto-claim-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:15px; }
+.auto-claim-options button { min-width:0; padding:13px 11px; display:grid; gap:5px; text-align:left; border:1px solid rgba(106,170,216,.2); border-radius:12px; background:#182632; color:var(--text); }
+.auto-claim-options button:disabled { opacity:.48; cursor:not-allowed; }
+.auto-claim-options button strong { font-size:12px; }
+.auto-claim-options button span { color:var(--blue-soft); font-size:10px; }
