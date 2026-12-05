@@ -16,7 +16,9 @@ export function calculateTaskRewardAmounts(taskKey:string,tonbytReward:number,by
 }
 export async function listTasks(db:D1Database,userId:string) {
  const result=await db.prepare(`
- SELECT t.id,t.task_key,t.category,t.title,t.description,t.instructions,\n CASE t.task_key WHEN 'complete_onboarding' THEN 48 WHEN 'identity_discovery' THEN 238 ELSE t.tonbyt_reward END AS tonbyt_reward,\n CASE t.task_key WHEN 'identity_discovery' THEN 24 ELSE t.byt_points_reward END AS byt_points_reward,
+ SELECT t.id,t.task_key,t.category,t.title,t.description,t.instructions,
+ CASE t.task_key WHEN 'complete_onboarding' THEN 48 WHEN 'identity_discovery' THEN 238 ELSE t.tonbyt_reward END AS tonbyt_reward,
+ CASE t.task_key WHEN 'identity_discovery' THEN 24 ELSE t.byt_points_reward END AS byt_points_reward,
  t.frequency,t.verification_method,t.qualifying_for_core,t.destination_url,t.enabled,
  CASE
   WHEN t.frequency='once' AND EXISTS(SELECT 1 FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status='reward_credited') THEN 'reward_credited'
