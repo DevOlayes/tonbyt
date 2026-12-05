@@ -534,6 +534,27 @@ app.get("/api/tasks",async c=>{
  if(!user)return c.json({error:"User not found"},404);
  return c.json({tasks:await listTasks(c.env.DB,user.id)},200,{"Cache-Control":"no-store"});
 });
+app.post("/api/tasks/telegram-channel/verify",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id,telegram_id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string;telegram_id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram verification bot is not configured"},503);
+ const task=await c.env.DB.prepare("SELECT id,destination_url,enabled FROM tasks WHERE task_key='join_official_channel'").first<{id:string;destination_url:string|null;enabled:number}>();
+ if(!task||task.enabled!==1||!task.destination_url)return c.json({error:"The official Telegram channel has not been configured by the TONBYT team"},409);
+ let url:URL;try{url=new URL(task.destination_url);}catch{return c.json({error:"The configured Telegram channel link is invalid"},409);}
+ if(!["t.me","www.t.me","telegram.me","www.telegram.me"].includes(url.hostname.toLowerCase()))return c.json({error:"The official channel destination is not a supported Telegram link"},409);
+ const slug=url.pathname.split("/").filter(Boolean)[0]??"";
+ if(!/^[A-Za-z0-9_]{5,64}$/.test(slug)||slug.startsWith("+")||slug==="joinchat")return c.json({error:"Membership verification requires a public Telegram channel username link. Private invite links require a known channel chat ID."},409);
+ const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getChatMember",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:"@"+slug,user_id:Number(user.telegram_id)})});
+ const payload=await response.json<{ok?:boolean;description?:string;result?:{status?:string;is_member?:boolean}}>().catch(()=>null);
+ if(!response.ok||!payload?.ok)return c.json({error:"The TONBYT bot could not verify channel membership. Confirm that the bot is an administrator in the configured channel.",telegramError:payload?.description??null},502);
+ const status=payload.result?.status;
+ const member=status==="creator"||status==="administrator"||status==="member"||(status==="restricted"&&payload.result?.is_member===true);
+ if(!member)return c.json({error:"Join the official TONBYT Telegram channel first, then verify again.",member:false},403);
+ const result=await completeAutomaticTask(c.env.DB,user.id,"join_official_channel");
+ if(!result.ok){const existing=await c.env.DB.prepare("SELECT id FROM task_submissions WHERE user_id=? AND task_id=? AND status='reward_credited' LIMIT 1").bind(user.id,task.id).first<{id:string}>();return c.json({ok:true,member:true,rewardCredited:false,alreadyCredited:Boolean(existing)},200,{"Cache-Control":"no-store"});}
+ return c.json({ok:true,member:true,rewardCredited:true,amounts:result.amounts},200,{"Cache-Control":"no-store"});
+});
 app.post("/api/tasks/wallet/connect",async c=>{
  const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
@@ -604,7 +625,7 @@ app.put("/api/admin/social-tasks/:key",async c=>{
  const enabled=body?.enabled===true&&Boolean(url);
  await c.env.DB.batch([
   c.env.DB.prepare("UPDATE social_task_settings SET destination_url=?,enabled=?,updated_at=CURRENT_TIMESTAMP WHERE setting_key=?").bind(url||null,enabled?1:0,key),
-  c.env.DB.prepare("UPDATE tasks SET destination_url=?,enabled=?,updated_at=CURRENT_TIMESTAMP WHERE task_key=?").bind(url||null,enabled?1:0,key==="telegram_channel"?"join_official_channel":"social_"+key)
+  c.env.DB.prepare("UPDATE tasks SET destination_url=?,enabled=?,verification_method=CASE WHEN ?='telegram_channel' THEN 'automatic' ELSE verification_method END,updated_at=CURRENT_TIMESTAMP WHERE task_key=?").bind(url||null,enabled?1:0,key,key==="telegram_channel"?"join_official_channel":"social_"+key)
  ]);
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'social_task.update','social_task',?)").bind(a.sub,key).run();
  return c.json({saved:true,enabled,destinationUrl:url||null});
