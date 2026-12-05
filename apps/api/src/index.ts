@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
-import { grantInitialReward, getRewardSummary } from "./rewards";
+import { grantInitialReward, getRewardSummary, createInitialRewardPolicyVersion } from "./rewards";
 import { getCoreSummary, activateCore, collectCore, grantCoreBoost, getAutoClaimPricing, purchaseCoreAutoClaim, setCoreSetting, processCoreAutoClaims, revokeCoreBoost } from "./core";
 import { getCheckinSummary, claimDailyCheckin } from "./checkins";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
@@ -356,6 +356,31 @@ app.post("/api/core/auto-claim/purchase",async c=>{
  const result=await purchaseCoreAutoClaim(c.env.DB,{userId:user.id,durationDays:Number(body.durationDays),idempotencyKey:"autoclaim:"+user.id+":"+body.idempotencyKey});
  if(!result.ok)return c.json({error:result.reason},409);
  return c.json({autoClaim:result.claim,pricing:await getAutoClaimPricing(c.env.DB)},201,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/rewards/policies",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT id,reward_type,currency,amount,effective_from,effective_until,created_at FROM reward_policy_versions ORDER BY reward_type,currency,datetime(effective_from) DESC").all();
+ return c.json({policies:rows.results??[]},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/admin/rewards/policies",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{rewardType?:string;currency?:string;amount?:number;effectiveFrom?:string;effectiveUntil?:string|null}>().catch(()=>null);
+ if(!body||!["onboarding_completed","identity_discovery_completed"].includes(body.rewardType??"")||
+   !["TONBYT","BYT_POINTS"].includes(body.currency??"")||typeof body.amount!=="number"||
+   !Number.isSafeInteger(body.amount)||body.amount<=0||typeof body.effectiveFrom!=="string"||
+   !Number.isFinite(Date.parse(body.effectiveFrom))||
+   !(body.effectiveUntil===undefined||body.effectiveUntil===null||(typeof body.effectiveUntil==="string"&&Number.isFinite(Date.parse(body.effectiveUntil))&&Date.parse(body.effectiveUntil)>Date.parse(body.effectiveFrom))))
+   return c.json({error:"Provide a supported reward type, currency, positive integer amount, effectiveFrom and optional later effectiveUntil"},400);
+ const created=await createInitialRewardPolicyVersion(c.env.DB,{
+  rewardType:body.rewardType as "onboarding_completed"|"identity_discovery_completed",
+  currency:body.currency as "TONBYT"|"BYT_POINTS",amount:body.amount,
+  effectiveFrom:body.effectiveFrom,effectiveUntil:body.effectiveUntil??null,adminId:a.sub
+ });
+ if(!created)return c.json({error:"Unable to create reward policy version"},409);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,'reward.policy.create','reward_policy')").bind(a.sub).run();
+ return c.json({created:true,policies:(await c.env.DB.prepare("SELECT id,reward_type,currency,amount,effective_from,effective_until,created_at FROM reward_policy_versions ORDER BY reward_type,currency,datetime(effective_from) DESC").all()).results??[]},201,{"Cache-Control":"no-store"});
 });
 app.get("/api/admin/rewards/reconciliation",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
