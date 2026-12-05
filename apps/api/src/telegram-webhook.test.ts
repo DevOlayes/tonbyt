@@ -47,7 +47,7 @@ describe("Telegram bot webhook", () => {
     expect(request.headers).toEqual({"Content-Type":"application/json"});
     const payload = JSON.parse(String(request.body));
     expect(payload.chat_id).toBe(12345);
-    expect(payload.photo).toBe("https://raw.githubusercontent.com/DevOlayes/tonbyt/main/apps/api/assets/tonbyt-welcome.jpg");
+    expect(payload.photo).toBe("https://tonbyt-api-dev.kyledicks2002.workers.dev/tonbyt-welcome.png");
     expect(payload.caption).toContain("minimum three-month eligibility requirement");
     expect(payload.reply_markup.inline_keyboard[0][0].web_app.url).toBe(env.MINI_APP_URL);
   });
