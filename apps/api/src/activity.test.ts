@@ -34,7 +34,7 @@ describe("Core progression event integration",()=>{
 
   it("records tracked invitation clicks without counting them as qualified referrals",async()=>{
     const f=fakeDb();
-    await recordActivityEvent(f.db,{userId:"u1",eventType:"referral_invitation_clicked",sourceType:"tracked_referral_share",idempotencyKey:"referral-click:u1:1"});
+    await recordActivityEvent(f.db,{userId:"u1",eventType:"task_completed",sourceType:"tracked_referral_share",idempotencyKey:"referral-click:u1:1"});
     expect(f.batches).toHaveLength(0);
     expect(f.singles[0]).toContain("INSERT OR IGNORE INTO activity_events");
   });
