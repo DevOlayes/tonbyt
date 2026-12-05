@@ -45,9 +45,9 @@ This is a technical hypothesis, not an approved production design. Do not deploy
 
 The product owner clarified that a Telegram account qualifies once it is at least three months old. The server compares the verified registration month/year against the current UTC calendar month. Three or more elapsed calendar months qualify; fewer than three do not.
 
-- Verified and older than four months: eligible to proceed.
-- Verified and clearly less than four months old: not eligible yet.
-- A month-only result exactly four calendar-month labels before the current month: pending further verification, because the registration day is unknown and the strict >4-month threshold cannot be established safely.
+- Verified registration month at least three elapsed UTC calendar months before the current month: eligible to proceed.
+- Verified registration month fewer than three elapsed UTC calendar months before the current month: not yet eligible.
+- A month-only result exactly three calendar-month labels before the current month qualifies under the owner's clarified three-month-or-older rule; the implementation must use calendar-month comparison and must not claim day-level precision.
 - Missing, zero, contradictory, or unverifiable registration metadata: pending further verification or conservative review.
 - Never turn unknown data into an assumed eligible result.
 
@@ -92,4 +92,4 @@ Telegram's documentation supports investigating a native registration-month sign
 
 ## 9. Initial code work
 
-A pure server-side month-boundary evaluator and unit tests have been added at `apps/api/src/identity/eligibility.ts` and `apps/api/src/identity/eligibility.test.ts`. The evaluator applies the clarified minimum-three-month rule: exactly three months qualifies, and fewer than three months does not. It is not yet wired into the API or onboarding, and it must not be treated as a production eligibility gate until the native source and integration are validated.
+A pure server-side month-boundary evaluator and unit tests have been added at `apps/api/src/identity/eligibility.ts` and `apps/api/src/identity/eligibility.test.ts`. The pure evaluator applies the clarified minimum-three-month rule: exactly three elapsed calendar months qualifies, and fewer than three does not. The current API separately uses the numeric-ID estimator as an explicitly low-confidence estimate; this is not native Telegram verification. The estimator now fails closed outside the observed anchor range. Neither mechanism makes Telegram account age verified, and the native TDLib source remains unvalidated.
