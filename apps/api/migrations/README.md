@@ -8,10 +8,9 @@ environment before running remote migrations or deploying. Never point local
 or development commands at production.
 
 
-Applied to the development D1 database:
-- `0001_create_users.sql`
-- `0002_phase1_profiles_admin.sql`
-- `0003_identity_activity_events.sql`
-- `0004_backfill_identity_milestones.sql`
+Verified applied to the `tonbyt-dev` D1 database on 5 December 2026:
+- `0001_create_users.sql` through `0015_core_cycle_activated_event.sql` (all migrations, in numeric order).
 
-Migration 0003 creates the append-only-by-convention, idempotent activity event ledger used by Identity Discovery. Apply future migrations in numeric order and verify the `d1_migrations` table after deployment.
+The applied migration history was checked against `d1_migrations`; the Phase 4 schema includes Core cycles, progress, boosts, Auto-Claim, daily check-ins, reward-ledger support, and seeded check-in settings. Migration 0015 aligns the activity-event type constraint with the server-side event union, including `core_cycle_activated`.
+
+Before applying future migrations, verify the target is the development database, apply in numeric order, and confirm the `d1_migrations` table. Never point local or development commands at production.
