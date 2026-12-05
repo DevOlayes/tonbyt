@@ -40,6 +40,13 @@ export async function createReferralAttribution(db:Db,input:{referrerUserId:stri
  if(!/^\d{1,24}$/.test(input.referredTelegramId))return false;
  const referrer=await db.prepare("SELECT telegram_id FROM users WHERE id=?").bind(input.referrerUserId).first<{telegram_id:string}>();
  if(!referrer||referrer.telegram_id===input.referredTelegramId)return false;
+ if(input.referredUserId){
+  const [referred,link]=await Promise.all([
+   db.prepare("SELECT created_at FROM users WHERE id=? AND telegram_id=?").bind(input.referredUserId,input.referredTelegramId).first<{created_at:string}>(),
+   input.shareLinkId?db.prepare("SELECT created_at FROM referral_share_links WHERE id=? AND user_id=?").bind(input.shareLinkId,input.referrerUserId).first<{created_at:string}>():Promise.resolve(null)
+  ]);
+  if(!referred||!link||Date.parse(referred.created_at.replace(" ","T")+"Z")<Date.parse(link.created_at.replace(" ","T")+"Z"))return false;
+ }
  try {
   const row=await db.prepare("INSERT OR IGNORE INTO referral_attributions(referrer_user_id,referred_telegram_id,referred_user_id,share_link_id,attribution_status) VALUES(?,?,?,?,?) RETURNING id")
    .bind(input.referrerUserId,input.referredTelegramId,input.referredUserId??null,input.shareLinkId??null,input.referredUserId?"attributed":"pending").first<{id:string}>();
