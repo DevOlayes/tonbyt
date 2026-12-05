@@ -9,7 +9,7 @@ import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
-import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask } from "./tasks";
+import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, applyGlobalReduction } from "./tasks";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
@@ -428,6 +428,105 @@ app.post("/api/admin/telegram/webhook/register",async c=>{
 app.get("/api/admin/me",async c=>{const a=await getAdmin(c);return a?c.json({admin:a,permissions:permissions[a.role]},200,{"Cache-Control":"no-store"}):c.json({error:"Unauthorized"},401);});
 app.get("/api/admin/overview",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"dashboard.read"))return c.json({error:"Forbidden"},403);const [u,ad,n]=await Promise.all([c.env.DB.prepare("SELECT COUNT(*) count FROM users").first<{count:number}>(),c.env.DB.prepare("SELECT COUNT(*) count FROM admin_users WHERE is_active=1").first<{count:number}>(),c.env.DB.prepare("SELECT COUNT(*) count FROM users WHERE created_at>=datetime('now','-7 days')").first<{count:number}>()]);return c.json({admin:{email:a.email,role:a.role},metrics:{totalUsers:u?.count??0,activeAdmins:ad?.count??0,newUsersLast7Days:n?.count??0}});});
 app.get("/api/admin/users",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);const limit=Math.min(100,Math.max(1,Number(c.req.query("limit")??25)||25));const offset=Math.max(0,Number(c.req.query("offset")??0)||0);const result=await c.env.DB.prepare("SELECT id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?").bind(limit,offset).all();return c.json({users:result.results??[],limit,offset});});
+
+
+type ChallengeObjectiveRow={id:string;objective_key:string;title:string;description:string;event_type:string;required_count:number;sort_order:number};
+async function getChallengeProgress(db:D1Database,userId:string,challengeId:string,startsAt:string,endsAt:string,objectives:ChallengeObjectiveRow[]){
+ const progress=[];
+ for(const objective of objectives){
+  const row=await db.prepare("SELECT COUNT(*) AS count FROM activity_events WHERE user_id=? AND event_type=? AND occurred_at>=? AND occurred_at<=?").bind(userId,objective.event_type,startsAt,endsAt).first<{count:number}>();
+  const count=row?.count??0;
+  progress.push({...objective,completed_count:count,complete:count>=objective.required_count});
+ }
+ return progress;
+}
+app.get("/api/challenges",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const now=new Date().toISOString();
+ const rows=await c.env.DB.prepare("SELECT * FROM challenge_campaigns WHERE enabled=1 AND starts_at<=? AND ends_at>=? ORDER BY featured DESC,ends_at ASC").bind(now,now).all<any>();
+ const challenges=[];
+ for(const challenge of rows.results??[]){
+  const objectives=(await c.env.DB.prepare("SELECT * FROM challenge_objectives WHERE challenge_id=? ORDER BY sort_order,id").bind(challenge.id).all<ChallengeObjectiveRow>()).results??[];
+  const progress=await getChallengeProgress(c.env.DB,user.id,challenge.id,challenge.starts_at,challenge.ends_at,objectives);
+  const claimed=await c.env.DB.prepare("SELECT id,claimed_at FROM challenge_claims WHERE challenge_id=? AND user_id=?").bind(challenge.id,user.id).first<{id:string;claimed_at:string}>();
+  challenges.push({...challenge,objectives:progress,claimed:Boolean(claimed),claimedAt:claimed?.claimed_at??null,claimable:progress.length>0&&progress.every(x=>x.complete)&&!claimed});
+ }
+ return c.json({challenges},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/challenges/:challengeId/claim",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const challenge=await c.env.DB.prepare("SELECT * FROM challenge_campaigns WHERE id=? AND enabled=1 AND starts_at<=? AND ends_at>=?").bind(c.req.param("challengeId"),new Date().toISOString(),new Date().toISOString()).first<any>();
+ if(!challenge)return c.json({error:"Challenge is unavailable or outside its active dates"},404);
+ const objectives=(await c.env.DB.prepare("SELECT * FROM challenge_objectives WHERE challenge_id=? ORDER BY sort_order,id").bind(challenge.id).all<ChallengeObjectiveRow>()).results??[];
+ if(!objectives.length)return c.json({error:"Challenge has no configured objectives"},409);
+ const progress=await getChallengeProgress(c.env.DB,user.id,challenge.id,challenge.starts_at,challenge.ends_at,objectives);
+ if(!progress.every(x=>x.complete))return c.json({error:"Complete every challenge objective before claiming"},409);
+ const tonbyt=applyGlobalReduction(challenge.tonbyt_reward);
+ const points=applyGlobalReduction(challenge.byt_points_reward);
+ const claimId=crypto.randomUUID();
+ const statements:D1PreparedStatement[]=[
+  c.env.DB.prepare("INSERT OR IGNORE INTO challenge_claims(id,challenge_id,user_id,tonbyt_amount,byt_points_amount) VALUES(?,?,?,?,?)").bind(claimId,challenge.id,user.id,tonbyt,points)
+ ];
+ if(tonbyt>0)statements.push(
+  c.env.DB.prepare("INSERT OR IGNORE INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'TONBYT', ?, 'special_challenge', ?, ?, ? WHERE EXISTS(SELECT 1 FROM challenge_claims WHERE challenge_id=? AND user_id=? AND id=?)").bind(user.id,tonbyt,challenge.id,"challenge:"+challenge.id+":"+user.id+":TONBYT",JSON.stringify({challengeType:challenge.challenge_type,globalReduction:0.95}),challenge.id,user.id,claimId),
+  c.env.DB.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?, 'TONBYT', ? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(user.id,tonbyt)
+ );
+ if(points>0)statements.push(
+  c.env.DB.prepare("INSERT OR IGNORE INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'BYT_POINTS', ?, 'special_challenge', ?, ?, ? WHERE EXISTS(SELECT 1 FROM challenge_claims WHERE challenge_id=? AND user_id=? AND id=?)").bind(user.id,points,challenge.id,"challenge:"+challenge.id+":"+user.id+":BYT_POINTS",JSON.stringify({challengeType:challenge.challenge_type,globalReduction:0.95}),challenge.id,user.id,claimId),
+  c.env.DB.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?, 'BYT_POINTS', ? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(user.id,points)
+ );
+ await c.env.DB.batch(statements);
+ const claim=await c.env.DB.prepare("SELECT id,tonbyt_amount,byt_points_amount,claimed_at FROM challenge_claims WHERE challenge_id=? AND user_id=?").bind(challenge.id,user.id).first<any>();
+ const credited=await c.env.DB.prepare("SELECT COUNT(*) AS count FROM reward_ledger WHERE source_reference=? AND user_id=? AND reward_type='special_challenge'").bind(challenge.id,user.id).first<{count:number}>();
+ return c.json({ok:true,claimed:Boolean(claim),alreadyClaimed:(claim?.id!==claimId),amounts:{TONBYT:claim?.tonbyt_amount??0,BYT_POINTS:claim?.byt_points_amount??0},ledgerEntries:credited?.count??0},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/leaderboards/weekly-community",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const rows=await c.env.DB.prepare("SELECT u.id,u.display_name,u.first_name,COUNT(e.id) AS activity_count FROM activity_events e JOIN users u ON u.id=e.user_id WHERE e.event_type IN ('checkin_completed','task_completed','core_cycle_collected') AND e.occurred_at>=datetime('now','-7 days') GROUP BY u.id ORDER BY activity_count DESC,u.id ASC LIMIT 50").all();
+ return c.json({period:"last_7_days",leaderboard:(rows.results??[]).map((r:any,i:number)=>({rank:i+1,userId:r.id,displayName:r.display_name||r.first_name,activityCount:r.activity_count}))},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/leaderboards/challenges",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const rows=await c.env.DB.prepare("SELECT u.id,u.display_name,u.first_name,COUNT(cc.id) AS achievements FROM challenge_claims cc JOIN users u ON u.id=cc.user_id GROUP BY u.id ORDER BY achievements DESC,u.id ASC LIMIT 50").all();
+ return c.json({period:"lifetime",leaderboard:(rows.results??[]).map((r:any,i:number)=>({rank:i+1,userId:r.id,displayName:r.display_name||r.first_name,achievements:r.achievements}))},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/challenges",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT c.*,COUNT(DISTINCT o.id) objective_count,COUNT(DISTINCT cc.id) participant_count FROM challenge_campaigns c LEFT JOIN challenge_objectives o ON o.challenge_id=c.id LEFT JOIN challenge_claims cc ON cc.challenge_id=c.id GROUP BY c.id ORDER BY c.created_at DESC").all();
+ return c.json({challenges:rows.results??[]});
+});
+app.post("/api/admin/challenges",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<any>().catch(()=>null);
+ const types=["weekly","monthly","seasonal","limited_time","founding_member"];
+ if(!body||typeof body.title!=="string"||!body.title.trim()||typeof body.description!=="string"||!types.includes(body.challengeType)||typeof body.startsAt!=="string"||!Number.isFinite(Date.parse(body.startsAt))||typeof body.endsAt!=="string"||!Number.isFinite(Date.parse(body.endsAt))||Date.parse(body.endsAt)<=Date.parse(body.startsAt)||!Array.isArray(body.objectives)||body.objectives.length<1||body.objectives.length>10)return c.json({error:"Provide valid challenge details, dates and 1–10 objectives"},400);
+ const rewards:Record<string,[number,number]>={weekly:[475,95],monthly:[950,285],seasonal:[713,190],limited_time:[285,48],founding_member:[950,285]};
+ const [tonbyt,points]=rewards[body.challengeType];
+ const id=crypto.randomUUID(),key=typeof body.key==="string"&&/^[a-z0-9_-]{3,64}$/.test(body.key)?body.key:body.challengeType+"-"+id.slice(0,8);
+ const objectives=body.objectives.filter((o:any)=>o&&typeof o.title==="string"&&typeof o.description==="string"&&["checkin_completed","task_completed","core_cycle_collected"].includes(o.eventType)&&Number.isInteger(o.requiredCount)&&o.requiredCount>0&&o.requiredCount<=1000);
+ if(objectives.length!==body.objectives.length)return c.json({error:"Objectives must use supported server-verified events and positive count targets"},400);
+ if(body.featured===true)await c.env.DB.prepare("UPDATE challenge_campaigns SET featured=0,updated_at=CURRENT_TIMESTAMP").run();
+ await c.env.DB.batch([
+  c.env.DB.prepare("INSERT INTO challenge_campaigns(id,challenge_key,title,description,challenge_type,starts_at,ends_at,tonbyt_reward,byt_points_reward,featured,enabled,created_by) VALUES(?,?,?,?,?,?,?,?,?,?,1,?)").bind(id,key,body.title.trim().slice(0,120),body.description.trim().slice(0,1000),body.challengeType,new Date(body.startsAt).toISOString(),new Date(body.endsAt).toISOString(),tonbyt,points,body.featured===true?1:0,a.sub),
+  ...objectives.map((o:any,i:number)=>c.env.DB.prepare("INSERT INTO challenge_objectives(id,challenge_id,objective_key,title,description,event_type,required_count,sort_order) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,"objective-"+(i+1),String(o.title).trim().slice(0,120),String(o.description).trim().slice(0,500),o.eventType,o.requiredCount,i))
+ ]);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'challenge.create','challenge',?)").bind(a.sub,id).run();
+ return c.json({created:true,id,challengeKey:key,rewards:{TONBYT:applyGlobalReduction(tonbyt),BYT_POINTS:applyGlobalReduction(points)}},201);
+});
+app.patch("/api/admin/challenges/:challengeId",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{enabled?:boolean;featured?:boolean}>().catch(()=>null);
+ const current=await c.env.DB.prepare("SELECT id FROM challenge_campaigns WHERE id=?").bind(c.req.param("challengeId")).first<{id:string}>();
+ if(!current)return c.json({error:"Challenge not found"},404);
+ if(body?.featured===true)await c.env.DB.prepare("UPDATE challenge_campaigns SET featured=0,updated_at=CURRENT_TIMESTAMP").run();
+ await c.env.DB.prepare("UPDATE challenge_campaigns SET enabled=COALESCE(?,enabled),featured=COALESCE(?,featured),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(typeof body?.enabled==="boolean"?(body.enabled?1:0):null,typeof body?.featured==="boolean"?(body.featured?1:0):null,current.id).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'challenge.update','challenge',?)").bind(a.sub,current.id).run();
+ return c.json({updated:true});
+});
 
 app.get("/api/tasks",async c=>{
  const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);
