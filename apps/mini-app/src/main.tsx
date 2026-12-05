@@ -113,6 +113,7 @@ function App() {
   const [referralData,setReferralData]=useState<any>(null);
   const [foundersData,setFoundersData]=useState<any>(null);
   const [foundersBusy,setFoundersBusy]=useState(false);
+  const [activeTab,setActiveTab]=useState("home");
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -591,13 +592,13 @@ function App() {
 
       {screen === "home" && user && (
         <>
-          <section className="home-intro">
+          <section className="home-intro" id="home-tab">
             <p className="eyebrow">YOUR TONBYT SPACE</p>
             <h1>Good to have you<br />here, {displayName.split(" ")[0]}.</h1>
             <p className="supporting-copy">Your TONBYT journey begins with identity discovery, then grows through Core, check-ins, tasks and referrals.</p>
           </section>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
-          <section className="participation-card" aria-labelledby="referrals-title">
+          <section className="participation-card" id="referrals-tab" aria-labelledby="referrals-title">
             <div className="participation-card-heading"><div><p className="eyebrow">DIRECT INVITATIONS</p><h2 id="referrals-title">Referrals</h2></div><span className="participation-status">{referralData?.summary?.qualified ?? 0} QUALIFIED</span></div>
             <div className="participation-detail"><span>Invitations / joined</span><strong>{referralData?.summary?.invitations ?? 0} / {referralData?.summary?.joined ?? 0}</strong></div>
             <div className="participation-detail"><span>Qualified / activated / active</span><strong>{referralData?.summary?.qualified ?? 0} / {referralData?.summary?.activated ?? 0} / {referralData?.summary?.active ?? 0}</strong></div>
@@ -614,7 +615,7 @@ function App() {
             {(referralData?.weeklyLeaderboard??[]).slice(0,10).map((row:any)=><div className="participation-detail" key={row.userId}><span>#{row.rank} · {row.name}</span><strong>{row.total} qualified</strong></div>)}
             {(referralData?.weeklyLeaderboard??[]).length===0&&<p className="participation-disclaimer">The weekly referral leaderboard will populate as invitations qualify.</p>}
           </section>
-          <section className="participation-card" aria-labelledby="founders-title">
+          <section className="participation-card" id="founders-tab" aria-labelledby="founders-title">
             <div className="participation-card-heading"><div><p className="eyebrow">TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">Founders</h2></div><span className="participation-status">{foundersData?.campaign?.open?"CAMPAIGN OPEN":"CAMPAIGN CLOSED"}</span></div>
             <p className="participation-disclaimer">{foundersData?.campaign?.name ?? "TONBYT Founding Whitelist"} · {foundersData?.qualifiedReferrals ?? 0} qualified direct referrals.</p>
             <p className="participation-disclaimer">Wallet connection does not require a deposit. Approved Founders receive Founding Member status, an exclusive badge, early access to selected future features and higher-tier campaign access; undefined financial benefits are not promised.</p>
@@ -628,7 +629,7 @@ function App() {
             {foundersData?.canRequestReview&&<button className="primary-button" type="button" disabled={foundersBusy} onClick={()=>void requestFoundersQualification()}>{foundersBusy?"Submitting…":"Request Founders qualification review"} <span>→</span></button>}
             {!foundersData?.campaign?.open&&<p className="participation-disclaimer">The Founding Whitelist campaign is not open yet. Its dates and activation are controlled by TONBYT administration.</p>}
           </section>
-          <section className="participation-card" aria-labelledby="tasks-title">
+          <section className="participation-card" id="tasks-tab" aria-labelledby="tasks-title">
             <div className="participation-card-heading"><div><p className="eyebrow">TASKS & COMMUNITY</p><h2 id="tasks-title">Earn through participation</h2></div><span className="participation-status">{tasks.length} AVAILABLE</span></div>
             {tasks.length===0?<p className="participation-disclaimer">Tasks will appear here as they become available. Social tasks are activated by the TONBYT team when official links are configured.</p>:tasks.map(task=><article className="participation-detail" key={task.id} style={{display:"block",padding:"14px 0"}}>
               <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"flex-start"}}><div><strong>{task.title}</strong><p className="participation-disclaimer">{task.description}</p><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div><span className="participation-status">{task.status.replaceAll("_"," ").toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer">Review note: {task.review_reason}</p>}</div>
@@ -651,7 +652,7 @@ function App() {
               {challenge.claimable&&<button className="primary-button" disabled={challengeBusy===challenge.id} onClick={()=>void claimChallenge(challenge)}>{challengeBusy===challenge.id?"Crediting…":"Claim challenge reward →"}</button>}
             </article>)}
           </section>
-          <section className="participation-card" aria-labelledby="leaderboard-title">
+          <section className="participation-card" id="leaderboard-tab" aria-labelledby="leaderboard-title">
             <div className="participation-card-heading"><div><p className="eyebrow">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Leaderboards</h2></div></div>
             <h3>Weekly community engagement</h3>
             {leaderboards.community.slice(0,10).map((row:any)=><div className="participation-detail" key={row.rank}><strong>#{row.rank} · {row.displayName}</strong><span>{row.activityCount} verified activities</span></div>)}
@@ -808,6 +809,12 @@ function App() {
             <div><p className="eyebrow">UP NEXT</p><h2>Your TONBYT experience</h2><p>We're getting your space ready. Your profile is saved and ready to go.</p></div>
           </section>
         </>
+      )}
+
+      {screen === "home" && user && (
+        <nav className="main-tab-nav" aria-label="Main navigation">
+          {([["home","Home","home-tab"],["tasks","Tasks","tasks-tab"],["referrals","Referrals","referrals-tab"],["leaderboard","Leaderboard","leaderboard-tab"],["founders","Founders","founders-tab"]] as const).map(([key,label,target])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});}}>{label}</button>)}
+        </nav>
       )}
 
       {screen === "profile" && user && (
