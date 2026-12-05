@@ -1,4 +1,3 @@
-import { recordActivityEvent } from "./activity";
 export const CORE_CYCLE_SECONDS = 8 * 60 * 60;
 export const CORE_STARTER_RATE = 380;
 
@@ -89,12 +88,17 @@ export async function activateCore(db: D1Database, userId: string) {
   const now = new Date();
   const activatedAt = now.toISOString().replace("T", " ").replace("Z", "");
   const completesAt = new Date(now.getTime() + CORE_CYCLE_SECONDS * 1000).toISOString().replace("T", " ").replace("Z", "");
-  const result = await db.prepare(
-    "INSERT OR IGNORE INTO core_cycles(user_id,level,rate_per_cycle,activated_at,completes_at,status) VALUES(?,?,?,?,?,'active')"
-  ).bind(userId, progress.level, rate, activatedAt, completesAt).run();
-  if (!result.meta.changes) return { ok: false as const, reason: "activation_failed" as const };
+  const cycleId = crypto.randomUUID();
+  const results = await db.batch([
+    db.prepare(
+      "INSERT OR IGNORE INTO core_cycles(id,user_id,level,rate_per_cycle,activated_at,completes_at,status) VALUES(?,?,?,?,?,?,'active')"
+    ).bind(cycleId,userId,progress.level,rate,activatedAt,completesAt),
+    db.prepare(
+      "INSERT OR IGNORE INTO activity_events(id,user_id,event_type,source_type,source_reference,idempotency_key,occurred_at) SELECT ?,?,'core_cycle_activated','core',?,?,? WHERE EXISTS(SELECT 1 FROM core_cycles WHERE id=?)"
+    ).bind(crypto.randomUUID(),userId,cycleId,"core_cycle_activated:"+cycleId,now.toISOString(),cycleId),
+  ]);
+  if (!(results[0].meta.changes ?? 0)) return { ok: false as const, reason: "activation_failed" as const };
   const summary = await getCoreSummary(db, userId);
-  await recordActivityEvent(db,{userId,eventType:"core_cycle_activated",sourceType:"core",sourceReference:summary.cycle?.id??userId,idempotencyKey:"core_cycle_activated:"+(summary.cycle?.id??userId)});
   return { ok: true as const, summary, boostPercentage: boost.percentage };
 }
 
@@ -105,13 +109,13 @@ export async function collectCore(db: D1Database, userId: string, now = Date.now
   if (!cycle) return { ok: false as const, reason: "no_collectible_cycle" as const };
   if (now < iso(cycle.completes_at)) return { ok: false as const, reason: "cycle_not_complete" as const };
   const results = await db.batch([
-    db.prepare("UPDATE core_cycles SET status='collected',collected_amount=rate_per_cycle,collected_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND status IN ('active','ready') AND datetime(completes_at)<=datetime(?)").bind(cycle.id, userId, new Date(now).toISOString()),
+    db.prepare("UPDATE core_cycles SET status='collected',collected_amount=rate_per_cycle,collected_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND status IN ('active','ready') AND datetime(completes_at)<=datetime(?) AND NOT EXISTS(SELECT 1 FROM reward_ledger WHERE idempotency_key=?)").bind(cycle.id, userId, new Date(now).toISOString(), "core_cycle:" + cycle.id),
     db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'core_cycle_collected',?,?,? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING").bind(userId, cycle.rate_per_cycle, cycle.id, "core_cycle:" + cycle.id, JSON.stringify({ level: cycle.level })),
-    db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'TONBYT',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(userId, cycle.rate_per_cycle)
+    db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'TONBYT',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(userId, cycle.rate_per_cycle),
+    db.prepare("INSERT OR IGNORE INTO activity_events(id,user_id,event_type,source_type,source_reference,idempotency_key,occurred_at) SELECT ?,?,'core_cycle_collected','core',?,?,? WHERE EXISTS(SELECT 1 FROM core_cycles WHERE id=? AND status='collected')").bind(crypto.randomUUID(),userId,cycle.id,"core_cycle_collected:"+cycle.id,new Date(now).toISOString(),cycle.id)
   ]);
   if (!(results[0].meta.changes ?? 0)) return { ok: false as const, reason: "already_collected" as const };
   if (!(results[1].meta.changes ?? 0)) return { ok: false as const, reason: "already_collected" as const };
-  await recordActivityEvent(db,{userId,eventType:"core_cycle_collected",sourceType:"core",sourceReference:cycle.id,idempotencyKey:"core_cycle_collected:"+cycle.id});
   return { ok: true as const, amount: cycle.rate_per_cycle, currency: "TONBYT" as const, cycleId: cycle.id, summary: await getCoreSummary(db, userId) };
 }
 
