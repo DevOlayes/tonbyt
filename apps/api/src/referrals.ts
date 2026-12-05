@@ -192,15 +192,13 @@ export async function reviewFoundersQualification(db:Db,reviewId:string,adminId:
  ]);
  const now=Date.now(),starts=campaign?.starts_at?Date.parse(campaign.starts_at.replace(" ","T")+"Z"):-Infinity,ends=campaign?.ends_at?Date.parse(campaign.ends_at.replace(" ","T")+"Z"):Infinity;
  if(!campaign||campaign.enabled!==1||now<starts||now>ends||!tierRow||tierRow.enabled!==1||(count?.total??0)<tierRow.qualified_referrals_required||!identity||!channel||!wallet)return {ok:false as const,reason:"founders_requirements_changed" as const};
- const tier=FOUNDERS_TIERS.find(x=>x.key===row.tier_key);
- if(!tier)return {ok:false as const,reason:"unknown_tier" as const};
  const key="founders-tier:"+row.user_id+":"+row.tier_key;
  await db.batch([
   db.prepare("UPDATE founders_qualification_reviews SET status='approved',reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,reward_idempotency_key=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(adminId,key,reviewId),
-  db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'TONBYT', ?, 'founders_tier', ?, ?, ? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING").bind(row.user_id,tier.tonbyt,reviewId,key+":TONBYT",JSON.stringify({tier:row.tier_key})),
-  db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?, 'TONBYT', ? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(row.user_id,tier.tonbyt),
-  db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'BYT_POINTS', ?, 'founders_tier', ?, ?, ? WHERE changes()=1 AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING").bind(row.user_id,tier.bytPoints,reviewId,key+":BYT_POINTS",JSON.stringify({tier:row.tier_key}),tier.bytPoints),
-  db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?, 'BYT_POINTS', ? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(row.user_id,tier.bytPoints)
+  db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'TONBYT', ?, 'founders_tier', ?, ?, ? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING") .bind(row.user_id,tierRow.tonbyt_reward,reviewId,key+":TONBYT",JSON.stringify({tier:row.tier_key})),
+  db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?, 'TONBYT', ? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(row.user_id,tierRow.tonbyt_reward),
+  db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'BYT_POINTS', ?, 'founders_tier', ?, ?, ? WHERE changes()=1 AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING").bind(row.user_id,tierRow.byt_points_reward,reviewId,key+":BYT_POINTS",JSON.stringify({tier:row.tier_key}),tierRow.byt_points_reward),
+  db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?, 'BYT_POINTS', ? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(row.user_id,tierRow.byt_points_reward)
  ]);
  return {ok:true as const,status:"approved" as const,tier:row.tier_key};
 }
