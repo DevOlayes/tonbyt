@@ -94,26 +94,26 @@ export async function claimDailyCheckin(db: D1Database, userId: string, now = ne
       "INSERT OR IGNORE INTO daily_checkins(id,user_id,checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward,milestone_tonbyt,milestone_byt_points,grace_day_used) SELECT ?,?,?,?,?,?,?,?,?,? WHERE changes()=1"
     ).bind(id,userId,today,streak,scheduleDay,daily.tonbyt,daily.bytPoints,milestone.tonbyt,milestone.bytPoints,graceUsed?1:0),
     db.prepare(
-      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'daily_checkin',?,?,? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING"
-    ).bind(userId,daily.tonbyt,id,"checkin:"+userId+":"+today+":tonbyt",JSON.stringify({streakDay:streak,scheduleDay})),
+      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'daily_checkin',?,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE id=?) ON CONFLICT(idempotency_key) DO NOTHING"
+    ).bind(userId,daily.tonbyt,id,"checkin:"+userId+":"+today+":tonbyt",JSON.stringify({streakDay:streak,scheduleDay}),id),
     db.prepare(
       "INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'TONBYT',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
     ).bind(userId,daily.tonbyt),
     db.prepare(
-      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'BYT_POINTS',?,'daily_checkin',?,?,? WHERE changes()=1 AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING"
-    ).bind(userId,daily.bytPoints,id,"checkin:"+userId+":"+today+":byt",JSON.stringify({streakDay:streak,scheduleDay}),daily.bytPoints),
+      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'BYT_POINTS',?,'daily_checkin',?,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE id=?) AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING"
+    ).bind(userId,daily.bytPoints,id,"checkin:"+userId+":"+today+":byt",JSON.stringify({streakDay:streak,scheduleDay}),id,daily.bytPoints),
     db.prepare(
       "INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'BYT_POINTS',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
     ).bind(userId,daily.bytPoints),
     db.prepare(
-      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'checkin_milestone',?,?,? WHERE changes()=1 AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING"
-    ).bind(userId,milestone.tonbyt,id,"checkin:"+userId+":"+today+":milestone-tonbyt",JSON.stringify({streakDay:streak}),milestone.tonbyt),
+      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'checkin_milestone',?,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE id=?) AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING"
+    ).bind(userId,milestone.tonbyt,id,"checkin:"+userId+":"+today+":milestone-tonbyt",JSON.stringify({streakDay:streak}),id,milestone.tonbyt),
     db.prepare(
       "INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'TONBYT',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
     ).bind(userId,milestone.tonbyt),
     db.prepare(
-      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'BYT_POINTS',?,'checkin_milestone',?,?,? WHERE changes()=1 AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING"
-    ).bind(userId,milestone.bytPoints,id,"checkin:"+userId+":"+today+":milestone-byt",JSON.stringify({streakDay:streak}),milestone.bytPoints),
+      "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'BYT_POINTS',?,'checkin_milestone',?,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE id=?) AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING"
+    ).bind(userId,milestone.bytPoints,id,"checkin:"+userId+":"+today+":milestone-byt",JSON.stringify({streakDay:streak}),id,milestone.bytPoints),
     db.prepare(
       "INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'BYT_POINTS',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
     ).bind(userId,milestone.bytPoints)
