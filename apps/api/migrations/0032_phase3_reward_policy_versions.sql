@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS reward_policy_versions (
  CHECK(effective_until IS NULL OR datetime(effective_until) > datetime(effective_from)),
  FOREIGN KEY(created_by) REFERENCES admin_users(id)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reward_policy_version_start
+ ON reward_policy_versions(reward_type,currency,effective_from);
 CREATE INDEX IF NOT EXISTS idx_reward_policy_active
  ON reward_policy_versions(reward_type,currency,effective_from,effective_until);
 
