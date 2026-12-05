@@ -5,6 +5,6 @@
   "compatibility_date": "2026-12-04",
   "observability": { "enabled": true },
   "triggers": { "crons": ["*/5 * * * *"] },
-  "assets": {"directory":"./public","binding":"ASSETS","not_found_handling":"single-page-application","run_worker_first":["/api/*","/health","/admin","/admin/*"]},
+  "assets": {"directory":"./public","binding":"ASSETS","not_found_handling":"single-page-application","run_worker_first":["/api/*","/health","/admin","/admin/*","/tonconnect-manifest.json","/tonbyt-icon.png"]},
   "d1_databases":[{"binding":"DB","database_name":"tonbyt-dev","database_id":"fc00276f-216b-4905-ba39-d2435b079704","migrations_dir":"migrations"}]
 }
