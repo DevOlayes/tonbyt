@@ -1,4 +1,5 @@
 import { recordActivityEvent } from "./activity";
+import { evaluateReferralForUser } from "./referrals";
 export type TaskRow = {
  id:string; task_key:string; category:string; title:string; description:string; instructions:string;
  tonbyt_reward:number; byt_points_reward:number; frequency:string; verification_method:string;
@@ -108,6 +109,9 @@ export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:
  }
  const result=await db.batch(statements);
  const inserted=(result[0].meta.changes??0)>0;
- if(inserted&&task.qualifying_for_core===1) await recordActivityEvent(db,{userId,eventType:"task_completed",sourceType:"qualifying_task",sourceReference:taskKey,idempotencyKey:"qualifying-task:"+idem,occurredAt:occurredAt.toISOString()});
+ if(inserted&&task.qualifying_for_core===1) {
+  await recordActivityEvent(db,{userId,eventType:"task_completed",sourceType:"qualifying_task",sourceReference:taskKey,idempotencyKey:"qualifying-task:"+idem,occurredAt:occurredAt.toISOString()});
+  await evaluateReferralForUser(db,userId);
+ }
  return {ok:inserted,amounts:{TONBYT:tonbyt,BYT_POINTS:points}};
 }
