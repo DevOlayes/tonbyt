@@ -2,11 +2,11 @@
 
 **Status:** Implementation complete in development.  
 **Blueprint source:** TONBYT Master Project Blueprint, Sections 11–12, Section 15, Section 16, Section 23, and Development Phase 6 (pages 6–7, 9, 12–13).  
-**Implementation commit:** `a0b1d712ff92317b5d5fce78182a0468af347a34`  
+**Implementation commit:** `b7cc5a52236408531571605a3ced6724e15ec292`  
 **Development Worker:** `tonbyt-api-dev`  
 **Development D1:** `tonbyt-dev`  
-**Cloudflare build:** `ae770ac8-0871-41c9-a68f-92f513e61472`  
-**Worker version:** `d3496652-e1df-4c34-b5a2-69ce4c88952a`  
+**Cloudflare build:** `d81c9342-f96d-418a-a803-ca723c202221`  
+**Worker version:** `bf6229ee-babe-41bb-b90b-c09dfc2f9cc5`  
 **GitHub Actions:** `47560333556` — validate and deployed API smoke jobs succeeded.
 
 ## Blueprint requirements implemented
@@ -113,7 +113,7 @@ Owner-protected Admin APIs and the Admin control-centre panel support:
 - Mini App build: passed.
 - Admin build: passed.
 - Deployed development API smoke: passed, including authentication protection for new routes.
-- Cloudflare development migration 0033: applied successfully.
+- Cloudflare development migrations 0033 and 0034: applied successfully.
 - Cloudflare development Worker deployment: successful.
 
 ## Deferred owner acceptance (not a development blocker)
