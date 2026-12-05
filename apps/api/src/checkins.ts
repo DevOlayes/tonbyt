@@ -35,6 +35,17 @@ function dayDifference(from: string, to: string): number {
   return Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86_400_000);
 }
 
+export function calculateCheckinTransition(state: CheckinState, today: string) {
+  const gap = state.last_checkin_date ? dayDifference(state.last_checkin_date, today) : 1;
+  const graceUsed = gap === 2 && state.grace_days > 0;
+  const reset = gap > 1 && !graceUsed;
+  const streak = reset ? 1 : state.current_streak + 1;
+  const successes = reset ? 1 : graceUsed ? 1 : state.successes_since_grace + 1;
+  const graceEarned = successes >= 7 && state.grace_days === 0;
+  const graceDays = graceUsed ? 0 : graceEarned ? 1 : state.grace_days;
+  return { gap, graceUsed, reset, streak, successes, graceEarned, graceDays };
+}
+
 export async function getCheckinSummary(db: D1Database, userId: string, now = new Date()) {
   await db.prepare("INSERT OR IGNORE INTO checkin_state(user_id) VALUES(?)").bind(userId).run();
   const today = utcDate(now);
@@ -77,14 +88,9 @@ export async function claimDailyCheckin(db: D1Database, userId: string, now = ne
   const existing = await db.prepare("SELECT id FROM daily_checkins WHERE user_id=? AND checkin_date=?").bind(userId, today).first();
   if (existing) return { ok: false as const, reason: "already_checked_in" as const };
 
-  const gap = state.last_checkin_date ? dayDifference(state.last_checkin_date, today) : 1;
-  if (gap <= 0) return { ok: false as const, reason: "already_checked_in" as const };
-  const graceUsed = gap === 2 && state.grace_days > 0;
-  const reset = gap > 1 && !graceUsed;
-  const streak = reset ? 1 : state.current_streak + 1;
-  const successes = reset ? 1 : graceUsed ? 1 : state.successes_since_grace + 1;
-  const graceEarned = successes >= 7 && state.grace_days === 0;
-  const graceDays = graceUsed ? 0 : graceEarned ? 1 : state.grace_days;
+  const transition = calculateCheckinTransition(state, today);
+  if (transition.gap <= 0) return { ok: false as const, reason: "already_checked_in" as const };
+  const { graceUsed, streak, successes, graceEarned, graceDays } = transition;
   const scheduleDay = ((streak - 1) % 7) + 1;
   const daily = CHECKIN_SCHEDULE[scheduleDay - 1];
   const milestone = getCheckinMilestoneReward(streak);
