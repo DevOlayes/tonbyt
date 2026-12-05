@@ -151,7 +151,7 @@ export async function getFoundersStatus(db:Db,userId:string) {
   db.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL LIMIT 1").bind(userId).first<{id:string}>(),
   db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='join_official_channel' LIMIT 1").bind(userId).first<{id:string}>(),
   db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(userId).first<{id:string}>(),
-  db.prepare("SELECT id,tier_key,status,review_reason FROM founders_qualification_reviews WHERE user_id=?").bind(userId).first()
+  db.prepare("SELECT id,tier_key,status,review_reason FROM founders_qualification_reviews WHERE user_id=? AND tier_key=?").bind(userId,eligible?.tier_key??"__none__").first()
  ]);
  const now=Date.now();const starts=campaign?.starts_at?Date.parse(campaign.starts_at.replace(" ","T")+"Z"):-Infinity;const ends=campaign?.ends_at?Date.parse(campaign.ends_at.replace(" ","T")+"Z"):Infinity;
  const campaignOpen=!!campaign&&campaign.enabled===1&&now>=starts&&now<=ends;
@@ -165,7 +165,7 @@ export async function requestFoundersReview(db:Db,userId:string) {
  const status=await getFoundersStatus(db,userId);
  if(!status.canRequestReview||!status.eligibleTier)return {ok:false as const,reason:"founders_requirements_not_met" as const};
  const key="founders-tier:"+userId+":"+status.eligibleTier.key;
- const row=await db.prepare("INSERT INTO founders_qualification_reviews(user_id,tier_key,status) VALUES(?,?,'pending') ON CONFLICT(user_id) DO UPDATE SET tier_key=excluded.tier_key,status='pending',review_reason=NULL,reviewed_by=NULL,reviewed_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE founders_qualification_reviews.status='rejected' RETURNING id,status").bind(userId,status.eligibleTier.key).first<{id:string;status:string}>();
+ const row=await db.prepare("INSERT INTO founders_qualification_reviews(user_id,tier_key,status) VALUES(?,?,'pending') ON CONFLICT(user_id,tier_key) DO UPDATE SET status='pending',review_reason=NULL,reviewed_by=NULL,reviewed_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE founders_qualification_reviews.status='rejected' RETURNING id,status").bind(userId,status.eligibleTier.key).first<{id:string;status:string}>();
  return row?{ok:true as const,review:row}:{ok:false as const,reason:"review_already_exists" as const};
 }
 
