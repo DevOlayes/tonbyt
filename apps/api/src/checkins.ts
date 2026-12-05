@@ -65,7 +65,7 @@ export async function getCheckinSummary(db: D1Database, userId: string, now = ne
     successesSinceGrace: state?.successes_since_grace ?? 0,
     canClaim: !todayClaim,
     todayClaim,
-    schedule: CHECKIN_SCHEDULE.map((item) => ({
+    schedule: configured.schedule.map((item) => ({
       ...item,
       status: todayClaim && item.day === todayClaim.schedule_day ? "completed" : item.day < currentDay ? "completed" : item.day === currentDay ? "current" : "upcoming",
     })),
