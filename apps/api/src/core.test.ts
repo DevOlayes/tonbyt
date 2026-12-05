@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORE_LEVELS, getCoreProgress, getActiveCoreBoost, getAutoClaimPricing } from "./core";
+import { CORE_LEVELS, getCoreProgress, getActiveCoreBoost, getAutoClaimPricing, calculateCoreCycleProgress } from "./core";
 
 function mockDb(options: {
   progress?: {checkin_count:number;qualifying_task_count:number;verified_direct_referral_count:number}|null;
@@ -55,6 +55,52 @@ describe("TONBYT Core boosts and Auto-Claim configuration",()=>{
     expect(result).toEqual([
       {durationDays:1,bytPointsCost:null},{durationDays:2,bytPointsCost:null},
       {durationDays:3,bytPointsCost:null},{durationDays:4,bytPointsCost:null}
+    ]);
+  });
+});
+
+describe("TONBYT Core cycle timing", () => {
+  const cycle = {
+    rate_per_cycle: 380,
+    activated_at: "2026-12-05 00:00:00",
+    completes_at: "2026-12-05 08:00:00",
+  };
+
+  it("does not accumulate before activation", () => {
+    expect(calculateCoreCycleProgress(cycle, Date.parse("2026-12-04T23:59:00Z"))).toMatchObject({
+      status: "active", canCollect: false, progressSeconds: 0, remainingSeconds: 28860, accumulated: 0,
+    });
+  });
+
+  it("calculates proportional accumulation halfway through an eight-hour cycle", () => {
+    expect(calculateCoreCycleProgress(cycle, Date.parse("2026-12-05T04:00:00Z"))).toMatchObject({
+      status: "active", canCollect: false, progressSeconds: 14400, remainingSeconds: 14400, accumulated: 190,
+    });
+  });
+
+  it("makes the full cycle collectible at completion and caps progress thereafter", () => {
+    expect(calculateCoreCycleProgress(cycle, Date.parse("2026-12-05T08:00:00Z"))).toMatchObject({
+      status: "ready", canCollect: true, progressSeconds: 28800, remainingSeconds: 0, accumulated: 380,
+    });
+    expect(calculateCoreCycleProgress(cycle, Date.parse("2026-12-05T10:00:00Z"))).toMatchObject({
+      status: "ready", canCollect: true, progressSeconds: 28800, remainingSeconds: 0, accumulated: 380,
+    });
+  });
+});
+
+describe("TONBYT Auto-Claim price validation", () => {
+  it("rejects empty, non-integer, and non-positive stored prices", async () => {
+    const result = await getAutoClaimPricing(mockDb({settings:[
+      {setting_key:"auto_claim_price_1_day",setting_value:""},
+      {setting_key:"auto_claim_price_2_day",setting_value:"12.5"},
+      {setting_key:"auto_claim_price_3_day",setting_value:"-1"},
+      {setting_key:"auto_claim_price_4_day",setting_value:"250"},
+    ]}),);
+    expect(result).toEqual([
+      {durationDays:1,bytPointsCost:null},
+      {durationDays:2,bytPointsCost:null},
+      {durationDays:3,bytPointsCost:null},
+      {durationDays:4,bytPointsCost:250},
     ]);
   });
 });
