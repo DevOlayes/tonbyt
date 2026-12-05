@@ -114,9 +114,12 @@ app.post("/api/telegram/webhook",async c=>{
   form.set("reply_markup",JSON.stringify(replyMarkup));
   response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendPhoto",{method:"POST",body:form});
  }
- if(!response.ok){
-  console.error(JSON.stringify({level:"error",event:"telegram_bot_send_failed",status:response.status,updateId:update?.update_id}));
-  return c.json({ok:false},502);
+ const telegramBody=await response.clone().text();
+ let telegramResult:{ok?:boolean;description?:string;error_code?:number}={};
+ try{telegramResult=JSON.parse(telegramBody) as typeof telegramResult;}catch{}
+ if(!response.ok||telegramResult.ok===false){
+  console.error(JSON.stringify({level:"error",event:"telegram_bot_send_failed",status:response.status,errorCode:telegramResult.error_code,description:telegramResult.description,updateId:update?.update_id,command}));
+  return c.json({ok:true,deliveryError:true},200);
  }
  return c.json({ok:true});
 });
