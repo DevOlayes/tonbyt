@@ -14,6 +14,7 @@ type SocialTask = {setting_key:string;display_name:string;destination_url:string
 type TaskSubmission = {id:string;user_id:string;first_name:string;username:string|null;task_key:string;title:string;status:string;submission_text:string|null;submitted_at:string|null};
 type ChallengeAdmin = {id:string;title:string;description:string;challenge_type:string;starts_at:string;ends_at:string;enabled:number;featured:number;objective_count:number;participant_count:number};
 type AdminTask = {id:string;task_key:string;title:string;enabled:number;archived_at:string|null;starts_at:string|null;ends_at:string|null;participant_limit:number|null;participation_count:number};
+type TaskAnalytics = {tasks:Array<{task_key:string;title:string;submissions:number;rewarded:number}>;statuses:Array<{status:string;count:number}>;challenges:Array<{title:string;challenge_type:string;participants:number}>};
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem(KEY) ?? "");
@@ -26,6 +27,7 @@ function App() {
   const [taskSubmissions,setTaskSubmissions]=useState<TaskSubmission[]>([]);
   const [challenges,setChallenges]=useState<ChallengeAdmin[]>([]);
   const [adminTasks,setAdminTasks]=useState<AdminTask[]>([]);
+  const [taskAnalytics,setTaskAnalytics]=useState<TaskAnalytics|null>(null);
   const [challengeDraft,setChallengeDraft]=useState({title:"",description:"",challengeType:"weekly",startsAt:new Date().toISOString().slice(0,16),endsAt:new Date(Date.now()+7*86400000).toISOString().slice(0,16),objectiveTitle:"Complete qualifying tasks",objectiveDescription:"Complete verified TONBYT tasks during this challenge.",eventType:"task_completed",requiredCount:"3",objective2Title:"Complete daily check-ins",objective2Description:"Complete verified daily check-ins during this challenge.",eventType2:"checkin_completed",requiredCount2:"3",objective3Title:"Collect TONBYT Core",objective3Description:"Collect completed TONBYT Core cycles during this challenge.",eventType3:"core_cycle_collected",requiredCount3:"2",featured:true});
   const [reviewReasons,setReviewReasons]=useState<Record<string,string>>({});
   const [exceptionalBonuses,setExceptionalBonuses]=useState<Record<string,{tonbyt:string;bytPoints:string}>>({});
@@ -64,6 +66,7 @@ function App() {
     }
     if (adminData.admin.role === "owner") {
       const taskResponse=await fetch(API+"/api/admin/tasks",{headers});if(taskResponse.ok){const taskData=await taskResponse.json() as {tasks:AdminTask[]};setAdminTasks(taskData.tasks);}
+      const analyticsResponse=await fetch(API+"/api/admin/tasks/analytics",{headers});if(analyticsResponse.ok){setTaskAnalytics(await analyticsResponse.json() as TaskAnalytics);}
       const challengesResponse=await fetch(API+"/api/admin/challenges",{headers});
       if(challengesResponse.ok){const challengeData=await challengesResponse.json() as {challenges:ChallengeAdmin[]};setChallenges(challengeData.challenges);}
       const settingsResponse = await fetch(API + "/api/admin/core/settings", { headers });
@@ -318,6 +321,15 @@ function App() {
             <div className="panel-heading"><div><p className="eyebrow">PHASE 5 · TASK OPERATIONS</p><h2>Task catalogue management</h2><p className="muted">Pause, duplicate and archive tasks. Scheduling and participant limits are available through the task configuration API.</p></div><span className="count-pill">{adminTasks.length} tasks</span></div>
             <div className="review-queue">{adminTasks.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.task_key} · {item.participation_count} participations{item.participant_limit? " / "+item.participant_limit+" limit":""}</p></div><span className={item.archived_at?"status status-pending":item.enabled?"status status-complete":"status status-pending"}>{item.archived_at?"ARCHIVED":item.enabled?"ACTIVE":"PAUSED"}</span></div><div className="review-actions">{!item.archived_at&&<><button disabled={coreBusy} onClick={()=>void changeTaskState(item,"toggle")}>{item.enabled?"Pause":"Enable"}</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void changeTaskState(item,"duplicate")}>Duplicate</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void changeTaskState(item,"archive")}>Archive</button></>}</div></section>)}</div>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
+          </article>
+        )}
+        {admin.role === "owner" && taskAnalytics && (
+          <article className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">PHASE 5 · PERFORMANCE</p><h2>Task & challenge analytics</h2><p className="muted">Server-side participation, submission and reward-credit totals.</p></div></div>
+            <div className="table-wrap"><table><thead><tr><th>TASK</th><th>SUBMISSIONS</th><th>REWARDED</th></tr></thead><tbody>{taskAnalytics.tasks.map(row=><tr key={row.task_key}><td>{row.title}</td><td>{row.submissions}</td><td>{row.rewarded}</td></tr>)}</tbody></table></div>
+            <div className="review-queue">{taskAnalytics.statuses.map(row=><div className="participation-detail" key={row.status}><span>{row.status.replaceAll("_"," ")}</span><strong>{row.count}</strong></div>)}</div>
+            <h3>Challenge completions</h3>
+            {taskAnalytics.challenges.map(row=><div className="participation-detail" key={row.title}><span>{row.title} · {row.challenge_type.replaceAll("_"," ")}</span><strong>{row.participants} claimed</strong></div>)}
           </article>
         )}
         {admin.role === "owner" && (
