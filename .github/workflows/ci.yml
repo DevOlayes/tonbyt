@@ -96,7 +96,7 @@ jobs:
           await check("/api/admin/tasks/submissions", 401, "Task review queue admin authentication");
           await check("/api/admin/social-tasks", 401, "Social task settings admin authentication");
           await check("/tonconnect-manifest.json", 200, "TON Connect manifest");
-          await check("/tonbyt-icon.svg", 200, "TONBYT wallet connector icon");
+          await check("/tonbyt-icon.png", 200, "TONBYT wallet connector PNG icon");
 
           // Phase 4 Core and engagement routes must be deployed and session-protected.
           await check("/api/checkins/calendar", 401, "Daily check-in summary authentication");
