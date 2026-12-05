@@ -9,7 +9,7 @@ import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
 import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
-import { listTasks, startTask, submitTask, reviewTask } from "./tasks";
+import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask } from "./tasks";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
@@ -92,7 +92,7 @@ app.get("/api/identity/summary",async c=>{
   saved=await c.env.DB.prepare("INSERT INTO identity_results (user_id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at) VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at")
    .bind(user.id,snapshot.seniorityCategory,snapshot.activityCategory,snapshot.combinedTitle,snapshot.seniorityMethod,snapshot.activityMethod,snapshot.seniorityConfidence,snapshot.activityConfidence).first<any>();
  }
- if(user.onboarding_completed_at && saved?.combined_title) await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");
+ if(user.onboarding_completed_at && saved?.combined_title) await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");\n if(user.onboarding_completed_at && saved?.combined_title) await completeAutomaticTask(c.env.DB,user.id,"identity_discovery");
  const seniority=estimate.status==="estimated"
   ? {status:"estimated",category:snapshot.seniorityCategory,reason:"Estimated from public numeric Telegram ID reference points. This is an approximation, not Telegram-verified.",estimate}
   : {status:"unavailable",category:null,reason:"No reliable numeric-ID reference estimate is available for this account.",estimate};
