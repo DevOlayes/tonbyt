@@ -99,7 +99,7 @@ export function estimateTelegramAccountAgeFromId(
   const upper = points[upperIndex];
   const lower = points[Math.max(0, upperIndex - 1)];
   const ratio = upper.id === lower.id ? 0 : (id - lower.id) / (upper.id - lower.id);
-  const estimatedTimestamp = lower.timestamp + ratio * (upper.timestamp - lower.timestamp);
+  let estimatedTimestamp = lower.timestamp + ratio * (upper.timestamp - lower.timestamp);
   // Telegram launched in August 2013. Clamp edge extrapolations to the valid calendar.
   const launch = Date.parse("2013-08-14T00:00:00.000Z");
   estimatedTimestamp = Math.max(launch, Math.min(now.getTime(), estimatedTimestamp));
