@@ -102,17 +102,14 @@ app.post("/api/telegram/webhook",async c=>{
    body:JSON.stringify({chat_id:chatId,text:"TONBYT helps you discover your Telegram identity and participate in the TONBYT community. Open the Mini App to continue.",reply_markup:replyMarkup})
   });
  }else{
-  const asset=await c.env.ASSETS.fetch(new Request(new URL("/tonbyt-welcome.jpg",c.req.url)));
-  if(!asset.ok){
-   console.error(JSON.stringify({level:"error",event:"telegram_welcome_asset_missing",status:asset.status}));
-   return c.json({ok:false},502);
-  }
-  const form=new FormData();
-  form.set("chat_id",String(chatId));
-  form.set("photo",await asset.blob(),"tonbyt-welcome.jpg");
-  form.set("caption",welcome);
-  form.set("reply_markup",JSON.stringify(replyMarkup));
-  response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendPhoto",{method:"POST",body:form});
+  // Telegram fetches the public Worker static asset directly. This avoids
+  // multipart forwarding edge cases while keeping the image, caption and keyboard
+  // in one sendPhoto request.
+  const photoUrl=new URL("/tonbyt-welcome.jpg",c.req.url).toString();
+  response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendPhoto",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({chat_id:chatId,photo:photoUrl,caption:welcome,reply_markup:replyMarkup})
+  });
  }
  const telegramBody=await response.clone().text();
  let telegramResult:{ok?:boolean;description?:string;error_code?:number}={};
