@@ -14,6 +14,24 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > /tmp/tonbyt-npm-audit.json || true
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const audit = JSON.parse(fs.readFileSync('/tmp/tonbyt-npm-audit.json', 'utf8'));
+          console.log('npm audit summary:', JSON.stringify(audit.metadata?.vulnerabilities ?? {}));
+          for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({
+              name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              fixAvailable: item.fixAvailable,
+              via: item.via.map(v => typeof v === 'string' ? v : { title: v.title, url: v.url, range: v.range })
+            }));
+          }
+          NODE
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build:deploy
