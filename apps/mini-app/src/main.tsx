@@ -29,6 +29,7 @@ type User = {
   created_at: string;
 };
 
+type CoreSummary = { level: string; ratePerCycle: number; cycleDurationSeconds: number; cycle: { id: string; activated_at: string; completes_at: string; status: string } | null; canActivate: boolean; canCollect: boolean; progressSeconds: number; remainingSeconds: number; accumulated: number };
 type RewardSummary = { balances: { TONBYT: number; BYT_POINTS: number }; ledger: Array<{ currency: "TONBYT" | "BYT_POINTS"; amount: number; reward_type: string; created_at: string }> };
 type ParticipationSummary = {
   tonbytTenure: { status: string; firstSeenAt: string; days: number | null };
@@ -80,6 +81,9 @@ function App() {
   const [user, setUser] = useState<User | null>(null);
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
   const [rewards, setRewards] = useState<RewardSummary | null>(null);
+  const [core, setCore] = useState<CoreSummary | null>(null);
+  const [coreBusy, setCoreBusy] = useState(false);
+  const [clock, setClock] = useState(Date.now());
   const [identity, setIdentity] = useState<IdentitySummary | null>(null);
   const [identityHistory, setIdentityHistory] = useState<IdentityHistoryItem[]>([]);
   const [shareConsent, setShareConsent] = useState(false);
@@ -105,7 +109,7 @@ function App() {
     });
     const data = await response.json().catch(() => ({})) as {
       user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
-      identity?: IdentitySummary; history?: IdentityHistoryItem[];
+      identity?: IdentitySummary; history?: IdentityHistoryItem[]; core?: CoreSummary;
       consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; error?: string;
     };
     if (!response.ok) {
@@ -171,6 +175,7 @@ function App() {
         setUser(profile.user);
         setName(profile.user.display_name || "");
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
+        try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }
         let eligibleByEstimate = false;
         try {
           const identityResult = await request("/api/identity/summary");
@@ -197,6 +202,43 @@ function App() {
     };
     void start();
   }, [request]);
+
+  useEffect(() => {
+    if (screen !== "home" || !core?.cycle) return;
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [screen, core?.cycle?.id]);
+
+  const refreshCore = async () => {
+    const result = await request("/api/core/summary");
+    setCore(result.core ?? null);
+  };
+
+  const activateCoreCycle = async () => {
+    setCoreBusy(true); setError(""); setNotice("");
+    try {
+      const result = await request("/api/core/activate", { method: "POST" });
+      setCore(result.core ?? null);
+      setNotice("TONBYT Core is active. Your eight-hour cycle has started.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to activate TONBYT Core.");
+      try { await refreshCore(); } catch { /* Keep the last confirmed Core state. */ }
+    } finally { setCoreBusy(false); }
+  };
+
+  const collectCoreCycle = async () => {
+    setCoreBusy(true); setError(""); setNotice("");
+    try {
+      const result = await request("/api/core/collect", { method: "POST" });
+      setCore(result.core ?? null);
+      const rewardResult = await request("/api/rewards/summary");
+      setRewards(rewardResult.rewards ?? null);
+      setNotice("+" + Number(result.collection?.amount ?? 0).toLocaleString() + " TONBYT collected.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to collect your Core reward.");
+      try { await refreshCore(); } catch { /* Keep the last confirmed Core state. */ }
+    } finally { setCoreBusy(false); }
+  };
 
   const updateShareConsent = async (accepted: boolean) => {
     setBusy(true); setError(""); setShareUrl("");
@@ -368,6 +410,21 @@ function App() {
             <p className="supporting-copy">Your TONBYT journey begins with identity discovery, then grows through Core, check-ins, tasks and referrals.</p>
           </section>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
+          {core && (
+            <section className="participation-card core-card" aria-labelledby="core-title">
+              <div className="participation-card-heading"><div><p className="eyebrow">TONBYT CORE</p><h2 id="core-title">Your earning cycle</h2></div><span className="participation-status">{core.cycle?.status === "ready" || core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE" : "STARTER"}</span></div>
+              <div className="core-vessel" role="img" aria-label={core.cycle ? Math.round((core.progressSeconds / core.cycleDurationSeconds) * 100) + " percent cycle progress" : "TONBYT Core vessel"}>
+                <div className="core-vessel-liquid" style={{ height: (core.cycle ? Math.min(100, (core.progressSeconds / core.cycleDurationSeconds) * 100) : 0) + "%" }} />
+                <span>◇</span>
+              </div>
+              <div className="participation-tenure"><span className="participation-metric">{core.accumulated.toLocaleString()}</span><span className="participation-metric-label">TONBYT accumulated</span></div>
+              <div className="participation-detail"><span>Core level</span><strong>{core.level}</strong></div>
+              <div className="participation-detail"><span>Reward per 8-hour cycle</span><strong>{core.ratePerCycle.toLocaleString()} TONBYT</strong></div>
+              {core.cycle && <div className="participation-detail"><span>{core.canCollect ? "Cycle complete" : "Time remaining"}</span><strong>{core.canCollect ? "Ready to collect" : new Date(clock + core.remainingSeconds * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong></div>}
+              {!core.cycle && <p className="participation-disclaimer">Your Starter Core is ready. Activate to begin an eight-hour cycle. Your reward is calculated and secured by TONBYT's server.</p>}
+              {core.canCollect ? <button className="primary-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate TONBYT Core"} <span>→</span></button> : <p className="participation-disclaimer">Your cycle continues while you're away. The full reward stays available until you collect it.</p>}
+            </section>
+          )}
           {rewards && (
             <section className="participation-card" aria-labelledby="rewards-title">
               <div className="participation-card-heading"><div><p className="eyebrow">YOUR INITIAL REWARDS</p><h2 id="rewards-title">Reward balances</h2></div><span className="participation-status">LIVE BALANCE</span></div>
