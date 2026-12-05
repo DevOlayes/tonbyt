@@ -1,5 +1,3 @@
-import { recordActivityEvent } from "./activity";
-
 export const CHECKIN_SCHEDULE = [
   { day: 1, tonbyt: 95, bytPoints: 0 },
   { day: 2, tonbyt: 119, bytPoints: 0 },
@@ -17,6 +15,16 @@ export const CHECKIN_MILESTONES: Record<number, { tonbyt: number; bytPoints: num
 
 export function getCheckinMilestoneReward(streak: number) {
   return CHECKIN_MILESTONES[streak] ?? { tonbyt: 0, bytPoints: 0 };
+}
+
+export function getCheckinScheduleStatuses(currentStreak: number, todayClaimScheduleDay: number | null) {
+  const nextScheduleDay = (currentStreak % 7) + 1;
+  return CHECKIN_SCHEDULE.map((item) => ({
+    ...item,
+    status: todayClaimScheduleDay !== null
+      ? item.day <= todayClaimScheduleDay ? "completed" : "upcoming"
+      : item.day < nextScheduleDay ? "completed" : item.day === nextScheduleDay ? "current" : "upcoming",
+  }));
 }
 
 export type CheckinRewardSettings = {
@@ -99,7 +107,6 @@ export async function getCheckinSummary(db: D1Database, userId: string, now = ne
     "SELECT checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward,milestone_tonbyt,milestone_byt_points,grace_day_used FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 7"
   ).bind(userId).all();
   const todayClaim = (recent.results ?? []).find((row: any) => row.checkin_date === today) ?? null;
-  const currentDay = state?.current_streak ? ((state.current_streak - 1) % 7) + 1 : 1;
   return {
     today,
     currentStreak: state?.current_streak ?? 0,
@@ -108,9 +115,9 @@ export async function getCheckinSummary(db: D1Database, userId: string, now = ne
     successesSinceGrace: state?.successes_since_grace ?? 0,
     canClaim: !todayClaim,
     todayClaim,
-    schedule: configured.schedule.map((item) => ({
-      ...item,
-      status: todayClaim && item.day === todayClaim.schedule_day ? "completed" : item.day < currentDay ? "completed" : item.day === currentDay ? "current" : "upcoming",
+    schedule: getCheckinScheduleStatuses(state?.current_streak ?? 0, todayClaim?.schedule_day ?? null).map((status) => ({
+      ...status,
+      ...configured.schedule.find((item) => item.day === status.day),
     })),
     recent: recent.results ?? [],
     nextMilestone: state?.current_streak && state.current_streak < 14 ? 14 : state?.current_streak && state.current_streak < 30 ? 30 : null,
@@ -170,12 +177,19 @@ export async function claimDailyCheckin(db: D1Database, userId: string, now = ne
     ).bind(userId,milestone.bytPoints,id,"checkin:"+userId+":"+today+":milestone-byt",JSON.stringify({streakDay:streak}),id,milestone.bytPoints),
     db.prepare(
       "INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'BYT_POINTS',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
-    ).bind(userId,milestone.bytPoints)
+    ).bind(userId,milestone.bytPoints),
+    // Keep the check-in event and Core progression counter in the same atomic
+    // batch as the check-in and its reward credits.
+    db.prepare(
+      "INSERT OR IGNORE INTO activity_events(id,user_id,event_type,source_type,source_reference,idempotency_key,occurred_at) SELECT ?,?,'checkin_completed','daily_checkin',?,?,? WHERE EXISTS(SELECT 1 FROM daily_checkins WHERE id=?)"
+    ).bind(crypto.randomUUID(),userId,id,"daily_checkin:"+userId+":"+today,now.toISOString(),id),
+    db.prepare(
+      "INSERT INTO core_user_progress(user_id,checkin_count) SELECT ?,1 WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET checkin_count=core_user_progress.checkin_count+1,updated_at=CURRENT_TIMESTAMP"
+    ).bind(userId)
   ]);
   if (!(results[0].meta.changes ?? 0) || !(results[1].meta.changes ?? 0)) {
     return { ok: false as const, reason: "already_checked_in" as const };
   }
-  await recordActivityEvent(db,{userId,eventType:"checkin_completed",sourceType:"daily_checkin",sourceReference:id,idempotencyKey:"daily_checkin:"+userId+":"+today,occurredAt:now.toISOString()});
   return {
     ok: true as const,
     checkin: { id, date: today, streakDay: streak, scheduleDay, tonbytReward: daily.tonbyt, bytPointsReward: daily.bytPoints, milestoneTonbyt: milestone.tonbyt, milestoneBytPoints: milestone.bytPoints, graceDayUsed: graceUsed, graceDayEarned: graceEarned },
