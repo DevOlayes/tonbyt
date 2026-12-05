@@ -63,9 +63,9 @@
 ## Automated verification
 
 - GitHub Actions validates TypeScript, D1 migrations and Phase 5 SQL smoke checks, unit tests, Mini App/Admin builds and deployed API smoke checks.
-- Earlier successful validation of the challenge API, migration and UI commits is recorded in GitHub Actions. The latest TON proof, private-channel webhook and admin analytics changes are still going through their own CI runs; this audit must not be treated as passed until the latest main-branch run is green.
+- Earlier successful validation of the challenge API, migration and UI commits is recorded in GitHub Actions. GitHub Actions run `47508610350` passed on commit `55db8d59a21bca1cfe626fddb167a18e5f8c4973`: TypeScript, all migrations through 0030, Phase 5 D1 smoke (including unique challenge reward checks), all unit tests, Mini App/Admin builds and deployed API smoke checks. The dependency audit reports zero known vulnerabilities after pinning the transitive Zod dependency to a patched release.
 - No production deployment has been made.
-- Development D1 migration application and dev Worker deployment still require verification after the final CI run.
+- Development D1 migrations 0025–0030 have been applied and verified against `tonbyt-dev`; the migration history and all six new challenge, proof and Telegram registry tables were confirmed. The wallet task is now configured as automatic. The official channel task remains manual until an owner adds/enables the channel destination in Admin, at which point the API changes it to automatic verification and attempts to register the expanded webhook. The current Worker deployment is still older than this source commit: the Cloudflare account has no Workers Builds configuration attached to `tonbyt-api-dev`, so a source deployment has not been made through the available connected tooling. No production Worker or production database was changed.
 
 ## Remaining Phase 5 acceptance work
 
@@ -77,6 +77,6 @@
 
 ## Phase 5 exit decision
 
-**Phase 5 is not yet accepted as complete.** The dedicated challenge subsystem, leaderboards, channel membership verification, TON proof verification and initial task/challenge administration have been implemented, but the latest CI chain, development migration/deployment verification, remaining admin lifecycle UX and deeper integration coverage must be completed before the phase can be closed.
+**Phase 5 is not yet accepted as complete.** The dedicated challenge subsystem, leaderboards, channel membership verification, TON proof verification, initial task/challenge administration, automated CI and development D1 migrations are implemented and verified. The latest source is not deployed to the development Worker, some admin editing screens and deeper integration coverage remain, and live Telegram/wallet acceptance is deferred as requested.
 
 Do not begin Phase 6 until those remaining Phase 5 acceptance items are resolved. Phase 6 referral stages, 8% commissions, Founders tiers and referral leaderboards remain out of Phase 5 scope.
