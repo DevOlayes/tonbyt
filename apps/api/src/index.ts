@@ -28,7 +28,7 @@ app.post("/api/telegram/webhook",async c=>{
  if(!expected||!constantTimeEqual(expected,supplied))return c.json({error:"Unauthorized webhook"},401);
  const length=Number(c.req.header("Content-Length")??0);
  if(length>65536)return c.json({error:"Payload too large"},413);
- const update=await c.req.json<{update_id?:number;message?:{text?:string;chat?:{id?:number|string;type?:string};from?:{id?:number}};my_chat_member?:{chat?:{id?:number|string;type?:string;username?:string;title?:string};new_chat_member?:{status?:string}};channel_post?:{chat?:{id?:number|string;type?:string;username?:string;title?:string}};chat_member?:{chat?:{id?:number|string;type?:string;username?:string;title?:string};date?:number;old_chat_member?:{status?:string;user?:{id?:number}};new_chat_member?:{status?:string;is_member?:boolean;user?:{id?:number}}}}>().catch(()=>null);
+ const update=await c.req.json<{update_id?:number;message?:{text?:string;chat?:{id?:number|string;type?:string};from?:{id?:number}};my_chat_member?:{chat?:{id?:number|string;type?:string;username?:string;title?:string};new_chat_member?:{status?:string}};channel_post?:{chat?:{id?:number|string;type?:string;username?:string;title?:string}};chat_member?:{chat?:{id?:number|string;type?:string;username?:string;title?:string};date?:number;old_chat_member?:{status?:string;is_member?:boolean;user?:{id?:number}};new_chat_member?:{status?:string;is_member?:boolean;user?:{id?:number}}}}>().catch(()=>null);
  if(!Number.isSafeInteger(update?.update_id))return c.json({ok:true});
  const botMembership=update?.my_chat_member;
  if(botMembership?.chat?.type==="channel"&&botMembership.chat.id!==undefined&&botMembership.new_chat_member?.status){
@@ -57,7 +57,7 @@ app.post("/api/telegram/webhook",async c=>{
    }
    if(matches){
     const joinedUser=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(String(memberUpdate.new_chat_member.user.id)).first<{id:string}>();
-    if(joinedUser)await completeAutomaticTask(c.env.DB,joinedUser.id,"join_official_channel",memberUpdate.date?new Date(memberUpdate.date*1000).toISOString():undefined);
+    if(joinedUser)await completeAutomaticTask(c.env.DB,joinedUser.id,"join_official_channel",memberUpdate.date?new Date(memberUpdate.date*1000):undefined);
    }
   }
  }
