@@ -24,7 +24,7 @@ export async function grantInitialReward(db: D1Database,userId: string,rewardTyp
 export async function getRewardSummary(db:D1Database,userId:string):Promise<{balances:RewardBalances;ledger:Array<{currency:RewardCurrency;amount:number;reward_type:string;created_at:string}>}> {
  const [b,l]=await Promise.all([
   db.prepare("SELECT currency,balance FROM wallet_balances WHERE user_id=?").bind(userId).all<{currency:RewardCurrency;balance:number}>(),
-  db.prepare("SELECT currency,amount,reward_type,created_at FROM reward_ledger WHERE user_id=? ORDER BY created_at DESC LIMIT 20").bind(userId).all<{currency:RewardCurrency;amount:number;reward_type:InitialRewardType;created_at:string}>()
+  db.prepare("SELECT currency,amount,reward_type,created_at FROM (SELECT currency,amount,reward_type,created_at FROM reward_ledger WHERE user_id=? UNION ALL SELECT currency,amount,'task_reward' AS reward_type,created_at FROM task_reward_ledger WHERE user_id=?) ORDER BY created_at DESC LIMIT 20").bind(userId,userId).all<{currency:RewardCurrency;amount:number;reward_type:string;created_at:string}>()
  ]);
  const balances:RewardBalances={TONBYT:0,BYT_POINTS:0}; for(const row of b.results??[]) balances[row.currency]=row.balance;
  return {balances,ledger:l.results??[]};
