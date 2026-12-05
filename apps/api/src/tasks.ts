@@ -1,3 +1,4 @@
+import { recordActivityEvent } from "./activity";
 export type TaskRow = {
  id:string; task_key:string; category:string; title:string; description:string; instructions:string;
  tonbyt_reward:number; byt_points_reward:number; frequency:string; verification_method:string;
@@ -77,7 +78,7 @@ export async function reviewTask(db:D1Database,adminId:string,submissionId:strin
 
 /** Credit a server-observed automatic task exactly once per UTC day (or once ever). */
 export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:string,occurredAt=new Date()) {
- const task=await db.prepare("SELECT id,frequency,tonbyt_reward,byt_points_reward FROM tasks WHERE task_key=? AND enabled=1 AND verification_method='automatic'").bind(taskKey).first<{id:string;frequency:string;tonbyt_reward:number;byt_points_reward:number}>();
+ const task=await db.prepare("SELECT id,frequency,tonbyt_reward,byt_points_reward,qualifying_for_core FROM tasks WHERE task_key=? AND enabled=1 AND verification_method='automatic'").bind(taskKey).first<{id:string;frequency:string;tonbyt_reward:number;byt_points_reward:number;qualifying_for_core:number}>();
  if(!task)return {ok:false as const,reason:"task_not_available"};
  const date=occurredAt.toISOString().slice(0,10);
  const submissionId=crypto.randomUUID();
@@ -95,5 +96,7 @@ export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:
   );
  }
  const result=await db.batch(statements);
- return {ok:(result[0].meta.changes??0)>0,amounts:{TONBYT:tonbyt,BYT_POINTS:points}};
+ const inserted=(result[0].meta.changes??0)>0;
+ if(inserted&&task.qualifying_for_core===1) await recordActivityEvent(db,{userId,eventType:"task_completed",sourceType:"qualifying_task",sourceReference:taskKey,idempotencyKey:"qualifying-task:"+idem,occurredAt:occurredAt.toISOString()});
+ return {ok:inserted,amounts:{TONBYT:tonbyt,BYT_POINTS:points}};
 }
