@@ -65,16 +65,12 @@ export async function collectCore(db: D1Database, userId: string) {
   ).bind(userId).first<CoreCycle>();
   if (!cycle) return { ok: false as const, reason: "no_collectible_cycle" as const };
   if (Date.now() < iso(cycle.completes_at)) return { ok: false as const, reason: "cycle_not_complete" as const };
-  const update = await db.prepare(
-    "UPDATE core_cycles SET status='collected',collected_amount=rate_per_cycle,collected_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND status IN ('active','ready') AND datetime(completes_at)<=CURRENT_TIMESTAMP"
-  ).bind(cycle.id, userId).run();
-  if (!update.meta.changes) return { ok: false as const, reason: "already_collected" as const };
-  const ledger = await db.prepare(
-    "INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) VALUES(?,'TONBYT',?,'core_cycle_collected',?,?,?) ON CONFLICT(idempotency_key) DO NOTHING"
-  ).bind(userId, cycle.rate_per_cycle, cycle.id, "core_cycle:" + cycle.id, JSON.stringify({ level: cycle.level })).run();
-  if (!ledger.meta.changes) return { ok: false as const, reason: "already_collected" as const };
-  await db.prepare(
-    "INSERT INTO wallet_balances(user_id,currency,balance) VALUES(?,'TONBYT',?) ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP"
-  ).bind(userId, cycle.rate_per_cycle).run();
+  const results = await db.batch([
+    db.prepare("UPDATE core_cycles SET status='collected',collected_amount=rate_per_cycle,collected_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND status IN ('active','ready') AND datetime(completes_at)<=CURRENT_TIMESTAMP").bind(cycle.id, userId),
+    db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?,'TONBYT',?,'core_cycle_collected',?,?,? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING").bind(userId, cycle.rate_per_cycle, cycle.id, "core_cycle:" + cycle.id, JSON.stringify({ level: cycle.level })),
+    db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,'TONBYT',? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(userId, cycle.rate_per_cycle)
+  ]);
+  if (!(results[0].meta.changes ?? 0)) return { ok: false as const, reason: "already_collected" as const };
+  if (!(results[1].meta.changes ?? 0)) return { ok: false as const, reason: "already_collected" as const };
   return { ok: true as const, amount: cycle.rate_per_cycle, currency: "TONBYT" as const, summary: await getCoreSummary(db, userId) };
 }
