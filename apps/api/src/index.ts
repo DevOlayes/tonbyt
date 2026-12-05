@@ -586,6 +586,47 @@ app.post("/api/tasks/:taskId/submit",async c=>{
  const result=await submitTask(c.env.DB,user.id,c.req.param("taskId"),body.submission);
  return result.ok?c.json(result,201):c.json({error:result.reason},409);
 });
+app.get("/api/admin/tasks",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT t.*, (SELECT COUNT(*) FROM task_submissions s WHERE s.task_id=t.id) AS participation_count FROM tasks t ORDER BY t.sort_order,t.title").all();
+ return c.json({tasks:rows.results??[]});
+});
+app.get("/api/admin/tasks/analytics",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"dashboard.read"))return c.json({error:"Forbidden"},403);
+ const [byTask,byStatus]=await Promise.all([c.env.DB.prepare("SELECT t.task_key,t.title,COUNT(s.id) AS submissions,SUM(CASE WHEN s.status='reward_credited' THEN 1 ELSE 0 END) AS rewarded FROM tasks t LEFT JOIN task_submissions s ON s.task_id=t.id GROUP BY t.id ORDER BY submissions DESC").all(),c.env.DB.prepare("SELECT status,COUNT(*) AS count FROM task_submissions GROUP BY status").all()]);
+ const challenges=await c.env.DB.prepare("SELECT c.challenge_type,c.title,COUNT(DISTINCT cc.user_id) AS participants FROM challenge_campaigns c LEFT JOIN challenge_claims cc ON cc.challenge_id=c.id GROUP BY c.id ORDER BY c.created_at DESC").all();
+ return c.json({tasks:byTask.results??[],statuses:byStatus.results??[],challenges:challenges.results??[]});
+});
+app.patch("/api/admin/tasks/:taskId",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const id=c.req.param("taskId");const current=await c.env.DB.prepare("SELECT id FROM tasks WHERE id=? AND archived_at IS NULL").bind(id).first<{id:string}>();if(!current)return c.json({error:"Task not found"},404);
+ const body=await c.req.json<any>().catch(()=>null);if(!body||typeof body!=="object")return c.json({error:"Invalid task update"},400);
+ const allowed=["title","description","instructions","tonbyt_reward","byt_points_reward","frequency","verification_method","qualifying_for_core","destination_url","enabled","starts_at","ends_at","participant_limit"];
+ for(const key of Object.keys(body))if(!allowed.includes(key))return c.json({error:"Unsupported task field: "+key},400);
+ if(body.title!==undefined&&(typeof body.title!=="string"||!body.title.trim()||body.title.length>120))return c.json({error:"Task title must be 1–120 characters"},400);
+ if(body.frequency!==undefined&&!["once","daily","repeatable"].includes(body.frequency))return c.json({error:"Invalid task frequency"},400);
+ if(body.verification_method!==undefined&&!["automatic","manual","tracked_link"].includes(body.verification_method))return c.json({error:"Invalid verification method"},400);
+ for(const key of ["tonbyt_reward","byt_points_reward"])if(body[key]!==undefined&&(!Number.isSafeInteger(body[key])||body[key]<0||body[key]>1000000))return c.json({error:"Reward amounts must be non-negative whole numbers"},400);
+ if(body.participant_limit!==undefined&&body.participant_limit!==null&&(!Number.isSafeInteger(body.participant_limit)||body.participant_limit<1||body.participant_limit>10000000))return c.json({error:"Participant limit must be a positive whole number"},400);
+ for(const key of ["starts_at","ends_at"])if(body[key]!==undefined&&body[key]!==null&&(typeof body[key]!=="string"||!Number.isFinite(Date.parse(body[key]))))return c.json({error:"Invalid task date"},400);
+ const sets=allowed.filter(k=>body[k]!==undefined);if(!sets.length)return c.json({updated:false});
+ const sql="UPDATE tasks SET "+sets.map(k=>k+"=?").join(",")+",updated_at=CURRENT_TIMESTAMP WHERE id=?";
+ const values=sets.map(k=>body[k]===undefined?null:body[k]);
+ await c.env.DB.prepare(sql).bind(...values,id).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(? ,'task.update','task',?)").bind(a.sub,id).run();return c.json({updated:true});
+});
+app.post("/api/admin/tasks/:taskId/duplicate",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const id=c.req.param("taskId");const copyId=crypto.randomUUID();const source=await c.env.DB.prepare("SELECT task_key FROM tasks WHERE id=? AND archived_at IS NULL").bind(id).first<{task_key:string}>();if(!source)return c.json({error:"Task not found"},404);
+ const key=(source.task_key+"_copy_"+copyId.slice(0,8)).slice(0,100);
+ await c.env.DB.prepare("INSERT INTO tasks(id,task_key,category,title,description,instructions,tonbyt_reward,byt_points_reward,frequency,verification_method,qualifying_for_core,destination_url,enabled,sort_order) SELECT ?,?,category,title||' (copy)',description,instructions,tonbyt_reward,byt_points_reward,frequency,verification_method,qualifying_for_core,destination_url,0,sort_order+1 FROM tasks WHERE id=?").bind(copyId,key,id).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(? ,'task.duplicate','task',?)").bind(a.sub,copyId).run();return c.json({created:true,id:copyId,taskKey:key},201);
+});
+app.post("/api/admin/tasks/:taskId/archive",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const id=c.req.param("taskId");const result=await c.env.DB.prepare("UPDATE tasks SET enabled=0,archived_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND archived_at IS NULL").bind(id).run();if(!(result.meta.changes??0))return c.json({error:"Task not found or already archived"},404);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(? ,'task.archive','task',?)").bind(a.sub,id).run();return c.json({archived:true});
+});
 app.get("/api/admin/tasks/submissions",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
  if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
