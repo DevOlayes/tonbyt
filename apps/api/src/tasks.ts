@@ -26,13 +26,13 @@ export async function listTasks(db:D1Database,userId:string) {
   ELSE COALESCE((SELECT s.status FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status IN ('started','submitted','under_review','approved','rejected') ORDER BY s.created_at DESC LIMIT 1),'available')
  END AS status,
  (SELECT s.review_reason FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id ORDER BY s.created_at DESC LIMIT 1) AS review_reason
- FROM tasks t WHERE t.enabled=1 AND (t.category!='social' OR (t.destination_url IS NOT NULL AND trim(t.destination_url)!=''))
+ FROM tasks t WHERE t.enabled=1 AND t.archived_at IS NULL AND (t.starts_at IS NULL OR datetime(t.starts_at)<=datetime('now')) AND (t.ends_at IS NULL OR datetime(t.ends_at)>=datetime('now')) AND (t.participant_limit IS NULL OR (SELECT COUNT(*) FROM task_submissions p WHERE p.task_id=t.id)<t.participant_limit) AND (t.category!='social' OR (t.destination_url IS NOT NULL AND trim(t.destination_url)!=''))
  ORDER BY t.sort_order,t.title
  `).bind(userId,userId,userId,userId).all<TaskRow>();
  return result.results??[];
 }
 export async function startTask(db:D1Database,userId:string,taskId:string) {
- const task=await db.prepare("SELECT id,frequency,verification_method FROM tasks WHERE id=? AND enabled=1").bind(taskId).first<{id:string;frequency:string;verification_method:string}>();
+ const task=await db.prepare("SELECT id,frequency,verification_method FROM tasks WHERE id=? AND enabled=1 AND archived_at IS NULL AND (starts_at IS NULL OR datetime(starts_at)<=datetime('now')) AND (ends_at IS NULL OR datetime(ends_at)>=datetime('now')) AND (participant_limit IS NULL OR (SELECT COUNT(*) FROM task_submissions p WHERE p.task_id=tasks.id)<participant_limit)").bind(taskId).first<{id:string;frequency:string;verification_method:string}>();
  if(!task)return {ok:false as const,reason:"task_not_available"};
  if(task.verification_method!=="manual")return {ok:false as const,reason:"task_is_completed_automatically"};
  const existing=await db.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_id=? AND status IN ('started','submitted','under_review','approved','reward_credited') ORDER BY created_at DESC LIMIT 1").bind(userId,taskId).first<{id:string;status:string}>();
@@ -42,7 +42,7 @@ export async function startTask(db:D1Database,userId:string,taskId:string) {
  return {ok:true as const,submission:{id,status:"started"}};
 }
 export async function submitTask(db:D1Database,userId:string,taskId:string,text:string) {
- const task=await db.prepare("SELECT id,frequency,verification_method FROM tasks WHERE id=? AND enabled=1").bind(taskId).first<{id:string;frequency:string;verification_method:string}>();
+ const task=await db.prepare("SELECT id,frequency,verification_method FROM tasks WHERE id=? AND enabled=1 AND archived_at IS NULL AND (starts_at IS NULL OR datetime(starts_at)<=datetime('now')) AND (ends_at IS NULL OR datetime(ends_at)>=datetime('now')) AND (participant_limit IS NULL OR (SELECT COUNT(*) FROM task_submissions p WHERE p.task_id=tasks.id)<participant_limit)").bind(taskId).first<{id:string;frequency:string;verification_method:string}>();
  if(!task)return {ok:false as const,reason:"task_not_available"};
  if(task.verification_method!=="manual")return {ok:false as const,reason:"task_is_completed_automatically"};
  const content=text.trim();
@@ -89,7 +89,7 @@ export async function reviewTask(db:D1Database,adminId:string,submissionId:strin
 
 /** Credit a server-observed automatic task exactly once per UTC day (or once ever). */
 export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:string,occurredAt=new Date()) {
- const task=await db.prepare("SELECT id,frequency,tonbyt_reward,byt_points_reward,qualifying_for_core FROM tasks WHERE task_key=? AND enabled=1 AND verification_method='automatic'").bind(taskKey).first<{id:string;frequency:string;tonbyt_reward:number;byt_points_reward:number;qualifying_for_core:number}>();
+ const task=await db.prepare("SELECT id,frequency,tonbyt_reward,byt_points_reward,qualifying_for_core FROM tasks WHERE task_key=? AND enabled=1 AND archived_at IS NULL AND (starts_at IS NULL OR datetime(starts_at)<=datetime('now')) AND (ends_at IS NULL OR datetime(ends_at)>=datetime('now')) AND (participant_limit IS NULL OR (SELECT COUNT(*) FROM task_submissions p WHERE p.task_id=tasks.id)<participant_limit) AND verification_method='automatic'").bind(taskKey).first<{id:string;frequency:string;tonbyt_reward:number;byt_points_reward:number;qualifying_for_core:number}>();
  if(!task)return {ok:false as const,reason:"task_not_available"};
  const date=occurredAt.toISOString().slice(0,10);
  const submissionId=crypto.randomUUID();
