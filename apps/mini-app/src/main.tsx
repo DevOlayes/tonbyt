@@ -186,6 +186,7 @@ function App() {
         setUser(profile.user);
         setName(profile.user.display_name || "");
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
+        try { setTasks(await request("/api/tasks").then(result=>result.tasks??[])); } catch { setTasks([]); }
         try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }
         try { const checkinResult = await request("/api/checkins/calendar"); setCheckins(checkinResult.checkins ?? null); } catch { setCheckins(null); }
         try { const autoClaimResult = await request("/api/core/auto-claim/pricing"); setAutoClaimPricing(autoClaimResult.pricing ?? []); setAutoClaimActive(autoClaimResult.active ?? null); } catch { setAutoClaimPricing([]); setAutoClaimActive(null); }
@@ -238,7 +239,7 @@ function App() {
 
   const startTask = async (task:TaskItem) => {
     setTaskBusy(task.id);setError("");setNotice("");
-    try { await request("/api/tasks/"+encodeURIComponent(task.id)+"/start",{method:"POST"});setNotice("Task started: "+task.title+". Complete the instructions and submit your evidence below."); }
+    try { await request("/api/tasks/"+encodeURIComponent(task.id)+"/start",{method:"POST"});setTasks(await request("/api/tasks").then(result=>result.tasks??[]));setNotice("Task started: "+task.title+". Complete the instructions and submit your evidence below."); }
     catch(cause){setError(cause instanceof Error?cause.message:"Unable to start task.");}
     finally{setTaskBusy(null);}
   };
