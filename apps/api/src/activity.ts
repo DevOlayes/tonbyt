@@ -4,6 +4,7 @@ export type ActivityEventType =
   | "checkin_completed"
   | "task_completed"
   | "referral_qualified"
+  | "core_cycle_activated"
   | "core_cycle_collected";
 
 export const ENGAGEMENT_EVENT_TYPES: readonly ActivityEventType[] = [
