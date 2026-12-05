@@ -1,3 +1,4 @@
+import { completeAutomaticTask } from "./tasks";
 export const CORE_CYCLE_SECONDS = 8 * 60 * 60;
 export const CORE_STARTER_RATE = 380;
 
@@ -199,12 +200,12 @@ export async function processCoreAutoClaims(db:D1Database,now=Date.now()) {
   const cycle=await db.prepare("SELECT id,completes_at FROM core_cycles WHERE user_id=? AND status IN ('active','ready') ORDER BY activated_at DESC LIMIT 1").bind(claim.user_id).first<{id:string;completes_at:string}>();
   if(cycle && now>=iso(cycle.completes_at)) {
    const result=await collectCore(db,claim.user_id,now);
-   if(result.ok) collected++;
+   if(result.ok) { collected++; await completeAutomaticTask(db,claim.user_id,"collect_core_daily",new Date(now)); }
   }
   const stillActive=await db.prepare("SELECT id FROM core_cycles WHERE user_id=? AND status IN ('active','ready') LIMIT 1").bind(claim.user_id).first<{id:string}>();
   if(!stillActive) {
    const result=await activateCore(db,claim.user_id);
-   if(result.ok) activated++;
+   if(result.ok) { activated++; await completeAutomaticTask(db,claim.user_id,"activate_core_daily",new Date(now)); }
   }
  }
  await db.prepare("UPDATE core_auto_claims SET status='expired' WHERE status='active' AND datetime(expires_at)<=datetime(?)").bind(new Date(now).toISOString()).run();
