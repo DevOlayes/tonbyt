@@ -35,16 +35,14 @@ describe("estimateTelegramAccountAgeFromId", () => {
     if (result.status === "estimated") expect(result.eligibleByEstimate).toBe(false);
   });
 
-  it("returns explicitly low-confidence edge estimates outside the observed ID range", () => {
-    expect(estimateTelegramAccountAgeFromId(99, new Date("2024-10-01T00:00:00.000Z"), anchors)).toMatchObject({
-      status: "estimated",
-      confidence: "low",
-      uncertainty: "not_calibrated",
+  it("fails closed outside the observed ID range instead of extrapolating", () => {
+    expect(estimateTelegramAccountAgeFromId(99, new Date("2024-10-01T00:00:00.000Z"), anchors)).toEqual({
+      status: "unavailable",
+      reason: "outside_dataset_range",
     });
-    expect(estimateTelegramAccountAgeFromId(401, new Date("2024-10-01T00:00:00.000Z"), anchors)).toMatchObject({
-      status: "estimated",
-      confidence: "low",
-      uncertainty: "not_calibrated",
+    expect(estimateTelegramAccountAgeFromId(401, new Date("2024-10-01T00:00:00.000Z"), anchors)).toEqual({
+      status: "unavailable",
+      reason: "outside_dataset_range",
     });
   });
 
