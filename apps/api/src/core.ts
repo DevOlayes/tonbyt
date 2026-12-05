@@ -71,8 +71,8 @@ export async function activateCore(db: D1Database, userId: string) {
   if (!eligible?.onboarding_completed_at || !eligible.identity_id) {
     return { ok: false as const, reason: "complete_onboarding_and_identity" as const };
   }
-  const summary = await getCoreSummary(db, userId);
-  if (summary.cycle) return { ok: false as const, reason: summary.canCollect ? "collect_completed_cycle" as const : "cycle_already_active" as const };
+  const currentSummary = await getCoreSummary(db, userId);
+  if (currentSummary.cycle) return { ok: false as const, reason: currentSummary.canCollect ? "collect_completed_cycle" as const : "cycle_already_active" as const };
   const progress = await getCoreProgress(db, userId);
   const boost = await getActiveCoreBoost(db, userId);
   const rate = Math.round(progress.ratePerCycle * (100 + boost.percentage) / 100);
