@@ -30,8 +30,9 @@ export async function listTasks(db:D1Database,userId:string) {
  return result.results??[];
 }
 export async function startTask(db:D1Database,userId:string,taskId:string) {
- const task=await db.prepare("SELECT id,frequency FROM tasks WHERE id=? AND enabled=1").bind(taskId).first<{id:string;frequency:string}>();
+ const task=await db.prepare("SELECT id,frequency,verification_method FROM tasks WHERE id=? AND enabled=1").bind(taskId).first<{id:string;frequency:string;verification_method:string}>();
  if(!task)return {ok:false as const,reason:"task_not_available"};
+ if(task.verification_method!=="manual")return {ok:false as const,reason:"task_is_completed_automatically"};
  const existing=await db.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_id=? AND status IN ('started','submitted','under_review','approved','reward_credited') ORDER BY created_at DESC LIMIT 1").bind(userId,taskId).first<{id:string;status:string}>();
  if(existing && task.frequency==='once')return {ok:true as const,submission:existing};
  const id=crypto.randomUUID();
@@ -41,6 +42,7 @@ export async function startTask(db:D1Database,userId:string,taskId:string) {
 export async function submitTask(db:D1Database,userId:string,taskId:string,text:string) {
  const task=await db.prepare("SELECT id,frequency,verification_method FROM tasks WHERE id=? AND enabled=1").bind(taskId).first<{id:string;frequency:string;verification_method:string}>();
  if(!task)return {ok:false as const,reason:"task_not_available"};
+ if(task.verification_method!=="manual")return {ok:false as const,reason:"task_is_completed_automatically"};
  const content=text.trim();
  if(content.length<8||content.length>4000)return {ok:false as const,reason:"submission_must_be_8_to_4000_characters"};
  const today= new Date().toISOString().slice(0,10);
