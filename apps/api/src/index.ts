@@ -657,6 +657,26 @@ app.get("/api/admin/tasks/analytics",async c=>{
  const challenges=await c.env.DB.prepare("SELECT c.challenge_type,c.title,COUNT(DISTINCT cc.user_id) AS participants FROM challenge_campaigns c LEFT JOIN challenge_claims cc ON cc.challenge_id=c.id GROUP BY c.id ORDER BY c.created_at DESC").all();
  return c.json({tasks:byTask.results??[],statuses:byStatus.results??[],challenges:challenges.results??[]});
 });
+
+app.post("/api/admin/tasks",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<any>().catch(()=>null);
+ const categories=["getting_started","daily_engagement","community","sharing","social"];
+ if(!body||typeof body.taskKey!=="string"||!/^[a-z0-9_]{3,80}$/.test(body.taskKey)||typeof body.title!=="string"||!body.title.trim()||typeof body.description!=="string"||typeof body.instructions!=="string"||!categories.includes(body.category)||!["once","daily","repeatable"].includes(body.frequency)||!["automatic","manual","tracked_link"].includes(body.verificationMethod))return c.json({error:"Provide a valid task key, category, title, instructions, frequency and verification method"},400);
+ const tonbyt=body.tonbytReward??0,points=body.bytPointsReward??0;
+ if(!Number.isSafeInteger(tonbyt)||tonbyt<0||tonbyt>1000000||!Number.isSafeInteger(points)||points<0||points>1000000)return c.json({error:"Task rewards must be non-negative whole numbers"},400);
+ if(body.category==="social"&&(!body.destinationUrl||!/^https:\/\//i.test(body.destinationUrl)))return c.json({error:"Social tasks require an HTTPS destination"},400);
+ const parseDate=(v:any)=>v?new Date(v).toISOString():null;
+ let startsAt:string|null=null,endsAt:string|null=null;try{startsAt=parseDate(body.startsAt);endsAt=parseDate(body.endsAt);}catch{return c.json({error:"Invalid task date"},400);}
+ if(startsAt&&endsAt&&Date.parse(endsAt)<=Date.parse(startsAt))return c.json({error:"Task end date must be after its start date"},400);
+ const participantLimit=body.participantLimit==null||body.participantLimit===""?null:Number(body.participantLimit);
+ if(participantLimit!==null&&(!Number.isSafeInteger(participantLimit)||participantLimit<1||participantLimit>10000000))return c.json({error:"Participant limit must be a positive whole number"},400);
+ const id=crypto.randomUUID();
+ try{await c.env.DB.prepare("INSERT INTO tasks(id,task_key,category,title,description,instructions,tonbyt_reward,byt_points_reward,frequency,verification_method,qualifying_for_core,destination_url,enabled,sort_order,starts_at,ends_at,participant_limit) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,body.taskKey,body.category,body.title.trim().slice(0,120),body.description.trim().slice(0,1000),body.instructions.trim().slice(0,2000),tonbyt,points,body.frequency,body.verificationMethod,body.qualifyingForCore===true?1:0,body.destinationUrl??null,body.enabled===false?0:1,Number.isSafeInteger(body.sortOrder)?body.sortOrder:100,startsAt,endsAt,participantLimit).run();}
+ catch{return c.json({error:"Task key already exists or task configuration is invalid"},409);}
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'task.create','task',?)").bind(a.sub,id).run();
+ return c.json({created:true,id,taskKey:body.taskKey},201);
+});
 app.patch("/api/admin/tasks/:taskId",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
  const id=c.req.param("taskId");const current=await c.env.DB.prepare("SELECT id FROM tasks WHERE id=? AND archived_at IS NULL").bind(id).first<{id:string}>();if(!current)return c.json({error:"Task not found"},404);
