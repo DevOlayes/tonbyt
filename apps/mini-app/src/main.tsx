@@ -136,13 +136,27 @@ function App() {
     return data;
   }, []);
 
+  const walletRewarded = useRef<string | null>(null);
   useEffect(() => {
-    if (!wallet) return;
-    const connectedTask = tasks.find(task => task.task_key === "connect_ton_wallet");
-    if (connectedTask) {
-      setTaskDrafts(old => ({ ...old, [connectedTask.id]: "Connected wallet app: " + wallet.device.appName + "\nTON wallet address: " + wallet.account.address }));
-    }
-  }, [wallet?.account.address, wallet?.device.appName, tasks]);
+    if (!wallet || !user || !tasks.some(task => task.task_key === "connect_ton_wallet")) return;
+    const connectionKey = wallet.account.address + ":" + wallet.device.appName;
+    if (walletRewarded.current === connectionKey) return;
+    walletRewarded.current = connectionKey;
+    void (async () => {
+      try {
+        const result = await request("/api/tasks/wallet/connect", {
+          method: "POST",
+          body: JSON.stringify({ address: wallet.account.address, appName: wallet.device.appName }),
+        });
+        setTasks(await request("/api/tasks").then(r => r.tasks ?? []));
+        setRewards(await request("/api/rewards/summary").then(r => r.rewards ?? null));
+        if (result.rewardCredited) setNotice("TON wallet connected successfully. Your wallet-task reward has been credited automatically.");
+      } catch (cause) {
+        walletRewarded.current = null;
+        setError(cause instanceof Error ? cause.message : "Unable to confirm your TON wallet connection.");
+      }
+    })();
+  }, [wallet?.account.address, wallet?.device.appName, user?.id, tasks, request]);
 
   useEffect(() => {
     const start = async () => {
@@ -520,7 +534,7 @@ function App() {
               <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"flex-start"}}><div><strong>{task.title}</strong><p className="participation-disclaimer">{task.description}</p><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div><span className="participation-status">{task.status.replaceAll("_"," ").toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer">Review note: {task.review_reason}</p>}</div>
               <p className="participation-disclaimer">{task.instructions}</p>
               {task.destination_url&&<a href={task.destination_url} target="_blank" rel="noreferrer" className="text-button">Open official link ↗</a>}
-              {task.task_key==="connect_ton_wallet"&&<div className="ton-connect-task"><TonConnectButton />{wallet&&<><p className="participation-disclaimer">Connected with {wallet.device.appName}. Address: {wallet.account.address}</p>{task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void startTask(task)}>Submit connected wallet for review <span>→</span></button>}</>}</div>}
+              {task.task_key==="connect_ton_wallet"&&<div className="ton-connect-task"><TonConnectButton />{wallet&&<p className="participation-disclaimer">Connected with {wallet.device.appName}. Your wallet connection is being confirmed and the one-time reward is credited automatically.</p>}</div>}
               {task.task_key==="first_referral_share"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void createReferralShareLink(task)}>Create tracked invitation <span>→</span></button>}
               {task.task_key==="first_referral_share"&&referralShareUrl&&<div className="identity-share-url"><span>{referralShareUrl}</span><button type="button" onClick={()=>void navigator.clipboard?.writeText(referralShareUrl)}>Copy link</button></div>}
               {task.task_key!=="connect_ton_wallet"&&task.task_key!=="first_referral_share"&&task.status==="available"&&task.verification_method==="manual"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void startTask(task)}>Start task <span>→</span></button>}{task.status==="available"&&task.verification_method==="automatic"&&task.task_key!=="first_referral_share"&&<p className="participation-disclaimer">Completed automatically when TONBYT verifies the required action.</p>}
