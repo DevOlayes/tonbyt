@@ -2,10 +2,10 @@
 
 **Status:** Implementation complete in development.  
 **Blueprint source:** TONBYT Master Project Blueprint, Sections 11–12, Section 15, Section 16, Section 23, and Development Phase 6 (pages 6–7, 9, 12–13).  
-**Implementation commit:** `b7cc5a52236408531571605a3ced6724e15ec292`  
+**Implementation commit:** `c1346476bf2794c215d64faf7d13dcf9e6fbf3bb`  
 **Development Worker:** `tonbyt-api-dev`  
 **Development D1:** `tonbyt-dev`  
-**Cloudflare build:** `d81c9342-f96d-418a-a803-ca723c202221`  
+**Cloudflare build:** `67359dbc-4a80-4f90-bb5c-549e9b908a05`  
 **Worker version:** `bf6229ee-babe-41bb-b90b-c09dfc2f9cc5`  
 **GitHub Actions:** `47560333556` — validate and deployed API smoke jobs succeeded.
 
@@ -58,7 +58,8 @@ Blueprint milestone rewards are implemented as final credited values, with no se
 | 1,000 | 47,500 | 285 |
 
 - Dashboard reports invitations, joined, qualified, activated, active and pending referrals.
-- Shows referral commission earnings, next milestone, lifetime milestones and weekly referral leaderboard.
+- Shows referral commission earnings, direct referral history, next milestone, lifetime milestones and weekly referral leaderboard.
+- The Mini App uses the blueprint's five main navigation tabs: Home, Tasks, Referrals, Leaderboard and Founders.
 - Only the member's own direct referrals are shown; no public referral tree.
 - Weekly leaderboard uses qualified referral counts and display names, not Telegram IDs.
 
@@ -72,6 +73,8 @@ Blueprint milestone rewards are implemented as final credited values, with no se
 - Connecting a TON wallet does not require a deposit.
 - Founders tier rewards are separate from ordinary referral rewards.
 - Members can progress through successive tiers; each tier has its own review and idempotent reward key.
+- During an active campaign, a member completing Identity Discovery is directed to the Founders section on their first landing.
+- Mini App and Admin both display campaign countdowns based on the configured start/end dates.
 - Approved Founders status communicates Founding Member recognition, exclusive badge, early access to selected future features and higher-tier campaign access. Undefined financial benefits are not promised.
 - Campaign defaults to closed and requires explicit owner activation and confirmed start/end dates. The blueprint's planning dates are not automatically activated.
 
@@ -104,6 +107,7 @@ Owner-protected Admin APIs and the Admin control-centre panel support:
 - Unit tests cover exact blueprint stage rewards, milestone thresholds, Founders tiers and 8% commission calculation.
 - D1 acceptance smoke verifies unique direct attribution, stage idempotency, referral reward ledger/balance consistency and Founders defaults.
 - CI includes authentication smoke checks for every new member and Admin route.
+- The eligible-list CSV export is downloaded through an authenticated Admin request (not an unauthenticated browser link).
 
 ## Verification results
 - TypeScript typecheck: passed.
@@ -114,7 +118,7 @@ Owner-protected Admin APIs and the Admin control-centre panel support:
 - Admin build: passed.
 - Deployed development API smoke: passed, including authentication protection for new routes.
 - Cloudflare development migrations 0033 and 0034: applied successfully.
-- Cloudflare development Worker deployment: successful.
+- Cloudflare development Worker deployment: build `67359dbc-4a80-4f90-bb5c-549e9b908a05` is in progress; final Worker version is recorded after deployment completes.
 
 ## Deferred owner acceptance (not a development blocker)
 - Real multi-account Telegram referral journey and seven-day return qualification.
