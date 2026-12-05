@@ -1,7 +1,7 @@
 # Phase 4 Acceptance Audit
 
 **Audit date:** 5 December 2026  
-**Status:** OPEN — database, code-level regression, development deployment, deployed API smoke, and dependency-security gates pass; economic configuration and authenticated user-journey acceptance remain pending.
+**Status:** OPEN — all implementation, database, regression, deployment, deployed API smoke, and dependency-security gates pass. Final closure requires product-owner economic decisions and an approved authenticated Telegram test identity.
 
 ## Scope
 
@@ -17,7 +17,7 @@ The `tonbyt-dev` D1 database was checked directly. Migrations `0001` through `00
 
 Migration `0015_core_cycle_activated_event.sql` repairs a real schema/code mismatch: the server event union included `core_cycle_activated`, but the D1 `activity_events.event_type` CHECK constraint did not. The migration rebuilds the table while preserving existing rows and recreates both lookup indexes.
 
-The seeded check-in schedule and Day 14/Day 30 milestone settings were verified. A fresh read-only query on 5 December confirmed all seven operational values remain blank: Auto-Claim prices for 1–4 days and boost durations for standard, strong, and special-event boosts. These values must come from the product owner; they must not be guessed.
+The seeded check-in schedule and Day 14/Day 30 milestone settings were verified. A fresh read-only query on 5 December confirmed all seven operational values remain blank: Auto-Claim prices for 1–4 days and boost durations for standard, strong, and special-event boosts. I also rechecked the TONBYT Master Project Blueprint in the Library: it specifies that Auto-Claim prices are to be set in Admin, but supplies no actual prices or Core boost-duration values. The Mystery Box section lists separate boost-prize durations; those are not specified as the Core boost configuration and must not be silently repurposed. These seven values therefore require explicit product-owner approval; they must not be guessed.
 
 The same read-only check found zero user records and one active admin record in `tonbyt-dev`. No production or real-user data was changed during this audit.
 
@@ -61,7 +61,7 @@ A temporary, uniquely named test user was created in the development database, e
 | Runtime authentication configuration presence | PASS | Worker bindings include `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, and `TELEGRAM_WEBHOOK_SECRET`; smoke endpoints return configured-auth response codes. Secret values were not read. |
 | Full authenticated Core/check-in journey | NOT RUN | D1 currently has zero users; no approved Telegram test account/session was available. No live reward mutation was attempted. |
 | Auto-Claim/boost operational configuration | BLOCKED | All four Auto-Claim price settings and all three boost-duration settings are blank in live D1. Product-owner approval is required. |
-| Dependency advisory triage | PASS | Upgraded direct Vitest dependency from 3.x to pinned 5.1.2. CI run `47487235105` reports `npm audit`: 0 vulnerabilities; typecheck, all 70 tests, and builds pass. |
+| Dependency advisory triage | PASS | Upgraded direct Vitest dependency to pinned 5.1.2. CI run `47487235105` reports `npm audit`: 0 vulnerabilities; typecheck, all 70 tests, and builds pass. |
 
 ## Dependency security remediation
 
@@ -71,7 +71,7 @@ The API's direct Vitest dependency was pinned to `5.1.2` in `apps/api/package.js
 
 The `tonbyt-api-dev` Worker was deployed from `main` commit `60fe804c12f3c974fa317755085c90c7a7d1a774`, as version `dda72c93-0097-49f1-a359-d0b9cb5b2531` (100% traffic). Cloudflare Workers Builds completed successfully, confirmed no D1 migrations remained to apply, uploaded the Worker and static assets, and deployed the scheduled trigger. The deployed smoke path was corrected from the nonexistent `/api/checkins/summary` to the implemented `/api/checkins/calendar`.
 
-The Vitest security-remediation commit is `e57a9a51e5f473449aeea68c6551e42769d9c3a7`. CI run `47487235105` passed both validation and deployed Phase 1 + Phase 4 API smoke jobs. This dependency-only change does not require a Worker redeployment.
+The Vitest security-remediation commit is `e57a9a51e5f473449aeea68c6551e42769d9c3a7`. CI run `47487235105` passed both validation and deployed Phase 1 + Phase 4 API smoke jobs, including all 70 tests under Vitest 5.1.2 and a zero-vulnerability npm audit. This dependency-only change does not alter deployed Worker application code.
 
 ## Phase 5/6 dependencies
 
@@ -83,4 +83,4 @@ The Core event-counter infrastructure supports `task_completed` and `referral_qu
 2. Run the authenticated end-to-end journey on an approved development Telegram test account: check-in, streak/milestone rewards, Core activation/collection, boost cap, and Auto-Claim. The test must use a disposable/approved account and verify cleanup or explicitly document retained test records.
 3. Keep task/referral level thresholds marked as Phase 5/6 dependencies until their real server-side event producers are implemented and tested.
 
-**Decision:** Phase 4 remains OPEN. Database integrity, code regression, development deployment, deployed API smoke, and npm security gates now pass. Closure is blocked only by the seven unapproved/blank economic settings and the missing approved authenticated test account/session for the full user journey. Phase 5/6 task/referral producers remain deferred dependencies, not silently accepted as implemented.
+**Decision:** Phase 4 remains OPEN and must not be marked accepted yet. Database integrity, code regression, development deployment, deployed API smoke, and npm security gates now pass. The only remaining Phase 4 closure gates are: (a) product-owner approval and Admin configuration of the seven missing economic values; and (b) an approved development Telegram test account/session to execute the full authenticated journey and verify resulting ledger/balance changes. The blueprint does not contain those seven values, and the development database currently has no user accounts. I have not invented economic terms, weakened authentication, or created a fabricated user journey to force a PASS. Phase 5/6 task/referral producers remain deferred dependencies, not silently accepted as implemented.
