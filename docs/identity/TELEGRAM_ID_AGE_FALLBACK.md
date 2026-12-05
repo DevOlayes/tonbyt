@@ -11,7 +11,7 @@ The implementation:
 - sorts and validates positive private-user ID anchors;
 - applies isotonic regression to remove backwards date movements in the noisy anchor sequence before interpolation;
 - interpolates only between observed anchors;
-- refuses to extrapolate below/above the observed ID range;
+- refuses to extrapolate below/above the observed ID range and returns unavailable for those IDs;
 - returns an estimated registration timestamp, estimated age in days, three-month eligibility estimate, and explicit low-confidence / uncalibrated labels.
 
 ## Important limitations
