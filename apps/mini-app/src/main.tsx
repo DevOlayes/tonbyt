@@ -110,6 +110,9 @@ function App() {
   const [taskDrafts,setTaskDrafts]=useState<Record<string,string>>({});
   const [taskBusy,setTaskBusy]=useState<string|null>(null);
   const [referralShareUrl,setReferralShareUrl]=useState("");
+  const [referralData,setReferralData]=useState<any>(null);
+  const [foundersData,setFoundersData]=useState<any>(null);
+  const [foundersBusy,setFoundersBusy]=useState(false);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -243,6 +246,7 @@ function App() {
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
         try { setTasks(await request("/api/tasks").then(result=>result.tasks??[])); } catch { setTasks([]); }
         try { setChallenges(await request("/api/challenges").then(result=>result.challenges??[])); } catch { setChallenges([]); }
+        try { const [referralResult,foundersResult]=await Promise.all([request("/api/referrals/dashboard"),request("/api/founders/status")]); setReferralData(referralResult.referrals??null); setFoundersData(foundersResult.founders??null); } catch { setReferralData(null); setFoundersData(null); }
         try { const [community,challengeBoard]=await Promise.all([request("/api/leaderboards/weekly-community"),request("/api/leaderboards/challenges")]); setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[]}); } catch { setLeaderboards({community:[],challenges:[]}); }
         try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }
         try { const checkinResult = await request("/api/checkins/calendar"); setCheckins(checkinResult.checkins ?? null); } catch { setCheckins(null); }
@@ -342,6 +346,17 @@ function App() {
       setNotice("Your tracked invitation is ready. The first unique Telegram visit will complete this sharing task; your own clicks are excluded.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral invitation.");}
     finally{setTaskBusy(null);}
+  };
+
+  const requestFoundersQualification = async () => {
+    setFoundersBusy(true); setError(""); setNotice("");
+    try {
+      await request("/api/founders/request-review", { method: "POST", body: JSON.stringify({}) });
+      const result = await request("/api/founders/status");
+      setFoundersData(result.founders ?? null);
+      setNotice("Your Founders qualification has been submitted for review.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to request Founders qualification review."); }
+    finally { setFoundersBusy(false); }
   };
 
   const claimCheckin = async () => {
@@ -582,6 +597,31 @@ function App() {
             <p className="supporting-copy">Your TONBYT journey begins with identity discovery, then grows through Core, check-ins, tasks and referrals.</p>
           </section>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
+          <section className="participation-card" aria-labelledby="referrals-title">
+            <div className="participation-card-heading"><div><p className="eyebrow">DIRECT INVITATIONS</p><h2 id="referrals-title">Referrals</h2></div><span className="participation-status">{referralData?.summary?.qualified ?? 0} QUALIFIED</span></div>
+            <div className="participation-detail"><span>Invitations / joined</span><strong>{referralData?.summary?.invitations ?? 0} / {referralData?.summary?.joined ?? 0}</strong></div>
+            <div className="participation-detail"><span>Qualified / activated / active</span><strong>{referralData?.summary?.qualified ?? 0} / {referralData?.summary?.activated ?? 0} / {referralData?.summary?.active ?? 0}</strong></div>
+            <div className="participation-detail"><span>Pending qualification</span><strong>{referralData?.summary?.pending ?? 0}</strong></div>
+            <div className="participation-detail"><span>Collected-Core commission</span><strong>{(referralData?.summary?.commissionTonbyt ?? 0).toLocaleString()} TONBYT</strong></div>
+            <button className="primary-button" type="button" onClick={()=>void (async()=>{try{const result=await request("/api/referrals/share-link",{method:"POST"});setReferralShareUrl(result.referralUrl??"");setNotice("Your personal referral invitation is ready to share.");}catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral link.");}})()}>Create referral invitation <span>→</span></button>
+            {referralShareUrl&&<div className="identity-share-url"><span>{referralShareUrl}</span><button type="button" onClick={()=>void navigator.clipboard?.writeText(referralShareUrl)}>Copy link</button></div>}
+            <h3>Referral milestones</h3>
+            {(referralData?.milestones??[]).map((m:any)=><div className="participation-detail" key={m.count}><span>{m.count.toLocaleString()} qualified referrals {m.claimed?"· achieved":""}</span><strong>{m.tonbyt.toLocaleString()} TONBYT · {m.bytPoints.toLocaleString()} BYT Points</strong></div>)}
+            <h3>Weekly referral leaderboard</h3>
+            {(referralData?.weeklyLeaderboard??[]).slice(0,10).map((row:any)=><div className="participation-detail" key={row.userId}><span>#{row.rank} · {row.name}</span><strong>{row.total} qualified</strong></div>)}
+            {(referralData?.weeklyLeaderboard??[]).length===0&&<p className="participation-disclaimer">The weekly referral leaderboard will populate as invitations qualify.</p>}
+          </section>
+          <section className="participation-card" aria-labelledby="founders-title">
+            <div className="participation-card-heading"><div><p className="eyebrow">TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">Founders</h2></div><span className="participation-status">{foundersData?.campaign?.open?"CAMPAIGN OPEN":"CAMPAIGN CLOSED"}</span></div>
+            <p className="participation-disclaimer">{foundersData?.campaign?.name ?? "TONBYT Founding Whitelist"} · {foundersData?.qualifiedReferrals ?? 0} qualified direct referrals.</p>
+            <div className="participation-detail"><span>Identity discovery</span><strong>{foundersData?.requirements?.identityDiscovery?"Complete":"Required"}</strong></div>
+            <div className="participation-detail"><span>Official TONBYT channel</span><strong>{foundersData?.requirements?.officialChannel?"Joined":"Required"}</strong></div>
+            <div className="participation-detail"><span>TON wallet</span><strong>{foundersData?.requirements?.tonWallet?"Connected":"Required"}</strong></div>
+            {(foundersData?.tiers??[]).map((tier:any)=><div className="participation-detail" key={tier.tier_key}><span>{tier.display_name} · {tier.qualified_referrals_required.toLocaleString()} qualified referrals</span><strong>{tier.tonbyt_reward.toLocaleString()} TONBYT + {tier.byt_points_reward.toLocaleString()} BYT Points</strong></div>)}
+            {foundersData?.review&&<p className="participation-disclaimer">Qualification review: {foundersData.review.status.replaceAll("_"," ")}{foundersData.review.review_reason?" · "+foundersData.review.review_reason:""}</p>}
+            {foundersData?.canRequestReview&&<button className="primary-button" type="button" disabled={foundersBusy} onClick={()=>void requestFoundersQualification()}>{foundersBusy?"Submitting…":"Request Founders qualification review"} <span>→</span></button>}
+            {!foundersData?.campaign?.open&&<p className="participation-disclaimer">The Founding Whitelist campaign is not open yet. Its dates and activation are controlled by TONBYT administration.</p>}
+          </section>
           <section className="participation-card" aria-labelledby="tasks-title">
             <div className="participation-card-heading"><div><p className="eyebrow">TASKS & COMMUNITY</p><h2 id="tasks-title">Earn through participation</h2></div><span className="participation-status">{tasks.length} AVAILABLE</span></div>
             {tasks.length===0?<p className="participation-disclaimer">Tasks will appear here as they become available. Social tasks are activated by the TONBYT team when official links are configured.</p>:tasks.map(task=><article className="participation-detail" key={task.id} style={{display:"block",padding:"14px 0"}}>
