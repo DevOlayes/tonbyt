@@ -247,7 +247,18 @@ function App() {
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
         try { setTasks(await request("/api/tasks").then(result=>result.tasks??[])); } catch { setTasks([]); }
         try { setChallenges(await request("/api/challenges").then(result=>result.challenges??[])); } catch { setChallenges([]); }
-        try { const [referralResult,foundersResult]=await Promise.all([request("/api/referrals/dashboard"),request("/api/founders/status")]); setReferralData(referralResult.referrals??null); setFoundersData(foundersResult.founders??null); } catch { setReferralData(null); setFoundersData(null); }
+        try {
+          const [referralResult,foundersResult]=await Promise.all([request("/api/referrals/dashboard"),request("/api/founders/status")]);
+          setReferralData(referralResult.referrals??null);
+          const founderState=foundersResult.founders??null;
+          setFoundersData(founderState);
+          const landingKey="tonbyt:founders-first-landing:"+String(user?.id??"member");
+          if(founderState?.campaign?.open&&founderState?.requirements?.identityDiscovery&&!localStorage.getItem(landingKey)){
+            localStorage.setItem(landingKey,"1");
+            setActiveTab("founders");
+            window.setTimeout(()=>document.getElementById("founders-tab")?.scrollIntoView({behavior:"smooth",block:"start"}),350);
+          }
+        } catch { setReferralData(null); setFoundersData(null); }
         try { const [community,challengeBoard]=await Promise.all([request("/api/leaderboards/weekly-community"),request("/api/leaderboards/challenges")]); setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[]}); } catch { setLeaderboards({community:[],challenges:[]}); }
         try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }
         try { const checkinResult = await request("/api/checkins/calendar"); setCheckins(checkinResult.checkins ?? null); } catch { setCheckins(null); }
@@ -624,6 +635,8 @@ function App() {
             <div className="participation-detail"><span>TON wallet</span><strong>{foundersData?.requirements?.tonWallet?"Connected":"Required"}</strong></div>
             <div className="participation-detail"><span>Referral tier requirement</span><strong>{foundersData?.requirements?.referralRequirement?"Met":"Not yet met"}</strong></div>
             <p className="participation-disclaimer">{foundersData?.campaign?.startsAt?"Starts "+new Date(foundersData.campaign.startsAt.replace(" ","T")+"Z").toLocaleString():"Campaign start date pending owner confirmation"} · {foundersData?.campaign?.endsAt?"Ends "+new Date(foundersData.campaign.endsAt.replace(" ","T")+"Z").toLocaleString():"End date pending owner confirmation"}</p>
+            {foundersData?.campaign?.open&&foundersData?.campaign?.endsAt&&<p className="participation-disclaimer">Campaign closes in {Math.max(0,Math.ceil((Date.parse(foundersData.campaign.endsAt.replace(" ","T")+"Z")-Date.now())/86400000))} days.</p>}
+            {!foundersData?.campaign?.open&&foundersData?.campaign?.startsAt&&Date.parse(foundersData.campaign.startsAt.replace(" ","T")+"Z")>Date.now()&&<p className="participation-disclaimer">Campaign opens in {Math.ceil((Date.parse(foundersData.campaign.startsAt.replace(" ","T")+"Z")-Date.now())/86400000)} days.</p>}
             {(foundersData?.tiers??[]).map((tier:any)=><div className="participation-detail" key={tier.tier_key}><span>{tier.display_name} · {tier.qualified_referrals_required.toLocaleString()} qualified referrals</span><strong>{tier.tonbyt_reward.toLocaleString()} TONBYT + {tier.byt_points_reward.toLocaleString()} BYT Points</strong></div>)}
             {foundersData?.review&&<p className="participation-disclaimer">Qualification review: {foundersData.review.status.replaceAll("_"," ")}{foundersData.review.review_reason?" · "+foundersData.review.review_reason:""}</p>}
             {foundersData?.canRequestReview&&<button className="primary-button" type="button" disabled={foundersBusy} onClick={()=>void requestFoundersQualification()}>{foundersBusy?"Submitting…":"Request Founders qualification review"} <span>→</span></button>}
