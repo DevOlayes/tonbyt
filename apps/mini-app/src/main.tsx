@@ -29,7 +29,7 @@ type User = {
   created_at: string;
 };
 
-type CoreSummary = { level: string; ratePerCycle: number; cycleDurationSeconds: number; cycle: { id: string; activated_at: string; completes_at: string; status: string } | null; canActivate: boolean; canCollect: boolean; progressSeconds: number; remainingSeconds: number; accumulated: number };
+type CoreSummary = { level: string; ratePerCycle: number; cycleDurationSeconds: number; progress?: {checkins:number;qualifyingTasks:number;verifiedDirectReferrals:number;nextLevel?:{name:string;rate:number;checkins:number;tasks:number;referrals:number}|null}; boost?: {percentage:number;boosts:Array<{boost_type:string;percentage:number;expires_at:string}>}; cycle: { id: string; activated_at: string; completes_at: string; status: string } | null; canActivate: boolean; canCollect: boolean; progressSeconds: number; remainingSeconds: number; accumulated: number };
 type RewardSummary = { balances: { TONBYT: number; BYT_POINTS: number }; ledger: Array<{ currency: "TONBYT" | "BYT_POINTS"; amount: number; reward_type: string; created_at: string }> };
 type ParticipationSummary = {
   tonbytTenure: { status: string; firstSeenAt: string; days: number | null };
@@ -82,7 +82,7 @@ function App() {
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
   const [rewards, setRewards] = useState<RewardSummary | null>(null);
   const [core, setCore] = useState<CoreSummary | null>(null);
-  const [coreBusy, setCoreBusy] = useState(false);
+  const [coreBusy, setCoreBusy] = useState(false);\n  const [autoClaimPricing, setAutoClaimPricing] = useState<Array<{durationDays:number;bytPointsCost:number|null}>>([]);\n  const [autoClaimActive, setAutoClaimActive] = useState<{duration_days:number;expires_at:string}|null>(null);
   const [clock, setClock] = useState(Date.now());
   const [identity, setIdentity] = useState<IdentitySummary | null>(null);
   const [identityHistory, setIdentityHistory] = useState<IdentityHistoryItem[]>([]);
@@ -110,7 +110,7 @@ function App() {
     const data = await response.json().catch(() => ({})) as {
       user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
       identity?: IdentitySummary; history?: IdentityHistoryItem[]; core?: CoreSummary; collection?: { amount: number; currency: "TONBYT" };
-      consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; error?: string;
+      consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; error?: string;
     };
     if (!response.ok) {
       if (response.status === 401) {
@@ -175,7 +175,7 @@ function App() {
         setUser(profile.user);
         setName(profile.user.display_name || "");
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
-        try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }
+        try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }\n        try { const autoClaimResult = await request("/api/core/auto-claim/pricing"); setAutoClaimPricing(autoClaimResult.pricing ?? []); setAutoClaimActive(autoClaimResult.active ?? null); } catch { setAutoClaimPricing([]); setAutoClaimActive(null); }
         let eligibleByEstimate = false;
         try {
           const identityResult = await request("/api/identity/summary");
@@ -223,6 +223,21 @@ function App() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to activate TONBYT Core.");
       try { await refreshCore(); } catch { /* Keep the last confirmed Core state. */ }
+    } finally { setCoreBusy(false); }
+  };
+
+  const purchaseAutoClaim = async (durationDays: number) => {
+    setCoreBusy(true); setError(""); setNotice("");
+    try {
+      const result = await request("/api/core/auto-claim/purchase", {
+        method: "POST",
+        body: JSON.stringify({ durationDays, idempotencyKey: crypto.randomUUID() }),
+      });
+      setAutoClaimActive({ duration_days: durationDays, expires_at: result.autoClaim.expiresAt });
+      setRewards(await request("/api/rewards/summary").then((r) => r.rewards ?? null));
+      setNotice("Auto-Claim is active for " + durationDays + " day" + (durationDays === 1 ? "" : "s") + ". Completed cycles will be collected automatically.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to activate Auto-Claim.");
     } finally { setCoreBusy(false); }
   };
 
@@ -424,6 +439,29 @@ function App() {
               {core.cycle && <div className="participation-detail"><span>{core.canCollect ? "Cycle complete" : "Time remaining"}</span><strong>{core.canCollect ? "Ready to collect" : new Date(clock + core.remainingSeconds * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</strong></div>}
               {!core.cycle && <p className="participation-disclaimer">Your Starter Core is ready. Activate to begin an eight-hour cycle. Your reward is calculated and secured by TONBYT's server.</p>}
               {core.canCollect ? <button className="primary-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate TONBYT Core"} <span>→</span></button> : <p className="participation-disclaimer">Your cycle continues while you're away. The full reward stays available until you collect it.</p>}
+            </section>
+          )}
+          {core && (
+            <section className="participation-card" aria-labelledby="core-progress-title">
+              <div className="participation-card-heading"><div><p className="eyebrow">CORE PROGRESSION</p><h2 id="core-progress-title">Your milestones</h2></div><span className="participation-status">{core.boost?.percentage ?? 0}% BOOST</span></div>
+              <div className="participation-detail"><span>Verified check-ins</span><strong>{core.progress?.checkins ?? 0}</strong></div>
+              <div className="participation-detail"><span>Qualifying tasks</span><strong>{core.progress?.qualifyingTasks ?? 0}</strong></div>
+              <div className="participation-detail"><span>Verified direct referrals</span><strong>{core.progress?.verifiedDirectReferrals ?? 0}</strong></div>
+              {core.progress?.nextLevel && <p className="participation-disclaimer">Next level: {core.progress.nextLevel.name} · {core.progress.nextLevel.rate.toLocaleString()} TONBYT per cycle. Progress advances only from verified qualifying activity.</p>}
+            </section>
+          )}
+          {core && (
+            <section className="participation-card" aria-labelledby="auto-claim-title">
+              <div className="participation-card-heading"><div><p className="eyebrow">AUTOMATION</p><h2 id="auto-claim-title">Auto-Claim Assistant</h2></div><span className="participation-status">{autoClaimActive ? "ACTIVE" : "OPTIONAL"}</span></div>
+              {autoClaimActive ? <p className="participation-disclaimer">Auto-Claim runs until {new Date(autoClaimActive.expires_at.replace(" ","T")+"Z").toLocaleString()}. It collects completed cycles and starts the next eligible cycle automatically.</p> : <>
+                <p className="participation-disclaimer">Use BYT Points to keep Core cycles collected and restarted automatically while this pass is active. Auto-Claim does not increase your cycle rate.</p>
+                <div className="auto-claim-options">
+                  {autoClaimPricing.map((option) => <button key={option.durationDays} type="button" disabled={coreBusy || !option.bytPointsCost || (rewards?.balances.BYT_POINTS ?? 0) < (option.bytPointsCost ?? 0)} onClick={() => void purchaseAutoClaim(option.durationDays)}>
+                    <strong>{option.durationDays} day{option.durationDays===1?"":"s"}</strong><span>{option.bytPointsCost ? option.bytPointsCost.toLocaleString()+" BYT Points" : "Price not set"}</span>
+                  </button>)}
+                </div>
+                <p className="participation-disclaimer">Available BYT Points: {(rewards?.balances.BYT_POINTS ?? 0).toLocaleString()}. Pricing is set by TONBYT Admin.</p>
+              </>}
             </section>
           )}
           {rewards && (
