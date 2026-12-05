@@ -251,6 +251,20 @@ function App() {
             {error && <p className="error" role="alert">{error}</p>}
           </article>
         )}
+        {["owner","admin","support"].includes(admin.role) && (
+          <article className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">TASK OPERATIONS</p><h2>Community review centre</h2><p className="muted">Review member evidence before any community reward is credited. Approvals are recorded against the task submission; rejected entries require a reason.</p></div><span className="count-pill">{taskSubmissions.length} pending</span></div>
+            {!taskSubmissions.length ? <p className="muted">No community submissions are waiting for review.</p> : <div className="review-queue">
+              {taskSubmissions.map(item=><section className="review-item" key={item.id}>
+                <div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.first_name}{item.username?" · @"+item.username:""} · {item.submitted_at?new Date(item.submitted_at+"Z").toLocaleString():"Submission time unavailable"}</p></div><span className="status status-pending">UNDER REVIEW</span></div>
+                <p className="review-evidence">{item.submission_text||"No evidence text supplied."}</p>
+                <label>Rejection reason (required to reject)<textarea value={reviewReasons[item.id]??""} onChange={event=>setReviewReasons(old=>({...old,[item.id]:event.target.value}))} placeholder="Explain what is missing or why this does not meet the task criteria."/></label>
+                <div className="review-actions"><button disabled={reviewBusy===item.id} onClick={()=>void reviewSubmission(item,"approve")}>Approve & credit reward</button><button className="secondary-button" disabled={reviewBusy===item.id||!(reviewReasons[item.id]??"").trim()} onClick={()=>void reviewSubmission(item,"reject")}>Reject submission</button></div>
+              </section>)}
+            </div>}
+            {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
+          </article>
+        )}
         {admin.role === "owner" && (
           <article className="panel">
             <div className="panel-heading"><div><p className="eyebrow">COMMUNITY & SOCIAL</p><h2>Social task destinations</h2><p className="muted">Add the official links when they are ready. A social task stays hidden from members until a valid destination is saved and enabled. External follows are reviewed manually; TONBYT will not pretend it can verify them automatically.</p></div></div>
