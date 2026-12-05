@@ -228,7 +228,6 @@ app.post("/api/core/activate",async c=>{
  if(!user)return c.json({error:"User not found"},404);
  const result=await activateCore(c.env.DB,user.id);
  if(!result.ok)return c.json({error:result.reason,core:await getCoreSummary(c.env.DB,user.id)},result.reason==="complete_onboarding_and_identity"?409:409);
- await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"core_cycle_activated",sourceType:"core",sourceReference:result.summary.cycle?.id??user.id,idempotencyKey:"core_cycle_activated:"+(result.summary.cycle?.id??user.id)});
  return c.json({core:result.summary},201,{"Cache-Control":"no-store"});
 });
 app.post("/api/core/collect",async c=>{
@@ -238,7 +237,6 @@ app.post("/api/core/collect",async c=>{
  if(!user)return c.json({error:"User not found"},404);
  const result=await collectCore(c.env.DB,user.id);
  if(!result.ok)return c.json({error:result.reason,core:await getCoreSummary(c.env.DB,user.id)},409,{"Cache-Control":"no-store"});
- await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"core_cycle_collected",sourceType:"core",sourceReference:user.id,idempotencyKey:"core_cycle_collected:"+user.id+":"+Date.now()});
  return c.json({collection:{amount:result.amount,currency:result.currency},core:result.summary},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/core/auto-claim/pricing",async c=>{
