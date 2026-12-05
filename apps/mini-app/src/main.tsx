@@ -29,6 +29,7 @@ type User = {
   created_at: string;
 };
 
+type RewardSummary = { balances: { TONBYT: number; BYT_POINTS: number }; ledger: Array<{ currency: "TONBYT" | "BYT_POINTS"; amount: number; reward_type: string; created_at: string }> };
 type ParticipationSummary = {
   tonbytTenure: { status: string; firstSeenAt: string; days: number | null };
   status: string;
@@ -78,6 +79,7 @@ function App() {
   const [screen, setScreen] = useState<Screen>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
+  const [rewards, setRewards] = useState<RewardSummary | null>(null);
   const [identity, setIdentity] = useState<IdentitySummary | null>(null);
   const [identityHistory, setIdentityHistory] = useState<IdentityHistoryItem[]>([]);
   const [shareConsent, setShareConsent] = useState(false);
@@ -104,7 +106,7 @@ function App() {
     const data = await response.json().catch(() => ({})) as {
       user?: User; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
       identity?: IdentitySummary; history?: IdentityHistoryItem[];
-      consent?: { active: boolean }; share?: { url: string }; error?: string;
+      consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; error?: string;
     };
     if (!response.ok) {
       if (response.status === 401) {
@@ -168,6 +170,7 @@ function App() {
         if (!profile.user) throw new Error("We couldn't load your TONBYT profile.");
         setUser(profile.user);
         setName(profile.user.display_name || "");
+        try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
         let eligibleByEstimate = false;
         try {
           const identityResult = await request("/api/identity/summary");
@@ -238,7 +241,14 @@ function App() {
       setUser(result.user);
       setName(result.user.display_name ?? displayName);
       setEditing(false);
-      setNotice("Your profile has been saved.");
+      if (isOnboarding) {
+        await request("/api/identity/summary");
+        const rewardResult = await request("/api/rewards/summary");
+        setRewards(rewardResult.rewards ?? null);
+        setNotice("Onboarding complete. Your 48 TONBYT initial reward has been credited.");
+      } else {
+        setNotice("Your profile has been saved.");
+      }
       setScreen("home");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We couldn't save your profile.");
@@ -358,6 +368,16 @@ function App() {
             <p className="supporting-copy">Your TONBYT journey begins with identity discovery, then grows through Core, check-ins, tasks and referrals.</p>
           </section>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
+          {rewards && (
+            <section className="participation-card" aria-labelledby="rewards-title">
+              <div className="participation-card-heading"><div><p className="eyebrow">YOUR INITIAL REWARDS</p><h2 id="rewards-title">Reward balances</h2></div><span className="participation-status">LIVE BALANCE</span></div>
+              <div className="participation-grid">
+                <div><strong>{rewards.balances.TONBYT.toLocaleString()}</strong><span>TONBYT</span></div>
+                <div><strong>{rewards.balances.BYT_POINTS.toLocaleString()}</strong><span>BYT Points</span></div>
+              </div>
+              <p className="participation-disclaimer">Initial rewards follow the TONBYT Master Blueprint, page 6. Onboarding: 48 TONBYT. Identity Discovery: 238 TONBYT + 24 BYT Points. Each qualifying reward is credited once.</p>
+            </section>
+          )}
           <button className="profile-summary" onClick={() => { setNotice(""); setError(""); setScreen("profile"); }}>
             <div className="profile-avatar">{initials}</div>
             <div className="profile-summary-copy"><span>YOUR PROFILE</span><strong>{displayName}</strong><small>{user.username ? "@" + user.username : "Telegram account connected"}</small></div>
