@@ -88,7 +88,7 @@ export async function getMonthlyRewardBudgetStatus(db: D1Database, now = new Dat
         monthlyLimit: limit,
         remaining: limit === null ? null : Math.max(0,limit-total),
         utilization: limit === null ? null : total/limit,
-        status: limit === null ? "unconfigured" as const : total >= limit ? "limit_reached" as const : total >= limit*0.8 ? "warning" as const : "within_budget" as const,
+        status: limit === null ? "unconfigured" as const : total >= limit ? "limit_reached" as const : "within_budget" as const,
       };
     }),
   };
