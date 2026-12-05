@@ -11,6 +11,7 @@ type User = { id: string; first_name: string; username: string | null; display_n
 type TelegramWebhook = { configured: boolean; url: string; pendingUpdateCount: number; lastError: string | null; lastErrorAt: number | null };
 type CoreSetting = { setting_key:string; setting_value:string };
 type SocialTask = {setting_key:string;display_name:string;destination_url:string|null;enabled:number};
+type TaskSubmission = {id:string;user_id:string;first_name:string;username:string|null;task_key:string;title:string;status:string;submission_text:string|null;submitted_at:string|null};
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem(KEY) ?? "");
@@ -20,6 +21,9 @@ function App() {
   const [webhook, setWebhook] = useState<TelegramWebhook | null>(null);
   const [coreSettings, setCoreSettings] = useState<Record<string,string>>({});
   const [socialTasks,setSocialTasks]=useState<SocialTask[]>([]);
+  const [taskSubmissions,setTaskSubmissions]=useState<TaskSubmission[]>([]);
+  const [reviewReasons,setReviewReasons]=useState<Record<string,string>>({});
+  const [reviewBusy,setReviewBusy]=useState<string|null>(null);
   const [boostUserId, setBoostUserId] = useState("");
   const [boostType, setBoostType] = useState("standard");
   const [lastBoostId, setLastBoostId] = useState("");
@@ -48,6 +52,10 @@ function App() {
     setAdmin(adminData.admin);
     setMetrics(overviewData.metrics);
     setUsers(usersData.users);
+    if (["owner","admin","support"].includes(adminData.admin.role)) {
+      const queueResponse=await fetch(API+"/api/admin/tasks/submissions?status=under_review",{headers});
+      if(queueResponse.ok){const queueData=await queueResponse.json() as {submissions:TaskSubmission[]};setTaskSubmissions(queueData.submissions);}
+    }
     if (adminData.admin.role === "owner") {
       const settingsResponse = await fetch(API + "/api/admin/core/settings", { headers });
       if (settingsResponse.ok) { const settingsData = await settingsResponse.json() as {settings:CoreSetting[]}; setCoreSettings(Object.fromEntries(settingsData.settings.map((item)=>[item.setting_key,item.setting_value]))); }
@@ -119,6 +127,19 @@ function App() {
     } catch(cause) { setError(cause instanceof Error?cause.message:"Unable to save Core setting."); }
     finally { setCoreBusy(false); }
   };
+  const reviewSubmission = async (item:TaskSubmission,decision:"approve"|"reject") => {
+    if(decision==="reject" && !(reviewReasons[item.id]??"").trim()) { setError("Add a reason before rejecting a submission."); return; }
+    setReviewBusy(item.id);setError("");setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/tasks/submissions/"+encodeURIComponent(item.id)+"/review",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({decision,reason:reviewReasons[item.id]??""})});
+      const data=await response.json() as {error?:string};
+      if(!response.ok)throw new Error(data.error??"Unable to review task submission.");
+      setTaskSubmissions(old=>old.filter(row=>row.id!==item.id));
+      setNotice(decision==="approve"?"Task approved and reward credited.":"Task submission rejected.");
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to review task submission.");}
+    finally{setReviewBusy(null);}
+  };
+
   const saveSocialTask = async (item:SocialTask) => {
     setCoreBusy(true);setError("");setNotice("");
     try {
