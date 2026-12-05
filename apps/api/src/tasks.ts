@@ -1,7 +1,7 @@
 export type TaskRow = {
  id:string; task_key:string; category:string; title:string; description:string; instructions:string;
  tonbyt_reward:number; byt_points_reward:number; frequency:string; verification_method:string;
- qualifying_for_core:number; destination_url:string|null; enabled:number; status?:string;
+ qualifying_for_core:number; destination_url:string|null; enabled:number; status?:string; review_reason?:string|null;
 };
 export function applyGlobalReduction(amount:number):number {
  return amount>0?Math.round(amount*0.95):0;
@@ -17,7 +17,7 @@ export async function listTasks(db:D1Database,userId:string) {
  END AS status
  FROM tasks t WHERE t.enabled=1 AND (t.category!='social' OR (t.destination_url IS NOT NULL AND trim(t.destination_url)!=''))
  ORDER BY t.sort_order,t.title
- `).bind(userId,userId,userId).all<TaskRow>();
+ `).bind(userId,userId,userId,userId).all<TaskRow>();
  return result.results??[];
 }
 export async function startTask(db:D1Database,userId:string,taskId:string) {
