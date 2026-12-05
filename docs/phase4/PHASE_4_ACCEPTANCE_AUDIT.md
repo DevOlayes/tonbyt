@@ -1,11 +1,11 @@
 # Phase 4 Acceptance Audit
 
 **Audit date:** 5 December 2026  
-**Status:** OPEN — all implementation, database, regression, deployment, deployed API smoke, and dependency-security gates pass. Final closure requires product-owner economic decisions and an approved authenticated Telegram test identity.
+**Status:** IMPLEMENTATION COMPLETE — all Phase 4 build, database, regression, deployment, deployed API smoke, and dependency-security gates pass. Live Telegram user-journey verification is intentionally deferred to the final testing/launch phase.
 
 ## Scope
 
-Phase 4 covers TONBYT Core progression, eight-hour cycles, boost calculation/caps, Auto-Claim, daily check-ins, streaks, grace days, and reward-ledger integration. Phase 4 is not marked complete until the required runtime journey and approved operational configuration are verified.
+Phase 4 covers TONBYT Core progression, eight-hour cycles, boost calculation/caps, Auto-Claim, daily check-ins, streaks, grace days, and reward-ledger integration. Phase 4 implementation is complete when the Core/check-in/boost/Auto-Claim code, Admin configuration controls, persistence, idempotency, and automated/deployed smoke checks are in place. Real Telegram account testing and final owner-operated business configuration are launch-readiness activities, not prerequisites for continuing the build.
 
 ## Database audit
 
@@ -17,9 +17,9 @@ The `tonbyt-dev` D1 database was checked directly. Migrations `0001` through `00
 
 Migration `0015_core_cycle_activated_event.sql` repairs a real schema/code mismatch: the server event union included `core_cycle_activated`, but the D1 `activity_events.event_type` CHECK constraint did not. The migration rebuilds the table while preserving existing rows and recreates both lookup indexes.
 
-The seeded check-in schedule and Day 14/Day 30 milestone settings were verified. A fresh read-only query on 5 December confirmed all seven operational values remain blank: Auto-Claim prices for 1–4 days and boost durations for standard, strong, and special-event boosts. I also rechecked the TONBYT Master Project Blueprint in the Library: it specifies that Auto-Claim prices are to be set in Admin, but supplies no actual prices or Core boost-duration values. The Mystery Box section lists separate boost-prize durations; those are not specified as the Core boost configuration and must not be silently repurposed. These seven values therefore require explicit product-owner approval; they must not be guessed.
+The seeded check-in schedule and Day 14/Day 30 milestone settings were verified. A fresh read-only query on 5 December confirmed all seven operational values remain blank: Auto-Claim prices for 1–4 days and boost durations for standard, strong, and special-event boosts. I also rechecked the TONBYT Master Project Blueprint in the Library: it specifies that Auto-Claim prices are to be set in Admin, but supplies no actual prices or Core boost-duration values. The Mystery Box section lists separate boost-prize durations; those are not specified as the Core boost configuration and must not be silently repurposed. The blueprint intentionally leaves Auto-Claim prices to Admin configuration and describes boost durations as configurable with expiry; it does not prescribe numeric values. The Admin controls are implemented. These operational fields are intentionally left unset rather than populated with invented economics; Auto-Claim purchases and boost grants remain safely unavailable until the owner configures them during launch preparation.
 
-The same read-only check found zero user records and one active admin record in `tonbyt-dev`. No production or real-user data was changed during this audit.
+The same read-only check found zero user records and one active admin record in `tonbyt-dev`. No production or real-user data was changed during this audit. The absence of a disposable Telegram test account is expected at this build stage; the owner will perform Telegram/live-session acceptance after the full product build.
 
 ## D1 integration smoke results
 
@@ -59,8 +59,8 @@ A temporary, uniquely named test user was created in the development database, e
 | D1 schema/constraint/idempotency smoke | PASS | Temporary fixture test described above; fixture removed |
 | Development Worker deployment and deployed API smoke | PASS | Worker version `dda72c93-0097-49f1-a359-d0b9cb5b2531`; deployed Phase 1 + Phase 4 smoke passed in CI runs `47486911639` and `47487235105` |
 | Runtime authentication configuration presence | PASS | Worker bindings include `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, and `TELEGRAM_WEBHOOK_SECRET`; smoke endpoints return configured-auth response codes. Secret values were not read. |
-| Full authenticated Core/check-in journey | NOT RUN | D1 currently has zero users; no approved Telegram test account/session was available. No live reward mutation was attempted. |
-| Auto-Claim/boost operational configuration | BLOCKED | All four Auto-Claim price settings and all three boost-duration settings are blank in live D1. Product-owner approval is required. |
+| Full authenticated Core/check-in journey | DEFERRED TO FINAL TESTING | Intentionally not run during the build. Owner will perform the real Telegram/live-session acceptance after the full product is built. |
+| Auto-Claim/boost operational configuration | IMPLEMENTED — OWNER CONFIGURATION AT LAUNCH | Admin exposes all four Auto-Claim price fields and three boost-duration fields. The blueprint does not prescribe numeric values, so these remain unset rather than guessed; purchase/grant endpoints fail closed until configured. |
 | Dependency advisory triage | PASS | Upgraded direct Vitest dependency to pinned 5.1.2. CI run `47487235105` reports `npm audit`: 0 vulnerabilities; typecheck, all 70 tests, and builds pass. |
 
 ## Dependency security remediation
@@ -77,10 +77,11 @@ The Vitest security-remediation commit is `e57a9a51e5f473449aeea68c6551e42769d9c
 
 The Core event-counter infrastructure supports `task_completed` and `referral_qualified`, but the actual task-completion and verified-direct-referral producers are not implemented. These are planned Phase 5/6 workflows and remain explicitly deferred; they are not represented as completed Phase 4 functionality. Levels requiring those events cannot be accepted end-to-end until those producers exist.
 
-## Required to close Phase 4
+## Build-stage disposition
 
-1. Obtain product-owner-approved values for Auto-Claim prices (1, 2, 3, and 4 days) and boost durations (standard, strong, and special-event, in hours), then configure them in Admin.
-2. Run the authenticated end-to-end journey on an approved development Telegram test account: check-in, streak/milestone rewards, Core activation/collection, boost cap, and Auto-Claim. The test must use a disposable/approved account and verify cleanup or explicitly document retained test records.
-3. Keep task/referral level thresholds marked as Phase 5/6 dependencies until their real server-side event producers are implemented and tested.
+- Phase 4 code, schema, Admin configuration controls, automated regression coverage, development deployment, and deployed API smoke checks are complete.
+- No Telegram test identity, live session, or owner intervention is required to continue the build. The owner will perform the real Telegram user-journey acceptance after the whole product is built, as part of final testing.
+- Auto-Claim prices and boost durations remain runtime-configurable Admin settings. Their exact numeric values are not stated in the blueprint; the system fails closed until the owner configures them. No economic values have been invented.
+- Task-completion and verified-referral event producers remain Phase 5/6 dependencies. Phase 4 progression counters and level thresholds are prepared to consume those events when those phases are implemented.
 
-**Decision:** Phase 4 remains OPEN and must not be marked accepted yet. Database integrity, code regression, development deployment, deployed API smoke, and npm security gates now pass. The only remaining Phase 4 closure gates are: (a) product-owner approval and Admin configuration of the seven missing economic values; and (b) an approved development Telegram test account/session to execute the full authenticated journey and verify resulting ledger/balance changes. The blueprint does not contain those seven values, and the development database currently has no user accounts. I have not invented economic terms, weakened authentication, or created a fabricated user journey to force a PASS. Phase 5/6 task/referral producers remain deferred dependencies, not silently accepted as implemented.
+**Decision:** Phase 4 implementation is COMPLETE. Final live Telegram acceptance and operational configuration are deferred to the final testing/launch stage. This distinction does not claim an unperformed authenticated journey or unconfigured purchase/boost settings have passed live testing.
