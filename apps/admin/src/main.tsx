@@ -192,6 +192,17 @@ function App() {
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create challenge.");}
     finally{setCoreBusy(false);}
   };
+  const duplicateChallenge = async (item:ChallengeAdmin) => {
+    setCoreBusy(true);setError("");setNotice("");
+    try {const response=await fetch(API+"/api/admin/challenges/"+encodeURIComponent(item.id)+"/duplicate",{method:"POST",headers:{Authorization:"Bearer "+token}});const data=await response.json() as {error?:string};if(!response.ok)throw new Error(data.error??"Unable to duplicate challenge.");const refreshed=await fetch(API+"/api/admin/challenges",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const result=await refreshed.json() as {challenges:ChallengeAdmin[]};setChallenges(result.challenges);}setNotice("Challenge duplicated as a disabled draft.");}
+    catch(cause){setError(cause instanceof Error?cause.message:"Unable to duplicate challenge.");}finally{setCoreBusy(false);}
+  };
+  const archiveChallenge = async (item:ChallengeAdmin) => {
+    setCoreBusy(true);setError("");setNotice("");
+    try {const response=await fetch(API+"/api/admin/challenges/"+encodeURIComponent(item.id)+"/archive",{method:"POST",headers:{Authorization:"Bearer "+token}});const data=await response.json() as {error?:string};if(!response.ok)throw new Error(data.error??"Unable to archive challenge.");setChallenges(old=>old.map(row=>row.id===item.id?{...row,enabled:0,featured:0}:row));setNotice("Challenge archived.");}
+    catch(cause){setError(cause instanceof Error?cause.message:"Unable to archive challenge.");}finally{setCoreBusy(false);}
+  };
+
   const updateChallenge = async (item:ChallengeAdmin,enabled:boolean,featured=item.featured===1) => {
     setCoreBusy(true);setError("");setNotice("");
     try {
@@ -376,7 +387,7 @@ function App() {
               <label><input type="checkbox" checked={challengeDraft.featured} onChange={e=>setChallengeDraft(old=>({...old,featured:e.target.checked}))}/> Feature this challenge</label>
               <button className="integration-action" disabled={coreBusy||!challengeDraft.title.trim()||!challengeDraft.description.trim()||Number(challengeDraft.requiredCount)<1}>Create challenge</button>
             </form>
-            <div className="review-queue">{challenges.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.challenge_type.replaceAll("_"," ")} · {item.objective_count} objectives · {item.participant_count} completions</p></div><span className={item.enabled?"status status-complete":"status status-pending"}>{item.enabled?"ENABLED":"PAUSED"}</span></div><div className="review-actions"><button disabled={coreBusy} onClick={()=>void updateChallenge(item,item.enabled!==1)}>{item.enabled?"Pause":"Activate"}</button><button className="secondary-button" disabled={coreBusy||item.featured===1} onClick={()=>void updateChallenge(item,item.enabled===1,true)}>Feature</button></div></section>)}</div>
+            <div className="review-queue">{challenges.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.challenge_type.replaceAll("_"," ")} · {item.objective_count} objectives · {item.participant_count} completions</p></div><span className={item.enabled?"status status-complete":"status status-pending"}>{item.enabled?"ENABLED":"PAUSED"}</span></div><div className="review-actions"><button disabled={coreBusy} onClick={()=>void updateChallenge(item,item.enabled!==1)}>{item.enabled?"Pause":"Activate"}</button><button className="secondary-button" disabled={coreBusy||item.featured===1} onClick={()=>void updateChallenge(item,item.enabled===1,true)}>Feature</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void duplicateChallenge(item)}>Duplicate</button><button className="secondary-button" disabled={coreBusy||!item.enabled} onClick={()=>void archiveChallenge(item)}>Archive</button></div></section>)}</div>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
         )}
