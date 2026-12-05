@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
 import { grantInitialReward, getRewardSummary } from "./rewards";
+import { getCoreSummary, activateCore, collectCore } from "./core";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
 import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
@@ -212,6 +213,33 @@ app.get("/api/participation/activity",async c=>{
  const limit=Math.min(50,Math.max(1,Number(c.req.query("limit")??20)||20));
  const rows=await c.env.DB.prepare("SELECT event_type,source_type,occurred_at FROM activity_events WHERE user_id=? ORDER BY occurred_at DESC,id DESC LIMIT ?").bind(user.id,limit).all<{event_type:string;source_type:string;occurred_at:string}>();
  return c.json({events:rows.results??[],limit,scope:"TONBYT-observed milestones and engagement events"},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/core/summary",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ return c.json({core:await getCoreSummary(c.env.DB,user.id)},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/core/activate",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const result=await activateCore(c.env.DB,user.id);
+ if(!result.ok)return c.json({error:result.reason,core:await getCoreSummary(c.env.DB,user.id)},result.reason==="complete_onboarding_and_identity"?409:409);
+ await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"core_cycle_activated",sourceType:"core",sourceReference:result.summary.cycle?.id??user.id,idempotencyKey:"core_cycle_activated:"+(result.summary.cycle?.id??user.id)});
+ return c.json({core:result.summary},201,{"Cache-Control":"no-store"});
+});
+app.post("/api/core/collect",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const result=await collectCore(c.env.DB,user.id);
+ if(!result.ok)return c.json({error:result.reason,core:await getCoreSummary(c.env.DB,user.id)},409,{"Cache-Control":"no-store"});
+ await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"core_cycle_collected",sourceType:"core",sourceReference:user.id,idempotencyKey:"core_cycle_collected:"+user.id+":"+Date.now()});
+ return c.json({collection:{amount:result.amount,currency:result.currency},core:result.summary},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/rewards/summary",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); return c.json({rewards:await getRewardSummary(c.env.DB,user.id)},200,{"Cache-Control":"no-store"}); });
 app.post("/api/onboarding/complete",async c=>{
