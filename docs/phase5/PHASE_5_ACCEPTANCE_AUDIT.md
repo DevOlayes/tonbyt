@@ -1,70 +1,72 @@
 # Phase 5 — Tasks and Community Acceptance Audit
 
-**Scope:** TONBYT Phase 5 from the master project blueprint.  
+**Specification:** TONBYT Master Project Blueprint, Sections 10, 14, 15, 19, 22, 23, 26 and Phase 5 in Section 25.  
 **Environment:** Development Worker `tonbyt-api-dev` and D1 database `tonbyt-dev`.  
 **Production:** No production Worker or production database was changed.
 
-## Implemented
+## Implemented in the repository
 
-### Task catalogue and reward rules
-- Getting Started, daily engagement, community, and sharing tasks are seeded from the blueprint.
-- Task lifecycle supports Available, Started, Submitted, Under review, Approved, Reward credited, and Rejected.
-- Rejections retain a moderator reason; a member can resubmit after rejection.
+### Task catalogue, rewards and review
+- Getting Started, Daily Engagement, Community and Sharing task records are seeded.
+- Task statuses support Available, Started, Submitted, Under review, Approved, Reward credited and Rejected.
+- Manual submissions support moderator review and rejection reasons.
 - One-time and daily limits are enforced server-side.
-- Task reward credits use unique ledger idempotency keys and wallet-balance updates conditioned on a newly inserted ledger row.
-- The global 5% reward reduction is applied once to task credits, with whole-unit rounding. The 8% referral commission and non-reward prices/requirements are not altered.
-- Onboarding and identity task catalogue amounts remain visible, while their task reward amounts in the database are zero to prevent paying the same onboarding/identity reward twice.
-- Daily Core activation and collection task bonuses are separate from the Core cycle reward and are limited to one task bonus per user per day.
+- Reward credits use unique idempotency keys and ledger-backed wallet balance updates.
+- The 5% reduction is applied once to task rewards using whole-unit rounding.
+- Onboarding and identity-discovery task rows display their blueprint rewards without paying those rewards a second time.
+- Daily Core activation and collection bonuses are separate from Core cycle earnings and limited to one task bonus per day.
+- Exceptional reproduced-bug-report bonuses are constrained by the blueprint maximums.
 
-### TON Connect wallet task
-- The Mini App now uses the official `@tonconnect/ui-react` wallet picker. The Worker serves a host-aware TON Connect manifest with public cross-origin access and a 180×180 PNG app icon, so the manifest points at the active app origin rather than a hard-coded development hostname.
-- The picker uses the current TON Connect wallet registry rather than a hard-coded wallet list. The registry currently includes Keeper, Gram Wallet, WALTS (listed in the official registry as Walt), Telegram, and other registered TON Connect wallets.
-- The member connects a wallet, then submits the displayed wallet address and wallet-app name for Admin review.
-- The task remains manually reviewed. A browser-side connection event is not represented as server-verified cryptographic proof; no automatic wallet reward is issued merely because the client reports a connection.
-- The task reward is credited only after an authorized Admin approves the submission.
+### TON Connect
+- The Mini App uses the official `@tonconnect/ui-react` wallet picker.
+- The Worker serves a host-aware manifest and a PNG app icon with cross-origin access for wallet clients.
+- The frontend now submits a connection event automatically and the API calls the idempotent automatic-task reward path.
+- Migration 0025 changes the wallet task to automatic verification. Its configured reward is 95 original TONBYT; after the global reduction, the expected credit is 90 TONBYT.
+- A regression assertion now covers the 90 TONBYT calculation and the D1 smoke test is being updated to cover one-time wallet credit.
 
-### Tracked referral invitation sharing
-- Each member can create a unique Telegram deep link using the bot's `/start ref_<token>` payload.
-- Only a SHA-256 hash of the random token is stored in D1; the raw token is returned once to the member.
-- The webhook records unique Telegram visitors, ignores self-clicks, and ignores duplicate visits from the same Telegram account. Click insertion and count updates are batched atomically; reward and activity processing are retried idempotently on webhook redelivery.
-- The first unique visit completes the one-time referral-sharing task and invokes the idempotent reward ledger.
-- This Phase 5 feature tracks invitation clicks only. It does not pay referral commissions or qualify direct referrals; the 8% commission and referral-stage logic remain Phase 6 work.
+**Security qualification:** The current endpoint accepts the wallet address and app name reported by the authenticated Mini App. It does not yet verify a TON Connect `ton_proof` signature server-side. A browser-reported connection is therefore not cryptographic proof of wallet control. Before treating this integration as fraud-resistant or launch-ready, add a server-issued nonce and server-side `ton_proof` verification, including domain, timestamp, network, address/state-init and one-time nonce checks. Official protocol guidance: https://docs.ton.org/applications/ton-connect/how-to/ton-proof.
 
-### Social tasks and Admin review
-- Admin controls exist for the official Telegram channel, Telegram group, Instagram, YouTube, and TikTok destinations.
-- Social tasks stay disabled and hidden until an authorized Admin supplies a valid HTTPS destination and enables them.
-- External follows are manually reviewed; the app does not claim that Telegram/Instagram/YouTube/TikTok follow status is automatically verified.
-- X/Twitter is not included in the initial release.
-- The review centre supports approval/rejection and the optional exceptional reproduced-bug award, capped at the blueprint's 950 TONBYT and 143 BYT Points total original reward limits before the global reduction.
+### Tracked sharing
+- Referral invitation links use random tokens; only SHA-256 token hashes are stored.
+- The Telegram webhook records unique visitors, excludes self-clicks, and makes duplicate webhook delivery/reward processing idempotent.
+- This Phase 5 share task records tracked invitation visits only. Referral qualification, stages and the 8% commission remain Phase 6.
 
-## Database migrations
+### Social tasks
+- Admin settings exist for Telegram channel, Telegram group, Instagram, YouTube and TikTok.
+- Social tasks remain disabled and hidden until an authorized Admin configures a valid HTTPS destination.
+- Social follows are manually reviewed; the app does not claim automatic verification.
+- X/Twitter is excluded from the initial release.
 
-Development D1 reports migrations **0001–0024** applied in sequence, including:
-- 0016–0018: Phase 5 tasks, social tasks, and duplicate-payout safety.
-- 0019–0020: wallet and referral-sharing gates before the required integrations existed.
-- 0021: tracked referral invitation links and unique Telegram click attribution.
-- 0022: TON Connect wallet task enabled with manual verification.
-- 0023: wallet task instructions aligned with the current official TON Connect registry.
-- 0024: wallet task wording explicitly names Keeper, Gram Wallet, WALTS (registry label: Walt), Telegram, and other dynamically listed compatible wallets.
+## Blueprint gaps still open
 
-The two original gates are therefore superseded by working implementations; both tasks are enabled in development with the correct verification modes. Migration 0024 was applied directly to the development D1 database and its applied row and updated task copy were read back successfully.
+### Special challenge subsystem — NOT IMPLEMENTED
+The blueprint calls for weekly, monthly, seasonal, limited-time and founding-member challenges; objective counts; date windows; one featured challenge; verified objective completion; once-per-challenge rewards; and the following reduced completion bonuses:
+- Weekly: 475 TONBYT + 95 BYT Points.
+- Monthly: 950 TONBYT + 285 BYT Points.
+- Seasonal: 713 TONBYT + 190 BYT Points.
+- Limited-time: 285 TONBYT + 48 BYT Points.
+- Founding-member: 950 TONBYT + 285 BYT Points.
 
-## Verification performed
+The current repository has a generic manually reviewed “Community challenge” task, but no dedicated challenge campaign/objective/progress/claim subsystem. This is a material Phase 5 gap.
 
-- Development D1 migration table queried directly: migrations 0001–0024 are present with applied timestamps, including the newly applied wallet-name migration.
-- Development D1 task rows queried directly:
-  - `connect_ton_wallet`: enabled, manual verification, 95 original TONBYT reward.
-  - `first_referral_share`: enabled, automatic tracked-click verification, 48 original TONBYT reward.
-- Development D1 social-task rows queried directly: channel, group, Instagram, YouTube, and TikTok all remain disabled with no destination URL until owner configuration.
-- Task catalogue SQL executed against development D1 successfully and returned the expected task rows, including the wallet and referral tasks.
-- CI includes a local D1 migration/reward-review smoke test. It applies all migrations and checks manual approval credit, duplicate approval idempotency, daily task duplicate protection, tracked referral click uniqueness, and expected wallet totals.
-- CI run `47499964408` completed successfully: TypeScript checks, local D1 migrations and reward/review smoke, unit tests, production build, and deployed API smoke checks all passed.
-- Deployed development API smoke checks passed: task routes, wallet task routes, referral-link route, Admin review/social routes, TON Connect manifest, icon, Core/check-in routes, and existing auth boundaries.
-- Development Worker deployment completed successfully; deployed version: `9a740296-904a-4a58-94fc-f4570cf298a9`.
-- Dependency audit on the successful CI run reported zero vulnerabilities.
+### Challenge-related leaderboard — NOT IMPLEMENTED AS A PHASE 5 DELIVERABLE
+The blueprint includes weekly community engagement and special-challenge achievement leaderboard categories. Referral leaderboard and referral ranking logic belong to Phase 6; the challenge/community categories still need implementation or an explicitly approved deferral.
 
-## Boundaries and launch decision
+### Operational/admin coverage — PARTIAL
+Task submission review and social destination settings exist. The blueprint's full task management lifecycle (create/edit/duplicate/pause/archive, participant limits and dates), challenge administration, and comprehensive task/challenge analytics are not yet evidenced as complete in the current Phase 5 implementation.
 
-- The development build is deployed and automated acceptance checks pass.
-- A real Telegram member session and a live wallet-app handoff were not simulated with a real person's account. The wallet task is intentionally Admin-reviewed; the first real Keeper/Gram Wallet/Walt/Telegram Wallet connection still needs a human acceptance pass inside Telegram.
-- No production deployment was made. Phase 5 development implementation and automated verification are complete; production launch remains subject to the normal owner-controlled launch checklist and live Telegram/wallet acceptance.
+## Verification status
+
+- Earlier Phase 5 CI runs passed for the implementation that existed before the automatic wallet reward change.
+- The first automatic-wallet implementation runs exposed a Mini App response typing issue and a stale D1 smoke assertion that still expected manual wallet verification.
+- The response typing issue was corrected in a subsequent commit.
+- The D1 smoke test has been updated to expect automatic verification and test the one-time 90 TONBYT wallet reward; a wallet reward calculation regression test has also been added.
+- The latest CI runs for these corrections must complete successfully before this audit can be marked passed.
+- No real Telegram user session or live wallet handoff has been tested in this environment.
+- No production deployment has been made.
+
+## Phase 5 exit decision
+
+**Phase 5 is NOT yet accepted as complete.** The dedicated special-challenge subsystem and challenge/community leaderboard work remain missing; TON Connect also needs server-side proof verification before a security-complete acceptance. Automated CI for the latest wallet changes must pass, and a live Telegram/wallet acceptance test remains outstanding.
+
+Do not begin Phase 6 on the assumption that Phase 5 is complete. Phase 6 referral stages, 8% commissions, Founders tiers and referral leaderboards remain out of Phase 5 scope.
