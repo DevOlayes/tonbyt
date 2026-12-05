@@ -10,12 +10,12 @@ export const CHECKIN_SCHEDULE = [
   { day: 7, tonbyt: 190, bytPoints: 95 },
 ] as const;
 
-const MILESTONES: Record<number, { tonbyt: number; bytPoints: number }> = {
+export const CHECKIN_MILESTONES: Record<number, { tonbyt: number; bytPoints: number }> = {
   14: { tonbyt: 285, bytPoints: 143 },
   30: { tonbyt: 713, bytPoints: 285 },
 };
 
-type CheckinState = {
+export function getCheckinMilestoneReward(streak: number) {\n  return CHECKIN_MILESTONES[streak] ?? { tonbyt: 0, bytPoints: 0 };\n}\n\ntype CheckinState = {
   current_streak: number;
   last_checkin_date: string | null;
   grace_days: number;
@@ -83,7 +83,7 @@ export async function claimDailyCheckin(db: D1Database, userId: string, now = ne
   const graceDays = graceUsed ? 0 : graceEarned ? 1 : state.grace_days;
   const scheduleDay = ((streak - 1) % 7) + 1;
   const daily = CHECKIN_SCHEDULE[scheduleDay - 1];
-  const milestone = MILESTONES[streak] ?? { tonbyt: 0, bytPoints: 0 };
+  const milestone = getCheckinMilestoneReward(streak);
   const id = crypto.randomUUID();
 
   const results = await db.batch([
