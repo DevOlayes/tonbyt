@@ -10,6 +10,7 @@ type Metrics = { totalUsers: number; activeAdmins: number; newUsersLast7Days: nu
 type User = { id: string; first_name: string; username: string | null; display_name: string | null; onboarding_completed_at: string | null; created_at: string };
 type TelegramWebhook = { configured: boolean; url: string; pendingUpdateCount: number; lastError: string | null; lastErrorAt: number | null };
 type CoreSetting = { setting_key:string; setting_value:string };
+type SocialTask = {setting_key:string;display_name:string;destination_url:string|null;enabled:number};
 
 function App() {
   const [token, setToken] = useState(sessionStorage.getItem(KEY) ?? "");
@@ -18,6 +19,7 @@ function App() {
   const [users, setUsers] = useState<User[]>([]);
   const [webhook, setWebhook] = useState<TelegramWebhook | null>(null);
   const [coreSettings, setCoreSettings] = useState<Record<string,string>>({});
+  const [socialTasks,setSocialTasks]=useState<SocialTask[]>([]);
   const [boostUserId, setBoostUserId] = useState("");
   const [boostType, setBoostType] = useState("standard");
   const [lastBoostId, setLastBoostId] = useState("");
@@ -51,6 +53,8 @@ function App() {
       if (settingsResponse.ok) { const settingsData = await settingsResponse.json() as {settings:CoreSetting[]}; setCoreSettings(Object.fromEntries(settingsData.settings.map((item)=>[item.setting_key,item.setting_value]))); }
       const webhookResponse = await fetch(API + "/api/admin/telegram/webhook", { headers });
       if (webhookResponse.ok) { const webhookData = await webhookResponse.json() as { webhook: TelegramWebhook }; setWebhook(webhookData.webhook); }
+      const socialResponse=await fetch(API+"/api/admin/social-tasks",{headers});
+      if(socialResponse.ok){const socialData=await socialResponse.json() as {socialTasks:SocialTask[]};setSocialTasks(socialData.socialTasks);}
     }
   };
 
@@ -114,6 +118,17 @@ function App() {
       setNotice("Saved "+key.replaceAll("_"," ")+".");
     } catch(cause) { setError(cause instanceof Error?cause.message:"Unable to save Core setting."); }
     finally { setCoreBusy(false); }
+  };
+  const saveSocialTask = async (item:SocialTask) => {
+    setCoreBusy(true);setError("");setNotice("");
+    try {
+      const response=await fetch(API+"/api/admin/social-tasks/"+encodeURIComponent(item.setting_key),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({url:item.destination_url??"",enabled:item.enabled===1})});
+      const data=await response.json() as {error?:string;enabled?:boolean};
+      if(!response.ok)throw new Error(data.error??"Unable to save social destination.");
+      setSocialTasks(old=>old.map(row=>row.setting_key===item.setting_key?{...row,enabled:data.enabled?1:0,destination_url:item.destination_url}:row));
+      setNotice(item.display_name+" settings saved.");
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to save social destination.");}
+    finally{setCoreBusy(false);}
   };
   const grantBoost = async () => {
     setCoreBusy(true); setError(""); setNotice("");
@@ -213,6 +228,15 @@ function App() {
             <button className="integration-action" onClick={() => void registerTelegramWebhook()} disabled={webhookBusy}>{webhookBusy ? "Connecting…" : webhook?.configured ? "Refresh webhook registration" : "Connect Telegram bot"}</button>
             {notice && <p className="success-notice" role="status">{notice}</p>}
             {error && <p className="error" role="alert">{error}</p>}
+          </article>
+        )}
+        {admin.role === "owner" && (
+          <article className="panel">
+            <div className="panel-heading"><div><p className="eyebrow">COMMUNITY & SOCIAL</p><h2>Social task destinations</h2><p className="muted">Add the official links when they are ready. A social task stays hidden from members until a valid destination is saved and enabled. External follows are reviewed manually; TONBYT will not pretend it can verify them automatically.</p></div></div>
+            <div className="core-setting-grid">
+              {socialTasks.map(item=><label key={item.setting_key}>{item.display_name}<div className="core-setting-input"><input type="url" value={item.destination_url??""} placeholder="https://…" onChange={e=>setSocialTasks(old=>old.map(row=>row.setting_key===item.setting_key?{...row,destination_url:e.target.value}:row))}/><button disabled={coreBusy||!item.destination_url?.trim()} onClick={()=>void saveSocialTask(item)}>Save & enable</button></div><small>{item.enabled===1?"Enabled":"Not active — link required"}</small></label>)}
+            </div>
+            {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
         )}
         {admin.role === "owner" && (
