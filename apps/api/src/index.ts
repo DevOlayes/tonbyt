@@ -12,6 +12,7 @@ import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminP
 import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, applyGlobalReduction } from "./tasks";
 import { verifyTonProof, normalizeTonWalletAddress } from "./ton-proof";
 import { getRewardReconciliation, getMonthlyRewardBudgetStatus, setMonthlyRewardBudget } from "./reward-audit";
+import { createReferralAttribution, attachPendingReferral, evaluateReferralForUser, creditReferralCommission, getReferralDashboard, getFoundersStatus, requestFoundersReview, reviewFoundersQualification } from "./referrals";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
@@ -89,6 +90,8 @@ app.post("/api/telegram/webhook",async c=>{
    // Both downstream operations are independently idempotent, so retry them for every valid visit.
    await completeAutomaticTask(c.env.DB,link.user_id,"first_referral_share");
    await recordActivityEvent(c.env.DB,{userId:link.user_id,eventType:"task_completed",sourceType:"tracked_referral_share",sourceReference:link.id,idempotencyKey:"referral-share-click:"+link.id+":"+visitorTelegramId});
+   const referred=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(visitorTelegramId).first<{id:string}>();
+   await createReferralAttribution(c.env.DB,{referrerUserId:link.user_id,referredTelegramId:visitorTelegramId,referredUserId:referred?.id??null,shareLinkId:link.id});
   }
  }
  const miniAppUrl=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
@@ -133,6 +136,73 @@ app.post("/api/telegram/webhook",async c=>{
  return c.json({ok:true});
 });
 
+app.get("/api/referrals/dashboard",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ return c.json({referrals:await getReferralDashboard(c.env.DB,user.id)},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/founders/status",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ return c.json({founders:await getFoundersStatus(c.env.DB,user.id)},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/founders/request-review",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const result=await requestFoundersReview(c.env.DB,user.id);
+ if(!result.ok)return c.json({error:result.reason},409);
+ return c.json({review:result.review},201,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/referrals/overview",async c=>{
+ const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const [totals,stages,commissions]=await Promise.all([
+  c.env.DB.prepare("SELECT COUNT(*) AS invitations,COUNT(qualified_at) AS qualified,COUNT(first_core_activated_at) AS activated,COUNT(active_at) AS active FROM referral_attributions").first(),
+  c.env.DB.prepare("SELECT stage,COUNT(*) AS total FROM referral_stage_events GROUP BY stage").all(),
+  c.env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS total FROM reward_ledger WHERE reward_type='referral_commission' AND currency='TONBYT'").first()
+ ]);
+ return c.json({totals,stages:stages.results??[],commissionTonbyt:commissions?.total??0},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/founders/campaign",async c=>{
+ const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const [campaign,tiers]=await Promise.all([c.env.DB.prepare("SELECT * FROM founders_campaign_settings WHERE id='default'").first(),c.env.DB.prepare("SELECT * FROM founders_tiers ORDER BY qualified_referrals_required").all()]);
+ return c.json({campaign,tiers:tiers.results??[]},200,{"Cache-Control":"no-store"});
+});
+app.put("/api/admin/founders/campaign",async c=>{
+ const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{enabled?:boolean;startsAt?:string|null;endsAt?:string|null;tiers?:Array<{key:string;required:number;tonbytReward:number;bytPointsReward:number;enabled?:boolean}>}>().catch(()=>null);
+ if(!body||typeof body.enabled!=="boolean"||!(body.startsAt===null||typeof body.startsAt==="string")||!(body.endsAt===null||typeof body.endsAt==="string"))return c.json({error:"enabled, startsAt and endsAt are required"},400);
+ if(body.startsAt&&!Number.isFinite(Date.parse(body.startsAt)))return c.json({error:"Invalid campaign start date"},400);
+ if(body.endsAt&&!Number.isFinite(Date.parse(body.endsAt)))return c.json({error:"Invalid campaign end date"},400);
+ if(body.startsAt&&body.endsAt&&Date.parse(body.endsAt)<=Date.parse(body.startsAt))return c.json({error:"Campaign end must be after start"},400);
+ if(body.enabled&&(!body.startsAt||!body.endsAt))return c.json({error:"Set campaign start and end dates before opening it"},400);
+ if(body.tiers)for(const t of body.tiers)if(!["early_supporter","growth_supporter","founding_ambassador"].includes(t.key)||![t.required,t.tonbytReward,t.bytPointsReward].every(Number.isSafeInteger)||t.required<=0||t.tonbytReward<=0||t.bytPointsReward<0)return c.json({error:"Invalid Founders tier configuration"},400);
+ await c.env.DB.prepare("UPDATE founders_campaign_settings SET enabled=?,starts_at=?,ends_at=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id='default'").bind(body.enabled?1:0,body.startsAt?new Date(body.startsAt).toISOString():null,body.endsAt?new Date(body.endsAt).toISOString():null,admin.sub).run();
+ for(const tier of body.tiers??[])await c.env.DB.prepare("UPDATE founders_tiers SET qualified_referrals_required=?,tonbyt_reward=?,byt_points_reward=?,enabled=?,updated_at=CURRENT_TIMESTAMP WHERE tier_key=?").bind(tier.required,tier.tonbytReward,tier.bytPointsReward,tier.enabled===false?0:1,tier.key).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,'founders.campaign.update','founders_campaign')").bind(admin.sub).run();
+ const [campaign,tiers]=await Promise.all([c.env.DB.prepare("SELECT * FROM founders_campaign_settings WHERE id='default'").first(),c.env.DB.prepare("SELECT * FROM founders_tiers ORDER BY qualified_referrals_required").all()]);
+ return c.json({updated:true,campaign,tiers:tiers.results??[]},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/founders/reviews",async c=>{
+ const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT r.id,r.user_id,r.tier_key,r.status,r.review_reason,r.created_at,u.telegram_id,u.username,u.display_name FROM founders_qualification_reviews r JOIN users u ON u.id=r.user_id ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 500").all();
+ return c.json({reviews:rows.results??[]},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/admin/founders/reviews/:reviewId",async c=>{
+ const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{decision?:string;reason?:string}>().catch(()=>null);
+ if(!body||!(body.decision==="approve"||body.decision==="reject"))return c.json({error:"decision must be approve or reject"},400);
+ const result=await reviewFoundersQualification(c.env.DB,c.req.param("reviewId"),admin.sub,body.decision,body.reason);
+ if(!result.ok)return c.json({error:result.reason},409);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,?, 'founders_review')").bind(admin.sub,"founders.review."+body.decision).run();
+ return c.json({review:result},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/founders/eligible.csv",async c=>{
+ const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT u.telegram_id,u.username,u.display_name,COUNT(a.id) AS qualified_referrals,r.tier_key,r.status FROM users u JOIN referral_attributions a ON a.referrer_user_id=u.id AND a.qualified_at IS NOT NULL LEFT JOIN founders_qualification_reviews r ON r.user_id=u.id GROUP BY u.id ORDER BY qualified_referrals DESC").all<any>();
+ const quote=(v:unknown)=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv=["telegram_id,username,display_name,qualified_referrals,tier_key,review_status",...(rows.results??[]).map((r:any)=>[r.telegram_id,r.username,r.display_name,r.qualified_referrals,r.tier_key,r.status].map(quote).join(","))].join("\n");
+ return new Response(csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":"attachment; filename=tonbyt-founders-eligible.csv","Cache-Control":"no-store"}});
+});
 app.get("/api/telegram/bot-info",async c=>{
  if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot is not configured"},503);
  const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getMe");
@@ -173,6 +243,7 @@ app.post("/api/auth/telegram",async c=>{
  const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();
  if(!user)return c.json({error:"Unable to load user profile"},500);
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"account_created",sourceType:"telegram_auth",sourceReference:user.id,idempotencyKey:"account_created:"+user.id,occurredAt:user.created_at});
+ await attachPendingReferral(c.env.DB,id,user.id);
  return c.json({token:await createSessionToken(id,c.env.SESSION_SECRET),user},200,{"Cache-Control":"no-store"});
 });
 function constantTimeEqual(a:string,b:string):boolean{const x=new TextEncoder().encode(a);const y=new TextEncoder().encode(b);if(x.length!==y.length)return false;let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;}
@@ -194,6 +265,7 @@ app.get("/api/identity/summary",async c=>{
  }
  if(user.onboarding_completed_at && saved?.combined_title) await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");
  if(user.onboarding_completed_at && saved?.combined_title) await completeAutomaticTask(c.env.DB,user.id,"identity_discovery");
+ if(user.onboarding_completed_at && saved?.combined_title) await evaluateReferralForUser(c.env.DB,user.id);
  const seniority=estimate.status==="estimated"
   ? {status:"estimated",category:snapshot.seniorityCategory,reason:"Estimated from public numeric Telegram ID reference points. This is an approximation, not Telegram-verified.",estimate}
   : {status:"unavailable",category:null,reason:"No reliable numeric-ID reference estimate is available for this account.",estimate};
@@ -349,7 +421,7 @@ app.post("/api/core/activate",async c=>{
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
  if(!user)return c.json({error:"User not found"},404);
  const result=await activateCore(c.env.DB,user.id);
- if(result.ok) await completeAutomaticTask(c.env.DB,user.id,"activate_core_daily");
+ if(result.ok) { await completeAutomaticTask(c.env.DB,user.id,"activate_core_daily"); await evaluateReferralForUser(c.env.DB,user.id); }
  if(!result.ok)return c.json({error:result.reason,core:await getCoreSummary(c.env.DB,user.id)},result.reason==="complete_onboarding_and_identity"?409:409);
  return c.json({core:result.summary},201,{"Cache-Control":"no-store"});
 });
@@ -359,7 +431,7 @@ app.post("/api/core/collect",async c=>{
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
  if(!user)return c.json({error:"User not found"},404);
  const result=await collectCore(c.env.DB,user.id);
- if(result.ok) await completeAutomaticTask(c.env.DB,user.id,"collect_core_daily");
+ if(result.ok) { await completeAutomaticTask(c.env.DB,user.id,"collect_core_daily"); await creditReferralCommission(c.env.DB,user.id,result.cycleId,result.amount); }
  if(!result.ok)return c.json({error:result.reason,core:await getCoreSummary(c.env.DB,user.id)},409,{"Cache-Control":"no-store"});
  return c.json({collection:{amount:result.amount,currency:result.currency},core:result.summary},200,{"Cache-Control":"no-store"});
 });
