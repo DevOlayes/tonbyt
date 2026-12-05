@@ -21,6 +21,13 @@ VALUES('phase6-referrer','990000000061','phase6-referrer','phase6-share-link','a
 INSERT OR IGNORE INTO referral_attributions(referrer_user_id,referred_telegram_id,referred_user_id,share_link_id,attribution_status)
 VALUES('phase6-referrer-two','990000000062','phase6-referred','phase6-share-link-two','attributed');
 
+UPDATE referral_attributions SET first_core_activated_at='2026-12-03 12:00:00' WHERE referred_telegram_id='990000000062';
+-- A tracked share click is not sufficient for the active-referral stage.
+INSERT OR IGNORE INTO activity_events(id,user_id,event_type,source_type,source_reference,idempotency_key,occurred_at)
+VALUES('phase6-share-event','phase6-referred','task_completed','tracked_referral_share','phase6-share-link','phase6-share-event','2026-12-04 12:00:00');
+-- A verified qualifying task inside the seven-day return window is sufficient.
+INSERT OR IGNORE INTO activity_events(id,user_id,event_type,source_type,source_reference,idempotency_key,occurred_at)
+VALUES('phase6-qualifying-event','phase6-referred','task_completed','qualifying_task','phase6-task','phase6-qualifying-event','2026-12-05 12:00:00');
 INSERT OR IGNORE INTO referral_stage_events(referral_id,stage,idempotency_key)
 SELECT id,'qualified','phase6-stage-qualified' FROM referral_attributions WHERE referred_telegram_id='990000000062';
 INSERT OR IGNORE INTO referral_stage_events(referral_id,stage,idempotency_key)
@@ -35,6 +42,11 @@ ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excl
 INSERT INTO wallet_balances(user_id,currency,balance)
 SELECT 'phase6-referrer','BYT_POINTS',24 WHERE changes()=1
 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance;
+
+INSERT INTO phase6_assertions
+SELECT CASE WHEN
+ (SELECT source_type FROM activity_events WHERE user_id='phase6-referred' AND (event_type IN ('checkin_completed','core_cycle_collected') OR (event_type='task_completed' AND source_type='qualifying_task')) AND datetime(occurred_at)>datetime('2026-12-03 12:00:00') AND datetime(occurred_at)<=datetime('2026-12-03 12:00:00','+7 days') ORDER BY occurred_at LIMIT 1)='qualifying_task'
+ THEN 1 ELSE 0 END;
 
 INSERT INTO phase6_assertions
 SELECT CASE WHEN
@@ -55,4 +67,4 @@ SELECT CASE WHEN
  AND (SELECT enabled FROM founders_campaign_settings WHERE id='default')=0
  THEN 1 ELSE 0 END;
 
-SELECT CASE WHEN COUNT(*)=2 AND MIN(ok)=1 THEN 'PASS: Phase 6 direct referral attribution, idempotency and Founders defaults' ELSE 'FAIL: Phase 6 acceptance' END AS phase6_acceptance FROM phase6_assertions;
+SELECT CASE WHEN COUNT(*)=3 AND MIN(ok)=1 THEN 'PASS: Phase 6 direct referral attribution, active-stage timing, idempotency and Founders defaults' ELSE 'FAIL: Phase 6 acceptance' END AS phase6_acceptance FROM phase6_assertions;
