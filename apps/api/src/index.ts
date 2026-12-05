@@ -500,6 +500,24 @@ app.get("/api/leaderboards/challenges",async c=>{
  const rows=await c.env.DB.prepare("SELECT u.id,u.display_name,u.first_name,COUNT(cc.id) AS achievements FROM challenge_claims cc JOIN users u ON u.id=cc.user_id GROUP BY u.id ORDER BY achievements DESC,u.id ASC LIMIT 50").all();
  return c.json({period:"lifetime",leaderboard:(rows.results??[]).map((r:any,i:number)=>({rank:i+1,displayName:r.display_name||r.first_name,achievements:r.achievements}))},200,{"Cache-Control":"no-store"});
 });
+
+app.post("/api/admin/challenges/:challengeId/duplicate",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const source=await c.env.DB.prepare("SELECT * FROM challenge_campaigns WHERE id=?").bind(c.req.param("challengeId")).first<any>();if(!source)return c.json({error:"Challenge not found"},404);
+ const id=crypto.randomUUID(),key=(source.challenge_key+"_copy_"+id.slice(0,8)).slice(0,100);
+ await c.env.DB.prepare("INSERT INTO challenge_campaigns(id,challenge_key,title,description,challenge_type,starts_at,ends_at,tonbyt_reward,byt_points_reward,featured,enabled,created_by) VALUES(?,?,?,?,?,?,?,?,?,0,0,?)").bind(id,key,source.title+" (copy)",source.description,source.challenge_type,source.starts_at,source.ends_at,source.tonbyt_reward,source.byt_points_reward,a.sub).run();
+ const objectives=(await c.env.DB.prepare("SELECT * FROM challenge_objectives WHERE challenge_id=? ORDER BY sort_order").bind(source.id).all<any>()).results??[];
+ for(const objective of objectives)await c.env.DB.prepare("INSERT INTO challenge_objectives(id,challenge_id,objective_key,title,description,event_type,required_count,sort_order) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,objective.objective_key,objective.title,objective.description,objective.event_type,objective.required_count,objective.sort_order).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'challenge.duplicate','challenge',?)").bind(a.sub,id).run();
+ return c.json({created:true,id,challengeKey:key},201);
+});
+app.post("/api/admin/challenges/:challengeId/archive",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const result=await c.env.DB.prepare("UPDATE challenge_campaigns SET enabled=0,featured=0,ends_at=CASE WHEN datetime(ends_at)>datetime('now') THEN CURRENT_TIMESTAMP ELSE ends_at END,updated_at=CURRENT_TIMESTAMP WHERE id=? AND enabled=1").bind(c.req.param("challengeId")).run();
+ if(!(result.meta.changes??0))return c.json({error:"Challenge not found or already archived"},404);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'challenge.archive','challenge',?)").bind(a.sub,c.req.param("challengeId")).run();
+ return c.json({archived:true});
+});
 app.get("/api/admin/challenges",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
  const rows=await c.env.DB.prepare("SELECT c.*,COUNT(DISTINCT o.id) objective_count,COUNT(DISTINCT cc.id) participant_count FROM challenge_campaigns c LEFT JOIN challenge_objectives o ON o.challenge_id=c.id LEFT JOIN challenge_claims cc ON cc.challenge_id=c.id GROUP BY c.id ORDER BY c.created_at DESC").all();
