@@ -7,6 +7,7 @@ const telegramId = "123456";
 const session = () => createSessionToken(telegramId, secret);
 
 function createDatabase() {
+  const supportInserts: unknown[][] = [];
   const user: Record<string, unknown> = {
     id: "user-1",
     telegram_id: "2768409",
@@ -21,6 +22,7 @@ function createDatabase() {
   };
   return {
     user,
+    supportInserts,
     async batch(statements: Array<{ run: () => Promise<{ meta: { changes: number } }> }>) {
       const results = [];
       for (const statement of statements) results.push(await statement.run());
@@ -32,6 +34,7 @@ function createDatabase() {
         bind(...args: unknown[]) { values = args; return this; },
         async all() { return { results: [] }; },
         async run() {
+          if (sql.startsWith("INSERT INTO admin_support_cases")) supportInserts.push(values);
           if (sql.startsWith("UPDATE users SET display_name=")) {
             user.display_name = values[0];
             if (sql.includes("onboarding_completed_at=CURRENT_TIMESTAMP")) {
@@ -93,6 +96,34 @@ describe("authenticated profile endpoints", () => {
     const body = await response.json() as { user: { display_name: string; onboarding_completed_at: string | null } };
     expect(body.user.display_name).toBe("Taylor Updated");
     expect(body.user.onboarding_completed_at).toBeNull();
+  });
+
+  it("requires authentication before accepting a support case", async () => {
+    const response = await app.fetch(new Request("https://tonbyt.test/api/support/cases", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ category: "other", subject: "Help please", description: "I need help with my account." }),
+    }), env as never);
+    expect(response.status).toBe(401);
+    expect(db.supportInserts).toHaveLength(0);
+  });
+
+  it("validates and stores a support case against the authenticated member", async () => {
+    const token = await session();
+    const invalid = await app.fetch(new Request("https://tonbyt.test/api/support/cases", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ category: "other", subject: "No", description: "Short" }),
+    }), env as never);
+    expect(invalid.status).toBe(400);
+    expect(db.supportInserts).toHaveLength(0);
+
+    const response = await app.fetch(new Request("https://tonbyt.test/api/support/cases", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ category: "reward", subject: "Missing reward", description: "My approved task reward is not showing in my balance." }),
+    }), env as never);
+    expect(response.status).toBe(201);
+    expect(db.supportInserts).toHaveLength(1);
+    expect(db.supportInserts[0][1]).toBe("user-1");
+    expect(db.supportInserts[0][2]).toBe("reward");
   });
 
   it("rejects display names outside the supported length", async () => {
