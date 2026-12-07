@@ -779,3 +779,22 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
   .tonbyt-feature-art--core .tonbyt-feature-art__object,
   .tonbyt-feature-art--founders .tonbyt-feature-art__object { animation:none !important; }
 }
+
+
+/* Phase B: identity, onboarding and check-in use the shared TONBYT icon grammar */
+.visual-section-heading { display:flex; align-items:center; gap:9px; }
+.visual-section-heading > .tonbyt-icon { flex:0 0 auto; color:#6AAAD8; }
+.onboarding-overview > div { grid-template-columns:22px minmax(0,1fr); column-gap:10px; row-gap:4px; align-items:center; }
+.onboarding-overview > div > .tonbyt-icon { grid-row:1 / span 2; color:#6AAAD8; }
+.onboarding-overview > div > strong,
+.onboarding-overview > div > span { grid-column:2; }
+.onboarding-overview > div > strong { align-self:end; }
+.onboarding-overview > div > span { align-self:start; }
+.checkin-day-label { display:flex; align-items:center; justify-content:center; gap:3px; }
+.checkin-day-label .tonbyt-icon { color:#65D6A8; }
+.identity-card .visual-section-heading > .tonbyt-icon { color:#8BD2FF; }
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-overview > div,
+  .identity-card,
+  .checkin-day { scroll-behavior:auto; }
+}
