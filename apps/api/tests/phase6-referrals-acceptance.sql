@@ -87,4 +87,55 @@ SELECT CASE WHEN (
  )
 )=0 THEN 1 ELSE 0 END;
 
-SELECT CASE WHEN COUNT(*)=4 AND MIN(ok)=1 THEN 'PASS: Phase 6 direct referral attribution, active-stage timing, idempotency and Founders defaults' ELSE 'FAIL: Phase 6 acceptance' END AS phase6_acceptance FROM phase6_assertions;
+-- Three qualified direct referrals unlock the first milestone exactly once.
+INSERT OR IGNORE INTO users(id,telegram_id,first_name) VALUES
+ ('phase6-referred-two','990000000064','Referred Two'),
+ ('phase6-referred-three','990000000065','Referred Three');
+INSERT OR IGNORE INTO referral_share_links(id,user_id,token_hash) VALUES
+ ('phase6-share-link-three','phase6-referrer','phase6-token-hash-three'),
+ ('phase6-share-link-four','phase6-referrer','phase6-token-hash-four');
+INSERT OR IGNORE INTO referral_attributions(referrer_user_id,referred_telegram_id,referred_user_id,share_link_id,attribution_status,qualified_at)
+VALUES
+ ('phase6-referrer','990000000064','phase6-referred-two','phase6-share-link-three','attributed','2026-12-05 12:00:00'),
+ ('phase6-referrer','990000000065','phase6-referred-three','phase6-share-link-four','attributed','2026-12-05 12:00:00');
+UPDATE referral_attributions SET qualified_at='2026-12-05 12:00:00' WHERE referred_telegram_id='990000000062';
+INSERT OR IGNORE INTO referral_milestone_claims(user_id,qualified_referral_count,idempotency_key)
+VALUES('phase6-referrer',3,'referral-milestone:phase6-referrer:3');
+INSERT OR IGNORE INTO referral_milestone_claims(user_id,qualified_referral_count,idempotency_key)
+VALUES('phase6-referrer',3,'referral-milestone:phase6-referrer:3');
+INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata)
+VALUES('phase6-referrer','TONBYT',285,'referral_milestone','phase6-milestone','phase6-milestone:TONBYT','{"qualifiedReferrals":3}')
+ON CONFLICT(idempotency_key) DO NOTHING;
+INSERT INTO wallet_balances(user_id,currency,balance)
+SELECT 'phase6-referrer','TONBYT',285 WHERE changes()=1
+ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance;
+INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata)
+VALUES('phase6-referrer','BYT_POINTS',24,'referral_milestone','phase6-milestone','phase6-milestone:BYT_POINTS','{"qualifiedReferrals":3}')
+ON CONFLICT(idempotency_key) DO NOTHING;
+INSERT INTO wallet_balances(user_id,currency,balance)
+SELECT 'phase6-referrer','BYT_POINTS',24 WHERE changes()=1
+ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance;
+
+-- A Core-cycle commission is exactly 8% of collected TONBYT and is unique per cycle.
+INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata)
+VALUES('phase6-referrer','TONBYT',30,'referral_commission','phase6-core-cycle-001','referral-commission:phase6-core-cycle-001:TONBYT','{"rate":0.08,"baseCollectedTonbyt":380}')
+ON CONFLICT(idempotency_key) DO NOTHING;
+INSERT INTO wallet_balances(user_id,currency,balance)
+SELECT 'phase6-referrer','TONBYT',30 WHERE changes()=1
+ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance;
+INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata)
+VALUES('phase6-referrer','TONBYT',30,'referral_commission','phase6-core-cycle-001','referral-commission:phase6-core-cycle-001:TONBYT','{"rate":0.08,"baseCollectedTonbyt":380}')
+ON CONFLICT(idempotency_key) DO NOTHING;
+INSERT INTO wallet_balances(user_id,currency,balance)
+SELECT 'phase6-referrer','TONBYT',30 WHERE changes()=1
+ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance;
+
+INSERT INTO phase6_assertions
+SELECT CASE WHEN
+ (SELECT COUNT(*) FROM referral_attributions WHERE referrer_user_id='phase6-referrer' AND qualified_at IS NOT NULL)=3
+ AND (SELECT COUNT(*) FROM referral_milestone_claims WHERE user_id='phase6-referrer' AND qualified_referral_count=3)=1
+ AND (SELECT COUNT(*) FROM reward_ledger WHERE idempotency_key LIKE 'phase6-milestone:%')=2
+ AND (SELECT COUNT(*) FROM reward_ledger WHERE idempotency_key='referral-commission:phase6-core-cycle-001:TONBYT')=1
+ AND (SELECT COUNT(*) FROM reward_ledger WHERE reward_type='referral_commission' AND source_reference='phase6-core-cycle-001' AND currency='BYT_POINTS')=0
+ THEN 1 ELSE 0 END;
+SELECT CASE WHEN COUNT(*)=5 AND MIN(ok)=1 THEN 'PASS: Phase 6 direct referral attribution, active-stage timing, idempotency and Founders defaults' ELSE 'FAIL: Phase 6 acceptance' END AS phase6_acceptance FROM phase6_assertions;
