@@ -590,3 +590,60 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 @media(prefers-reduced-motion:reduce) {
   .core-vessel-liquid::after { animation:none; }
 }
+
+
+/* Original TONBYT animated illustration system.
+   SVG artwork is authored in-repo; motion uses lightweight CSS, no paid assets. */
+.tonbyt-motion-art {
+  position:relative;
+  width:min(100%,300px);
+  margin:0 auto 18px;
+  display:grid;
+  justify-items:center;
+  isolation:isolate;
+}
+.tonbyt-motion-art svg {
+  display:block;
+  width:100%;
+  height:auto;
+  overflow:visible;
+  filter:drop-shadow(0 18px 28px rgba(0,0,0,.18));
+}
+.tonbyt-motion-art .art-halo {
+  transform-origin:160px 108px;
+  animation:tonbyt-halo-breathe 5s ease-in-out infinite;
+}
+.art-orbit { transform-box:fill-box; transform-origin:center; }
+.art-orbit--one { animation:tonbyt-orbit 18s linear infinite; }
+.art-orbit--two { animation:tonbyt-orbit-reverse 24s linear infinite; }
+.art-star { transform-box:fill-box; transform-origin:center; }
+.art-star--one { animation:tonbyt-star-drift 4s ease-in-out infinite; }
+.art-star--two { animation:tonbyt-star-drift 5s ease-in-out -1.5s infinite; }
+.art-star--three { animation:tonbyt-star-drift 4.6s ease-in-out -2.4s infinite; }
+.art-caption {
+  margin-top:-4px;
+  color:#81bce9;
+  font-size:8px;
+  font-weight:850;
+  letter-spacing:2px;
+  text-align:center;
+}
+.tonbyt-motion-art--welcome { width:min(100%,260px); margin:0 auto 5px; }
+.tonbyt-motion-art--welcome svg { max-height:174px; }
+.tonbyt-motion-art--welcome .art-caption { margin-top:-9px; }
+.onboarding-panel .tonbyt-motion-art { margin-top:-18px; margin-bottom:8px; }
+.onboarding-panel .tonbyt-motion-art svg { max-height:160px; }
+@keyframes tonbyt-halo-breathe {
+  0%,100% { opacity:.56; transform:scale(.94); }
+  50% { opacity:1; transform:scale(1.07); }
+}
+@keyframes tonbyt-orbit { to { transform:rotate(360deg); } }
+@keyframes tonbyt-orbit-reverse { to { transform:rotate(-360deg); } }
+@keyframes tonbyt-star-drift {
+  0%,100% { opacity:.48; transform:translate3d(0,0,0) scale(.8); }
+  50% { opacity:1; transform:translate3d(0,-8px,0) scale(1.2); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .tonbyt-motion-art *,
+  .tonbyt-motion-art svg * { animation:none !important; }
+}
