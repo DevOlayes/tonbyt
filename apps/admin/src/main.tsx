@@ -55,6 +55,13 @@ function App() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(Boolean(sessionStorage.getItem(KEY)));
+  const [platformControls,setPlatformControls]=useState<any[]>([]);
+  const [controlReasons,setControlReasons]=useState<Record<string,string>>({});
+  const [adminAnalytics,setAdminAnalytics]=useState<any>(null);
+  const [auditEntries,setAuditEntries]=useState<any[]>([]);
+  const [riskReviews,setRiskReviews]=useState<any[]>([]);
+  const [supportCases,setSupportCases]=useState<any[]>([]);
+  const [riskDraft,setRiskDraft]=useState({subjectType:"user",subjectId:"",reason:""});
 
   const load = async (session: string) => {
     const headers = { Authorization: "Bearer " + session };
@@ -72,11 +79,19 @@ function App() {
     setAdmin(adminData.admin);
     setMetrics(overviewData.metrics);
     setUsers(usersData.users);
+    const opsAnalytics=await fetch(API+"/api/admin/analytics",{headers});if(opsAnalytics.ok)setAdminAnalytics(await opsAnalytics.json());
     if (["owner","admin","support"].includes(adminData.admin.role)) {
       const queueResponse=await fetch(API+"/api/admin/tasks/submissions?status=under_review",{headers});
       if(queueResponse.ok){const queueData=await queueResponse.json() as {submissions:TaskSubmission[]};setTaskSubmissions(queueData.submissions);}
     }
+    if (["owner","admin","support"].includes(adminData.admin.role)) {
+      const riskResponse=await fetch(API+"/api/admin/risk-reviews",{headers});if(riskResponse.ok){const d=await riskResponse.json();setRiskReviews(d.reviews??[]);}
+      const casesResponse=await fetch(API+"/api/admin/support-cases",{headers});if(casesResponse.ok){const d=await casesResponse.json();setSupportCases(d.cases??[]);}
+    }
     if (adminData.admin.role === "owner") {
+      const controlsResponse=await fetch(API+"/api/admin/platform-controls",{headers});if(controlsResponse.ok){const d=await controlsResponse.json();setPlatformControls(d.controls??[]);}
+      const auditResponse=await fetch(API+"/api/admin/audit-log?limit=40",{headers});if(auditResponse.ok){const d=await auditResponse.json();setAuditEntries(d.entries??[]);}
+      const configHistoryResponse=await fetch(API+"/api/admin/config-history",{headers});if(configHistoryResponse.ok){const d=await configHistoryResponse.json();setAuditEntries(old=>[...(d.history??[]).map((x:any)=>({...x,action:"config."+x.config_key,resource_type:"configuration",admin_email:x.admin_email})),...old].slice(0,80));}
       const taskResponse=await fetch(API+"/api/admin/tasks",{headers});if(taskResponse.ok){const taskData=await taskResponse.json() as {tasks:AdminTask[]};setAdminTasks(taskData.tasks);}
       const analyticsResponse=await fetch(API+"/api/admin/tasks/analytics",{headers});if(analyticsResponse.ok){setTaskAnalytics(await analyticsResponse.json() as TaskAnalytics);}
       const challengesResponse=await fetch(API+"/api/admin/challenges",{headers});
@@ -104,6 +119,18 @@ function App() {
       })
       .finally(() => setChecking(false));
   }, []);
+
+
+  const updatePlatformControl=async(key:string,enabled:boolean)=>{
+    setError("");setNotice("");
+    const reason=(controlReasons[key]??"").trim();if(reason.length<5){setError("Add a reason (at least 5 characters) before changing a platform control.");return;}
+    try{const response=await fetch(API+"/api/admin/platform-controls/"+encodeURIComponent(key),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({enabled,reason})});const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to update platform control.");const refreshed=await fetch(API+"/api/admin/platform-controls",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const d=await refreshed.json();setPlatformControls(d.controls??[]);}setNotice("Platform control updated and recorded in configuration history.");}
+    catch(cause){setError(cause instanceof Error?cause.message:"Unable to update platform control.");}
+  };
+  const exportUsers=async()=>{try{const response=await fetch(API+"/api/admin/users/export.csv",{headers:{Authorization:"Bearer "+token}});if(!response.ok)throw new Error("User export is unavailable.");const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download="tonbyt-users.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);setNotice("User export created.");}catch(cause){setError(cause instanceof Error?cause.message:"User export failed.");}};
+  const resolveRisk=async(item:any,status:"cleared"|"actioned")=>{const resolution=window.prompt("Record the review outcome (minimum 5 characters):")??"";if(resolution.trim().length<5)return;const response=await fetch(API+"/api/admin/risk-reviews/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({status,resolution})});const data=await response.json();if(!response.ok){setError(data.error??"Unable to update review.");return;}setRiskReviews(old=>old.filter(x=>x.id!==item.id));setNotice("Risk review outcome recorded.");};
+  const createRiskReview=async()=>{const response=await fetch(API+"/api/admin/risk-reviews",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(riskDraft)});const data=await response.json();if(!response.ok){setError(data.error??"Unable to create risk review.");return;}const refreshed=await fetch(API+"/api/admin/risk-reviews",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const d=await refreshed.json();setRiskReviews(d.reviews??[]);}setRiskDraft({subjectType:"user",subjectId:"",reason:""});setNotice("Risk review opened.");};
+  const updateSupportCase=async(item:any,status:string)=>{const resolution=status==="resolved"||status==="closed"?(window.prompt("Resolution note (minimum 5 characters):")??""):undefined;if((status==="resolved"||status==="closed")&&(resolution??"").trim().length<5)return;const response=await fetch(API+"/api/admin/support-cases/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({status,resolution})});const data=await response.json();if(!response.ok){setError(data.error??"Unable to update support case.");return;}setSupportCases(old=>old.filter(x=>x.id!==item.id));setNotice("Support case updated.");};
 
   const login = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -581,7 +608,41 @@ function App() {
             {!users.length && <tr><td className="empty-state" colSpan={4}>No users have connected yet.</td></tr>}
           </tbody></table></div>
         </article>
-        <footer className="content-footer"><span>TONBYT ADMIN</span><span>PHASE 1 · FOUNDATION</span></footer>
+
+        <article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">PHASE 8 · PLATFORM OPERATIONS</p><h2>Operational analytics</h2><p className="muted">Aggregated figures from the server-side ledgers and feature records.</p></div><button className="integration-action" onClick={()=>void exportUsers()}>Export users CSV</button></div>
+          <div className="metrics">
+            <div className="metric"><div className="metric-top"><span>Onboarded users</span></div><strong>{adminAnalytics?.users?.onboarded??"—"}</strong><small>Of {adminAnalytics?.users?.total??"—"} total accounts</small></div>
+            <div className="metric"><div className="metric-top"><span>Task submissions</span></div><strong>{adminAnalytics?.tasks?.submissions??"—"}</strong><small>{adminAnalytics?.tasks?.rewarded??0} rewarded</small></div>
+            <div className="metric"><div className="metric-top"><span>Qualified referrals</span></div><strong>{adminAnalytics?.referrals?.qualified??"—"}</strong><small>Of {adminAnalytics?.referrals?.total??"—"} attributed</small></div>
+            <div className="metric"><div className="metric-top"><span>Vault openings</span></div><strong>{adminAnalytics?.vaults?.openings??"—"}</strong><small>{adminAnalytics?.vaults?.points_spent??0} BYT Points spent</small></div>
+          </div>
+          <div className="table-wrap"><table><thead><tr><th>REWARD CURRENCY</th><th>ISSUED</th><th>LEDGER ENTRIES</th></tr></thead><tbody>{(adminAnalytics?.rewards??[]).map((x:any)=><tr key={x.currency}><td>{x.currency}</td><td>{x.amount??0}</td><td>{x.entries??0}</td></tr>)}</tbody></table></div>
+        </article>
+        {admin.role==="owner"&&<article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">OWNER ONLY · EMERGENCY MANAGEMENT</p><h2>Platform controls</h2><p className="muted">Pause member actions immediately. Every change requires a reason and is written to configuration history. Vault legal approval remains a separate mandatory gate.</p></div></div>
+          <div className="review-queue">{platformControls.map((item:any)=><section className="review-item" key={item.control_key}>
+            <div className="panel-heading"><div><strong>{item.control_key.replaceAll("_"," ")}</strong><p className="muted">{item.description}</p></div><span className={item.enabled?"status status-complete":"status status-pending"}>{item.enabled?"ENABLED":"DISABLED"}</span></div>
+            <label>Reason for next change<input value={controlReasons[item.control_key]??""} onChange={e=>setControlReasons(old=>({...old,[item.control_key]:e.target.value}))} placeholder="Why is this control changing?"/></label>
+            <div className="review-actions"><button disabled={(controlReasons[item.control_key]??"").trim().length<5||Boolean(coreBusy)} onClick={()=>void updatePlatformControl(item.control_key,!Boolean(item.enabled))}>{item.enabled?"Disable":"Enable"} control</button></div>
+          </section>)}</div>
+        </article>}
+        {["owner","admin","support"].includes(admin.role)&&<article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">SUPPORT & TRUST</p><h2>Disputes and support cases</h2><p className="muted">Member-submitted cases with assignment, resolution notes and a complete audit trail.</p></div><span className="count-pill">{supportCases.length} open</span></div>
+          {!supportCases.length?<p className="muted">No open support cases.</p>:<div className="review-queue">{supportCases.map((item:any)=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.subject}</strong><p className="muted">{item.category} · {item.display_name||item.username||item.telegram_id} · {new Date(item.created_at+"Z").toLocaleString()}</p></div><span className="status status-pending">{item.status}</span></div><p className="review-evidence">{item.description}</p><div className="review-actions"><button onClick={()=>void updateSupportCase(item,"in_progress")}>Assign to me</button><button className="secondary-button" onClick={()=>void updateSupportCase(item,"resolved")}>Resolve</button><button className="secondary-button" onClick={()=>void updateSupportCase(item,"closed")}>Close</button></div></section>)}</div>}
+        </article>}
+        {["owner","admin","support"].includes(admin.role)&&<article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">FRAUD & RISK OPERATIONS</p><h2>Manual risk review queue</h2><p className="muted">Record and resolve suspected issues. A manual flag is not itself a finding of fraud or an automatic account penalty.</p></div><span className="count-pill">{riskReviews.length} open</span></div>
+          <div className="core-setting-grid"><label>Subject type<select value={riskDraft.subjectType} onChange={e=>setRiskDraft(old=>({...old,subjectType:e.target.value}))}><option value="user">User</option><option value="referral">Referral</option><option value="task_submission">Task submission</option><option value="reward">Reward</option></select></label><label>Subject ID<input value={riskDraft.subjectId} onChange={e=>setRiskDraft(old=>({...old,subjectId:e.target.value}))} placeholder="Internal record ID"/></label><label>Reason<input value={riskDraft.reason} onChange={e=>setRiskDraft(old=>({...old,reason:e.target.value}))} placeholder="Explain the signal or concern"/></label></div>
+          <button className="integration-action" disabled={!riskDraft.subjectId.trim()||riskDraft.reason.trim().length<5} onClick={()=>void createRiskReview()}>Open risk review</button>
+          {!riskReviews.length?<p className="muted">No open risk reviews.</p>:<div className="review-queue">{riskReviews.map((item:any)=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.subject_type} · {item.subject_id}</strong><p className="muted">{item.reason} · opened by {item.created_by_email}</p></div><span className="status status-pending">OPEN</span></div><div className="review-actions"><button onClick={()=>void resolveRisk(item,"cleared")}>Clear review</button><button className="secondary-button" onClick={()=>void resolveRisk(item,"actioned")}>Mark actioned</button></div></section>)}</div>}
+        </article>}
+        {admin.role==="owner"&&<article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">GOVERNANCE</p><h2>Audit and configuration history</h2><p className="muted">Recent administrator actions and recorded configuration changes.</p></div><span className="count-pill">{auditEntries.length} records</span></div>
+          <div className="table-wrap"><table><thead><tr><th>WHEN</th><th>ADMIN</th><th>ACTION</th><th>RESOURCE</th></tr></thead><tbody>{auditEntries.slice(0,80).map((item:any,i:number)=><tr key={item.id??i}><td>{item.created_at?new Date(item.created_at+"Z").toLocaleString():"—"}</td><td>{item.admin_email??"—"}</td><td>{item.action}</td><td>{item.resource_type??item.config_key??"—"}</td></tr>)}{!auditEntries.length&&<tr><td colSpan={4} className="empty-state">No audit entries yet.</td></tr>}</tbody></table></div>
+        </article>}
+
+        <footer className="content-footer"><span>TONBYT ADMIN</span><span>PHASE 8 · ADMIN OPERATIONS</span></footer>
       </section>
     </main>
   );
