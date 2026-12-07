@@ -1402,3 +1402,15 @@ button:focus-visible,
   .task-card .primary-button,
   .challenge-card > .primary-button { transition: none; }
 }
+
+.task-status,
+.challenge-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.task-status .tonbyt-icon,
+.challenge-status .tonbyt-icon {
+  flex: 0 0 auto;
+}
