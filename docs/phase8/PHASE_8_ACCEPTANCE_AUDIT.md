@@ -19,6 +19,16 @@ The Admin application already contains the owner-controlled Founders campaign an
 - User exports are restricted to owner/admin roles and CSV cells beginning with spreadsheet formula/control characters are neutralized.
 - Added Phase 8 D1 acceptance SQL to CI.
 
+## Additional Phase 8 modules implemented
+
+- Added a first-class member-facing Mini App support form with category, subject and description validation, authenticated case creation, and member-visible case history/status.
+- Added owner-controlled administrator role editing with server-side role allowlisting, owner protection and distinct audit records.
+- Added periodic administrator access-review records with reviewer, decision, notes and timestamp; owner-only review actions are visible in the Admin account table.
+- Added date-window operational analytics and a downloadable CSV report for the selected range.
+- Added operational notification campaign drafts and an owner-only, manually confirmed Telegram dispatch workflow. Dispatch is gated by the emergency pause and the notifications feature control, sends at most ten recipients per batch, and records per-recipient success/failure. Failed deliveries are not silently retried.
+- Added system-generated risk signals for repeated rejected task submissions and unusual referral bursts. Signals are explicitly review-only; no automated account penalties or fraud determinations are applied.
+- Added Phase 8 acceptance coverage for administrator access reviews, notification campaign delivery records, and risk-signal review.
+
 ## Verification
 
 CI validates dependency installation, TypeScript, ordered D1 migrations, Phase 5–8 SQL acceptance, unit tests and the deployment build. A successful run must be linked here after the latest Phase 8 commits complete.
@@ -27,10 +37,10 @@ The deployed API smoke workflow currently covers the existing Mini App/Admin/API
 
 ## Remaining Phase 8 work
 
-- Extend administrator management UI to edit roles and add explicit access-review/rotation workflows; API-side role validation and owner protection are present.
-- Add first-class notification/campaign authoring and delivery status. A feature permission switch alone is not a notification system; no message is claimed as sent.
-- Improve analytics with time-window filters and exportable operational reports.
-- Add system-generated fraud signals and dispute escalation rules; the current risk queue is intentionally manual and must not label users as fraudulent without review.
+- Complete endpoint-level authorization tests for role editing, access reviews, support-case ownership, notification dispatch gating, risk-signal review and CSV formula-injection handling.
+- Verify notification dispatch against the development Worker with a controlled test recipient; CI only exercises local delivery-record acceptance and does not claim that a Telegram message was sent.
+- Verify analytics date filtering and report export through the development Admin interface.
+- Add dispute escalation policy/ownership rules if required by the final Phase 8 blueprint; risk signals are implemented as review-only prompts and never trigger automatic penalties.
 - Add tests for endpoint authorization across owner/admin/support/viewer roles, emergency-pause enforcement, CSV escaping, support-case ownership, and admin-account lifecycle.
 - Run development Worker smoke checks for platform pause/resume and feature-specific pause, member support-case creation, audit history, and admin exports.
 
