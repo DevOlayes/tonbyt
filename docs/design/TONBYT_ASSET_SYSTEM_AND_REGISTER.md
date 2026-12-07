@@ -180,10 +180,18 @@ Initial implementation recorded:
 - [x] Add a completion check mark to completed check-in day labels.
 - [x] Add compact responsive styling consistent with the existing navy/blue palette.
 
-Remaining Phase B work:
-- [ ] Review all identity states (estimate available, estimate unavailable, eligibility states, history empty/populated, sharing consent on/off, share link states) for visual consistency and legibility.
-- [ ] Review check-in states (claimable, completed, grace-day available/used, milestone present/absent, loading/error) without changing claim rules.
-- [ ] Inspect Telegram mobile rendering and reduced-motion behaviour at the final visual verification checkpoint.
-- [ ] Update this register with final acceptance notes after full visual review.
+Phase B implementation status — source-level visual pass complete:
+- [x] Review and style the identity estimate-present and estimate-unavailable presentations without changing estimate data or eligibility decisions.
+- [x] Refine the eligibility/onboarding feedback surfaces and existing error-message presentation.
+- [x] Style identity history in both empty and populated states.
+- [x] Style sharing consent in unchecked, checked and disabled states, plus the existing share-button disabled/enabled and generated-link presentations.
+- [x] Refine check-in day cards for completed, current, grace/grace-used and pending/upcoming status classes, while retaining the existing schedule and claim controls.
+- [x] Improve compact-screen wrapping, keyboard focus visibility and share-link readability.
+- [x] Keep new transitions restrained and disable the added transitions under `prefers-reduced-motion`.
+- [x] Source-review the existing identity summary/history/consent/share request paths and check-in claim conditions; no business logic, API paths, data flow, reward values, eligibility conditions or claim rules were changed.
+- [ ] Inspect Telegram mobile rendering and reduced-motion behaviour at the final visual verification checkpoint (owner physical review).
+- [ ] Record final rendered acceptance after the owner has completed physical visual checks and provided feedback.
 
-Verification boundary: implementation is source-recorded only. No build, typecheck, browser render, Telegram WebView or CI verification has been run.
+Phase B implementation exit: the planned source-level identity/onboarding/check-in visual pass is complete. Phase B is ready to hand off to the next rollout stage, **Tasks/Community**. Physical Telegram-device rendering and owner visual acceptance remain intentionally pending.
+
+Verification boundary: no build, typecheck, browser render, Telegram WebView or CI verification has been run. These are not represented as passed. The changes in this stage are CSS presentation refinements only; source-level review confirms the previously existing functional paths and conditions were retained.
