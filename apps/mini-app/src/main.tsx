@@ -665,7 +665,7 @@ function App() {
                 </div>)}
               </div>
               <h4 style={{marginBottom:8}}>Your recent openings</h4>
-              {(mysteryBoxes?.history??[]).slice(0,5).map((opening:any)=><div className="participation-detail" key={opening.id}><span>{({basic:"Spark",plus:"Pulse",premium:"Orbit",elite:"Nova"} as Record<string,string>)[opening.tier_key]??opening.tier_key} · {opening.outcome_key.replaceAll("_"," ")}</span><strong>{opening.prize_tonbyt?opening.prize_tonbyt.toLocaleString()+" TONBYT":opening.boost_percentage+"% boost"}</strong></div>)}
+              {(mysteryBoxes?.history??[]).slice(0,5).map((opening:any)=><div className="participation-detail" key={opening.id}><span>{({basic:"Spark Vault",plus:"Pulse Vault",premium:"Orbit Vault",elite:"Nova Vault"} as Record<string,string>)[opening.tier_key]??opening.tier_key} · {opening.outcome_key.replaceAll("_"," ")}</span><strong>{opening.prize_tonbyt?opening.prize_tonbyt.toLocaleString()+" TONBYT":opening.boost_percentage+"% boost"}</strong></div>)}
               <p className="participation-disclaimer">{mysteryBoxes?.testMode?"Development testing mode is enabled. This does not constitute legal approval for a public launch.":"Chance-based rewards remain subject to the project’s legal and regulatory launch review."} No guaranteed profit or BYT Points cashback is offered.</p>
             </div>
             {tasks.length===0?<p className="participation-disclaimer">Tasks will appear here as they become available. Social tasks are activated by the TONBYT team when official links are configured.</p>:tasks.map(task=><article className="participation-detail" key={task.id} style={{display:"block",padding:"14px 0"}}>
