@@ -31,16 +31,18 @@ async function signingKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", toArrayBuffer(encoder.encode(secret)), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 
-export async function createSessionToken(telegramId: string, secret: string): Promise<string> {
+export async function createSessionToken(telegramId: string, secret: string, version = 0): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = base64UrlEncode(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
-  const payload = base64UrlEncode(encoder.encode(JSON.stringify({ sub: telegramId, iat: now, exp: now + SESSION_TTL_SECONDS })));
+  const payload = base64UrlEncode(encoder.encode(JSON.stringify({ sub: telegramId, iat: now, exp: now + SESSION_TTL_SECONDS, ver: version })));
   const input = `${header}.${payload}`;
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", await signingKey(secret), toArrayBuffer(encoder.encode(input))));
   return `${input}.${base64UrlEncode(signature)}`;
 }
 
-export async function verifySessionToken(token: string, secret: string): Promise<string | null> {
+export type SessionClaims = { sub: string; exp: number; ver: number };
+
+export async function verifySessionTokenClaims(token: string, secret: string): Promise<SessionClaims | null> {
   if (token.length > 4096) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -55,10 +57,18 @@ export async function verifySessionToken(token: string, secret: string): Promise
       toArrayBuffer(encoder.encode(`${headerPart}.${payloadPart}`)),
     );
     if (!valid) return null;
-    const payload = JSON.parse(decoder.decode(base64UrlDecode(payloadPart))) as { sub?: string; exp?: number };
+    const payload = JSON.parse(decoder.decode(base64UrlDecode(payloadPart))) as { sub?: string; exp?: number; ver?: number };
     if (typeof payload.sub !== "string" || !payload.sub || typeof payload.exp !== "number" || payload.exp <= Math.floor(Date.now() / 1000)) return null;
-    return payload.sub;
+    // Tokens issued before versioned revocation remain version zero.
+    const ver = payload.ver === undefined ? 0 : payload.ver;
+    if (!Number.isSafeInteger(ver) || ver < 0) return null;
+    return { sub: payload.sub, exp: payload.exp, ver };
   } catch {
     return null;
   }
+}
+
+export async function verifySessionToken(token: string, secret: string): Promise<string | null> {
+  const claims = await verifySessionTokenClaims(token, secret);
+  return claims?.sub ?? null;
 }
