@@ -682,7 +682,7 @@ function App() {
               {boxNotice&&<p className="participation-disclaimer" role="status">{boxNotice}</p>}
               {(!mysteryBoxes?.catalogue?.tiers?.length)&&<p className="participation-disclaimer">The TONBYT Mystery Vault is currently unavailable.</p>}
               <div className="vault-tier-grid">
-                {(mysteryBoxes?.catalogue?.tiers??[]).map((tier:any)=><article className={`vault-tier-card vault-tier-${tier.tier_key}`} key={tier.tier_key}>
+                {(mysteryBoxes?.catalogue?.tiers??[]).map((tier:any)=><article className={`vault-tier-card vault-tier-${({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,string>)[tier.tier_key]??"spark"}`} key={tier.tier_key}>
                   <div className="vault-art" aria-hidden="true"><span className="vault-art-lid"/><span className="vault-art-body"/><span className="vault-art-ribbon"/></div>
                   <strong className="vault-tier-name">{tier.display_name}</strong>
                   <p className="vault-tier-price">{tier.price_byt_points.toLocaleString()} <span>BYT Points</span></p>
