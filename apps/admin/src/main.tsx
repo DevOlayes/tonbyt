@@ -65,6 +65,9 @@ function App() {
   const [supportCases,setSupportCases]=useState<any[]>([]);
   const [riskDraft,setRiskDraft]=useState({subjectType:"user",subjectId:"",reason:""});
   const [adminUsers,setAdminUsers]=useState<any[]>([]);
+  const [notificationCampaigns,setNotificationCampaigns]=useState<any[]>([]);
+  const [notificationDraft,setNotificationDraft]=useState({title:"",message:""});
+  const [notificationBusy,setNotificationBusy]=useState(false);
   const [userDetail,setUserDetail]=useState<any>(null);
   const [newAdmin,setNewAdmin]=useState({email:"",password:"",role:"support"});
 
@@ -95,6 +98,7 @@ function App() {
     setMetrics(overviewData.metrics);
     setUsers(usersData.users);
     await refreshAnalytics(session,analyticsFrom,analyticsTo);
+    if(adminData.admin.role==="owner"){const campaignsResponse=await fetch(API+"/api/admin/notification-campaigns",{headers});if(campaignsResponse.ok){const campaignData=await campaignsResponse.json();setNotificationCampaigns(campaignData.campaigns??[]);}}
     if (["owner","admin","support"].includes(adminData.admin.role)) {
       const queueResponse=await fetch(API+"/api/admin/tasks/submissions?status=under_review",{headers});
       if(queueResponse.ok){const queueData=await queueResponse.json() as {submissions:TaskSubmission[]};setTaskSubmissions(queueData.submissions);}
@@ -141,6 +145,23 @@ function App() {
   const openUserDetail=async(userId:string)=>{const response=await fetch(API+"/api/admin/users/"+encodeURIComponent(userId),{headers:{Authorization:"Bearer "+token}});const data=await response.json();if(!response.ok){setError(data.error??"Unable to load user details.");return;}setUserDetail(data);};
   const createAdminUser=async()=>{const response=await fetch(API+"/api/admin/admins",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(newAdmin)});const data=await response.json();if(!response.ok){setError(data.error??"Unable to create administrator.");return;}const refreshed=await fetch(API+"/api/admin/admins",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const d=await refreshed.json();setAdminUsers(d.admins??[]);}setNewAdmin({email:"",password:"",role:"support"});setNotice("Administrator account created.");};
   const updateAdminUser=async(item:any,active:boolean,role?:string)=>{const response=await fetch(API+"/api/admin/admins/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({active,...(role?{role}:{})})});const data=await response.json();if(!response.ok){setError(data.error??"Unable to update administrator.");return;}setAdminUsers(old=>old.map(x=>x.id===item.id?{...x,is_active:active?1:0,...(role?{role}:{})}:x));setNotice(role?"Administrator role updated and audited.":"Administrator access updated.");};
+  const loadNotificationCampaigns=async()=>{
+    const response=await fetch(API+"/api/admin/notification-campaigns",{headers:{Authorization:"Bearer "+token}});
+    if(response.ok){const data=await response.json();setNotificationCampaigns(data.campaigns??[]);}
+  };
+  const createNotificationCampaign=async()=>{
+    setNotificationBusy(true);setError("");setNotice("");
+    try{const response=await fetch(API+"/api/admin/notification-campaigns",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(notificationDraft)});const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to save campaign.");setNotificationDraft({title:"",message:""});await loadNotificationCampaigns();setNotice("Notification campaign saved as a draft. It has not been sent.");}
+    catch(cause){setError(cause instanceof Error?cause.message:"Unable to save campaign.");}
+    finally{setNotificationBusy(false);}
+  };
+  const dispatchNotificationCampaign=async(item:any)=>{
+    if(!window.confirm("Send this operational notice to TONBYT members in batches of up to 10? Each batch is audited. Failed Telegram deliveries will be recorded and not retried automatically."))return;
+    setNotificationBusy(true);setError("");setNotice("");
+    try{const response=await fetch(API+"/api/admin/notification-campaigns/"+encodeURIComponent(item.id)+"/dispatch",{method:"POST",headers:{Authorization:"Bearer "+token}});const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to dispatch campaign.");await loadNotificationCampaigns();setNotice("Campaign batch processed: "+data.sent+" sent, "+data.failed+" failed, "+data.remaining+" remaining.");}
+    catch(cause){setError(cause instanceof Error?cause.message:"Unable to dispatch campaign.");}
+    finally{setNotificationBusy(false);}
+  };
   const reviewAdminAccess=async(item:any)=>{
     const notes=window.prompt("Record access-review notes for "+item.email+" (minimum 5 characters):");
     if(notes===null)return;
@@ -678,6 +699,13 @@ function App() {
         </article>}
 
 
+        {admin.role==="owner"&&<article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">OWNER ONLY · MEMBER COMMUNICATIONS</p><h2>Operational notifications</h2><p className="muted">Create operational notices as drafts. Dispatch is manual, owner-only, gated by platform controls and recorded per recipient. Each click sends at most 10 messages.</p></div><span className="count-pill">{notificationCampaigns.length} campaigns</span></div>
+          <div className="core-setting-grid"><label>Campaign title<input maxLength={100} value={notificationDraft.title} onChange={e=>setNotificationDraft(old=>({...old,title:e.target.value}))}/></label></div>
+          <label>Message<textarea rows={4} maxLength={1000} value={notificationDraft.message} onChange={e=>setNotificationDraft(old=>({...old,message:e.target.value}))} placeholder="Write an operational update for TONBYT members."/></label>
+          <button className="integration-action" disabled={notificationBusy||notificationDraft.title.trim().length<4||notificationDraft.message.trim().length<10} onClick={()=>void createNotificationCampaign()}>Save campaign draft</button>
+          <div className="table-wrap"><table><thead><tr><th>CAMPAIGN</th><th>STATUS</th><th>DELIVERED</th><th>FAILED</th><th>RECIPIENTS</th><th>ACTION</th></tr></thead><tbody>{notificationCampaigns.map((item:any)=><tr key={item.id}><td><strong>{item.title}</strong><small>{item.created_at}</small></td><td>{item.status}</td><td>{item.delivered_count}</td><td>{item.failed_count}</td><td>{item.recipient_count}</td><td>{["draft","sending"].includes(item.status)&&<button className="secondary-button" disabled={notificationBusy} onClick={()=>void dispatchNotificationCampaign(item)}>{item.status==="draft"?"Send first batch":"Continue batch"}</button>}</td></tr>)}{!notificationCampaigns.length&&<tr><td colSpan={6} className="empty-state">No notification campaigns created.</td></tr>}</tbody></table></div>
+        </article>}
         {admin.role==="owner"&&<article className="panel">
           <div className="panel-heading"><div><p className="eyebrow">OWNER ONLY · ACCESS GOVERNANCE</p><h2>Administrator accounts</h2><p className="muted">Create and deactivate operator accounts. Owner accounts are protected from deactivation or role changes.</p></div><span className="count-pill">{adminUsers.filter(x=>x.is_active===1).length} active</span></div>
           <div className="core-setting-grid">
