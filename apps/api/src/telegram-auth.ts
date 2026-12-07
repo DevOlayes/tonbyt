@@ -45,6 +45,11 @@ export async function validateTelegramInitData(
   if (!rawInitData || rawInitData.length > 16_384) return null;
 
   const params = new URLSearchParams(rawInitData);
+  const seenKeys = new Set<string>();
+  for (const key of params.keys()) {
+    if (seenKeys.has(key)) return null;
+    seenKeys.add(key);
+  }
   const suppliedHash = params.get("hash");
   const authDate = Number(params.get("auth_date"));
   if (!suppliedHash || !/^[a-f0-9]{64}$/i.test(suppliedHash)) return null;
