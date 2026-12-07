@@ -1108,3 +1108,17 @@ button:focus-visible,
 .checkin-card .checkin-day.upcoming {
   opacity: .78;
 }
+
+/* Existing home-level operation errors (including check-in failures). */
+.home-error-banner {
+  margin: 0 0 14px;
+  padding: 13px 14px;
+  border: 1px solid rgba(255,133,133,.24);
+  border-left: 3px solid #e97878;
+  border-radius: 12px;
+  background: linear-gradient(110deg, rgba(118,43,49,.24), rgba(48,30,38,.42));
+  color: #ffc1c1;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
