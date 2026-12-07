@@ -49,6 +49,13 @@ describe("validateTelegramInitData", () => {
     await expect(validateTelegramInitData(future, "test-bot-token")).resolves.toBeNull();
   });
 
+  it("rejects duplicate security-sensitive parameters, including duplicate hashes", async () => {
+    const valid = await signedInitData("test-bot-token");
+    const hash = new URLSearchParams(valid).get("hash");
+    await expect(validateTelegramInitData(`${valid}&hash=${hash}`, "test-bot-token")).resolves.toBeNull();
+    await expect(validateTelegramInitData(`${valid}&user=%7B%22id%22%3A999%2C%22first_name%22%3A%22Other%22%7D`, "test-bot-token")).resolves.toBeNull();
+  });
+
   it("rejects missing and malformed init data", async () => {
     await expect(validateTelegramInitData("", "test-bot-token")).resolves.toBeNull();
     await expect(validateTelegramInitData("hash=bad", "test-bot-token")).resolves.toBeNull();
