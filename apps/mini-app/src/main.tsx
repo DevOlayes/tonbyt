@@ -142,7 +142,7 @@ function App() {
       },
     });
     const data = await response.json().catch(() => ({})) as {
-      user?: User; caseId?: string; referrals?: any; founders?: any; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
+      user?: User; caseId?: string; cases?: Array<{id:string;category:string;subject:string;status:string;resolution:string|null;created_at:string}>; referrals?: any; founders?: any; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
       identity?: IdentitySummary; history?: IdentityHistoryItem[]; tasks?:TaskItem[]; challenges?:Challenge[]; submission?:{id:string;status:string}; core?: CoreSummary; checkins?: CheckinSummary; checkin?: {tonbytReward:number;bytPointsReward:number;milestoneTonbyt:number;milestoneBytPoints:number;streakDay:number;graceDayUsed:boolean;graceDayEarned:boolean}; collection?: { amount: number; currency: "TONBYT" };
       consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; leaderboard?: Array<{rank:number;displayName:string;activityCount?:number;achievements?:number}>; rewardCredited?: boolean; alreadyCredited?: boolean; alreadyClaimed?: boolean; amounts?: {TONBYT:number;BYT_POINTS:number}; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; autoClaim?: {durationDays:number;bytPointsCost:number;startsAt:string;expiresAt:string}; error?: string; payload?:string; referralUrl?:string; linkId?:string;
     };
@@ -164,6 +164,13 @@ function App() {
       .catch(() => { /* Wallet linking remains unavailable until the API can issue a proof challenge. */ });
     return () => { cancelled = true; };
   }, [user?.id, tonConnectUI, request]);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled=false;
+    void request("/api/support/cases").then(result=>{if(!cancelled)setSupportCases(result.cases??[]);}).catch(()=>{});
+    return ()=>{cancelled=true;};
+  },[user?.id,request]);
 
   const submitSupportCase = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
