@@ -646,16 +646,21 @@ app.get("/api/admin/overview",async c=>{const a=await getAdmin(c);if(!a)return c
 
 app.get("/api/admin/analytics",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"dashboard.read"))return c.json({error:"Forbidden"},403);
+ const from=c.req.query("from")??new Date(Date.now()-30*86400000).toISOString().slice(0,10);
+ const to=c.req.query("to")??new Date().toISOString().slice(0,10);
+ const validDate=(v:string)=>/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v;
+ if(!validDate(from)||!validDate(to)||from>to)return c.json({error:"Provide a valid date range"},400);
+ const startAt=from+" 00:00:00",endAt=to+" 23:59:59";
  const [users,rewards,tasks,referrals,vaults,checkins,core]=await Promise.all([
-  c.env.DB.prepare("SELECT COUNT(*) total, SUM(CASE WHEN created_at>=datetime('now','-7 days') THEN 1 ELSE 0 END) new_7d, SUM(CASE WHEN onboarding_completed_at IS NOT NULL THEN 1 ELSE 0 END) onboarded FROM users").first<any>(),
-  c.env.DB.prepare("SELECT currency,SUM(amount) amount,COUNT(*) entries FROM (SELECT currency,amount FROM reward_ledger UNION ALL SELECT currency,amount FROM task_reward_ledger) GROUP BY currency").all<any>(),
-  c.env.DB.prepare("SELECT COUNT(*) submissions,SUM(CASE WHEN status='reward_credited' THEN 1 ELSE 0 END) rewarded FROM task_submissions").first<any>(),
-  c.env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN qualified_at IS NOT NULL THEN 1 ELSE 0 END) qualified FROM referral_attributions").first<any>(),
-  c.env.DB.prepare("SELECT COUNT(*) openings,COALESCE(SUM(price_byt_points),0) points_spent,COALESCE(SUM(prize_tonbyt),0) tonbyt_awarded FROM mystery_box_openings").first<any>(),
-  c.env.DB.prepare("SELECT COUNT(*) claims FROM daily_checkins").first<any>().catch(()=>({claims:0})),
-  c.env.DB.prepare("SELECT COUNT(*) collections FROM core_cycles WHERE status='collected'").first<any>().catch(()=>({collections:0}))
+  c.env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN onboarding_completed_at IS NOT NULL THEN 1 ELSE 0 END) onboarded FROM users WHERE datetime(created_at)>=datetime(?) AND datetime(created_at)<=datetime(?)").bind(startAt,endAt).first<any>(),
+  c.env.DB.prepare("SELECT currency,SUM(amount) amount,COUNT(*) entries FROM (SELECT currency,amount,created_at FROM reward_ledger UNION ALL SELECT currency,amount,created_at FROM task_reward_ledger) WHERE datetime(created_at)>=datetime(?) AND datetime(created_at)<=datetime(?) GROUP BY currency").bind(startAt,endAt).all<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) submissions,SUM(CASE WHEN status='reward_credited' THEN 1 ELSE 0 END) rewarded FROM task_submissions WHERE datetime(COALESCE(submitted_at,created_at))>=datetime(?) AND datetime(COALESCE(submitted_at,created_at))<=datetime(?)").bind(startAt,endAt).first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN qualified_at IS NOT NULL THEN 1 ELSE 0 END) qualified FROM referral_attributions WHERE datetime(created_at)>=datetime(?) AND datetime(created_at)<=datetime(?)").bind(startAt,endAt).first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) openings,COALESCE(SUM(price_byt_points),0) points_spent,COALESCE(SUM(prize_tonbyt),0) tonbyt_awarded FROM mystery_box_openings WHERE datetime(created_at)>=datetime(?) AND datetime(created_at)<=datetime(?)").bind(startAt,endAt).first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) claims FROM daily_checkins WHERE datetime(checkin_date)>=datetime(?) AND datetime(checkin_date)<=datetime(?)").bind(from,to).first<any>().catch(()=>({claims:0})),
+  c.env.DB.prepare("SELECT COUNT(*) collections FROM core_cycles WHERE status='collected' AND datetime(created_at)>=datetime(?) AND datetime(created_at)<=datetime(?)").bind(startAt,endAt).first<any>().catch(()=>({collections:0}))
  ]);
- return c.json({generatedAt:new Date().toISOString(),users,rewards:rewards.results??[],tasks,referrals,vaults,checkins,core});
+ return c.json({generatedAt:new Date().toISOString(),range:{from,to},users,rewards:rewards.results??[],tasks,referrals,vaults,checkins,core});
 });
 app.get("/api/admin/audit-log",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"audit.read"))return c.json({error:"Forbidden"},403);
