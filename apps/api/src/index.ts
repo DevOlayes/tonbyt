@@ -265,6 +265,21 @@ function constantTimeEqual(a:string,b:string):boolean{const x=new TextEncoder().
 async function getTelegramId(c:any):Promise<string|null>{const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");return m&&c.env.SESSION_SECRET?verifySessionToken(m[1],c.env.SESSION_SECRET):null;}
 async function getAdmin(c:any):Promise<AdminClaims|null>{if(c.env.FEATURE_ADMIN==="false"||!c.env.SESSION_SECRET)return null;const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");if(!m)return null;const a=await verifyAdminSession(m[1],c.env.SESSION_SECRET);if(!a)return null;const row=await c.env.DB.prepare("SELECT is_active,role,email FROM admin_users WHERE id=?").bind(a.sub).first() as {is_active:number;role:AdminRole;email:string}|null;return row?.is_active===1?{...a,role:row.role,email:row.email}:null;}
 app.get("/api/me",async c=>{const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();return user?c.json({user},200,{"Cache-Control":"no-store"}):c.json({error:"User not found"},404);});
+app.post("/api/support/cases",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const body=await c.req.json<{category:string;subject:string;description:string}>();
+ if(!["account","reward","task","referral","vault","other"].includes(body.category)||typeof body.subject!=="string"||body.subject.trim().length<4||body.subject.trim().length>120||typeof body.description!=="string"||body.description.trim().length<10||body.description.trim().length>3000)return c.json({error:"Choose a category and provide a subject and description"},400);
+ const id=crypto.randomUUID().replace(/-/g,"");
+ await c.env.DB.prepare("INSERT INTO admin_support_cases(id,user_id,category,subject,description) VALUES(?,?,?,?,?)").bind(id,user.id,body.category,body.subject.trim(),body.description.trim()).run();
+ return c.json({created:true,caseId:id,status:"open"},201,{ "Cache-Control":"no-store" });
+});
+app.get("/api/support/cases",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const rows=await c.env.DB.prepare("SELECT id,category,subject,description,status,resolution,created_at,updated_at FROM admin_support_cases WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(user.id).all();
+ return c.json({cases:rows.results??[]},200,{"Cache-Control":"no-store"});
+});
 app.get("/api/identity/summary",async c=>{
  const id=await getTelegramId(c);
  if(!id)return c.json({error:"Unauthorized"},401);
