@@ -176,6 +176,9 @@ app.put("/api/admin/founders/campaign",async c=>{
  if(body.endsAt&&!Number.isFinite(Date.parse(body.endsAt)))return c.json({error:"Invalid campaign end date"},400);
  if(body.startsAt&&body.endsAt&&Date.parse(body.endsAt)<=Date.parse(body.startsAt))return c.json({error:"Campaign end must be after start"},400);
  if(body.enabled&&(!body.startsAt||!body.endsAt))return c.json({error:"Set campaign start and end dates before opening it"},400);
+ const startsAtMs=body.startsAt?Date.parse(body.startsAt):Number.NaN;const endsAtMs=body.endsAt?Date.parse(body.endsAt):Number.NaN;
+ if((body.startsAt&&!Number.isFinite(startsAtMs))||(body.endsAt&&!Number.isFinite(endsAtMs))||Boolean(body.startsAt)!==Boolean(body.endsAt))return c.json({error:"Provide both valid Founders campaign dates"},400);
+ if(body.startsAt&&body.endsAt&&endsAtMs<=startsAtMs)return c.json({error:"Founders campaign end date must be after its start date"},400);
  if(body.tiers)for(const t of body.tiers)if(!["early_supporter","growth_supporter","founding_ambassador"].includes(t.key)||![t.required,t.tonbytReward,t.bytPointsReward].every(Number.isSafeInteger)||t.required<=0||t.tonbytReward<=0||t.bytPointsReward<0)return c.json({error:"Invalid Founders tier configuration"},400);
  await c.env.DB.prepare("UPDATE founders_campaign_settings SET enabled=?,starts_at=?,ends_at=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id='default'").bind(body.enabled?1:0,body.startsAt?new Date(body.startsAt).toISOString():null,body.endsAt?new Date(body.endsAt).toISOString():null,admin.sub).run();
  for(const tier of body.tiers??[])await c.env.DB.prepare("UPDATE founders_tiers SET qualified_referrals_required=?,tonbyt_reward=?,byt_points_reward=?,enabled=?,updated_at=CURRENT_TIMESTAMP WHERE tier_key=?").bind(tier.required,tier.tonbytReward,tier.bytPointsReward,tier.enabled===false?0:1,tier.key).run();
