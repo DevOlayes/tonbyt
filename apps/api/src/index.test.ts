@@ -10,6 +10,7 @@ const session = () => createSessionToken(telegramId, secret);
 function createDatabase() {
   const supportInserts: unknown[][] = [];
   const admin: {id:string;is_active:number;role:"owner"|"admin"|"support"|"viewer";email:string} = {id:"admin-1",is_active:1,role:"viewer",email:"viewer@example.test"};
+  let platformPaused = false;
   const user: Record<string, unknown> = {
     id: "user-1",
     telegram_id: "2768409",
@@ -26,6 +27,7 @@ function createDatabase() {
     user,
     supportInserts,
     admin,
+    set platformPaused(value:boolean) { platformPaused=value; },
     async batch(statements: Array<{ run: () => Promise<{ meta: { changes: number } }> }>) {
       const results = [];
       for (const statement of statements) results.push(await statement.run());
@@ -35,7 +37,7 @@ function createDatabase() {
       let values: unknown[] = [];
       return {
         bind(...args: unknown[]) { values = args; return this; },
-        async all() { return { results: [] }; },
+        async all() { if(sql.includes("admin_platform_controls"))return {results:[{control_key:"platform_paused",enabled:platformPaused?1:0},{control_key:"core_enabled",enabled:1}]}; return { results: [] }; },
         async run() {
           if (sql.startsWith("INSERT INTO admin_support_cases")) supportInserts.push(values);
           if (sql.startsWith("UPDATE users SET display_name=")) {
@@ -100,6 +102,17 @@ describe("authenticated profile endpoints", () => {
     const body = await response.json() as { user: { display_name: string; onboarding_completed_at: string | null } };
     expect(body.user.display_name).toBe("Taylor Updated");
     expect(body.user.onboarding_completed_at).toBeNull();
+  });
+
+  it("enforces the emergency platform pause on reward-bearing member actions", async () => {
+    db.platformPaused=true;
+    const token=await session();
+    const response=await app.fetch(new Request("https://tonbyt.test/api/core/collect",{
+      method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:"{}",
+    }),env as never);
+    expect(response.status).toBe(503);
+    const body=await response.json() as {code:string};
+    expect(body.code).toBe("PLATFORM_PAUSED");
   });
 
   it("denies viewer access to owner-only administrator and export operations", async () => {
