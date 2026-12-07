@@ -119,6 +119,16 @@ describe("authenticated profile endpoints", () => {
     expect(scan.status).toBe(403);
   });
 
+  it("records a human review outcome for an automated risk signal", async () => {
+    db.admin.role="support";db.admin.email="support@example.test";
+    const token=await createAdminSession({sub:"admin-1",email:"support@example.test",role:"support"},secret);
+    const response=await app.fetch(new Request("https://tonbyt.test/api/admin/risk-signals/signal-1",{
+      method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
+      body:JSON.stringify({status:"reviewed",notes:"Reviewed evidence; no further action required."}),
+    }),env as never);
+    expect(response.status).toBe(200);
+  });
+
   it("blocks owner notification dispatch while the platform is paused", async () => {
     db.admin.role="owner";db.admin.email="owner@example.test";db.platformPaused=true;
     const token=await createAdminSession({sub:"admin-1",email:"owner@example.test",role:"owner"},secret);
