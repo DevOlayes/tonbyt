@@ -2504,3 +2504,84 @@ button:focus-visible,
   transform-origin:center;
   animation:tonbyt-logo-breathe 1.65s ease-in-out infinite;
 }
+
+
+/* Final onboarding layout: compact, open rows that fit the Telegram viewport. */
+.app-shell:has(.onboarding-compact) {
+  min-height:100vh;
+  min-height:100dvh;
+  padding-top:max(12px,env(safe-area-inset-top));
+  padding-bottom:max(12px,env(safe-area-inset-bottom));
+  overflow-x:hidden;
+}
+.onboarding-compact.welcome-panel {
+  width:100%;
+  margin:auto 0;
+  padding:clamp(14px,2.4vh,22px) 0;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.onboarding-compact::after { display:none; }
+.onboarding-compact .onboarding-fingerprint {
+  width:48px;
+  height:48px;
+  margin:0 auto 8px;
+  border-radius:15px;
+}
+.onboarding-compact .onboarding-fingerprint svg { width:30px;height:30px; }
+.onboarding-compact .eyebrow { margin-bottom:5px; }
+.onboarding-compact h1 {
+  margin-bottom:5px;
+  font-size:clamp(25px,6vw,31px);
+  line-height:1.08;
+}
+.onboarding-compact > .supporting-copy { font-size:12px;line-height:1.35; }
+.onboarding-compact .onboarding-overview {
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  width:100%;
+  margin:clamp(10px,1.8vh,15px) 0;
+}
+.onboarding-compact .onboarding-overview > div {
+  min-height:0;
+  padding:9px 2px;
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+  border:0;
+  border-bottom:1px solid rgba(255,255,255,.07);
+  border-radius:0;
+  background:transparent;
+}
+.onboarding-compact .onboarding-overview > div:last-child { border-bottom:0; }
+.onboarding-compact .onboarding-overview > div > .tonbyt-icon {
+  width:30px;
+  height:30px;
+  color:#78b9e9;
+}
+.onboarding-compact .onboarding-overview > div > span {
+  display:grid;
+  gap:3px;
+  min-width:0;
+}
+.onboarding-compact .onboarding-overview strong { font-size:12px;line-height:1.2; }
+.onboarding-compact .onboarding-overview small {
+  color:#9AA5B2;
+  font-size:10px;
+  line-height:1.35;
+}
+.onboarding-compact .onboarding-continue { margin:4px 0 0; }
+.onboarding-compact .onboarding-continue .primary-button { min-height:46px; }
+@media(max-height:740px) {
+  .onboarding-compact.welcome-panel { padding:8px 0; }
+  .onboarding-compact .onboarding-fingerprint { width:40px;height:40px;margin-bottom:5px; }
+  .onboarding-compact .onboarding-fingerprint svg { width:26px;height:26px; }
+  .onboarding-compact .onboarding-overview { margin:7px 0; }
+  .onboarding-compact .onboarding-overview > div { padding:6px 2px; }
+  .onboarding-compact .onboarding-overview small { font-size:9px; }
+}
