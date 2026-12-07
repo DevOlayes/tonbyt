@@ -285,4 +285,4 @@ Initial implementation recorded:
 
 Phase E implementation status: the initial source-level Leaderboard/Profile/Navigation visual pass is in progress. Remaining work is source-level review and automated CI verification before declaring the stage complete. Physical Telegram rendering and owner visual acceptance remain deferred until the overall visual build is finished.
 
-Verification boundary: no new Phase E CI result has yet been confirmed for these commits. No leaderboard, profile, tab-navigation, account, rank, API or save logic was intentionally changed.
+Verification boundary: GitHub Actions CI run **47873481052** has completed its validation job successfully: dependency installation, dependency-audit report step, `npm run typecheck`, Phase 5/6/7/8 D1 migrations and acceptance smoke, `npm run test`, and `npm run build:deploy` all passed. Its separate development-only Worker deployment job is queued. No leaderboard, profile, tab-navigation, account, rank, API or save logic was intentionally changed.
