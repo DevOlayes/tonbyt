@@ -392,7 +392,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
   width: min(calc(100% - 24px), 520px);
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 3px;
   padding: 7px;
   border: 1px solid rgba(106,170,216,.22);
@@ -403,8 +403,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 }
 .main-tab-nav button {
   min-width: 0;
-  min-height: 42px;
+  min-height: 48px;
   padding: 5px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -436,9 +441,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .vault-art-body{position:absolute;left:13px;right:13px;bottom:4px;height:48px;border:1px solid rgba(255,255,255,.34);border-radius:9px 9px 13px 13px;background:linear-gradient(135deg,#4BA9F4 0%,#247BC8 48%,#174E91 100%);box-shadow:inset 5px 0 9px rgba(255,255,255,.16),inset -5px 0 10px rgba(0,0,0,.15)}
 .vault-art-lid{position:absolute;z-index:2;left:7px;right:7px;top:16px;height:16px;border:1px solid rgba(255,255,255,.42);border-radius:7px;background:linear-gradient(180deg,#9BD6FF,#3C9CEB 55%,#2676C4);box-shadow:0 3px 5px rgba(0,0,0,.22)}
 .vault-art-ribbon{position:absolute;z-index:3;top:16px;bottom:4px;left:37px;width:12px;border-left:2px solid rgba(255,255,255,.58);border-right:2px solid rgba(255,255,255,.42);background:linear-gradient(90deg,#F6D77C,#F4B83F);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)}
-.vault-tier-pulse .vault-art-body{background:linear-gradient(135deg,#8E9BFF,#5367D9 55%,#303C92)}.vault-tier-pulse .vault-art-lid{background:linear-gradient(180deg,#C5CFFF,#8495FF 60%,#5267D7)}
-.vault-tier-orbit .vault-art-body{background:linear-gradient(135deg,#B58BFF,#8053D5 55%,#4D2D91)}.vault-tier-orbit .vault-art-lid{background:linear-gradient(180deg,#E0CCFF,#B18BFF 60%,#8254D8)}
-.vault-tier-nova .vault-art-body{background:linear-gradient(135deg,#F6D77C,#D89A31 55%,#93601B)}.vault-tier-nova .vault-art-lid{background:linear-gradient(180deg,#FFF0B6,#F5CE69 60%,#D99C35)}
+.vault-tier-pulse .tonbyt-feature-art{filter:brightness(1.04) saturate(1.02)}
+.vault-tier-orbit .tonbyt-feature-art{filter:brightness(1.07) saturate(1.04)}
+.vault-tier-nova .tonbyt-feature-art{filter:brightness(1.1) saturate(1.05)}
 .vault-tier-name{width:100%;color:var(--text);font-size:13px;text-align:center;line-height:1.35}
 .vault-tier-price{margin:7px 0 10px;color:#8FCBFF;font-size:14px;font-weight:850;text-align:center}.vault-tier-price span{display:block;margin-top:2px;color:var(--muted);font-size:9px;font-weight:550}
 .vault-odds{width:100%;margin:0 0 10px;color:var(--muted);font-size:9px;line-height:1.5}.vault-odds summary{color:var(--blue-soft);font-weight:750;text-align:center;cursor:pointer;list-style:none}.vault-odds summary::-webkit-details-marker{display:none}.vault-odds summary::after{content:"  +";color:var(--blue)}.vault-odds[open] summary::after{content:"  −"}.vault-odds p{margin:7px 0 0;text-align:center}
@@ -756,9 +761,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .tonbyt-feature-art__base { fill:#1D4B70; stroke:#6AAAD8; stroke-width:1.2; stroke-linejoin:round; }
 .tonbyt-feature-art__star { fill:#D5F1FF; filter:drop-shadow(0 0 4px rgba(133,204,255,.8)); }
 .tonbyt-feature-art__star--small { fill:#3298F0; }
-.tonbyt-feature-art--pulse { filter:hue-rotate(7deg) saturate(1.05); }
-.tonbyt-feature-art--orbit { filter:hue-rotate(14deg) saturate(1.08); }
-.tonbyt-feature-art--nova { filter:hue-rotate(20deg) saturate(1.12); }
+.tonbyt-feature-art--pulse { filter:brightness(1.025) saturate(1.02); }
+.tonbyt-feature-art--orbit { filter:brightness(1.05) saturate(1.03); }
+.tonbyt-feature-art--nova { filter:brightness(1.075) saturate(1.04); }
 .core-vessel .tonbyt-feature-art { position:absolute; z-index:1; width:112px; max-width:none; top:8px; left:50%; transform:translateX(-50%); }
 .core-vessel-liquid { z-index:0; }
 .core-vessel-liquid::before { z-index:0; }
