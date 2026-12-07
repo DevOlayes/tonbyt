@@ -329,7 +329,6 @@ function App() {
               if (!localStorage.getItem(landingKey)) {
                 localStorage.setItem(landingKey, "1");
                 setActiveTab("founders");
-                window.setTimeout(() => document.getElementById("founders-tab")?.scrollIntoView({behavior:"smooth",block:"start"}), 350);
               }
             }
             try { setMysteryBoxes(await request("/api/mystery-boxes")); } catch { setMysteryBoxes(null); }
@@ -585,7 +584,7 @@ function App() {
   const coreRemainingSeconds = core?.cycle ? Math.max(0, Math.ceil((Date.parse(core.cycle.completes_at.replace(" ", "T") + "Z") - clock) / 1000)) : 0;
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" data-active-tab={activeTab}>
       {screen !== "loading" && <header className="app-header">
         <img className="brand-logo-header" src="/brand/tonbyt-logo-white.png" alt="TONBYT" />
         <div className="brand-copy"><strong>TONBYT</strong><span>YOUR COMMUNITY. YOUR JOURNEY.</span></div>
@@ -739,7 +738,7 @@ function App() {
               {(task.status==="started"||task.status==="rejected")&&<><textarea aria-label={"Evidence for "+task.title} value={taskDrafts[task.id]??""} onChange={e=>setTaskDrafts(old=>({...old,[task.id]:e.target.value}))} placeholder="Describe what you completed and add an evidence link where relevant."/><button className="primary-button" type="button" disabled={taskBusy===task.id||(taskDrafts[task.id]??"").trim().length<8} onClick={()=>void submitTask(task)}>Submit for review <span>→</span></button></>}
             </article>)}
           </section>
-          <section className="participation-card" aria-labelledby="challenges-title">
+          <section className="participation-card" id="challenges-tab" aria-labelledby="challenges-title">
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="leaderboard" size={19}/><div><p className="eyebrow">SPECIAL CAMPAIGNS</p><h2 id="challenges-title">Challenges</h2></div></div><span className="participation-status">{challenges.length} ACTIVE</span></div>
             {!challenges.length?<div className="challenge-empty-state"><TonbytIcon name="leaderboard" size={23}/><p className="participation-disclaimer">No active challenges. Check back soon.</p></div>:challenges.map(challenge=><article className="participation-detail challenge-card" key={challenge.id}>
               <div className="challenge-card-heading"><div><strong>{challenge.title}{challenge.featured===1?" · FEATURED":""}</strong><p className="participation-disclaimer">{challenge.description}</p><small>{challenge.challenge_type.replaceAll("_"," ")} · Ends {new Date(challenge.ends_at).toLocaleDateString()}</small></div><span className={"participation-status challenge-status "+(challenge.claimed?"is-complete":challenge.claimable?"is-ready":"is-progress")}><TonbytIcon name={challenge.claimed?"check":challenge.claimable?"sparkles":"clock"} size={12}/>{challenge.claimed?"COMPLETED":challenge.claimable?"READY TO CLAIM":"IN PROGRESS"}</span></div>
@@ -758,7 +757,7 @@ function App() {
             {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="leaderboard" size={21}/><p className="participation-disclaimer">Challenge rankings appear as members complete campaigns.</p></div>}
           </section>
           {checkins && (
-            <section className="participation-card checkin-card" aria-labelledby="checkin-title">
+            <section className="participation-card checkin-card" id="checkin-tab" aria-labelledby="checkin-title">
               <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="check" size={19}/><div><p className="eyebrow">DAILY ENGAGEMENT</p><h2 id="checkin-title">Daily check-in</h2></div></div><span className="participation-status">{checkins.currentStreak} DAY STREAK</span></div>
               <div className="checkin-rewards-strip">
                 {checkins.schedule.map((day) => (
@@ -776,7 +775,7 @@ function App() {
             </section>
           )}
           {core && (
-            <section className="participation-card core-card" aria-labelledby="core-title">
+            <section className="participation-card core-card" id="core-tab" aria-labelledby="core-title">
               <div className="participation-card-heading"><div><p className="eyebrow">TONBYT CORE</p><h2 id="core-title">Your earning cycle</h2></div><span className="participation-status">{core.cycle?.status === "ready" || core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE" : "STARTER"}</span></div>
               <div className="core-vessel" role="img" aria-label={core.cycle ? Math.round((core.progressSeconds / core.cycleDurationSeconds) * 100) + " percent cycle progress" : "TONBYT Core vessel"}>
                 <TonbytFeatureArt variant="core" />
@@ -791,7 +790,7 @@ function App() {
             </section>
           )}
           {core && (
-            <section className="participation-card" aria-labelledby="core-progress-title">
+            <section className="participation-card" id="core-progress-tab" aria-labelledby="core-progress-title">
               <div className="participation-card-heading"><div><p className="eyebrow">CORE PROGRESSION</p><h2 id="core-progress-title">Your milestones</h2></div><span className="participation-status">{core.boost?.percentage ?? 0}% BOOST</span></div>
               <div className="participation-detail"><span>Verified check-ins</span><strong>{core.progress?.checkins ?? 0}</strong></div>
               <div className="participation-detail"><span>Qualifying tasks</span><strong>{core.progress?.qualifyingTasks ?? 0}</strong></div>
@@ -800,7 +799,7 @@ function App() {
             </section>
           )}
           {core && (
-            <section className="participation-card" aria-labelledby="auto-claim-title">
+            <section className="participation-card" id="auto-claim-tab" aria-labelledby="auto-claim-title">
               <div className="participation-card-heading"><div><p className="eyebrow">AUTOMATION</p><h2 id="auto-claim-title">Auto-Claim Assistant</h2></div><span className="participation-status">{autoClaimActive ? "ACTIVE" : "OPTIONAL"}</span></div>
               {autoClaimActive ? <p className="participation-disclaimer">Auto-Claim runs until {new Date(autoClaimActive.expires_at.replace(" ","T")+"Z").toLocaleString()}. It collects completed cycles and starts the next eligible cycle automatically.</p> : <>
                 <p className="participation-disclaimer">Keep Core running automatically with BYT Points.</p><details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>How Auto-Claim works</summary><p>Auto-Claim collects completed cycles and starts the next eligible cycle while the pass is active. It does not increase your cycle rate.</p></details>
@@ -814,7 +813,7 @@ function App() {
             </section>
           )}
           {rewards && (
-            <section className="participation-card" aria-labelledby="rewards-title">
+            <section className="participation-card" id="rewards-tab" aria-labelledby="rewards-title">
               <div className="participation-card-heading"><div><p className="eyebrow">YOUR INITIAL REWARDS</p><h2 id="rewards-title">Reward balances</h2></div><span className="participation-status">LIVE BALANCE</span></div>
               <div className="participation-grid">
                 <div><strong>{rewards.balances.TONBYT.toLocaleString()}</strong><span>TONBYT</span></div>
@@ -829,7 +828,7 @@ function App() {
             <span className="chevron">›</span>
           </button>
           {identity && (
-            <section className="identity-card" aria-labelledby="identity-title">
+            <section className="identity-card" id="identity-tab" aria-labelledby="identity-title">
               <TonbytMotionIllustration variant="journey" />
               <div className="participation-card-heading">
                 <div className="visual-section-heading"><TonbytIcon name="sparkles" size={19}/><div><p className="eyebrow">TELEGRAM IDENTITY DISCOVERY</p><h2 id="identity-title">Your Seniority</h2></div></div>
@@ -852,7 +851,7 @@ function App() {
               {identity.activity && <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>How Activity is estimated</summary><p>{identity.activity.explanation} Confidence: {identity.activity.confidence}. Percentiles are withheld until TONBYT has a representative comparison cohort.</p></details>}
             </section>
           )}
-          <section className="identity-history" aria-labelledby="identity-history-title">
+          <section className="identity-history" id="identity-history-tab" aria-labelledby="identity-history-title">
             <div className="activity-timeline-heading"><div><p className="eyebrow">YOUR IDENTITY</p><h2 id="identity-history-title">Identity history</h2></div><span>{identityHistory.length} RESULTS</span></div>
             {identityHistory.length > 0 ? identityHistory.map((item) => (
               <div className="identity-history-row" key={item.id}>
@@ -873,7 +872,7 @@ function App() {
             </div>
           </section>
           {participation && (
-            <section className="participation-card" aria-labelledby="participation-title">
+            <section className="participation-card" id="participation-tab" aria-labelledby="participation-title">
               <div className="participation-card-heading">
                 <div><p className="eyebrow">YOUR TONBYT JOURNEY</p><h2 id="participation-title">Platform participation</h2></div>
                 <span className="participation-status">TONBYT-OBSERVED</span>
@@ -893,7 +892,7 @@ function App() {
             </section>
           )}
           {activityEvents.length > 0 && (
-            <section className="activity-timeline" aria-labelledby="activity-timeline-title">
+            <section className="activity-timeline" id="activity-timeline-tab" aria-labelledby="activity-timeline-title">
               <div className="activity-timeline-heading"><div><p className="eyebrow">YOUR JOURNEY</p><h2 id="activity-timeline-title">Participation history</h2></div><span>RECENT</span></div>
               {activityEvents.map((event, index) => (
                 <div className="activity-timeline-row" key={event.event_type + event.occurred_at + index}>
@@ -929,7 +928,7 @@ function App() {
 
       {screen === "home" && user && (
         <nav className="main-tab-nav" aria-label="Main navigation">
-          {([["home","Home","home-tab","home"],["tasks","Tasks","tasks-tab","tasks"],["referrals","Referrals","referrals-tab","referrals"],["leaderboard","Leaderboard","leaderboard-tab","leaderboard"],["founders","Founders","founders-tab","founders"],["support","Support","support-tab","support"]] as const).map(([key,label,target,icon])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});}}><TonbytIcon name={icon} size={17}/><span>{label}</span></button>)}
+          {([["home","Home","home"],["tasks","Tasks","tasks"],["referrals","Referrals","referrals"],["leaderboard","Leaderboard","leaderboard"],["founders","Founders","founders"]] as const).map(([key,label,icon])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);setNotice("");setError("");}}><TonbytIcon name={icon} size={17}/><span>{label}</span></button>)}
         </nav>
       )}
 
