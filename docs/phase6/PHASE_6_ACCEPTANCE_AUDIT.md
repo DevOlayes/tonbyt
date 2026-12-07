@@ -132,3 +132,11 @@ These checks are deferred to the owner's final product testing as instructed. Th
 - Owner must confirm the campaign dates and explicitly enable the campaign.
 - Tier requirements and rewards are seeded to blueprint values and can be changed only by an authorized owner.
 - No production Worker or production database was changed.
+
+## Closure hardening — 7 December 2026
+- Referral milestone awards are now evaluated immediately when a direct referral first qualifies; the member dashboard remains a read/display path and an idempotent reconciliation fallback.
+- Verified manual qualifying-task approvals now immediately re-evaluate the referred member's referral stages, matching the automatic-task, check-in, Core activation and collection paths.
+- Phase 6 D1 acceptance smoke now additionally checks the three-qualified-referral milestone claim is unique, milestone reward ledger entries are unique, and a Core-cycle commission ledger entry is unique with no BYT Points commission.
+- The 8% commission remains based only on the directly referred member's collected TONBYT Core cycle amount. The existing collection endpoint invokes the commission service only after successful Core collection.
+- Changes merged to `main` in commit `e041ca337df028813097da6c1f11e9133429d0a7`.
+- These changes are development hardening; final Phase 9 cross-feature and security verification remains separate.
