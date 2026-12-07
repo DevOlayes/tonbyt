@@ -9,6 +9,7 @@ const session = () => createSessionToken(telegramId, secret);
 
 function createDatabase() {
   const supportInserts: unknown[][] = [];
+  const supportReads: unknown[][] = [];
   const admin: {id:string;is_active:number;role:"owner"|"admin"|"support"|"viewer";email:string} = {id:"admin-1",is_active:1,role:"viewer",email:"viewer@example.test"};
   let platformPaused = false;
   const user: Record<string, unknown> = {
@@ -26,6 +27,7 @@ function createDatabase() {
   return {
     user,
     supportInserts,
+    supportReads,
     admin,
     set platformPaused(value:boolean) { platformPaused=value; },
     async batch(statements: Array<{ run: () => Promise<{ meta: { changes: number } }> }>) {
@@ -37,7 +39,7 @@ function createDatabase() {
       let values: unknown[] = [];
       return {
         bind(...args: unknown[]) { values = args; return this; },
-        async all() { if(sql.includes("admin_platform_controls"))return {results:[{control_key:"platform_paused",enabled:platformPaused?1:0},{control_key:"core_enabled",enabled:1},{control_key:"notifications_enabled",enabled:1}]}; return { results: [] }; },
+        async all() { if(sql.includes("admin_platform_controls"))return {results:[{control_key:"platform_paused",enabled:platformPaused?1:0},{control_key:"core_enabled",enabled:1},{control_key:"notifications_enabled",enabled:1}]}; if(sql.includes("FROM admin_support_cases WHERE user_id=?"))supportReads.push(values); return { results: [] }; },
         async run() {
           if (sql.startsWith("INSERT INTO admin_support_cases")) supportInserts.push(values);
           if (sql.startsWith("UPDATE users SET display_name=")) {
@@ -50,6 +52,7 @@ function createDatabase() {
           return { meta: { changes: 1 } };
         },
         async first() {
+          if (sql.includes("SELECT id FROM users WHERE telegram_id=?")) return {id:values[0]==="654321"?"user-2":"user-1"};
           if (sql.includes("SELECT is_active,role,email FROM admin_users")) return { ...admin };
           if (sql.includes("identity_results")) return null;
           if (sql.includes("SELECT currency,balance")) return null;
@@ -156,6 +159,25 @@ describe("authenticated profile endpoints", () => {
       body:JSON.stringify({active:false}),
     }),env as never);
     expect(response.status).toBe(400);
+  });
+
+  it("scopes support case history to the authenticated member", async () => {
+    const firstToken=await session();
+    const secondToken=await createSessionToken("654321",secret);
+    const first=await app.fetch(new Request("https://tonbyt.test/api/support/cases",{headers:{Authorization:`Bearer ${firstToken}`}}),env as never);
+    const second=await app.fetch(new Request("https://tonbyt.test/api/support/cases",{headers:{Authorization:`Bearer ${secondToken}`}}),env as never);
+    expect(first.status).toBe(200);expect(second.status).toBe(200);
+    expect(db.supportReads.map(values=>values[0])).toEqual(["user-1","user-2"]);
+  });
+
+  it("allows only the owner to record administrator access reviews", async () => {
+    const viewerToken=await createAdminSession({sub:"admin-1",email:"viewer@example.test",role:"viewer"},secret);
+    const denied=await app.fetch(new Request("https://tonbyt.test/api/admin/admins/admin-2/access-review",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${viewerToken}`},body:JSON.stringify({decision:"retained",notes:"Quarterly access review complete."})}),env as never);
+    expect(denied.status).toBe(403);
+    db.admin.role="owner";db.admin.email="owner@example.test";
+    const ownerToken=await createAdminSession({sub:"admin-1",email:"owner@example.test",role:"owner"},secret);
+    const allowed=await app.fetch(new Request("https://tonbyt.test/api/admin/admins/admin-2/access-review",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${ownerToken}`},body:JSON.stringify({decision:"retained",notes:"Quarterly access review complete."})}),env as never);
+    expect(allowed.status).toBe(200);
   });
 
   it("requires authentication before accepting a support case", async () => {
