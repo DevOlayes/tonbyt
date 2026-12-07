@@ -713,3 +713,18 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
   .core-vessel,.core-vessel::before,.core-vessel::after,.core-vessel-liquid,
   .vault-art::after,.vault-tier-card::before,.checkin-day.completed,.checkin-day.current::after { animation:none !important; }
 }
+
+/* Shared TONBYT utility icon treatment; feature artwork remains bespoke. */
+.tonbyt-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: middle;
+  color: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tonbyt-icon--muted { color: var(--muted); }
+.tonbyt-icon--accent { color: var(--blue-soft); }
+@media(prefers-reduced-motion:reduce) {
+  .tonbyt-icon[data-animated="true"] { animation: none !important; }
+}
