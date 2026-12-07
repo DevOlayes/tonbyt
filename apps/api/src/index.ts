@@ -732,8 +732,8 @@ app.patch("/api/admin/risk-reviews/:reviewId",async c=>{
 });
 app.get("/api/admin/support-cases",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
- const status=c.req.query("status")??"open";
- const rows=await c.env.DB.prepare("SELECT s.*,u.telegram_id,u.username,u.display_name FROM admin_support_cases s JOIN users u ON u.id=s.user_id WHERE (?='all' OR s.status=?) ORDER BY s.created_at DESC LIMIT 200").bind(status,status).all();
+ const status=c.req.query("status")??"active";
+ const rows=await c.env.DB.prepare("SELECT s.*,u.telegram_id,u.username,u.display_name FROM admin_support_cases s JOIN users u ON u.id=s.user_id WHERE (?='all' OR (?='active' AND s.status IN ('open','in_progress')) OR s.status=?) ORDER BY CASE s.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END,s.created_at DESC LIMIT 200").bind(status,status,status).all();
  return c.json({cases:rows.results??[]});
 });
 app.patch("/api/admin/support-cases/:caseId",async c=>{
