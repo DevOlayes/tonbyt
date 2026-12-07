@@ -753,10 +753,10 @@ function App() {
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="leaderboard" size={19}/><div><p className="eyebrow">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Leaderboards</h2></div></div></div>
             <h3>Weekly community engagement</h3>
             {leaderboards.community.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.activityCount} verified activities</span></div>)}
-            {leaderboards.community.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="users" size={21}/><p className="participation-disclaimer">The weekly community leaderboard will appear as verified activity is recorded.</p></div>}
+            {leaderboards.community.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="referrals" size={21}/><p className="participation-disclaimer">The weekly community leaderboard will appear as verified activity is recorded.</p></div>}
             <h3>Special challenge achievements</h3>
             {leaderboards.challenges.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.achievements} achievements</span></div>)}
-            {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="trophy" size={21}/><p className="participation-disclaimer">Challenge achievement rankings will populate as community members complete campaigns.</p></div>}
+            {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="leaderboard" size={21}/><p className="participation-disclaimer">Challenge achievement rankings will populate as community members complete campaigns.</p></div>}
           </section>
           {checkins && (
             <section className="participation-card checkin-card" aria-labelledby="checkin-title">
