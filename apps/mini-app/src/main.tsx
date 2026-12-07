@@ -646,10 +646,10 @@ function App() {
           <h1>Discover. Connect. Earn.</h1>
           <p className="supporting-copy">Your Telegram identity. Your TONBYT journey.</p>
           <div className="onboarding-overview">
-            <div><TonbytIcon name="identity" size={25} strokeWidth={1.7}/><strong>Telegram identity</strong></div>
-            <div><TonbytIcon name="core" size={19}/><strong>TONBYT Score</strong></div>
-            <div><TonbytIcon name="vault" size={19}/><strong>Your rewards</strong></div>
-            <div><TonbytIcon name="referrals" size={19}/><strong>Community</strong></div>
+            <div><TonbytIcon name="identity" size={27} strokeWidth={1.7}/><span><strong>Discover your identity</strong><small>Explore your Telegram seniority and estimated activity, with clear labels for estimates and unavailable data.</small></span></div>
+            <div><TonbytIcon name="core" size={25}/><span><strong>Activate TONBYT Core</strong><small>Start an eight-hour earning cycle and collect its server-calculated reward when complete.</small></span></div>
+            <div><TonbytIcon name="vault" size={25}/><span><strong>Understand your rewards</strong><small>TONBYT is the primary earning currency. BYT Points are used for selected features.</small></span></div>
+            <div><TonbytIcon name="referrals" size={25}/><span><strong>Grow with the community</strong><small>Complete tasks and invite friends through TONBYT’s one-level direct referral programme.</small></span></div>
           </div>
           <form className="profile-form onboarding-continue" onSubmit={saveProfile}>
             {error && <p className="form-error" role="alert">{error}</p>}
