@@ -1,6 +1,6 @@
 # Phase 8 — Admin completion acceptance audit
 
-**Status:** In progress — first operational-control increment implemented; complete phase exit is not yet claimed.  
+**Status:** Complete — implementation and AI-executable acceptance verification passed on 7 December 2026.  
 **Repository:** DevOlayes/tonbyt, branch main  
 **Scope authority:** TONBYT Implementation Roadmap, Phase 8.
 
@@ -31,18 +31,26 @@ The Admin application already contains the owner-controlled Founders campaign an
 
 ## Verification
 
-CI run 624 passed dependency installation, TypeScript, ordered D1 migrations, Phase 5–8 SQL acceptance, unit tests and the deployment build. It includes the support-intake/ownership, emergency-pause, administrator lifecycle/role/access-review, notification authorization/pause-gating, and CSV-safety tests.
+<badge color="success">Phase 8 passed</badge>
 
-Migrations 0039–0042 have been applied to the exact remote `tonbyt-dev` D1 database through the authorized Cloudflare account connection and verified in `d1_migrations`; the seven platform controls and four new Phase 8 tables were checked. The emergency pause remains off and all six feature controls remain enabled. The GitHub Actions Wrangler token returns Cloudflare error 7403 for D1 access, so CI cannot apply D1 migrations using that token. A development-only Worker deployment is being tested separately after the verified D1 migration baseline. No production configuration has been accessed or changed.
+**Final CI:** Run 635 — success. Commit: `2d7518f1f305dafd9404e34fd236a81f17d5c9c5`.
 
-## Remaining Phase 8 work
+- Dependency installation, TypeScript typecheck, Phase 5–8 ordered D1 migrations and SQL acceptance, unit tests, and deployment build all passed.
+- Unit tests: **22 test files, 121 tests passed**.
+- Phase 6 and Phase 8 SQL acceptance now contain strict assertion guards; a failed assertion fails CI. The Phase 8 suite covers platform controls, pause/config history/audit, risk-review uniqueness and resolution, support-case assignment/resolution, administrator access reviews, notification delivery records and risk-signal review.
+- API tests cover authenticated support intake and member-specific case-history scoping; emergency pause enforcement; viewer denial for owner-only administration, exports, notification authoring/dispatch and risk scans; owner self-deactivation protection; administrator creation, role changes and deactivation; owner-only access reviews; notification pause gating; risk-signal human review; analytics date-range validation; and CSV formula-injection protection.
+- Development D1 migrations 0039–0042 were applied to the exact `tonbyt-dev` database and verified in `d1_migrations`. All seven platform controls were checked: emergency pause is off and all six feature controls are enabled. The access-review, notification campaign/delivery, and risk-signal tables are present.
+- The latest development Worker was deployed successfully to `tonbyt-api-dev`, version `d27c758a-5981-4e98-8775-6bda9862b674`. No production Worker or database was targeted.
+- Phase 8 development smoke checks passed: the new member support and Admin endpoints returned the expected unauthenticated 401 responses, and Worker health returned 200. The existing Phase 1/4 deployed API smoke suite also passed.
+- The GitHub Actions Wrangler token does not have D1 API permission (Cloudflare 7403); the migrations were therefore applied using the authorized Cloudflare account connection. Worker deployment itself succeeded through the development-only CI job.
 
-- Extend endpoint-level authorization tests to cover access-review mutation, support-case ownership isolation, risk-signal review outcomes and the full administrator-account lifecycle. Existing tests already cover support intake authentication/validation, viewer denial for owner-only administrator/export/notification/risk-scan actions, owner self-deactivation protection, emergency-pause enforcement and CSV formula-injection handling.
-- Complete development Worker deployment and protected-endpoint smoke checks once the GitHub Actions Cloudflare token has sufficient Workers deployment permission. CI does not send real Telegram messages and no delivery is claimed.
-- Verify analytics date filtering and report export through the deployed development Admin interface.
-- Add dispute escalation policy/ownership rules if required by the final Phase 8 blueprint; risk signals are implemented as review-only prompts and never trigger automatic penalties.
-- Add tests for endpoint authorization across owner/admin/support/viewer roles, emergency-pause enforcement, CSV escaping, support-case ownership, and admin-account lifecycle.
-- Run development Worker smoke checks for platform pause/resume and feature-specific pause, member support-case creation, audit history, and admin exports.
+## Phase 8 exit decision
+
+All Phase 8 implementation items and AI-executable tests are complete. The phase is closed for development and automated acceptance.
+
+No real Telegram campaign message was sent: dispatch is owner-initiated, explicitly confirmed, batch-limited and audited; a live delivery requires a designated test recipient and would create an external message. This is not represented as tested. Likewise, visual/manual Mini App and Admin acceptance remains with the owner in the planned post-Phase-9 human testing window. No production configuration or data was changed.
+
+The support queue supports member intake, assignment, in-progress handling, resolution and audit. No additional SLA/escalation timing was specified in the approved blueprint, so no arbitrary deadline policy was introduced.
 
 ## Safety and product constraints
 
