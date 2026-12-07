@@ -1,0 +1,156 @@
+# TONBYT Mini App — Shared Asset System & Register
+
+Status: Phase A — foundation in progress
+Owner: TONBYT
+Scope: `apps/mini-app` (React 19 / Vite / Telegram Mini App)
+Visual authority: `TONBYT_MINI_APP_VISUAL_DIRECTION.md`
+
+## 1. Purpose
+
+Build one coherent TONBYT visual language for interface icons, reward objects, illustrations and motion. Third-party assets are ingredients inside the TONBYT system, not independent visual styles pasted into the app.
+
+The Walt reference informs polish, depth, restraint and motion quality only. TONBYT retains its own logo, palette, navigation, information architecture, copy, product mechanics and backend behaviour.
+
+## 2. Existing visual foundation (preserve)
+
+Use the existing tokens in `src/style.css` as the source of truth:
+
+- Background: `#151E27`
+- Card: `#1D2733`
+- Raised card: `#222F3C`
+- Primary blue: `#3298F0`
+- Secondary blue: `#6AAAD8`
+- Primary text: `#F8F8F8`
+- Muted text: `#9AA5B2`
+- Typeface: Inter with the existing system fallbacks
+
+Do not introduce a second palette, new typeface, unrelated illustration style or competing brand mark. Additional colours are allowed only when they carry product meaning (for example, a reward tier/status) and remain restrained.
+
+## 3. Shared visual grammar
+
+### Interface icons
+- Default family: Lucide React, using outline icons.
+- Standardise icon stroke, optical size and alignment through a small TONBYT wrapper/component rather than styling icons ad hoc.
+- Default stroke target: 1.8–2; use consistent sizing tiers (small inline, standard control, feature).
+- Use icons for navigation, actions, status and utility meaning. Do not use emoji as permanent product iconography.
+- Keep the TONBYT logo as the existing official brand asset; never recreate it from an icon font or substitute a third-party mark.
+
+### Feature illustrations and reward objects
+- Use one TONBYT-owned visual treatment: rounded geometric forms, controlled 3D depth, soft blue/cyan lighting, navy shadows, restrained highlights and generous negative space.
+- Prefer a consistent camera angle, material language, light direction and scale across Core, Vaults, milestones and Founders.
+- Recolour or modify third-party art only when its exact licence permits it.
+- If a candidate cannot be brought into this visual grammar without violating its licence or looking inconsistent, reject it and create an original TONBYT illustration.
+- Do not mix flat cartoon characters, glossy unrelated 3D packs, thin line illustrations and photorealistic objects on the same feature surface.
+
+### Motion
+- Motion must explain a real state or reinforce an intentional feature moment; it must not delay navigation or reward actions.
+- Use the existing CSS/SVG animation foundation for simple ambient loops and state transitions.
+- Add an animation runtime only when a specific sequence materially benefits from it; evaluate its incremental bundle cost and Telegram WebView behaviour first.
+- Keep durations, easing, amplitude and loop behaviour consistent across the product. Reserve high-energy motion for meaningful reward/achievement moments.
+- Respect `prefers-reduced-motion`; preserve state communication without large transforms, parallax or continuous decorative movement.
+
+## 4. Research and candidate-source register
+
+This is a source shortlist, not blanket approval of every item in each catalogue. Every downloaded file must receive its own entry in the asset ledger in Section 6.
+
+| Source | Intended role | Licence / cost findings | Phase A decision |
+|---|---|---|---|
+| [Lucide React](https://lucide.dev/guide/react/getting-started) | Standard interface icons | ISC; React package; ES modules and tree-shaking documented by the project | **Approved as the single default interface-icon family.** Import only used icons. |
+| [3Dicons](https://3dicons.co/) | Candidate feature/reward objects | Site states its current version is CC0; its About page describes the initial collection as CC0 and permits commercial use, copying, editing and remixing. The site also contains free and premium material. | **Conditional source.** Use only assets explicitly identified as CC0/free from the eligible collection/version. Verify each file and capture its source/licence evidence before use. Never assume every item on the site is CC0. |
+| [LottieFiles free loading animation](https://lottiefiles.com/free-animation/loading-mNNflgdRba) | Candidate loading-state motion | The individual page labels this asset free under the Lottie Simple License. LottieFiles says free assets can be used commercially, modified and distributed; distributed derivatives remain under that licence. | **Candidate only; not yet adopted.** Inspect the actual animation and JSON/dotLottie output for visual fit, dependencies, file weight and runtime support. Do not use premium assets. |
+| [Motion for React bundle guidance](https://motion.dev/docs/react-reduce-bundle-size) | Optional animation runtime, not an asset library | Official docs describe tree-shaking and reduced entry points; the mini `useAnimate` path is documented at about 3.3 kB, while lazy feature loading can reduce the initial `m` component path. | **Not installed in Phase A.** Prefer existing CSS/SVG/WAAPI for simple motion. Reconsider only for a concrete multi-step sequence that justifies the dependency. |
+| [Lordicon](https://lordicon.com/) | Animated interface icons | Free plan requires attribution and the free licence has no-derivatives restrictions. | **Not selected as a default.** Those constraints make brand recolouring and consistent adaptation unsuitable for our core icon system. |
+
+### Runtime decision
+
+Do not add Lottie, Rive or Motion simply to have an animation library. The app already has CSS/SVG animation patterns. For each proposed animation, choose the lightest suitable implementation:
+1. CSS/SVG for ambient loops, simple transitions and decorative feature art.
+2. Web Animations API for a discrete sequence where native browser animation is sufficient.
+3. A specialised runtime only when the actual asset/sequence requires it and its bundle, licence and Telegram WebView compatibility are acceptable.
+
+Rive is not part of the baseline because the previously reviewed shipping/export model did not meet the project's no-paid-dependency requirement.
+
+## 5. TONBYT asset architecture
+
+Keep assets local and version-controlled. No runtime hotlinks to third-party asset hosts.
+
+Proposed structure (create folders only when the first approved file is ready):
+
+```
+apps/mini-app/public/assets/
+  icons/          # only if static SVG files are needed; Lucide is imported as code
+  illustrations/  # TONBYT-owned feature illustrations
+  3d/             # individually approved 3D renders
+  animations/     # locally bundled Lottie/JSON or other approved motion files
+  ASSET_LICENSES.md
+```
+
+Use descriptive, product-semantic filenames (for example, `core-energy-orb`, `vault-spark`, `founders-trophy`). Avoid filenames tied to temporary source-site labels.
+
+Keep reusable React presentation wrappers under `src/components/visual/` (or the nearest existing component convention after inspecting the app structure). Components should expose semantic variants and state, not source-library implementation details. A screen should ask for a TONBYT concept such as `VaultRewardArt`, not know which marketplace supplied the image.
+
+## 6. Per-file asset ledger (mandatory)
+
+Before an external asset is merged, record:
+
+- TONBYT asset name and destination path
+- Source page and direct asset/download reference
+- Creator/collection and exact licence name/version
+- Evidence that this exact asset is in the free/licensed collection
+- Commercial-use permission and attribution requirements
+- Whether modification, recolouring, cropping and redistribution are permitted
+- Original file format, dimensions, frame rate/duration (for motion), and file size
+- Optimised local format and final file size
+- Where it is used in TONBYT
+- Any required attribution text and where it appears
+
+A library-level licence statement is not enough when the catalogue mixes free and paid content. If any required licence fact is unclear, do not ship that asset.
+
+## 7. Visual acceptance gate for every asset
+
+An asset is accepted only when all are true:
+
+1. **Brand fit:** it looks native to TONBYT's navy/blue/cyan visual system.
+2. **Family fit:** its depth, lighting, perspective, edge treatment and level of detail match neighbouring assets.
+3. **Semantic fit:** it communicates the correct TONBYT feature or state without misleading users.
+4. **Legibility:** it remains clear at actual Telegram mobile display size and on dark surfaces.
+5. **Licence fit:** exact file rights cover commercial use and the intended modifications/distribution.
+6. **Technical fit:** local bundling, format, dimensions, size and runtime are appropriate.
+7. **Motion fit:** it is purposeful, performant, does not create artificial waiting and supports reduced motion.
+8. **Product safety:** it does not alter or imply different balances, reward amounts, probabilities, eligibility, timing or claim outcomes.
+
+## 8. Asset coverage map
+
+The shared system must support these product areas without redesigning their structure:
+
+- Onboarding and identity discovery: TONBYT journey/identity illustration, scan/discovery state and completion feedback.
+- Core: core vessel/energy illustration, cycle state, progress and boost indicators.
+- Mystery Vaults: four distinct but related Vault tier identities, opening/reveal and reward-result states.
+- Check-in and milestones: day/progress states, completion and milestone celebrations.
+- Referrals and Founders: referral/share utility icons, progress milestones and Founder tier emblems.
+- Tasks and community: task category/status icons and completion feedback.
+- Leaderboard: rank, podium and achievement markers.
+- Profile and navigation: consistent interface icons, avatar fallbacks, loading and empty states.
+
+## 9. Implementation sequence
+
+1. Complete this shared system and inspect actual candidates.
+2. Approve a compact pilot asset family that demonstrates consistency (one feature object, one reward object and one motion asset where a suitable free animation exists).
+3. Bundle only approved files locally and complete the per-file ledger.
+4. Build the reusable TONBYT visual wrappers and icon conventions.
+5. Apply the system in feature order: Core and Mystery Vaults first; then Identity/Onboarding and Check-in; then Tasks, Referrals and Founders; then Leaderboard, Profile and Navigation.
+6. Keep functional changes out of this visual work. The project owner's full verification checkpoint remains after the overall visual build.
+
+## 10. Current Phase A status
+
+- [x] Inspect current Mini App stack and existing visual tokens.
+- [x] Confirm the existing CSS/SVG animation foundation and reduced-motion support.
+- [x] Research candidate icon, 3D asset and animation sources and their published licence terms.
+- [x] Select Lucide React as the default interface icon family.
+- [ ] Inspect and approve individual 3D feature/reward assets.
+- [ ] Inspect and approve individual Lottie motion assets (if any).
+- [ ] Create the local asset directories and per-file licence ledger as approved files are selected.
+- [ ] Implement shared icon/illustration wrappers.
+- [ ] Complete a small visual consistency pilot before rolling the system across all screens.
+
+Phase A is not complete until the remaining unchecked items are genuinely implemented and recorded. This register intentionally distinguishes researched sources from assets that have actually been downloaded and approved.
