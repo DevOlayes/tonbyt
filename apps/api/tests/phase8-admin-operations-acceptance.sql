@@ -24,8 +24,20 @@ UPDATE admin_support_cases SET status='resolved',resolution='Resolved during acc
 INSERT INTO phase8_assertions SELECT CASE WHEN status='resolved' AND assigned_to='phase8-admin' AND resolved_at IS NOT NULL THEN 1 ELSE 0 END FROM admin_support_cases WHERE id='phase8-case-1';
 
 INSERT INTO phase8_assertions SELECT CASE WHEN COUNT(*)=6 THEN 1 ELSE 0 END FROM admin_platform_controls WHERE control_key IN ('core_enabled','checkins_enabled','tasks_enabled','referrals_enabled','mystery_vaults_enabled','notifications_enabled');
+INSERT INTO admin_access_reviews(id,admin_id,reviewed_by,decision,notes) VALUES('phase8-access-review-1','phase8-admin','phase8-admin','retained','Acceptance access review confirms role remains appropriate');
+INSERT INTO phase8_assertions SELECT CASE WHEN COUNT(*)=1 THEN 1 ELSE 0 END FROM admin_access_reviews WHERE admin_id='phase8-admin' AND decision='retained';
+
+INSERT INTO admin_notification_campaigns(id,title,message,created_by) VALUES('phase8-campaign-1','Acceptance notice','This is an acceptance-only campaign draft.','phase8-admin');
+INSERT INTO admin_notification_deliveries(id,campaign_id,user_id,telegram_id,status,error) VALUES('phase8-delivery-1','phase8-campaign-1','phase8-user','990000000081','sent',NULL);
+UPDATE admin_notification_campaigns SET status='completed',delivered_count=1,completed_at=CURRENT_TIMESTAMP WHERE id='phase8-campaign-1';
+INSERT INTO phase8_assertions SELECT CASE WHEN status='completed' AND delivered_count=1 AND (SELECT COUNT(*) FROM admin_notification_deliveries WHERE campaign_id='phase8-campaign-1' AND status='sent')=1 THEN 1 ELSE 0 END FROM admin_notification_campaigns WHERE id='phase8-campaign-1';
+
+INSERT INTO admin_risk_signals(id,signal_key,signal_type,subject_type,subject_id,severity,details) VALUES('phase8-signal-1','phase8-signal-key','repeated_rejected_tasks','user','phase8-user','medium','Acceptance-only review signal');
+UPDATE admin_risk_signals SET status='reviewed',reviewed_by='phase8-admin',reviewed_at=CURRENT_TIMESTAMP,review_notes='Reviewed; no automatic penalty applied' WHERE id='phase8-signal-1' AND status='open';
+INSERT INTO phase8_assertions SELECT CASE WHEN status='reviewed' AND reviewed_by='phase8-admin' AND reviewed_at IS NOT NULL THEN 1 ELSE 0 END FROM admin_risk_signals WHERE id='phase8-signal-1';
+
 SELECT rowid AS assertion_number,ok FROM phase8_assertions ORDER BY rowid;
-SELECT CASE WHEN COUNT(*)=7 AND MIN(ok)=1 THEN 'PHASE8_ACCEPTANCE_OK' ELSE 'PHASE8_ACCEPTANCE_FAILED' END AS phase8_result FROM phase8_assertions;
+SELECT CASE WHEN COUNT(*)=10 AND MIN(ok)=1 THEN 'PHASE8_ACCEPTANCE_OK' ELSE 'PHASE8_ACCEPTANCE_FAILED' END AS phase8_result FROM phase8_assertions;
 CREATE TABLE IF NOT EXISTS phase8_assert_guard(ok INTEGER NOT NULL CHECK(ok=1));
 DELETE FROM phase8_assert_guard;
 INSERT INTO phase8_assert_guard SELECT CASE WHEN COUNT(*)=7 AND MIN(ok)=1 THEN 1 ELSE 0 END FROM phase8_assertions;
