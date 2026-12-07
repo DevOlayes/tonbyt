@@ -52,6 +52,7 @@ function createDatabase() {
           return { meta: { changes: 1 } };
         },
         async first() {
+          if (sql.includes("SELECT id FROM admin_users WHERE email=?")) return null;
           if (sql.includes("SELECT id FROM users WHERE telegram_id=?")) return {id:values[0]==="654321"?"user-2":"user-1"};
           if (sql.includes("SELECT is_active,role,email FROM admin_users")) return { ...admin };
           if (sql.includes("identity_results")) return null;
@@ -168,6 +169,20 @@ describe("authenticated profile endpoints", () => {
     const second=await app.fetch(new Request("https://tonbyt.test/api/support/cases",{headers:{Authorization:`Bearer ${secondToken}`}}),env as never);
     expect(first.status).toBe(200);expect(second.status).toBe(200);
     expect(db.supportReads.map(values=>values[0])).toEqual(["user-1","user-2"]);
+  });
+
+  it("supports owner-controlled administrator creation, role changes and deactivation", async () => {
+    db.admin.role="owner";db.admin.email="owner@example.test";
+    const token=await createAdminSession({sub:"admin-1",email:"owner@example.test",role:"owner"},secret);
+    const headers={"Content-Type":"application/json",Authorization:`Bearer ${token}`};
+    const created=await app.fetch(new Request("https://tonbyt.test/api/admin/admins",{method:"POST",headers,body:JSON.stringify({email:"support@example.test",password:"a-strong-test-password",role:"support"})}),env as never);
+    expect(created.status).toBe(201);
+    const invalidOwner=await app.fetch(new Request("https://tonbyt.test/api/admin/admins",{method:"POST",headers,body:JSON.stringify({email:"owner2@example.test",password:"a-strong-test-password",role:"owner"})}),env as never);
+    expect(invalidOwner.status).toBe(400);
+    const role=await app.fetch(new Request("https://tonbyt.test/api/admin/admins/admin-2",{method:"PATCH",headers,body:JSON.stringify({active:true,role:"viewer"})}),env as never);
+    expect(role.status).toBe(200);
+    const deactivated=await app.fetch(new Request("https://tonbyt.test/api/admin/admins/admin-2",{method:"PATCH",headers,body:JSON.stringify({active:false})}),env as never);
+    expect(deactivated.status).toBe(200);
   });
 
   it("allows only the owner to record administrator access reviews", async () => {
