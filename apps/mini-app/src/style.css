@@ -803,3 +803,267 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .identity-card > .tonbyt-motion-art { width:min(100%,168px); margin:0 auto 8px; }
 .identity-card > .tonbyt-motion-art svg { max-height:112px; }
 .identity-card > .tonbyt-motion-art .art-caption { margin-top:-7px; }
+
+/* Phase B completion pass: visual states for identity history, sharing and check-in.
+   CSS-only: no state, API, eligibility, consent or reward behaviour is changed. */
+.identity-card,
+.identity-history,
+.checkin-card {
+  border-color: rgba(106,170,216,.2);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(50,152,240,.075), transparent 42%),
+    linear-gradient(150deg, #202f3e 0%, #1b2734 68%, #192431 100%);
+}
+.identity-card .participation-card-heading,
+.checkin-card .participation-card-heading {
+  gap: 12px;
+}
+.identity-card .participation-status,
+.checkin-card .participation-status,
+.identity-history .activity-timeline-heading > span {
+  flex: 0 0 auto;
+  max-width: 48%;
+  text-align: center;
+  line-height: 1.35;
+}
+.identity-card .participation-tenure {
+  margin: 14px 0 12px;
+  padding: 15px 12px;
+  border: 1px solid rgba(106,170,216,.15);
+  border-radius: 15px;
+  background: linear-gradient(120deg, rgba(50,152,240,.10), rgba(20,31,43,.32));
+}
+.identity-card .participation-metric {
+  color: #d9efff;
+  text-shadow: 0 0 22px rgba(50,152,240,.18);
+}
+.identity-card .participation-detail {
+  gap: 12px;
+}
+.identity-card .participation-detail strong {
+  max-width: 58%;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.identity-card .participation-disclaimer {
+  padding: 11px 12px;
+  border: 1px solid rgba(106,170,216,.11);
+  border-radius: 12px;
+  background: rgba(16,27,38,.36);
+  line-height: 1.65;
+}
+.identity-history {
+  padding: 19px;
+  overflow: hidden;
+  border: 1px solid var(--tonbyt-border);
+  border-radius: 20px;
+  box-shadow: 0 14px 34px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.035);
+}
+.identity-history .activity-timeline-heading {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.identity-history .activity-timeline-heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  letter-spacing: -.4px;
+}
+.identity-history .activity-timeline-heading > span {
+  color: #9bcfff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .8px;
+}
+.identity-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 13px 0;
+  border-top: 1px solid rgba(255,255,255,.065);
+}
+.identity-history-row > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.identity-history-row strong {
+  color: #eaf5ff;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.identity-history-row small,
+.identity-history-row time {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.identity-history-row time {
+  flex: 0 0 auto;
+  text-align: right;
+}
+.identity-history > .participation-disclaimer {
+  margin: 0;
+  padding: 13px;
+  border: 1px dashed rgba(106,170,216,.2);
+  border-radius: 13px;
+  background: rgba(16,27,38,.3);
+  line-height: 1.65;
+}
+.identity-share-controls {
+  display: grid;
+  gap: 12px;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(255,255,255,.075);
+}
+.identity-share-controls > p {
+  margin: 0;
+  color: #cfe7fb;
+  font-size: 12px;
+  font-weight: 800;
+}
+.consent-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(106,170,216,.15);
+  border-radius: 13px;
+  background: rgba(16,27,38,.36);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.consent-toggle input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  margin: 1px 0 0;
+  accent-color: var(--blue);
+}
+.consent-toggle:has(input:checked) {
+  border-color: rgba(50,152,240,.35);
+  background: rgba(50,152,240,.075);
+  color: #d9eafa;
+}
+.consent-toggle:has(input:disabled) {
+  opacity: .62;
+  cursor: wait;
+}
+.identity-share-buttons {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+}
+.identity-share-buttons button,
+.identity-share-url button {
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid rgba(106,170,216,.24);
+  border-radius: 11px;
+  background: linear-gradient(145deg, #263b4e, #1d2d3b);
+  color: #c7e5ff;
+  font-size: 11px;
+  font-weight: 800;
+  transition: border-color .18s, background .18s, opacity .18s;
+}
+.identity-share-buttons button:not(:disabled):hover,
+.identity-share-url button:hover {
+  border-color: rgba(50,152,240,.58);
+  background: linear-gradient(145deg, #2a4862, #20394e);
+}
+.identity-share-buttons button:disabled {
+  opacity: .38;
+  cursor: not-allowed;
+}
+.identity-share-url {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid rgba(106,170,216,.16);
+  border-radius: 12px;
+  background: #14212d;
+}
+.identity-share-url > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #a9c8e2;
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.identity-share-url button {
+  flex: 0 0 auto;
+  min-height: 35px;
+  padding: 7px 10px;
+}
+.checkin-card .checkin-rewards-strip {
+  gap: 8px;
+}
+.checkin-card .checkin-day {
+  position: relative;
+  min-width: 0;
+  border: 1px solid rgba(106,170,216,.12);
+  background: linear-gradient(155deg, #243647, #182633);
+  transition: border-color .18s, background .18s;
+}
+.checkin-card .checkin-day.completed {
+  border-color: rgba(51,193,135,.25);
+  background: linear-gradient(155deg, rgba(34,91,77,.48), #182d30);
+}
+.checkin-card .checkin-day.current {
+  border-color: rgba(50,152,240,.5);
+  background: linear-gradient(155deg, rgba(39,91,132,.62), #1b2d3c);
+}
+.checkin-card .checkin-day .checkin-day-label {
+  white-space: nowrap;
+}
+.checkin-card .participation-detail {
+  gap: 12px;
+}
+.checkin-card .participation-detail strong {
+  text-align: right;
+}
+.checkin-card .micro-copy {
+  margin: 14px 0 0;
+  padding: 11px 12px;
+  border-left: 2px solid rgba(106,170,216,.4);
+  border-radius: 0 10px 10px 0;
+  background: rgba(16,27,38,.28);
+  line-height: 1.65;
+}
+.checkin-card .primary-button:disabled {
+  border-color: rgba(51,193,135,.16);
+  background: linear-gradient(110deg, #245d52, #21483f);
+  color: #d1f5e8;
+  opacity: .82;
+}
+button:focus-visible,
+.identity-share-buttons button:focus-visible,
+.identity-share-url button:focus-visible,
+.consent-toggle:focus-within {
+  outline: 2px solid #6ab4f2;
+  outline-offset: 3px;
+}
+@media (max-width: 380px) {
+  .identity-history { padding: 15px; }
+  .identity-history-row { align-items: flex-start; }
+  .identity-history-row time { max-width: 82px; }
+  .identity-share-buttons { grid-template-columns: 1fr; }
+  .checkin-card .checkin-rewards-strip { gap: 5px; }
+  .checkin-card .checkin-day { padding-left: 4px; padding-right: 4px; }
+  .checkin-card .checkin-day-label { font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .identity-share-buttons button,
+  .identity-share-url button,
+  .checkin-card .checkin-day { transition: none; }
+}
