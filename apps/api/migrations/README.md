@@ -22,3 +22,5 @@ Migration 0039 adds Phase 8 Admin platform controls, configuration history, risk
 Migration 0040 adds auditable administrator access reviews. Migration 0041 adds owner-authored operational notification campaigns and per-recipient Telegram delivery records. Migration 0042 adds automated, review-only risk signals; these signals never impose automatic account penalties. CI applies and acceptance-tests all three migrations locally before any development deployment.
 
 Verified on 7 December 2026 against the exact `tonbyt-dev` D1 database: migrations 0039–0042 are recorded in `d1_migrations` (IDs 39–42); all seven Phase 8 platform controls are present with `platform_paused=0` and the six feature controls enabled. The new access-review, notification-campaign/delivery, and risk-signal tables are present. Production was not accessed or changed.
+
+Migration 0043 adds per-user session-version revocation. Incrementing a member's version invalidates all previously issued member tokens without deleting their profile, rewards, referrals, or activity records.
