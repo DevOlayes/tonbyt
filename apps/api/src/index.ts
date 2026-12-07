@@ -751,7 +751,7 @@ app.patch("/api/admin/support-cases/:caseId",async c=>{
 });
 app.get("/api/admin/admins",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"admins.manage"))return c.json({error:"Forbidden"},403);
- const rows=await c.env.DB.prepare("SELECT id,email,role,is_active,created_at,last_login_at FROM admin_users ORDER BY created_at").all();
+ const rows=await c.env.DB.prepare("SELECT a.id,a.email,a.role,a.is_active,a.created_at,a.last_login_at,(SELECT MAX(reviewed_at) FROM admin_access_reviews r WHERE r.admin_id=a.id) last_access_review_at FROM admin_users a ORDER BY a.created_at").all();
  return c.json({admins:rows.results??[]});
 });
 app.post("/api/admin/admins",async c=>{
@@ -771,6 +771,20 @@ app.patch("/api/admin/admins/:adminId",async c=>{
  if(!r.meta.changes)return c.json({error:"Administrator not found or protected owner account"},404);
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,body.role!==undefined?"admin.role.update":body.active?"admin.activate":"admin.deactivate","admin_user",id).run();
  return c.json({updated:true});
+});
+
+app.post("/api/admin/admins/:adminId/access-review",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ const adminId=c.req.param("adminId");
+ const target=await c.env.DB.prepare("SELECT id,role FROM admin_users WHERE id=?").bind(adminId).first<{id:string;role:string}>();if(!target)return c.json({error:"Administrator not found"},404);
+ const body=await c.req.json<{decision?:string;notes?:string}>().catch(()=>null);
+ if(!body||!["retained","follow_up_required"].includes(body.decision??"")||typeof body.notes!=="string"||body.notes.trim().length<5||body.notes.trim().length>1000)return c.json({error:"Choose a review decision and provide notes (5–1000 characters)"},400);
+ const id=crypto.randomUUID().replace(/-/g,"");
+ await c.env.DB.batch([
+  c.env.DB.prepare("INSERT INTO admin_access_reviews(id,admin_id,reviewed_by,decision,notes) VALUES(?,?,?,?,?)").bind(id,adminId,a.sub,body.decision,body.notes.trim()),
+  c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?,?)").bind(a.sub,"admin.access_review."+body.decision,"admin_user",adminId)
+ ]);
+ return c.json({reviewed:true,id,reviewedAt:new Date().toISOString()});
 });
 
 app.get("/api/admin/users",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);const limit=Math.min(100,Math.max(1,Number(c.req.query("limit")??25)||25));const offset=Math.max(0,Number(c.req.query("offset")??0)||0);const result=await c.env.DB.prepare("SELECT id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?").bind(limit,offset).all();return c.json({users:result.results??[],limit,offset});});
