@@ -161,3 +161,29 @@ The shared system must support these product areas without redesigning their str
 **Phase A exit:** the shared visual asset foundation and its representative implementation pilot are complete. Phase A establishes the reusable system; it does not claim that every existing screen has already been migrated. The remaining feature-by-feature icon/art rollout is subsequent implementation work and must preserve the current product structure and behaviour.
 
 **Verification boundary:** no build, typecheck, browser rendering, Telegram Android/iOS WebView test or CI run was performed during this visual implementation, in accordance with the project owner's instruction to defer overall verification until the visual work is finished. Source-level implementation is recorded; rendered acceptance remains unverified.
+
+## 11. Next rollout stage — Identity/Onboarding and Check-in
+
+Working label: **Phase B** (rollout stage; the original implementation sequence in Section 9 does not formally name lettered phases).
+
+Scope:
+- Bring the existing original TONBYT welcome/journey SVG illustration into onboarding and the Identity Discovery card.
+- Apply the shared Lucide semantic icon wrapper to onboarding feature summaries, Identity Discovery and check-in headings, and completed check-in day markers.
+- Keep the existing onboarding form, eligibility and identity-estimation messaging, check-in schedule, UTC claim rule, grace-day rules, server reward calculations and claim request untouched.
+- Keep the visual treatment subordinate to the existing content hierarchy and mobile card layouts.
+
+Initial implementation recorded:
+- [x] Reuse the original TONBYT welcome illustration in onboarding.
+- [x] Reuse the original TONBYT journey illustration in the Identity Discovery card.
+- [x] Apply shared icons to the four onboarding feature summaries.
+- [x] Apply shared icon styling to the Identity Discovery and Daily Check-in headings.
+- [x] Add a completion check mark to completed check-in day labels.
+- [x] Add compact responsive styling consistent with the existing navy/blue palette.
+
+Remaining Phase B work:
+- [ ] Review all identity states (estimate available, estimate unavailable, eligibility states, history empty/populated, sharing consent on/off, share link states) for visual consistency and legibility.
+- [ ] Review check-in states (claimable, completed, grace-day available/used, milestone present/absent, loading/error) without changing claim rules.
+- [ ] Inspect Telegram mobile rendering and reduced-motion behaviour at the final visual verification checkpoint.
+- [ ] Update this register with final acceptance notes after full visual review.
+
+Verification boundary: implementation is source-recorded only. No build, typecheck, browser render, Telegram WebView or CI verification has been run.
