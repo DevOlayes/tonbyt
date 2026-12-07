@@ -94,7 +94,6 @@ jobs:
 
   phase8-dev-smoke:
     name: Phase 8 development Worker smoke checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: deploy-dev
     if: needs.deploy-dev.outputs.deployed == 'true'
     runs-on: ubuntu-latest
