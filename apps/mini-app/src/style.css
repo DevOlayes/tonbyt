@@ -2027,3 +2027,111 @@ button:focus-visible,
   .vault-result-reveal,
   .vault-result-reveal::after { animation:none !important; }
 }
+
+
+/* Compact, screen-fit first-visit onboarding and logo-only startup. */
+.logo-loading-screen {
+  flex:1;
+  min-height:0;
+  display:grid;
+  place-items:center;
+}
+.logo-loading-screen img {
+  width:76px;
+  height:76px;
+  object-fit:contain;
+  animation:tonbyt-logo-breathe 1.65s ease-in-out infinite;
+  filter:drop-shadow(0 0 18px rgba(50,152,240,.24));
+}
+@keyframes tonbyt-logo-breathe {
+  0%,100% { transform:scale(.94); opacity:.78; }
+  50% { transform:scale(1.06); opacity:1; }
+}
+.onboarding-compact {
+  width:100%;
+  margin:auto 0;
+  padding:clamp(16px,3.2vh,25px) clamp(17px,4.5vw,24px);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:0;
+}
+.onboarding-fingerprint {
+  width:64px;
+  height:64px;
+  margin:0 auto clamp(9px,1.8vh,15px);
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(106,170,216,.24);
+  border-radius:19px;
+  background:linear-gradient(145deg,rgba(50,152,240,.16),rgba(25,43,59,.92));
+  box-shadow:0 8px 24px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.05);
+}
+.onboarding-fingerprint svg {
+  width:43px;
+  height:43px;
+  fill:none;
+  stroke:#78b9e9;
+  stroke-width:1.65;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.onboarding-compact .eyebrow { margin-bottom:7px; text-align:center; }
+.onboarding-compact h1 {
+  margin:0 0 7px;
+  font-size:clamp(25px,6.4vw,32px);
+  line-height:1.1;
+  letter-spacing:-1px;
+  text-align:center;
+}
+.onboarding-compact > .supporting-copy {
+  font-size:12px;
+  line-height:1.45;
+  text-align:center;
+}
+.onboarding-compact .onboarding-overview {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin:clamp(13px,2.4vh,19px) 0 clamp(12px,2.2vh,17px);
+}
+.onboarding-compact .onboarding-overview > div {
+  min-height:46px;
+  padding:9px 10px;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  border:1px solid rgba(106,170,216,.14);
+  border-radius:12px;
+  background:rgba(29,43,57,.72);
+}
+.onboarding-compact .onboarding-overview strong {
+  color:#edf6ff;
+  font-size:11px;
+  line-height:1.25;
+}
+.onboarding-compact .onboarding-overview .tonbyt-icon,
+.onboarding-item-icon {
+  flex:0 0 20px;
+  color:#78b9e9;
+}
+.onboarding-item-icon { width:20px;height:20px;display:grid;place-items:center; }
+.onboarding-item-icon svg {
+  width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.onboarding-continue { margin:0; }
+.onboarding-continue .primary-button { min-height:48px; }
+@media (max-height:680px) {
+  .app-shell { padding-top:max(10px,env(safe-area-inset-top)); padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+  .app-header { min-height:42px; }
+  .brand-logo-header { width:38px;height:38px;flex-basis:38px; }
+  .onboarding-compact { padding:12px 16px; }
+  .onboarding-fingerprint { width:54px;height:54px;margin-bottom:8px; }
+  .onboarding-fingerprint svg { width:37px;height:37px; }
+  .onboarding-compact .onboarding-overview { margin:10px 0;gap:6px; }
+  .onboarding-compact .onboarding-overview > div { min-height:40px;padding:7px 8px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .logo-loading-screen img { animation:none; }
+}
