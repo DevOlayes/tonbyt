@@ -252,6 +252,13 @@ Initial implementation recorded:
 - [x] Add referral and weekly leaderboard empty states.
 - [x] Add compact-screen and reduced-motion styling.
 
-Phase D implementation status: the initial source-level Referrals and Founders visual pass is in progress. Remaining work is source-level review of all existing status and data states, automated checks, and final documentation before the stage can be declared complete. Physical Telegram rendering and owner visual acceptance remain deferred until the overall visual build is finished.
+Phase D implementation status — source-level visual pass complete:
+- [x] Refine the referral dashboard, direct-member list, milestone rows, weekly referral leaderboard and empty states.
+- [x] Refine Founder campaign presentation, original feature art, campaign status, requirements, tier rewards, approved badge and review feedback.
+- [x] Confirm all added icons exist in the shared TONBYT icon wrapper.
+- [x] Source-review the diff to confirm referral share and Founders review handlers, eligibility conditions, API calls, commission data, milestones and reward values were not changed.
+- [x] Pass automated typecheck, acceptance smoke, test suite and deployable build (verification record below).
 
-Verification boundary: the first Phase D CI run identified two references to an icon name not exported by the shared TONBYT icon wrapper. Both presentation references were corrected to the existing `referrals` icon; no icon component or project setup was changed. In fresh CI run **47872962463**, dependency installation, dependency audit and `npm run typecheck` have passed; D1 acceptance smoke, tests and build are still running. No referral, commission, milestone, Founder eligibility, campaign, review, reward, API or claim logic was intentionally changed.
+Phase D implementation exit: the Referrals and Founders source-level visual rollout is complete and is ready to hand off to the next planned feature group, **Leaderboard, Profile and Navigation**. Physical Telegram rendering and owner visual acceptance remain deferred until the overall visual build is finished.
+
+Verification record: the first Phase D CI run identified two references to an icon name not exported by the shared TONBYT icon wrapper. Both presentation references were corrected to the existing `referrals` icon; no icon component or project setup was changed. Fresh GitHub Actions CI run **47872962463** completed its validation job successfully: dependency installation, dependency-audit report step, `npm run typecheck`, Phase 5/6/7/8 D1 migrations and acceptance smoke, `npm run test`, and `npm run build:deploy` all passed. The separate development-only Worker deployment job was still running at the time of this note. No referral, commission, milestone, Founder eligibility, campaign, review, reward, API or claim logic was intentionally changed.
