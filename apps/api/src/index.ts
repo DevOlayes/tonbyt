@@ -673,14 +673,15 @@ app.get("/api/admin/users/export.csv",async c=>{
 app.get("/api/admin/users/:userId",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);
  const id=c.req.param("userId");
- const [user,wallets,ledger]=await Promise.all([
+ const [user,wallets,ledger,taskLedger]=await Promise.all([
   c.env.DB.prepare("SELECT id,telegram_id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users WHERE id=?").bind(id).first(),
   c.env.DB.prepare("SELECT currency,balance,updated_at FROM wallet_balances WHERE user_id=? ORDER BY currency").bind(id).all(),
-  c.env.DB.prepare("SELECT currency,amount,reward_type,source_reference,created_at FROM reward_ledger WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(id).all()
+  c.env.DB.prepare("SELECT currency,amount,reward_type,source_reference,created_at FROM reward_ledger WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(id).all(),
+  c.env.DB.prepare("SELECT currency,amount,'task_reward' AS reward_type,task_id AS source_reference,created_at FROM task_reward_ledger WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(id).all()
  ]);
  if(!user)return c.json({error:"User not found"},404);
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'user.detail.read','user',?)").bind(a.sub,id).run();
- return c.json({user,wallets:wallets.results??[],recentRewards:ledger.results??[]});
+ return c.json({user,wallets:wallets.results??[],recentRewards:[...(ledger.results??[]),...(taskLedger.results??[])].sort((x:any,y:any)=>String(y.created_at).localeCompare(String(x.created_at))).slice(0,100)});
 });
 app.get("/api/admin/platform-controls",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
