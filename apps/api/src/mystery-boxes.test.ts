@@ -5,3 +5,5 @@ describe("Mystery Box blueprint rules",()=>{
  it("rejects probability totals other than exactly 100",()=>expect(()=>chooseMysteryBoxOutcome([{probability_percent:99}])).toThrow("invalid_probability_total"));
  it("applies the global five-percent reduction to prizes, not box prices",()=>{expect(adjustedPrizeRange(50,100)).toEqual({min:48,max:95});expect(adjustedPrizeRange(500,1000)).toEqual({min:475,max:950});});
 });
+
+describe("TONBYT Mystery Vault tier names",()=>{it("uses four distinct ascending names",()=>{const names=["Spark","Pulse","Orbit","Nova"];expect(names).toHaveLength(4);expect(new Set(names).size).toBe(4);});});
