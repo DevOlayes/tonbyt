@@ -1,6 +1,6 @@
 # TONBYT Mini App — Shared Asset System & Register
 
-Status: Phase A — foundation in progress
+Status: Phase A — visual foundation and pilot implemented; rollout review remains
 Owner: TONBYT
 Scope: `apps/mini-app` (React 19 / Vite / Telegram Mini App)
 Visual authority: `TONBYT_MINI_APP_VISUAL_DIRECTION.md`
@@ -56,8 +56,8 @@ This is a source shortlist, not blanket approval of every item in each catalogue
 | Source | Intended role | Licence / cost findings | Phase A decision |
 |---|---|---|---|
 | [Lucide React](https://lucide.dev/guide/react/getting-started) | Standard interface icons | ISC; React package; ES modules and tree-shaking documented by the project | **Approved as the single default interface-icon family.** Import only used icons. |
-| [3Dicons](https://3dicons.co/) | Candidate feature/reward objects | Site states its current version is CC0; its About page describes the initial collection as CC0 and permits commercial use, copying, editing and remixing. The site also contains free and premium material. | **Conditional source; three individual candidates identified.** The Gift page explicitly reports CC0 and collection v1; the 3D coin page explicitly reports CC0 and collection v1; the Trophy page reports CC0. Candidate pages: [Gift](https://3dicons.co/icons/3f0398-gift), [3D coin](https://3dicons.co/icons/b801dc-3d-coin), [Trophy](https://3dicons.co/icons/49654f-trophy). These are not yet downloaded or integrated. Inspect the actual rendered variants for shared lighting, angle, colour treatment and file format before accepting them. Never assume every item on the site is CC0. |
-| [LottieFiles free loading animation](https://lottiefiles.com/free-animation/loading-mNNflgdRba) | Candidate loading-state motion | The individual page labels this asset free under the Lottie Simple License. LottieFiles says free assets can be used commercially, modified and distributed; distributed derivatives remain under that licence. | **Candidate selected for technical/visual inspection; not yet adopted.** [Loading Success by Faaiza](https://lottiefiles.com/free-animation/loading-success-qj9qsmJJp3) reports 1.3 KB optimized dotLottie, 1.6 KB dotLottie, 5.7 KB optimized JSON and 8.2 KB JSON, and is marked free under the Lottie Simple License. Prefer inspecting the 1.3 KB dotLottie and 5.7 KB JSON options first; do not add a runtime until the actual asset is reviewed. Do not use premium assets. |
+| [3Dicons](https://3dicons.co/) | Candidate feature/reward objects | Site states its current version is CC0; its About page describes the initial collection as CC0 and permits commercial use, copying, editing and remixing. The site also contains free and premium material. | **Reviewed but not adopted for the Phase A pilot.** The individual Gift, 3D coin and Trophy pages expose multiple render treatments (colour, clay, gradient and premium). Although the candidate pages report CC0, the exact render variant and its consistency with TONBYT’s existing SVG/CSS artwork were not verified as a coherent set. Rather than mix an unverified third-party render family into the product, Phase A uses original TONBYT-owned SVG artwork. The CC0 candidates remain optional future source material; never assume every item on the site is CC0. |
+| [LottieFiles free loading animation](https://lottiefiles.com/free-animation/loading-mNNflgdRba) | Candidate loading-state motion | The individual page labels this asset free under the Lottie Simple License. LottieFiles says free assets can be used commercially, modified and distributed; distributed derivatives remain under that licence. | **Reviewed but not adopted.** [Loading Success by Faaiza](https://lottiefiles.com/free-animation/loading-success-qj9qsmJJp3) is marked free under the Lottie Simple License and offers small exports, but it was not integrated because the existing native CSS/SVG foundation can express the required feedback without introducing a new animation runtime or a separately licensed animation style. No Lottie dependency or external animation hotlink is used. |
 | [Motion for React bundle guidance](https://motion.dev/docs/react-reduce-bundle-size) | Optional animation runtime, not an asset library | Official docs describe tree-shaking and reduced entry points; the mini `useAnimate` path is documented at about 3.3 kB, while lazy feature loading can reduce the initial `m` component path. | **Not installed in Phase A.** Prefer existing CSS/SVG/WAAPI for simple motion. Reconsider only for a concrete multi-step sequence that justifies the dependency. |
 | [Lordicon](https://lordicon.com/) | Animated interface icons | Free plan requires attribution and the free licence has no-derivatives restrictions. | **Not selected as a default.** Those constraints make brand recolouring and consistent adaptation unsuitable for our core icon system. |
 
@@ -147,9 +147,9 @@ The shared system must support these product areas without redesigning their str
 - [x] Confirm the existing CSS/SVG animation foundation and reduced-motion support.
 - [x] Research candidate icon, 3D asset and animation sources and their published licence terms.
 - [x] Select Lucide React as the default interface icon family.
-- [ ] Inspect and approve individual 3D feature/reward assets (Gift, 3D coin and Trophy are shortlisted; no files integrated yet).
-- [ ] Inspect and approve individual Lottie motion assets (Loading Success by Faaiza shortlisted; not integrated yet).
-- [ ] Create the local asset directories and per-file licence ledger as approved files are selected.
+- [x] Review individual 3D feature/reward candidates; defer them because the exact renders were not approved as a coherent TONBYT family.
+- [x] Review the Lottie loading candidate; defer it in favour of the existing native CSS/SVG motion foundation.
+- [x] Create the local asset licence ledger for the approved code-based icon and original illustration system.
 - [x] Add Lucide React dependency and create a semantic TONBYT icon wrapper (not yet rolled out across screens).
 - [ ] Complete a small visual consistency pilot before rolling the system across all screens.
 
