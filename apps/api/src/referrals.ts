@@ -78,7 +78,7 @@ export async function evaluateReferralForUser(db:Db,referredUserId:string) {
    db.prepare("INSERT INTO core_user_progress(user_id,verified_direct_referral_count) SELECT ?,1 WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET verified_direct_referral_count=core_user_progress.verified_direct_referral_count+1,updated_at=CURRENT_TIMESTAMP").bind(referral.referrer_user_id)
   ]);
   const credited=await db.prepare("SELECT id FROM referral_stage_events WHERE referral_id=? AND stage='qualified'").bind(referral.id).first<{id:string}>();
-  if(credited){await creditReferralReward(db,referral.referrer_user_id,"referral_stage",referral.id,"referral-stage:"+referral.id+":qualified",stage.tonbyt,stage.bytPoints,{stage:"qualified",referredUserId});completed.push("qualified");}
+  if(credited){await creditReferralReward(db,referral.referrer_user_id,"referral_stage",referral.id,"referral-stage:"+referral.id+":qualified",stage.tonbyt,stage.bytPoints,{stage:"qualified",referredUserId});completed.push("qualified");await awardReferralMilestones(db,referral.referrer_user_id);}
  }
  const firstCycle=await db.prepare("SELECT activated_at FROM core_cycles WHERE user_id=? ORDER BY activated_at ASC LIMIT 1").bind(referredUserId).first<{activated_at:string}>();
  if(firstCycle&&!referral.first_core_activated_at){
