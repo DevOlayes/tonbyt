@@ -15,7 +15,8 @@ The Admin application already contains the owner-controlled Founders campaign an
 - Added owner-only control and configuration-history APIs; audit-log filtering; user CSV export and user detail inspection; platform analytics; administrator account list/create/deactivate/role-management APIs.
 - Added a member support-case intake/read API and Admin case assignment/resolution queue.
 - Added a manual risk-review queue. Manual review records are not treated as proof of fraud and do not automatically penalize accounts.
-- Added Admin UI panels for operational analytics, user export, owner emergency controls, support cases, manual risk reviews, and audit/configuration history.
+- Added Admin UI panels for operational analytics, user export, owner emergency controls, support cases, manual risk reviews, audit/configuration history, administrator account creation/deactivation, and per-user balance/reward-history inspection.
+- User exports are restricted to owner/admin roles and CSV cells beginning with spreadsheet formula/control characters are neutralized.
 - Added Phase 8 D1 acceptance SQL to CI.
 
 ## Verification
@@ -26,8 +27,7 @@ The deployed API smoke workflow currently covers the existing Mini App/Admin/API
 
 ## Remaining Phase 8 work
 
-- Finish the dedicated Admin management UI for administrator lifecycle and permissions.
-- Complete user detail and reward-history workflows in the UI.
+- Extend administrator management UI to edit roles and add explicit access-review/rotation workflows; API-side role validation and owner protection are present.
 - Add first-class notification/campaign authoring and delivery status. A feature permission switch alone is not a notification system; no message is claimed as sent.
 - Improve analytics with time-window filters and exportable operational reports.
 - Add system-generated fraud signals and dispute escalation rules; the current risk queue is intentionally manual and must not label users as fraudulent without review.
