@@ -108,6 +108,18 @@ describe("authenticated profile endpoints", () => {
     expect(body.user.onboarding_completed_at).toBeNull();
   });
 
+  it("validates analytics date ranges and returns the selected window", async () => {
+    db.admin.role="owner";db.admin.email="owner@example.test";
+    const token=await createAdminSession({sub:"admin-1",email:"owner@example.test",role:"owner"},secret);
+    const headers={Authorization:`Bearer ${token}`};
+    const invalid=await app.fetch(new Request("https://tonbyt.test/api/admin/analytics?from=2026-12-08&to=2026-12-01",{headers}),env as never);
+    expect(invalid.status).toBe(400);
+    const valid=await app.fetch(new Request("https://tonbyt.test/api/admin/analytics?from=2026-12-01&to=2026-12-07",{headers}),env as never);
+    expect(valid.status).toBe(200);
+    const body=await valid.json() as {range:{from:string;to:string}};
+    expect(body.range).toEqual({from:"2026-12-01",to:"2026-12-07"});
+  });
+
   it("denies viewer access to notification authoring, dispatch and risk scans", async () => {
     const token=await createAdminSession({sub:"admin-1",email:"viewer@example.test",role:"viewer"},secret);
     const headers={"Content-Type":"application/json",Authorization:`Bearer ${token}`};
