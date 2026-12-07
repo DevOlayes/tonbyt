@@ -196,3 +196,29 @@ Phase B implementation status — source-level visual pass complete:
 Phase B implementation exit: the planned source-level identity/onboarding/check-in visual pass is complete. Phase B is ready to hand off to the next rollout stage, **Tasks/Community**. Physical Telegram-device rendering and owner visual acceptance remain intentionally pending.
 
 Verification boundary: no build, typecheck, browser render, Telegram WebView or CI verification has been run. These are not represented as passed. The changes in this stage are CSS presentation refinements only; source-level review confirms the previously existing functional paths and conditions were retained.
+
+## 12. Next rollout stage — Tasks and Community
+
+Working label: **Phase C** (continuation of the feature order in Section 9; this lettered label is for tracking only).
+
+Scope:
+- Apply the shared TONBYT visual system to the existing Tasks and Community task list and challenge surfaces.
+- Use the shared Lucide icon family to distinguish existing task categories (official channel, wallet connection, referral sharing and general tasks) and existing task/challenge statuses.
+- Improve task-card hierarchy for descriptions, frequency, verification method, displayed rewards, official destinations, evidence submission and review feedback.
+- Improve challenge cards, objective progress rows, claim-ready/completed/in-progress status presentation and empty states.
+- Preserve the existing task catalogue, task keys, task status values, verification methods, server endpoints, displayed reward calculations, evidence requirements, challenge objectives, claimability conditions and reward-claim actions.
+- Mystery Vault remains governed by its already-established Phase A visual treatment; its prices, odds, outcomes, prizes and opening behaviour are not part of this rollout.
+
+Initial implementation recorded:
+- [x] Add the shared task icon to the Tasks and Community section heading.
+- [x] Add semantic category icons for the existing official-channel, TON wallet, referral-share and general task types.
+- [x] Add semantic status icons to existing task and challenge status labels.
+- [x] Introduce dedicated task-card and challenge-card presentation classes without changing their action handlers or state conditions.
+- [x] Refine task descriptions, verification/reward metadata, official links, wallet-connect surface and evidence-entry presentation.
+- [x] Refine challenge status, objective rows and claim-action presentation.
+- [x] Add branded task and challenge empty states.
+- [x] Add compact-screen and reduced-motion styling.
+
+Phase C implementation status: the initial task/challenge visual pass is implemented in source. Remaining work is a source-level review of all task and challenge status values and a review of surrounding community surfaces before declaring this rollout stage complete. Owner physical Telegram rendering and acceptance remain deferred until the overall visual build is finished.
+
+Verification boundary: no build, typecheck, browser rendering, Telegram WebView or CI run has been performed for this rollout stage. These are not represented as passed. No task, challenge, verification, eligibility, reward, API or claim logic was intentionally changed.
