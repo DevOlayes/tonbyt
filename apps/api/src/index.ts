@@ -764,7 +764,7 @@ app.patch("/api/admin/admins/:adminId",async c=>{
  const body=await c.req.json<{active:boolean;role?:string}>();if(typeof body.active!=="boolean"||(body.role!==undefined&&!["admin","support","viewer"].includes(body.role)))return c.json({error:"Invalid administrator update"},400);
  const r=await c.env.DB.prepare("UPDATE admin_users SET is_active=?,role=COALESCE(?,role),updated_at=CURRENT_TIMESTAMP WHERE id=? AND role<>'owner'").bind(body.active?1:0,body.role??null,id).run();
  if(!r.meta.changes)return c.json({error:"Administrator not found or protected owner account"},404);
- await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,body.active?"admin.activate":"admin.deactivate","admin_user",id).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,body.role!==undefined?"admin.role.update":body.active?"admin.activate":"admin.deactivate","admin_user",id).run();
  return c.json({updated:true});
 });
 
