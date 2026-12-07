@@ -37,10 +37,10 @@ INSERT OR IGNORE INTO reward_ledger(user_id,currency,amount,reward_type,source_r
 VALUES('phase6-referrer','TONBYT',238,'referral_stage','phase6','phase6:stage:qualified:TONBYT','{"stage":"qualified"}'),
  ('phase6-referrer','BYT_POINTS',24,'referral_stage','phase6','phase6:stage:qualified:BYT_POINTS','{"stage":"qualified"}');
 INSERT INTO wallet_balances(user_id,currency,balance)
-SELECT 'phase6-referrer','TONBYT',238 WHERE changes()=1
+SELECT 'phase6-referrer','TONBYT',238 WHERE changes()>0
 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance;
 INSERT INTO wallet_balances(user_id,currency,balance)
-SELECT 'phase6-referrer','BYT_POINTS',24 WHERE changes()=1
+SELECT 'phase6-referrer','BYT_POINTS',24 WHERE changes()>0
 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance;
 
 INSERT INTO phase6_assertions
