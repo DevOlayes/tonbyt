@@ -1067,3 +1067,44 @@ button:focus-visible,
   .identity-share-url button,
   .checkin-card .checkin-day { transition: none; }
 }
+
+/* Identity eligibility and onboarding feedback states — presentation only. */
+.welcome-panel.centered .brand-orbit {
+  border-color: rgba(106,170,216,.34);
+  background: radial-gradient(circle at 35% 25%, rgba(106,170,216,.22), transparent 72%), linear-gradient(145deg,#29455d,#1d3041);
+  box-shadow: 0 12px 28px rgba(0,0,0,.16), 0 0 26px rgba(50,152,240,.09), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.welcome-panel.centered .supporting-copy {
+  max-width: 440px;
+  margin-right: auto;
+  margin-left: auto;
+}
+.welcome-panel.centered .micro-copy {
+  max-width: 430px;
+  margin-right: auto;
+  margin-left: auto;
+  line-height: 1.7;
+}
+.welcome-panel.centered .primary-button {
+  width: 100%;
+  max-width: 360px;
+  margin-right: auto;
+  margin-left: auto;
+}
+.onboarding-panel .form-error {
+  padding: 11px 12px;
+  border: 1px solid rgba(255,133,133,.22);
+  border-radius: 11px;
+  background: rgba(255,92,92,.07);
+  line-height: 1.55;
+}
+.checkin-card .checkin-day.grace,
+.checkin-card .checkin-day.grace-used,
+.checkin-card .checkin-day.grace_used {
+  border-color: rgba(226,181,103,.3);
+  background: linear-gradient(155deg, rgba(115,83,40,.34), #202a32);
+}
+.checkin-card .checkin-day.pending,
+.checkin-card .checkin-day.upcoming {
+  opacity: .78;
+}
