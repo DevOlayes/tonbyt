@@ -66,3 +66,7 @@ Prefer assets that are original to TONBYT or from reputable open-source librarie
 6. Does animation respect reduced-motion preferences and remain smooth on mobile?
 7. Does the screen remain responsive and usable in Telegram's Android/iOS WebViews?
 8. Have TypeScript, build, and relevant automated tests passed?
+
+## Shared asset system
+
+The implementation rules, source/licence shortlist, per-file asset ledger requirements, visual acceptance gate, and rollout sequence are maintained in [TONBYT_ASSET_SYSTEM_AND_REGISTER.md](./TONBYT_ASSET_SYSTEM_AND_REGISTER.md). That register is the required companion document for all third-party icons, 3D artwork and animation assets. Do not treat a source library as blanket approval: each individual file must be inspected and recorded before it is bundled.
