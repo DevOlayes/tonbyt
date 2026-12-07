@@ -302,7 +302,7 @@ function App() {
         const profile = await request("/api/me");
         if (!profile.user) throw new Error("We couldn't load your TONBYT profile.");
         setUser(profile.user);
-        setName(profile.user.display_name || "");
+        setName(profile.user.display_name || [profile.user.first_name, profile.user.last_name].filter(Boolean).join(" ").slice(0, 40) || "Telegram member");
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
         try { setTasks(await request("/api/tasks").then(result=>result.tasks??[])); } catch { setTasks([]); }
         try { setChallenges(await request("/api/challenges").then(result=>result.challenges??[])); } catch { setChallenges([]); }
@@ -642,23 +642,24 @@ function App() {
       {screen === "onboarding" && (
         <section className="welcome-panel onboarding-panel">
           <TonbytMotionIllustration variant="welcome" />
-          <p className="eyebrow">A GOOD PLACE TO START</p>
-          <h1>First, what should<br />we call you?</h1>
-          <p className="supporting-copy">TONBYT is a Telegram-native identity-discovery, engagement and rewards community. Set up your profile to begin; you can change your display name whenever you like.</p>
+          <p className="eyebrow">WELCOME TO TONBYT</p>
+          <h1>Discover. Connect.<br />Earn.</h1>
+          <p className="supporting-copy">Your Telegram identity. Your TONBYT journey.</p>
           <div className="onboarding-overview">
-            <div><TonbytIcon name="sparkles" size={20}/><strong>Discover your identity</strong><span>Discover your Telegram Seniority and estimated Activity. Results will distinguish verified information, estimates and unavailable data.</span></div>
-            <div><TonbytIcon name="core" size={20}/><strong>Activate TONBYT Core</strong><span>Activate TONBYT Core for an eight-hour cycle and collect its server-calculated reward when complete.</span></div>
-            <div><TonbytIcon name="vault" size={20}/><strong>Understand your rewards</strong><span>TONBYT is the primary earning currency. BYT Points are a selective reward and spending currency for selected features.</span></div>
-            <div><TonbytIcon name="referrals" size={20}/><strong>Grow with the community</strong><span>Complete tasks and invite friends through TONBYT's one-level direct referral programme.</span></div>
+            <div><TonbytIcon name="sparkles" size={20}/><strong>Discover your identity</strong><span>Explore your Telegram profile.</span></div>
+            <div><TonbytIcon name="core" size={20}/><strong>TONBYT Core</strong><span>Activate an 8-hour earning cycle.</span></div>
+            <div><TonbytIcon name="vault" size={20}/><strong>Your rewards</strong><span>Earn TONBYT and BYT Points.</span></div>
+            <div><TonbytIcon name="referrals" size={20}/><strong>Community</strong><span>Complete tasks. Invite friends.</span></div>
           </div>
           <form className="profile-form" onSubmit={saveProfile}>
-            <label htmlFor="display-name">Your display name</label>
-            <input id="display-name" autoComplete="nickname" autoFocus value={name} maxLength={40} placeholder={user?.first_name || "Enter a name"} onChange={(event) => setName(event.target.value)} />
-            <span className="field-hint">2–40 characters. This is how you'll appear across TONBYT.</span>
+            <div className="telegram-profile-preview">
+              <span className="field-hint">CONTINUE AS</span>
+              <strong>{name || user?.first_name || "Telegram member"}</strong>
+              <span className="field-hint">Name from your Telegram profile</span>
+            </div>
             {error && <p className="form-error" role="alert">{error}</p>}
-            <button className="primary-button" disabled={busy || name.trim().length < 2}>{busy ? "Saving your profile…" : "Create my profile"} <span>→</span></button>
+            <button className="primary-button" disabled={busy || name.trim().length < 2}>{busy ? "Setting up…" : "Continue"} <span>→</span></button>
           </form>
-          <p className="privacy-note"><span>✓</span> Your Telegram identity is securely connected.</p>
         </section>
       )}
 
@@ -667,7 +668,7 @@ function App() {
           <section className="home-intro" id="home-tab">
             <p className="eyebrow">YOUR TONBYT SPACE</p>
             <h1>Good to have you<br />here, {displayName.split(" ")[0]}.</h1>
-            <p className="supporting-copy">Your TONBYT journey begins with identity discovery, then grows through Core, check-ins, tasks and referrals.</p>
+            <p className="supporting-copy">Discover your identity, activate Core and earn rewards.</p>
           </section>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
           {error && <div className="home-error-banner" role="alert">{error}</div>}
@@ -683,12 +684,12 @@ function App() {
             {referralShareUrl&&<div className="identity-share-url"><span>{referralShareUrl}</span><button type="button" onClick={()=>void navigator.clipboard?.writeText(referralShareUrl)}>Copy link</button></div>}
             <h3>Your direct referrals</h3>
             {(referralData?.referrals??[]).slice(0,10).map((row:any)=><div className="participation-detail referral-member-row" key={row.id}><span>{row.display_name|| (row.username?"@"+row.username:"TONBYT member")}</span><strong>{row.active_at?"Active":row.first_core_activated_at?"Activated":row.qualified_at?"Qualified":row.attribution_status==="attributed"?"Joined":"Pending"}</strong></div>)}
-            {(referralData?.referrals??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="referrals" size={20}/><p className="participation-disclaimer">Your direct invitations will appear here when friends join through your link.</p></div>}
+            {(referralData?.referrals??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="referrals" size={20}/><p className="participation-disclaimer">Your invited friends will appear here.</p></div>}
             <h3>Referral milestones</h3>
             {(referralData?.milestones??[]).map((m:any)=><div className={"participation-detail referral-milestone-row "+(m.claimed?"is-achieved":"")} key={m.count}><span><TonbytIcon name={m.claimed?"check":"referrals"} size={14}/>{m.count.toLocaleString()} qualified referrals {m.claimed?"· achieved":""}</span><strong>{m.tonbyt.toLocaleString()} TONBYT · {m.bytPoints.toLocaleString()} BYT Points</strong></div>)}
             <h3>Weekly referral leaderboard</h3>
             {(referralData?.weeklyLeaderboard??[]).slice(0,10).map((row:any)=><div className="participation-detail referral-leader-row" key={row.userId}><span>#{row.rank} · {row.name}</span><strong>{row.total} qualified</strong></div>)}
-            {(referralData?.weeklyLeaderboard??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="leaderboard" size={20}/><p className="participation-disclaimer">The weekly referral leaderboard will populate as invitations qualify.</p></div>}
+            {(referralData?.weeklyLeaderboard??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="leaderboard" size={20}/><p className="participation-disclaimer">Leaderboard updates as referrals qualify.</p></div>}
           </section>
           <section className="participation-card" id="founders-tab" aria-labelledby="founders-title">
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="founders" size={19}/><div><p className="eyebrow">TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">Founders</h2></div></div><span className={"participation-status founders-campaign-status "+(foundersData?.campaign?.open?"is-open":"is-closed")}>{foundersData?.campaign?.open?"CAMPAIGN OPEN":"CAMPAIGN CLOSED"}</span></div>
@@ -706,13 +707,13 @@ function App() {
             {(foundersData?.tiers??[]).map((tier:any)=><div className="participation-detail founders-tier-row" key={tier.tier_key}><span><TonbytIcon name="founders" size={15}/><span>{tier.display_name} · {tier.qualified_referrals_required.toLocaleString()} qualified referrals</span></span><strong>{tier.tonbyt_reward.toLocaleString()} TONBYT + {tier.byt_points_reward.toLocaleString()} BYT Points</strong></div>)}
             {foundersData?.review&&<p className="participation-disclaimer founders-review-note">Qualification review: {foundersData.review.status.replaceAll("_"," ")}{foundersData.review.review_reason?" · "+foundersData.review.review_reason:""}</p>}
             {foundersData?.canRequestReview&&<button className="primary-button" type="button" disabled={foundersBusy} onClick={()=>void requestFoundersQualification()}>{foundersBusy?"Submitting…":"Request Founders qualification review"} <span>→</span></button>}
-            {!foundersData?.campaign?.open&&<p className="participation-disclaimer">The Founding Whitelist campaign is not open yet. Its dates and activation are controlled by TONBYT administration.</p>}
+            {!foundersData?.campaign?.open&&<p className="participation-disclaimer">Founders campaign is not open yet.</p>}
           </section>
           <section className="participation-card" id="tasks-tab" aria-labelledby="tasks-title">
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="tasks" size={19}/><div><p className="eyebrow">TASKS & COMMUNITY</p><h2 id="tasks-title">Earn through participation</h2></div></div><span className="participation-status">{tasks.length} AVAILABLE</span></div>
             <div className="mystery-box-panel">
               <div className="participation-card-heading"><div><p className="eyebrow">MYSTERY GIFT BOXES</p><h3 style={{margin:0}}>TONBYT Mystery Vault</h3></div><span className="participation-status">{(mysteryBoxes?.bytPoints??0).toLocaleString()} BYT POINTS</span></div>
-              <p className="participation-disclaimer">Use BYT Points to unlock a TONBYT reward reveal. Published odds apply to every opening; rewards are chance-based and are not guaranteed to return the opening price.</p>
+              <p className="participation-disclaimer">Use BYT Points to reveal a random TONBYT reward. Check the odds before opening.</p>
               {boxNotice&&<div className="vault-result-reveal" role="status"><span className="vault-result-reveal__icon"><TonbytIcon name="sparkles" size={19}/></span><div><span className="eyebrow">REWARD REVEALED</span><p>{boxNotice}</p></div></div>}
               {(!mysteryBoxes?.catalogue?.tiers?.length)&&<p className="participation-disclaimer">The TONBYT Mystery Vault is currently unavailable.</p>}
               <div className="vault-tier-grid">
@@ -727,10 +728,10 @@ function App() {
               <h4 className="vault-history-heading">Your recent openings</h4>
               {(mysteryBoxes?.history??[]).length>0
                 ? (mysteryBoxes?.history??[]).slice(0,5).map((opening:any)=><div className="participation-detail vault-history-row" key={opening.id}><span className="vault-history-label"><TonbytIcon name={opening.outcome_key==="boost"?"core":"vault"} size={16}/><span>{({basic:"Spark Vault",plus:"Pulse Vault",premium:"Orbit Vault",elite:"Nova Vault"} as Record<string,string>)[opening.tier_key]??opening.tier_key} · {opening.outcome_key.replaceAll("_"," ")}</span></span><strong>{opening.prize_tonbyt?opening.prize_tonbyt.toLocaleString()+" TONBYT":opening.boost_percentage+"% boost"}</strong></div>)
-                : <div className="vault-history-empty"><TonbytIcon name="clock" size={18}/><span>Your opening history will appear here after your first Vault reveal.</span></div>}
+                : <div className="vault-history-empty"><TonbytIcon name="clock" size={18}/><span>Your Vault history will appear here.</span></div>}
               <p className="participation-disclaimer">{mysteryBoxes?.testMode?"Development testing mode is enabled. This does not constitute legal approval for a public launch.":"Chance-based rewards remain subject to the project’s legal and regulatory launch review."} No guaranteed profit or BYT Points cashback is offered.</p>
             </div>
-            {tasks.length===0?<div className="task-empty-state"><TonbytIcon name="tasks" size={23}/><p className="participation-disclaimer">Tasks will appear here as they become available. Social tasks are activated by the TONBYT team when official links are configured.</p></div>:tasks.map(task=><article className="participation-detail task-card" key={task.id}>
+            {tasks.length===0?<div className="task-empty-state"><TonbytIcon name="tasks" size={23}/><p className="participation-disclaimer">No tasks available right now. Check back soon.</p></div>:tasks.map(task=><article className="participation-detail task-card" key={task.id}>
               <div className="task-card-heading"><div className="task-card-title"><TonbytIcon name={task.task_key==="connect_ton_wallet"?"wallet":task.task_key==="first_referral_share"?"share":task.task_key==="join_official_channel"?"referrals":"tasks"} size={18}/><div><strong>{task.title}</strong><p className="participation-disclaimer">{task.description}</p><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div></div><span className={"participation-status task-status task-status-"+task.status}><TonbytIcon name={task.status==="completed"||task.status==="approved"||task.status==="verified"?"check":task.status==="rejected"||task.status==="failed"?"help":task.status==="pending"||task.status==="under_review"||task.status==="submitted"?"clock":"tasks"} size={12}/>{task.status.replaceAll("_"," ").toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer task-review-note">Review note: {task.review_reason}</p>}</div>
               <p className="participation-disclaimer">{task.instructions}</p>
               {task.destination_url&&<a href={task.destination_url} target="_blank" rel="noreferrer" className="text-button">Open official link ↗</a>}
@@ -744,7 +745,7 @@ function App() {
           </section>
           <section className="participation-card" aria-labelledby="challenges-title">
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="leaderboard" size={19}/><div><p className="eyebrow">SPECIAL CAMPAIGNS</p><h2 id="challenges-title">Challenges</h2></div></div><span className="participation-status">{challenges.length} ACTIVE</span></div>
-            {!challenges.length?<div className="challenge-empty-state"><TonbytIcon name="leaderboard" size={23}/><p className="participation-disclaimer">No active challenges right now. New weekly, monthly and special campaigns will appear here when scheduled.</p></div>:challenges.map(challenge=><article className="participation-detail challenge-card" key={challenge.id}>
+            {!challenges.length?<div className="challenge-empty-state"><TonbytIcon name="leaderboard" size={23}/><p className="participation-disclaimer">No active challenges. Check back soon.</p></div>:challenges.map(challenge=><article className="participation-detail challenge-card" key={challenge.id}>
               <div className="challenge-card-heading"><div><strong>{challenge.title}{challenge.featured===1?" · FEATURED":""}</strong><p className="participation-disclaimer">{challenge.description}</p><small>{challenge.challenge_type.replaceAll("_"," ")} · Ends {new Date(challenge.ends_at).toLocaleDateString()}</small></div><span className={"participation-status challenge-status "+(challenge.claimed?"is-complete":challenge.claimable?"is-ready":"is-progress")}><TonbytIcon name={challenge.claimed?"check":challenge.claimable?"sparkles":"clock"} size={12}/>{challenge.claimed?"COMPLETED":challenge.claimable?"READY TO CLAIM":"IN PROGRESS"}</span></div>
               <p><strong>{Math.round(challenge.tonbyt_reward*.95).toLocaleString()} TONBYT + {Math.round(challenge.byt_points_reward*.95).toLocaleString()} BYT Points</strong></p>
               {challenge.objectives.map(objective=><div key={objective.id} className="participation-detail challenge-objective"><strong>{objective.title}</strong><p className="participation-disclaimer">{objective.description}</p><small>{Math.min(objective.completed_count,objective.required_count)} / {objective.required_count} verified</small></div>)}
@@ -755,10 +756,10 @@ function App() {
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="leaderboard" size={19}/><div><p className="eyebrow">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Leaderboards</h2></div></div></div>
             <h3>Weekly community engagement</h3>
             {leaderboards.community.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.activityCount} verified activities</span></div>)}
-            {leaderboards.community.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="referrals" size={21}/><p className="participation-disclaimer">The weekly community leaderboard will appear as verified activity is recorded.</p></div>}
+            {leaderboards.community.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="referrals" size={21}/><p className="participation-disclaimer">Rankings appear as verified activity is recorded.</p></div>}
             <h3>Special challenge achievements</h3>
             {leaderboards.challenges.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.achievements} achievements</span></div>)}
-            {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="leaderboard" size={21}/><p className="participation-disclaimer">Challenge achievement rankings will populate as community members complete campaigns.</p></div>}
+            {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="leaderboard" size={21}/><p className="participation-disclaimer">Challenge rankings appear as members complete campaigns.</p></div>}
           </section>
           {checkins && (
             <section className="participation-card checkin-card" aria-labelledby="checkin-title">
@@ -789,8 +790,8 @@ function App() {
               <div className="participation-detail"><span>Core level</span><strong>{core.level}</strong></div>
               <div className="participation-detail"><span>Reward per 8-hour cycle</span><strong>{core.ratePerCycle.toLocaleString()} TONBYT</strong></div>
               {core.cycle && <div className="participation-detail"><span>{core.canCollect ? "Cycle complete" : "Time remaining"}</span><strong>{core.canCollect ? "Ready to collect" : new Date(coreRemainingSeconds * 1000).toISOString().slice(11, 19)}</strong></div>}
-              {!core.cycle && <p className="participation-disclaimer">Your Starter Core is ready. Activate to begin an eight-hour cycle. Your reward is calculated and secured by TONBYT's server.</p>}
-              {core.canCollect ? <button className="primary-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate TONBYT Core"} <span>→</span></button> : <p className="participation-disclaimer">Your cycle continues while you're away. The full reward stays available until you collect it.</p>}
+              {!core.cycle && <p className="participation-disclaimer">Activate Core to start your 8-hour earning cycle.</p>}
+              {core.canCollect ? <button className="primary-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate TONBYT Core"} <span>→</span></button> : <p className="participation-disclaimer">Your reward stays ready until you collect it.</p>}
             </section>
           )}
           {core && (
@@ -863,7 +864,7 @@ function App() {
                 <time>{new Date(item.calculated_at.replace(" ","T") + (item.calculated_at.includes("Z") ? "" : "Z")).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}</time>
               </div>
             )) : (
-              <p className="participation-disclaimer">Your identity result is not ready yet. We will add it here when Telegram Seniority and Activity can be assessed using supported, clearly labelled evidence.</p>
+              <p className="participation-disclaimer">Your identity result will appear here when ready.</p>
             )}
             <div className="identity-share-controls">
               <p>Identity-card sharing preferences</p>
@@ -908,7 +909,7 @@ function App() {
           )}
           <section className="participation-card" id="support-tab" aria-labelledby="support-title">
             <div className="participation-card-heading"><div><p className="eyebrow">MEMBER CARE</p><h2 id="support-title">Help & support</h2></div></div>
-            <p className="participation-disclaimer">Need help with your account, rewards, tasks, referrals or Vaults? Send the team a support request. Your case is private to your account.</p>
+            <p className="participation-disclaimer">Need help? Send our team a private support request.</p>
             <form className="profile-form" onSubmit={submitSupportCase}>
               <label htmlFor="support-category">Request category</label>
               <select id="support-category" value={supportCategory} onChange={event=>setSupportCategory(event.target.value)}>
@@ -925,7 +926,7 @@ function App() {
           </section>
           <section className="next-card">
             <div className="next-card-icon">✧</div>
-            <div><p className="eyebrow">UP NEXT</p><h2>Your TONBYT experience</h2><p>We're getting your space ready. Your profile is saved and ready to go.</p></div>
+            <div><p className="eyebrow">UP NEXT</p><h2>Your TONBYT experience</h2><p>Your profile is ready.</p></div>
           </section>
         </>
       )}
