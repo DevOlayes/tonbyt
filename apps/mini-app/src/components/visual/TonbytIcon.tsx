@@ -8,6 +8,7 @@ import {
   Clock3,
   Crown,
   Gift,
+  Fingerprint,
   Home,
   LifeBuoy,
   ListChecks,
@@ -27,7 +28,7 @@ export type TonbytIconName =
   | "back" | "bell" | "check" | "chevron-right" | "help" | "clock"
   | "founders" | "vault" | "home" | "support" | "tasks" | "loading"
   | "share" | "security" | "sparkles" | "leaderboard" | "profile"
-  | "referrals" | "wallet" | "core";
+  | "referrals" | "wallet" | "core" | "identity";
 
 const ICONS: Record<TonbytIconName, LucideIcon> = {
   back: ArrowLeft,
@@ -50,6 +51,7 @@ const ICONS: Record<TonbytIconName, LucideIcon> = {
   referrals: Users,
   wallet: Wallet,
   core: Zap,
+  identity: Fingerprint,
 };
 
 type Props = {
