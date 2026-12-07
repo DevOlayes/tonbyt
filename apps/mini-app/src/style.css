@@ -2306,3 +2306,9 @@ button:focus-visible,
 .app-shell[data-active-tab="referrals"] > .main-tab-nav,
 .app-shell[data-active-tab="founders"] > .main-tab-nav,
 .app-shell[data-active-tab="leaderboard"] > .main-tab-nav { order:100; }
+
+.app-shell > .app-header { order:-1; }
+.app-shell > .app-footer { order:101; }
+.app-shell > .next-card { display:none !important; }
+.app-shell[data-active-tab="home"] > .success-banner,
+.app-shell[data-active-tab="home"] > .home-error-banner { order:0; }
