@@ -40,4 +40,4 @@ SELECT rowid AS assertion_number,ok FROM phase8_assertions ORDER BY rowid;
 SELECT CASE WHEN COUNT(*)=10 AND MIN(ok)=1 THEN 'PHASE8_ACCEPTANCE_OK' ELSE 'PHASE8_ACCEPTANCE_FAILED' END AS phase8_result FROM phase8_assertions;
 CREATE TABLE IF NOT EXISTS phase8_assert_guard(ok INTEGER NOT NULL CHECK(ok=1));
 DELETE FROM phase8_assert_guard;
-INSERT INTO phase8_assert_guard SELECT CASE WHEN COUNT(*)=7 AND MIN(ok)=1 THEN 1 ELSE 0 END FROM phase8_assertions;
+INSERT INTO phase8_assert_guard SELECT CASE WHEN COUNT(*)=10 AND MIN(ok)=1 THEN 1 ELSE 0 END FROM phase8_assertions;
