@@ -23,6 +23,9 @@ UPDATE admin_support_cases SET status='in_progress',assigned_to='phase8-admin',u
 UPDATE admin_support_cases SET status='resolved',resolution='Resolved during acceptance test',resolved_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id='phase8-case-1' AND status='in_progress';
 INSERT INTO phase8_assertions SELECT CASE WHEN status='resolved' AND assigned_to='phase8-admin' AND resolved_at IS NOT NULL THEN 1 ELSE 0 END FROM admin_support_cases WHERE id='phase8-case-1';
 
-INSERT INTO phase8_assertions SELECT CASE WHEN COUNT(*)=1 THEN 1 ELSE 0 END FROM admin_platform_controls WHERE control_key IN ('core_enabled','checkins_enabled','tasks_enabled','referrals_enabled','mystery_vaults_enabled','notifications_enabled');
+INSERT INTO phase8_assertions SELECT CASE WHEN COUNT(*)=6 THEN 1 ELSE 0 END FROM admin_platform_controls WHERE control_key IN ('core_enabled','checkins_enabled','tasks_enabled','referrals_enabled','mystery_vaults_enabled','notifications_enabled');
 SELECT rowid AS assertion_number,ok FROM phase8_assertions ORDER BY rowid;
 SELECT CASE WHEN COUNT(*)=7 AND MIN(ok)=1 THEN 'PHASE8_ACCEPTANCE_OK' ELSE 'PHASE8_ACCEPTANCE_FAILED' END AS phase8_result FROM phase8_assertions;
+CREATE TABLE IF NOT EXISTS phase8_assert_guard(ok INTEGER NOT NULL CHECK(ok=1));
+DELETE FROM phase8_assert_guard;
+INSERT INTO phase8_assert_guard SELECT CASE WHEN COUNT(*)=7 AND MIN(ok)=1 THEN 1 ELSE 0 END FROM phase8_assertions;
