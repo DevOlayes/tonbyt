@@ -302,7 +302,8 @@ function App() {
         const profile = await request("/api/me");
         if (!profile.user) throw new Error("We couldn't load your TONBYT profile.");
         setUser(profile.user);
-        setName(profile.user.display_name || [profile.user.first_name, profile.user.last_name].filter(Boolean).join(" ").slice(0, 40) || "Telegram member");
+        const telegramProfileName = [profile.user.first_name, profile.user.last_name].filter(Boolean).join(" ").trim().slice(0, 40);
+        setName(profile.user.display_name || (telegramProfileName.length >= 2 ? telegramProfileName : "Telegram member"));
         try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
         try { setTasks(await request("/api/tasks").then(result=>result.tasks??[])); } catch { setTasks([]); }
         try { setChallenges(await request("/api/challenges").then(result=>result.challenges??[])); } catch { setChallenges([]); }
