@@ -7,7 +7,7 @@ import { getCheckinSummary, claimDailyCheckin } from "./checkins";
 import { estimateTelegramAccountAgeFromId } from "./identity/telegram-id-estimator";
 import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
-import { createSessionToken, verifySessionToken } from "./session";
+import { createSessionToken, verifySessionTokenClaims } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
 import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, applyGlobalReduction } from "./tasks";
 import { verifyTonProof, normalizeTonWalletAddress } from "./ton-proof";
@@ -260,14 +260,14 @@ app.post("/api/auth/telegram",async c=>{
  if(!tg)return c.json({error:"Invalid or expired Telegram authentication"},401);
  const id=String(tg.id);
  await c.env.DB.prepare("INSERT INTO users (telegram_id,first_name,last_name,username,language_code,photo_url,updated_at) VALUES (?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(telegram_id) DO UPDATE SET first_name=excluded.first_name,last_name=excluded.last_name,username=excluded.username,language_code=excluded.language_code,photo_url=excluded.photo_url,updated_at=CURRENT_TIMESTAMP").bind(id,tg.first_name,tg.last_name??null,tg.username??null,tg.language_code??null,tg.photo_url??null).run();
- const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();
+ const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at,session_version FROM users WHERE telegram_id=?").bind(id).first<UserRow & {session_version:number}>();
  if(!user)return c.json({error:"Unable to load user profile"},500);
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"account_created",sourceType:"telegram_auth",sourceReference:user.id,idempotencyKey:"account_created:"+user.id,occurredAt:user.created_at});
  await attachPendingReferral(c.env.DB,id,user.id);
- return c.json({token:await createSessionToken(id,c.env.SESSION_SECRET),user},200,{"Cache-Control":"no-store"});
+ return c.json({token:await createSessionToken(id,c.env.SESSION_SECRET,user.session_version??0),user},200,{"Cache-Control":"no-store"});
 });
 function constantTimeEqual(a:string,b:string):boolean{const x=new TextEncoder().encode(a);const y=new TextEncoder().encode(b);if(x.length!==y.length)return false;let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;}
-async function getTelegramId(c:any):Promise<string|null>{const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");return m&&c.env.SESSION_SECRET?verifySessionToken(m[1],c.env.SESSION_SECRET):null;}
+async function getTelegramId(c:any):Promise<string|null>{const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");if(!m||!c.env.SESSION_SECRET)return null;const claims=await verifySessionTokenClaims(m[1],c.env.SESSION_SECRET);if(!claims)return null;const user=await c.env.DB.prepare("SELECT session_version FROM users WHERE telegram_id=?").bind(claims.sub).first<{session_version:number}>();return user&&(user.session_version??0)===claims.ver?claims.sub:null;}
 async function getAdmin(c:any):Promise<AdminClaims|null>{if(c.env.FEATURE_ADMIN==="false"||!c.env.SESSION_SECRET)return null;const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");if(!m)return null;const a=await verifyAdminSession(m[1],c.env.SESSION_SECRET);if(!a)return null;const row=await c.env.DB.prepare("SELECT is_active,role,email FROM admin_users WHERE id=?").bind(a.sub).first() as {is_active:number;role:AdminRole;email:string}|null;return row?.is_active===1?{...a,role:row.role,email:row.email}:null;}
 app.get("/api/me",async c=>{const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();return user?c.json({user},200,{"Cache-Control":"no-store"}):c.json({error:"User not found"},404);});
 app.post("/api/support/cases",async c=>{
