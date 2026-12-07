@@ -19,6 +19,33 @@ declare global {
   }
 }
 
+function TonbytMotionIllustration({ variant = "journey" }: { variant?: "journey" | "welcome" }) {
+  return (
+    <div className={`tonbyt-motion-art tonbyt-motion-art--${variant}`} aria-hidden="true">
+      <svg viewBox="0 0 320 220" role="presentation" focusable="false">
+        <defs>
+          <linearGradient id="tonbytOrb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#75C8FF"/><stop offset="1" stopColor="#247FD0"/></linearGradient>
+          <radialGradient id="tonbytCore"><stop offset="0" stopColor="#76D2FF" stopOpacity=".42"/><stop offset="1" stopColor="#3298F0" stopOpacity="0"/></radialGradient>
+          <linearGradient id="tonbytRibbon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#9AD8FF"/><stop offset="1" stopColor="#3298F0"/></linearGradient>
+        </defs>
+        <circle className="art-halo" cx="160" cy="108" r="91" fill="url(#tonbytCore)"/>
+        <ellipse className="art-orbit art-orbit--one" cx="160" cy="108" rx="116" ry="42" fill="none" stroke="#5EB8F8" strokeOpacity=".42" strokeWidth="1.4"/>
+        <ellipse className="art-orbit art-orbit--two" cx="160" cy="108" rx="83" ry="108" fill="none" stroke="#8BD2FF" strokeOpacity=".2" strokeWidth="1.2" transform="rotate(48 160 108)"/>
+        <circle className="art-star art-star--one" cx="54" cy="73" r="4" fill="#A8DEFF"/>
+        <circle className="art-star art-star--two" cx="255" cy="53" r="3" fill="#D0EDFF"/>
+        <circle className="art-star art-star--three" cx="270" cy="157" r="5" fill="#3298F0"/>
+        <path d="M160 57 198 79V127L160 149 122 127V79Z" fill="#173B59" stroke="#79C8FF" strokeWidth="2"/>
+        <path d="M160 69 187 85V119L160 135 133 119V85Z" fill="url(#tonbytOrb)" opacity=".92"/>
+        <path d="M160 83 176 92V112L160 121 144 112V92Z" fill="#E7F6FF"/>
+        <path d="M160 88V116" stroke="#3298F0" strokeWidth="4" strokeLinecap="round"/>
+        <path d="M151 101 160 110 171 96" fill="none" stroke="#3298F0" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="160" cy="108" r="61" fill="none" stroke="#3298F0" strokeOpacity=".12" strokeWidth="1"/>
+      </svg>
+      <span className="art-caption">{variant === "welcome" ? "YOUR COMMUNITY. YOUR JOURNEY." : "DISCOVER · CONNECT · GROW"}</span>
+    </div>
+  );
+}
+
 const parseCampaignTimestamp = (value: string) => Date.parse(value.includes("T") ? value : value.replace(" ","T")+"Z");
 
 type User = {
