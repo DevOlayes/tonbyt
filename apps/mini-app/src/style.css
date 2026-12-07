@@ -1414,3 +1414,26 @@ button:focus-visible,
 .challenge-status .tonbyt-icon {
   flex: 0 0 auto;
 }
+
+.task-empty-state,
+.challenge-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  margin: 12px 0;
+  padding: 22px 16px;
+  border: 1px dashed rgba(106,170,216,.2);
+  border-radius: 15px;
+  background: rgba(14,26,38,.28);
+  text-align: center;
+}
+.task-empty-state > .tonbyt-icon,
+.challenge-empty-state > .tonbyt-icon {
+  color: #83bce9;
+}
+.task-empty-state .participation-disclaimer,
+.challenge-empty-state .participation-disclaimer {
+  max-width: 360px;
+  margin: 0;
+  line-height: 1.65;
+}
