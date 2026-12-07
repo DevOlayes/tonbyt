@@ -48,15 +48,12 @@ SELECT CASE WHEN
  (SELECT source_type FROM activity_events WHERE user_id='phase6-referred' AND (event_type IN ('checkin_completed','core_cycle_collected') OR (event_type='task_completed' AND source_type='qualifying_task')) AND datetime(occurred_at)>datetime('2026-12-03 12:00:00') AND datetime(occurred_at)<=datetime('2026-12-03 12:00:00','+7 days') ORDER BY occurred_at LIMIT 1)='qualifying_task'
  THEN 1 ELSE 0 END;
 
-INSERT INTO phase6_assertions
-SELECT CASE WHEN
- (SELECT COUNT(*) FROM referral_attributions WHERE referrer_user_id='phase6-referrer')=1
- AND (SELECT COUNT(*) FROM referral_attributions WHERE referred_telegram_id='990000000062')=1
- AND (SELECT COUNT(*) FROM referral_stage_events WHERE referral_id=(SELECT id FROM referral_attributions WHERE referred_telegram_id='990000000062') AND stage='qualified')=1
- AND (SELECT COUNT(*) FROM reward_ledger WHERE idempotency_key LIKE 'phase6:stage:qualified:%')=2
- AND (SELECT balance FROM wallet_balances WHERE user_id='phase6-referrer' AND currency='TONBYT')=238
- AND (SELECT balance FROM wallet_balances WHERE user_id='phase6-referrer' AND currency='BYT_POINTS')=24
- THEN 1 ELSE 0 END;
+INSERT INTO phase6_assertions SELECT CASE WHEN (SELECT COUNT(*) FROM referral_attributions WHERE referrer_user_id='phase6-referrer')=1 THEN 1 ELSE 0 END;
+INSERT INTO phase6_assertions SELECT CASE WHEN (SELECT COUNT(*) FROM referral_attributions WHERE referred_telegram_id='990000000062')=1 THEN 1 ELSE 0 END;
+INSERT INTO phase6_assertions SELECT CASE WHEN (SELECT COUNT(*) FROM referral_stage_events WHERE referral_id=(SELECT id FROM referral_attributions WHERE referred_telegram_id='990000000062') AND stage='qualified')=1 THEN 1 ELSE 0 END;
+INSERT INTO phase6_assertions SELECT CASE WHEN (SELECT COUNT(*) FROM reward_ledger WHERE idempotency_key LIKE 'phase6:stage:qualified:%')=2 THEN 1 ELSE 0 END;
+INSERT INTO phase6_assertions SELECT CASE WHEN COALESCE((SELECT balance FROM wallet_balances WHERE user_id='phase6-referrer' AND currency='TONBYT'),0)=238 THEN 1 ELSE 0 END;
+INSERT INTO phase6_assertions SELECT CASE WHEN COALESCE((SELECT balance FROM wallet_balances WHERE user_id='phase6-referrer' AND currency='BYT_POINTS'),0)=24 THEN 1 ELSE 0 END;
 
 INSERT INTO phase6_assertions
 SELECT CASE WHEN
@@ -139,4 +136,4 @@ SELECT CASE WHEN
  AND (SELECT COUNT(*) FROM reward_ledger WHERE reward_type='referral_commission' AND source_reference='phase6-core-cycle-001' AND currency='BYT_POINTS')=0
  THEN 1 ELSE 0 END;
 SELECT rowid AS assertion_number, ok FROM phase6_assertions ORDER BY rowid;
-SELECT CASE WHEN COUNT(*)=5 AND MIN(ok)=1 THEN 'PASS: Phase 6 direct referral attribution, active-stage timing, idempotency and Founders defaults' ELSE 'FAIL: Phase 6 acceptance' END AS phase6_acceptance FROM phase6_assertions;
+SELECT CASE WHEN COUNT(*)=10 AND MIN(ok)=1 THEN 'PASS: Phase 6 direct referral attribution, active-stage timing, idempotency and Founders defaults' ELSE 'FAIL: Phase 6 acceptance' END AS phase6_acceptance FROM phase6_assertions;
