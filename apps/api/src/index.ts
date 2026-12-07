@@ -25,6 +25,10 @@ app.use("/api/*",async(c,next)=>{const start=Date.now();const requestId=crypto.r
 app.onError((err,c)=>{console.error(JSON.stringify({level:"error",event:"api_error",path:new URL(c.req.url).pathname,message:err.message}));return c.json({error:"Internal server error"},500);});
 app.use("/api/*",async(c,next)=>{
  const path=new URL(c.req.url).pathname;
+ if(path.startsWith("/api/admin/")&&(/\/tasks\/submissions\/[^/]+\/review$/.test(path)||/\/founders\/reviews\/[^/]+$/.test(path))){
+  const paused=await c.env.DB.prepare("SELECT enabled FROM admin_platform_controls WHERE control_key='platform_paused'").first<{enabled:number}>();
+  if(paused?.enabled===1)return c.json({error:"Reward approvals are paused by the platform owner.",code:"PLATFORM_PAUSED"},503);
+ }
  if(c.req.method==="GET"||path.startsWith("/api/admin/")||path==="/api/telegram/webhook"){await next();return;}
  const feature=path.startsWith("/api/core/")?"core_enabled":path.startsWith("/api/checkins/")?"checkins_enabled":path.startsWith("/api/tasks/")?"tasks_enabled":path.startsWith("/api/referrals/")||path.startsWith("/api/founders/")?"referrals_enabled":path.startsWith("/api/mystery-boxes/")?"mystery_vaults_enabled":null;
  if(!feature){await next();return;}
