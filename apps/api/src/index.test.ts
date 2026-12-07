@@ -37,7 +37,7 @@ function createDatabase() {
       let values: unknown[] = [];
       return {
         bind(...args: unknown[]) { values = args; return this; },
-        async all() { if(sql.includes("admin_platform_controls"))return {results:[{control_key:"platform_paused",enabled:platformPaused?1:0},{control_key:"core_enabled",enabled:1}]}; return { results: [] }; },
+        async all() { if(sql.includes("admin_platform_controls"))return {results:[{control_key:"platform_paused",enabled:platformPaused?1:0},{control_key:"core_enabled",enabled:1},{control_key:"notifications_enabled",enabled:1}]}; return { results: [] }; },
         async run() {
           if (sql.startsWith("INSERT INTO admin_support_cases")) supportInserts.push(values);
           if (sql.startsWith("UPDATE users SET display_name=")) {
@@ -102,6 +102,26 @@ describe("authenticated profile endpoints", () => {
     const body = await response.json() as { user: { display_name: string; onboarding_completed_at: string | null } };
     expect(body.user.display_name).toBe("Taylor Updated");
     expect(body.user.onboarding_completed_at).toBeNull();
+  });
+
+  it("denies viewer access to notification authoring, dispatch and risk scans", async () => {
+    const token=await createAdminSession({sub:"admin-1",email:"viewer@example.test",role:"viewer"},secret);
+    const headers={"Content-Type":"application/json",Authorization:`Bearer ${token}`};
+    const campaign=await app.fetch(new Request("https://tonbyt.test/api/admin/notification-campaigns",{method:"POST",headers,body:JSON.stringify({title:"Test notice",message:"This is an operational test notice."})}),env as never);
+    expect(campaign.status).toBe(403);
+    const dispatch=await app.fetch(new Request("https://tonbyt.test/api/admin/notification-campaigns/campaign-1/dispatch",{method:"POST",headers}),env as never);
+    expect(dispatch.status).toBe(403);
+    const scan=await app.fetch(new Request("https://tonbyt.test/api/admin/risk-signals/scan",{method:"POST",headers}),env as never);
+    expect(scan.status).toBe(403);
+  });
+
+  it("blocks owner notification dispatch while the platform is paused", async () => {
+    db.admin.role="owner";db.admin.email="owner@example.test";db.platformPaused=true;
+    const token=await createAdminSession({sub:"admin-1",email:"owner@example.test",role:"owner"},secret);
+    const response=await app.fetch(new Request("https://tonbyt.test/api/admin/notification-campaigns/campaign-1/dispatch",{
+      method:"POST",headers:{Authorization:`Bearer ${token}`},
+    }),env as never);
+    expect(response.status).toBe(423);
   });
 
   it("enforces the emergency platform pause on reward-bearing member actions", async () => {
