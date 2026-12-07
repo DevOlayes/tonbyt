@@ -641,6 +641,7 @@ function App() {
 
       {screen === "onboarding" && (
         <section className="welcome-panel onboarding-panel">
+          <TonbytMotionIllustration variant="welcome" />
           <p className="eyebrow">A GOOD PLACE TO START</p>
           <h1>First, what should<br />we call you?</h1>
           <p className="supporting-copy">TONBYT is a Telegram-native identity-discovery, engagement and rewards community. Set up your profile to begin; you can change your display name whenever you like.</p>
@@ -825,6 +826,7 @@ function App() {
           </button>
           {identity && (
             <section className="identity-card" aria-labelledby="identity-title">
+              <TonbytMotionIllustration variant="journey" />
               <div className="participation-card-heading">
                 <div className="visual-section-heading"><TonbytIcon name="sparkles" size={19}/><div><p className="eyebrow">TELEGRAM IDENTITY DISCOVERY</p><h2 id="identity-title">Your Seniority</h2></div></div>
                 <span className="participation-status">{identity.seniority.status === "estimated" ? "ID ESTIMATE" : "PENDING"}</span>
