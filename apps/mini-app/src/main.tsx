@@ -582,21 +582,17 @@ function App() {
 
   return (
     <main className="app-shell">
-      <header className="app-header">
+      {screen !== "loading" && <header className="app-header">
         <img className="brand-logo-header" src="/brand/tonbyt-logo-white.png" alt="TONBYT" />
         <div className="brand-copy"><strong>TONBYT</strong><span>YOUR COMMUNITY. YOUR JOURNEY.</span></div>
-        {user && screen !== "loading" && screen !== "error" && (
+        {user && screen !== "error" && (
           <button className="header-avatar" aria-label="Open profile" onClick={() => { setError(""); setNotice(""); setScreen("profile"); }}>{initials}</button>
         )}
-      </header>
+      </header>}
 
       {screen === "loading" && (
-        <section className="welcome-panel centered">
-          <div className="brand-orbit brand-orbit-logo"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT" /></div>
-          <p className="eyebrow">WELCOME TO TONBYT</p>
-          <h1>Your next chapter<br />starts here.</h1>
-          <p className="supporting-copy">Connecting your Telegram account securely…</p>
-          <div className="loading-track"><span /></div>
+        <section className="logo-loading-screen" role="status" aria-label="Loading TONBYT">
+          <img src="/brand/tonbyt-logo-white.png" alt="TONBYT" />
         </section>
       )}
 
@@ -641,23 +637,23 @@ function App() {
       )}
 
       {screen === "onboarding" && (
-        <section className="welcome-panel onboarding-panel">
-          <TonbytMotionIllustration variant="welcome" />
+        <section className="welcome-panel onboarding-panel onboarding-compact">
+          <div className="onboarding-fingerprint" aria-hidden="true">
+            <svg viewBox="0 0 72 72" focusable="false">
+              <path d="M36 9C22 9 12 19 12 33c0 7 2 12 2 19M36 17c-9 0-16 7-16 16 0 8 2 13 2 20M36 25c-5 0-9 4-9 9 0 9 1 14 0 20M36 9c14 0 24 10 24 24 0 8-2 14-5 21M36 17c9 0 16 7 16 16 0 8-2 14-4 21M36 25c5 0 9 4 9 9 0 8-1 14-3 20" />
+              <path d="M36 33v9c0 7-1 13-3 19" />
+            </svg>
+          </div>
           <p className="eyebrow">WELCOME TO TONBYT</p>
-          <h1>Discover. Connect.<br />Earn.</h1>
+          <h1>Discover. Connect. Earn.</h1>
           <p className="supporting-copy">Your Telegram identity. Your TONBYT journey.</p>
           <div className="onboarding-overview">
-            <div><TonbytIcon name="sparkles" size={20}/><strong>Discover your identity</strong><span>Explore your Telegram profile.</span></div>
-            <div><TonbytIcon name="core" size={20}/><strong>TONBYT Core</strong><span>Activate an 8-hour earning cycle.</span></div>
-            <div><TonbytIcon name="vault" size={20}/><strong>Your rewards</strong><span>Earn TONBYT and BYT Points.</span></div>
-            <div><TonbytIcon name="referrals" size={20}/><strong>Community</strong><span>Complete tasks. Invite friends.</span></div>
+            <div><span className="onboarding-item-icon identity-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9c0 2.7 1.2 5.2 3.2 6.9M12 6a6 6 0 0 0-6 6c0 3 1 4.7 1.2 7M12 9a3 3 0 0 0-3 3c0 3.5.2 5.1-.4 7M12 3a9 9 0 0 1 9 9c0 3-1 5.8-2.4 8M12 6a6 6 0 0 1 6 6c0 3-.5 5.5-1.5 8M12 9a3 3 0 0 1 3 3c0 3-.3 5.5-1 7" /></svg></span><strong>Telegram identity</strong></div>
+            <div><TonbytIcon name="core" size={19}/><strong>TONBYT Score</strong></div>
+            <div><TonbytIcon name="vault" size={19}/><strong>Your rewards</strong></div>
+            <div><TonbytIcon name="referrals" size={19}/><strong>Community</strong></div>
           </div>
-          <form className="profile-form" onSubmit={saveProfile}>
-            <div className="telegram-profile-preview">
-              <span className="field-hint">CONTINUE AS</span>
-              <strong>{name || user?.first_name || "Telegram member"}</strong>
-              <span className="field-hint">Name from your Telegram profile</span>
-            </div>
+          <form className="profile-form onboarding-continue" onSubmit={saveProfile}>
             {error && <p className="form-error" role="alert">{error}</p>}
             <button className="primary-button" disabled={busy || name.trim().length < 2}>{busy ? "Setting up…" : "Continue"} <span>→</span></button>
           </form>
