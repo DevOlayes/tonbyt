@@ -229,3 +229,29 @@ Phase C implementation status — source-level visual pass complete:
 Phase C implementation exit: the Tasks and Community source-level visual rollout is complete and is ready to hand off to the next planned feature group, **Referrals and Founders**. Owner physical Telegram rendering and acceptance remain deferred until the overall visual build is finished.
 
 Verification record: GitHub Actions CI run **47872004549** completed successfully. Dependency installation, the dependency-audit report step, `npm run typecheck`, Phase 5/6/7/8 D1 migrations and acceptance smoke, `npm run test`, and `npm run build:deploy` all passed. The separate development-only Worker deployment also completed successfully after its target guard and D1 baseline checks. The deployed API smoke checks for Phase 1/4 and Phase 8 completed successfully. These automated checks do not replace the owner's deferred physical Telegram visual review. No task, challenge, verification, eligibility, reward, API or claim logic was intentionally changed.
+
+## 13. Next rollout stage — Referrals and Founders
+
+Working label: **Phase D** (tracking label only; feature order follows Section 9).
+
+Scope:
+- Apply the shared TONBYT icon and card system to the direct-referral dashboard, referral invitation controls, direct-member list, qualification milestones and weekly referral leaderboard.
+- Refine the Founders campaign panel, original Founder feature art, eligibility requirement states, campaign status/timing, tier rewards, approved badge and review feedback.
+- Preserve one-level direct referrals, the existing 8% commission rule and eligible collected-Core earnings basis, all referral qualification/activation/active definitions, milestone counts and reward values, Founder tier thresholds and rewards, campaign dates/open state, qualification review rules, endpoints and action handlers.
+- Keep the existing direct-referral structure; do not introduce multi-level referrals or change the programme mechanics.
+- Retain the existing no-deposit wallet-connection wording and the existing caveat that undefined financial benefits are not promised.
+
+Initial implementation recorded:
+- [x] Add shared Lucide icons to Referrals and Founders section headings.
+- [x] Present referral summary values in a compact responsive metric grid.
+- [x] Refine the referral invitation action and generated-link presentation.
+- [x] Add semantic visual treatment for direct-member status, referral milestones and weekly leaderboard rows.
+- [x] Distinguish achieved referral milestones visually without changing their claimed state.
+- [x] Use the original TONBYT Founder feature artwork and shared Founder icon treatment.
+- [x] Refine Founder campaign open/closed state, eligibility requirement states, tier reward rows, badge and review feedback.
+- [x] Add referral and weekly leaderboard empty states.
+- [x] Add compact-screen and reduced-motion styling.
+
+Phase D implementation status: the initial source-level Referrals and Founders visual pass is in progress. Remaining work is source-level review of all existing status and data states, automated checks, and final documentation before the stage can be declared complete. Physical Telegram rendering and owner visual acceptance remain deferred until the overall visual build is finished.
+
+Verification boundary: no new Phase D CI run has yet been confirmed for these commits. No local CLI build/typecheck/browser rendering or Telegram WebView run has been performed for this stage. No referral, commission, milestone, Founder eligibility, campaign, review, reward, API or claim logic was intentionally changed.
