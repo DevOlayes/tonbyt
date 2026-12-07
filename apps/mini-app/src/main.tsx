@@ -3,6 +3,7 @@ import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI }
 import ReactDOM from "react-dom/client";
 import "./style.css";
 import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
+import { TonbytIcon } from "./components/visual/TonbytIcon";
 
 declare global {
   interface Window {
@@ -687,6 +688,7 @@ function App() {
           </section>
           <section className="participation-card" id="founders-tab" aria-labelledby="founders-title">
             <div className="participation-card-heading"><div><p className="eyebrow">TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">Founders</h2></div><span className="participation-status">{foundersData?.campaign?.open?"CAMPAIGN OPEN":"CAMPAIGN CLOSED"}</span></div>
+            <TonbytFeatureArt variant="founders" className="founders-feature-art" />
             <p className="participation-disclaimer">{foundersData?.campaign?.name ?? "TONBYT Founding Whitelist"} · {foundersData?.qualifiedReferrals ?? 0} qualified direct referrals.</p>
             <p className="participation-disclaimer">Wallet connection does not require a deposit. Founders benefits include Founding Member status, an exclusive badge, early access to selected future features, eligibility for any formally established founding allocation, higher-tier campaign access, selected event priority and recognition. Undefined financial benefits are not promised.</p>
             {foundersData?.review?.status==="approved"&&<div className="participation-detail"><span>🏅 Founding Member badge</span><strong>{(foundersData.tiers??[]).find((tier:any)=>tier.tier_key===foundersData.review.tier_key)?.display_name??"Approved"}</strong></div>}
@@ -921,7 +923,7 @@ function App() {
 
       {screen === "home" && user && (
         <nav className="main-tab-nav" aria-label="Main navigation">
-          {([["home","Home","home-tab"],["tasks","Tasks","tasks-tab"],["referrals","Referrals","referrals-tab"],["leaderboard","Leaderboard","leaderboard-tab"],["founders","Founders","founders-tab"],["support","Support","support-tab"]] as const).map(([key,label,target])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});}}>{label}</button>)}
+          {([["home","Home","home-tab","home"],["tasks","Tasks","tasks-tab","tasks"],["referrals","Referrals","referrals-tab","referrals"],["leaderboard","Leaderboard","leaderboard-tab","leaderboard"],["founders","Founders","founders-tab","founders"],["support","Support","support-tab","support"]] as const).map(([key,label,target,icon])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});}}><TonbytIcon name={icon} size={17}/><span>{label}</span></button>)}
         </nav>
       )}
 
