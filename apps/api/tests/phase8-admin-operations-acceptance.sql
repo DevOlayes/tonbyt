@@ -24,6 +24,7 @@ UPDATE admin_support_cases SET status='resolved',resolution='Resolved during acc
 INSERT INTO phase8_assertions SELECT CASE WHEN status='resolved' AND assigned_to='phase8-admin' AND resolved_at IS NOT NULL THEN 1 ELSE 0 END FROM admin_support_cases WHERE id='phase8-case-1';
 
 INSERT INTO phase8_assertions SELECT CASE WHEN COUNT(*)=1 THEN 1 ELSE 0 END FROM admin_platform_controls WHERE control_key IN ('core_enabled','checkins_enabled','tasks_enabled','referrals_enabled','mystery_vaults_enabled','notifications_enabled');
-CREATE TEMP TABLE phase8_assert_guard(ok INTEGER NOT NULL CHECK(ok=1));
+CREATE TABLE IF NOT EXISTS phase8_assert_guard(ok INTEGER NOT NULL CHECK(ok=1));
+DELETE FROM phase8_assert_guard;
 INSERT INTO phase8_assert_guard SELECT CASE WHEN COUNT(*)=7 AND MIN(ok)=1 THEN 1 ELSE 0 END FROM phase8_assertions;
 SELECT 'PHASE8_ACCEPTANCE_OK' AS phase8_result FROM phase8_assert_guard;
