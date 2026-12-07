@@ -261,4 +261,28 @@ Phase D implementation status — source-level visual pass complete:
 
 Phase D implementation exit: the Referrals and Founders source-level visual rollout is complete and is ready to hand off to the next planned feature group, **Leaderboard, Profile and Navigation**. Physical Telegram rendering and owner visual acceptance remain deferred until the overall visual build is finished.
 
-Verification record: the first Phase D CI run identified two references to an icon name not exported by the shared TONBYT icon wrapper. Both presentation references were corrected to the existing `referrals` icon; no icon component or project setup was changed. Fresh GitHub Actions CI run **47872962463** completed its validation job successfully: dependency installation, dependency-audit report step, `npm run typecheck`, Phase 5/6/7/8 D1 migrations and acceptance smoke, `npm run test`, and `npm run build:deploy` all passed. The separate development-only Worker deployment job was still running at the time of this note. No referral, commission, milestone, Founder eligibility, campaign, review, reward, API or claim logic was intentionally changed.
+Verification record: the first Phase D CI run identified two references to an icon name not exported by the shared TONBYT icon wrapper. Both presentation references were corrected to the existing `referrals` icon; no icon component or project setup was changed. Fresh GitHub Actions CI run **47872962463** completed successfully: dependency installation, dependency-audit report step, `npm run typecheck`, Phase 5/6/7/8 D1 migrations and acceptance smoke, `npm run test`, and `npm run build:deploy` all passed. The development-only Worker deployment and its follow-up deployed API smoke checks (Phase 1/4 and Phase 8) also completed successfully. No referral, commission, milestone, Founder eligibility, campaign, review, reward, API or claim logic was intentionally changed.
+
+## 14. Next rollout stage — Leaderboard, Profile and Navigation
+
+Working label: **Phase E** (tracking label only; feature order follows Section 9).
+
+Scope:
+- Apply the shared TONBYT visual system to community and challenge leaderboard rows, top-rank markers and empty states.
+- Refine the member profile hero, account-details panel, edit form presentation and back-navigation control.
+- Complete the main six-destination navigation polish using the existing shared Lucide icons, active state, keyboard focus, compact layout and Telegram safe-area spacing.
+- Preserve leaderboard data and rank ordering, profile fields and save flow, tab destinations, scroll targets, selected-tab state and all existing navigation behaviour.
+- Do not add or remove destinations, alter the six-tab information architecture or change account/profile data.
+
+Initial implementation recorded:
+- [x] Add the shared leaderboard icon to the rankings heading.
+- [x] Refine community and challenge rank rows and visually distinguish top-three entries.
+- [x] Add empty states for both leaderboard collections.
+- [x] Add shared profile iconography to the member label and account-details heading.
+- [x] Refine profile hero, account-details surfaces and edit-form surroundings.
+- [x] Refine active, hover and keyboard-focus states for the existing six-item navigation without changing its destinations or click behaviour.
+- [x] Retain responsive layout and reduced-motion support.
+
+Phase E implementation status: the initial source-level Leaderboard/Profile/Navigation visual pass is in progress. Remaining work is source-level review and automated CI verification before declaring the stage complete. Physical Telegram rendering and owner visual acceptance remain deferred until the overall visual build is finished.
+
+Verification boundary: no new Phase E CI result has yet been confirmed for these commits. No leaderboard, profile, tab-navigation, account, rank, API or save logic was intentionally changed.
