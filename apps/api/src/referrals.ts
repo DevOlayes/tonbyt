@@ -65,7 +65,14 @@ export async function attachPendingReferral(db:Db,telegramId:string,userId:strin
  return (result.meta.changes??0)>0;
 }
 
+async function referralRewardsEnabled(db:Db):Promise<boolean>{
+ const rows=await db.prepare("SELECT control_key,enabled FROM admin_platform_controls WHERE control_key IN ('platform_paused','referrals_enabled')").all<{control_key:string;enabled:number}>();
+ const values=new Map((rows.results??[]).map(x=>[x.control_key,x.enabled]));
+ return values.get("platform_paused")!==1&&values.get("referrals_enabled")!==0;
+}
+
 export async function evaluateReferralForUser(db:Db,referredUserId:string) {
+  if(!await referralRewardsEnabled(db))return {evaluated:false,stages:[] as string[]};
  const referral=await db.prepare("SELECT r.id,r.referrer_user_id,r.referred_user_id,r.qualified_at,r.first_core_activated_at,r.active_at,u.onboarding_completed_at FROM referral_attributions r JOIN users u ON u.id=r.referred_user_id WHERE r.referred_user_id=? AND r.attribution_status='attributed'").bind(referredUserId).first<Attribution&{onboarding_completed_at:string|null}>();
  if(!referral)return {evaluated:false,stages:[] as string[]};
  const completed:string[]=[];
@@ -108,6 +115,7 @@ export async function evaluateReferralForUser(db:Db,referredUserId:string) {
 }
 
 export async function awardReferralMilestones(db:Db,userId:string) {
+  if(!await referralRewardsEnabled(db))return {qualifiedReferrals:0,awardedMilestones:[] as number[]};
  const row=await db.prepare("SELECT COUNT(*) AS total FROM referral_attributions WHERE referrer_user_id=? AND qualified_at IS NOT NULL").bind(userId).first<{total:number}>();
  const total=row?.total??0;
  const awarded:number[]=[];
@@ -124,6 +132,7 @@ export async function awardReferralMilestones(db:Db,userId:string) {
 
 export function calculateReferralCommission(collectedAmount:number) { return Number.isSafeInteger(collectedAmount)&&collectedAmount>0?Math.round(collectedAmount*0.08):0; }
 export async function creditReferralCommission(db:Db,referredUserId:string,cycleId:string,collectedAmount:number) {
+  if(!await referralRewardsEnabled(db))return {credited:false,amount:0};
  if(!Number.isSafeInteger(collectedAmount)||collectedAmount<=0)return {credited:false,amount:0};
  const referral=await db.prepare("SELECT referrer_user_id,first_core_activated_at FROM referral_attributions WHERE referred_user_id=? AND attribution_status='attributed'").bind(referredUserId).first<{referrer_user_id:string;first_core_activated_at:string|null}>();
  if(!referral?.first_core_activated_at)return {credited:false,amount:0};
@@ -170,6 +179,7 @@ export async function getFoundersStatus(db:Db,userId:string) {
 }
 
 export async function requestFoundersReview(db:Db,userId:string) {
+ if(!await referralRewardsEnabled(db))return {ok:false as const,reason:"referrals_paused" as const};
  const status=await getFoundersStatus(db,userId);
  if(!status.canRequestReview||!status.eligibleTier)return {ok:false as const,reason:"founders_requirements_not_met" as const};
  const row=await db.prepare("INSERT INTO founders_qualification_reviews(user_id,tier_key,status) VALUES(?,?,'pending') ON CONFLICT(user_id,tier_key) DO UPDATE SET status='pending',review_reason=NULL,reviewed_by=NULL,reviewed_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE founders_qualification_reviews.status='rejected' RETURNING id,status").bind(userId,status.eligibleTier.key).first<{id:string;status:string}>();
@@ -183,6 +193,7 @@ export async function reviewFoundersQualification(db:Db,reviewId:string,adminId:
   await db.prepare("UPDATE founders_qualification_reviews SET status='rejected',review_reason=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind((reason??"").slice(0,1000)||"Requirements could not be verified.",adminId,reviewId).run();
   return {ok:true as const,status:"rejected" as const};
  }
+ if(!await referralRewardsEnabled(db))return {ok:false as const,reason:"referrals_paused" as const};
  const [campaign,tierRow,count,identity,channel,wallet]=await Promise.all([
   db.prepare("SELECT enabled,starts_at,ends_at FROM founders_campaign_settings WHERE id='default'").first<{enabled:number;starts_at:string|null;ends_at:string|null}>(),
   db.prepare("SELECT tier_key,qualified_referrals_required,tonbyt_reward,byt_points_reward,enabled FROM founders_tiers WHERE tier_key=?").bind(row.tier_key).first<{tier_key:string;qualified_referrals_required:number;tonbyt_reward:number;byt_points_reward:number;enabled:number}>(),
