@@ -649,7 +649,7 @@ app.get("/api/admin/analytics",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"dashboard.read"))return c.json({error:"Forbidden"},403);
  const from=c.req.query("from")??new Date(Date.now()-30*86400000).toISOString().slice(0,10);
  const to=c.req.query("to")??new Date().toISOString().slice(0,10);
- const validDate=(v:string)=>/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v;
+ const validDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v;
  if(!validDate(from)||!validDate(to)||from>to)return c.json({error:"Provide a valid date range"},400);
  const startAt=from+" 00:00:00",endAt=to+" 23:59:59";
  const [users,rewards,tasks,referrals,vaults,checkins,core]=await Promise.all([
