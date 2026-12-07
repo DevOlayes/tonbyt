@@ -123,13 +123,12 @@ app.post("/api/telegram/webhook",async c=>{
    body:JSON.stringify({chat_id:chatId,text:"TONBYT helps you discover your Telegram identity and participate in the TONBYT community. Open the Mini App to continue.",reply_markup:replyMarkup})
   });
  }else{
-  // Telegram fetches the public Worker static asset directly. This avoids
-  // multipart forwarding edge cases while keeping the image, caption and keyboard
-  // in one sendPhoto request.
-  const photoUrl="https://tonbyt-api-dev.kyledicks2002.workers.dev/tonbyt-welcome.png";
-  response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendPhoto",{
+  // Telegram fetches the public Worker GIF asset directly so the bot
+  // welcome uses the approved animated TONBYT artwork.
+  const animationUrl="https://tonbyt-api-dev.kyledicks2002.workers.dev/welcome.gif";
+  response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendAnimation",{
    method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({chat_id:chatId,photo:photoUrl,caption:welcome,reply_markup:replyMarkup})
+   body:JSON.stringify({chat_id:chatId,animation:animationUrl,caption:welcome,reply_markup:replyMarkup})
   });
  }
  const telegramBody=await response.clone().text();
