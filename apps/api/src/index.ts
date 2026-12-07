@@ -114,7 +114,7 @@ app.post("/api/telegram/webhook",async c=>{
  }
  const miniAppUrl=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
  const welcome="Welcome to TONBYT.\n\nDiscover your Telegram identity, explore TONBYT Core, earn BYT Points through eligible activities, and connect with the community.\n\nOpen TONBYT to begin. Your Telegram account must meet the minimum three-month eligibility requirement before onboarding can be completed.";
- const replyMarkup={inline_keyboard:[[{text:"Open TONBYT",web_app:{url:miniAppUrl}}]]};
+ const replyMarkup={inline_keyboard:[[{text:"Open TONBYT",style:"primary",web_app:{url:miniAppUrl}}]]};
  let response:Response;
  if(command==="/help"){
   response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendMessage",{
