@@ -73,6 +73,15 @@ describe("authenticated profile endpoints", () => {
     env = { DB: db, SESSION_SECRET: secret, TELEGRAM_BOT_TOKEN: "test-bot-token" };
   });
 
+  it("sets baseline browser security headers on API responses", async () => {
+    const response = await app.fetch(new Request("https://tonbyt.test/api/profile", { method: "PATCH" }), env as never);
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(response.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
+    expect(response.headers.get("Permissions-Policy")).toBe("camera=(), microphone=(), geolocation=()");
+    expect(response.headers.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
+    expect(response.headers.get("Strict-Transport-Security")).toContain("max-age=31536000");
+  });
+
   it("requires a valid Telegram session", async () => {
     const response = await app.fetch(new Request("https://tonbyt.test/api/profile", {
       method: "PATCH",
