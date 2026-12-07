@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
+import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
 
 declare global {
   interface Window {
@@ -710,7 +711,7 @@ function App() {
               {(!mysteryBoxes?.catalogue?.tiers?.length)&&<p className="participation-disclaimer">The TONBYT Mystery Vault is currently unavailable.</p>}
               <div className="vault-tier-grid">
                 {(mysteryBoxes?.catalogue?.tiers??[]).map((tier:any)=><article className={`vault-tier-card vault-tier-${({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,string>)[tier.tier_key]??"spark"}`} key={tier.tier_key}>
-                  <div className="vault-art" aria-hidden="true"><span className="vault-art-lid"/><span className="vault-art-body"/><span className="vault-art-ribbon"/></div>
+                  <TonbytFeatureArt variant="vault" tier={({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,"spark"|"pulse"|"orbit"|"nova">)[tier.tier_key]??"spark"} />
                   <strong className="vault-tier-name">{tier.display_name}</strong>
                   <p className="vault-tier-price">{tier.price_byt_points.toLocaleString()} <span>BYT Points</span></p>
                   <details className="vault-odds"><summary>Published reward odds</summary><p>Small {tier.outcomes.find((o:any)=>o.outcome_key==="small")?.probability_percent}% · Medium {tier.outcomes.find((o:any)=>o.outcome_key==="medium")?.probability_percent}% · Large {tier.outcomes.find((o:any)=>o.outcome_key==="large")?.probability_percent}% · Boost {tier.outcomes.find((o:any)=>o.outcome_key==="boost")?.probability_percent}% · Jackpot {tier.outcomes.find((o:any)=>o.outcome_key==="jackpot")?.probability_percent}%</p></details>
@@ -771,8 +772,8 @@ function App() {
             <section className="participation-card core-card" aria-labelledby="core-title">
               <div className="participation-card-heading"><div><p className="eyebrow">TONBYT CORE</p><h2 id="core-title">Your earning cycle</h2></div><span className="participation-status">{core.cycle?.status === "ready" || core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE" : "STARTER"}</span></div>
               <div className="core-vessel" role="img" aria-label={core.cycle ? Math.round((core.progressSeconds / core.cycleDurationSeconds) * 100) + " percent cycle progress" : "TONBYT Core vessel"}>
+                <TonbytFeatureArt variant="core" />
                 <div className="core-vessel-liquid" style={{ height: coreProgressPercent + "%" }} />
-                <span>◇</span>
               </div>
               <div className="participation-tenure"><span className="participation-metric">{core.accumulated.toLocaleString()}</span><span className="participation-metric-label">TONBYT accumulated</span></div>
               <div className="participation-detail"><span>Core level</span><strong>{core.level}</strong></div>
