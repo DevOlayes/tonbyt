@@ -62,6 +62,8 @@ function App() {
   const [riskReviews,setRiskReviews]=useState<any[]>([]);
   const [supportCases,setSupportCases]=useState<any[]>([]);
   const [riskDraft,setRiskDraft]=useState({subjectType:"user",subjectId:"",reason:""});
+  const [adminUsers,setAdminUsers]=useState<any[]>([]);
+  const [newAdmin,setNewAdmin]=useState({email:"",password:"",role:"support"});
 
   const load = async (session: string) => {
     const headers = { Authorization: "Bearer " + session };
@@ -89,6 +91,7 @@ function App() {
       const casesResponse=await fetch(API+"/api/admin/support-cases",{headers});if(casesResponse.ok){const d=await casesResponse.json();setSupportCases(d.cases??[]);}
     }
     if (adminData.admin.role === "owner") {
+      const adminUsersResponse=await fetch(API+"/api/admin/admins",{headers});if(adminUsersResponse.ok){const d=await adminUsersResponse.json();setAdminUsers(d.admins??[]);}
       const controlsResponse=await fetch(API+"/api/admin/platform-controls",{headers});if(controlsResponse.ok){const d=await controlsResponse.json();setPlatformControls(d.controls??[]);}
       const auditResponse=await fetch(API+"/api/admin/audit-log?limit=40",{headers});if(auditResponse.ok){const d=await auditResponse.json();setAuditEntries(d.entries??[]);}
       const configHistoryResponse=await fetch(API+"/api/admin/config-history",{headers});if(configHistoryResponse.ok){const d=await configHistoryResponse.json();setAuditEntries(old=>[...(d.history??[]).map((x:any)=>({...x,action:"config."+x.config_key,resource_type:"configuration",admin_email:x.admin_email})),...old].slice(0,80));}
@@ -121,6 +124,9 @@ function App() {
   }, []);
 
 
+
+  const createAdminUser=async()=>{const response=await fetch(API+"/api/admin/admins",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(newAdmin)});const data=await response.json();if(!response.ok){setError(data.error??"Unable to create administrator.");return;}const refreshed=await fetch(API+"/api/admin/admins",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const d=await refreshed.json();setAdminUsers(d.admins??[]);}setNewAdmin({email:"",password:"",role:"support"});setNotice("Administrator account created.");};
+  const updateAdminUser=async(item:any,active:boolean)=>{const response=await fetch(API+"/api/admin/admins/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({active})});const data=await response.json();if(!response.ok){setError(data.error??"Unable to update administrator.");return;}setAdminUsers(old=>old.map(x=>x.id===item.id?{...x,is_active:active?1:0}:x));setNotice("Administrator access updated.");};
   const updatePlatformControl=async(key:string,enabled:boolean)=>{
     setError("");setNotice("");
     const reason=(controlReasons[key]??"").trim();if(reason.length<5){setError("Add a reason (at least 5 characters) before changing a platform control.");return;}
@@ -640,6 +646,18 @@ function App() {
         {admin.role==="owner"&&<article className="panel">
           <div className="panel-heading"><div><p className="eyebrow">GOVERNANCE</p><h2>Audit and configuration history</h2><p className="muted">Recent administrator actions and recorded configuration changes.</p></div><span className="count-pill">{auditEntries.length} records</span></div>
           <div className="table-wrap"><table><thead><tr><th>WHEN</th><th>ADMIN</th><th>ACTION</th><th>RESOURCE</th></tr></thead><tbody>{auditEntries.slice(0,80).map((item:any,i:number)=><tr key={item.id??i}><td>{item.created_at?new Date(item.created_at+"Z").toLocaleString():"—"}</td><td>{item.admin_email??"—"}</td><td>{item.action}</td><td>{item.resource_type??item.config_key??"—"}</td></tr>)}{!auditEntries.length&&<tr><td colSpan={4} className="empty-state">No audit entries yet.</td></tr>}</tbody></table></div>
+        </article>}
+
+
+        {admin.role==="owner"&&<article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">OWNER ONLY · ACCESS GOVERNANCE</p><h2>Administrator accounts</h2><p className="muted">Create and deactivate operator accounts. Owner accounts are protected from deactivation or role changes.</p></div><span className="count-pill">{adminUsers.filter(x=>x.is_active===1).length} active</span></div>
+          <div className="core-setting-grid">
+            <label>Email address<input type="email" value={newAdmin.email} onChange={e=>setNewAdmin(old=>({...old,email:e.target.value}))}/></label>
+            <label>Temporary password<input type="password" minLength={12} value={newAdmin.password} onChange={e=>setNewAdmin(old=>({...old,password:e.target.value}))} placeholder="At least 12 characters"/></label>
+            <label>Role<select value={newAdmin.role} onChange={e=>setNewAdmin(old=>({...old,role:e.target.value}))}><option value="admin">Admin</option><option value="support">Support</option><option value="viewer">Viewer</option></select></label>
+          </div>
+          <button className="integration-action" disabled={!newAdmin.email.includes("@")||newAdmin.password.length<12} onClick={()=>void createAdminUser()}>Create administrator</button>
+          <div className="table-wrap"><table><thead><tr><th>EMAIL</th><th>ROLE</th><th>STATUS</th><th>LAST LOGIN</th><th>ACCESS</th></tr></thead><tbody>{adminUsers.map((item:any)=><tr key={item.id}><td>{item.email}</td><td>{item.role}</td><td>{item.is_active?"Active":"Disabled"}</td><td>{item.last_login_at??"Never"}</td><td>{item.role!=="owner"&&<button className="secondary-button" onClick={()=>void updateAdminUser(item,item.is_active!==1)}>{item.is_active?"Deactivate":"Activate"}</button>}</td></tr>)}</tbody></table></div>
         </article>}
 
         <footer className="content-footer"><span>TONBYT ADMIN</span><span>PHASE 8 · ADMIN OPERATIONS</span></footer>
