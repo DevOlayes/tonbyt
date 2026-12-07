@@ -798,3 +798,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
   .identity-card,
   .checkin-day { scroll-behavior:auto; }
 }
+
+
+.identity-card > .tonbyt-motion-art { width:min(100%,168px); margin:0 auto 8px; }
+.identity-card > .tonbyt-motion-art svg { max-height:112px; }
+.identity-card > .tonbyt-motion-art .art-caption { margin-top:-7px; }
