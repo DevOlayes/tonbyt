@@ -2312,3 +2312,160 @@ button:focus-visible,
 .app-shell > .next-card { display:none !important; }
 .app-shell[data-active-tab="home"] > .success-banner,
 .app-shell[data-active-tab="home"] > .home-error-banner { order:0; }
+
+
+/* Home refresh: TONBYT Core is the hero; only balances retain a full card surface. */
+.app-shell[data-active-tab="home"] > #home-tab {
+  margin: 8px 0 10px;
+}
+.app-shell[data-active-tab="home"] > #rewards-tab {
+  order: 2;
+  margin: 4px 0 16px;
+  padding: 15px 17px;
+  border: 1px solid rgba(106,170,216,.20);
+  border-radius: 18px;
+  background: linear-gradient(145deg,#202e3c,#1d2733 72%);
+  box-shadow: 0 10px 26px rgba(0,0,0,.14);
+}
+.app-shell[data-active-tab="home"] > #rewards-tab .participation-card-heading {
+  margin-bottom: 10px;
+}
+.app-shell[data-active-tab="home"] > #rewards-tab .participation-grid {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+  margin: 0;
+}
+.app-shell[data-active-tab="home"] > #rewards-tab .participation-grid > div {
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.app-shell[data-active-tab="home"] > #rewards-tab .participation-grid strong {
+  font-size: 22px;
+  letter-spacing: -.6px;
+}
+.app-shell[data-active-tab="home"] > #rewards-tab .participation-grid span {
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+.app-shell[data-active-tab="home"] > #core-tab {
+  order: 3;
+  margin: 0 0 18px;
+  padding: 8px 0 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  text-align: center;
+}
+.app-shell[data-active-tab="home"] > #core-tab::before { display:none; }
+.app-shell[data-active-tab="home"] > #core-tab .participation-card-heading {
+  align-items:center;
+  margin: 0 2px 8px;
+  text-align:left;
+}
+.app-shell[data-active-tab="home"] > #core-tab .participation-card-heading h2 {
+  font-size: 21px;
+  letter-spacing: -.7px;
+}
+.app-shell[data-active-tab="home"] > #core-tab .participation-card-heading .eyebrow {
+  margin-bottom: 3px;
+}
+.app-shell[data-active-tab="home"] > #core-tab .core-vessel {
+  width: min(62vw, 224px);
+  height: min(70vw, 260px);
+  min-height: 210px;
+  margin: 12px auto 10px;
+  border-width: 2px;
+  border-radius: 48% 48% 40% 40% / 20% 20% 17% 17%;
+}
+.app-shell[data-active-tab="home"] > #core-tab .core-vessel .tonbyt-feature-art {
+  width: min(58vw, 205px);
+  top: 12px;
+}
+.app-shell[data-active-tab="home"] > #core-tab .participation-tenure {
+  justify-content:center;
+  gap: 8px;
+  padding: 8px 0 12px;
+}
+.app-shell[data-active-tab="home"] > #core-tab .participation-metric {
+  color:#f8f8f8;
+  font-size: clamp(30px,8vw,40px);
+}
+.app-shell[data-active-tab="home"] > #core-tab .participation-metric-label {
+  font-size: 11px;
+}
+.app-shell[data-active-tab="home"] > #core-tab .participation-detail {
+  min-height: 34px;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 0 8px;
+  border-top-color: rgba(255,255,255,.055);
+}
+.app-shell[data-active-tab="home"] > #core-tab .participation-detail span,
+.app-shell[data-active-tab="home"] > #core-tab .participation-detail strong {
+  font-size: 11px;
+}
+.app-shell[data-active-tab="home"] > #core-tab .primary-button {
+  width: min(100%,360px);
+  min-height: 48px;
+  margin: 14px auto 0;
+  border-radius: 14px;
+}
+.app-shell[data-active-tab="home"] > #checkin-tab,
+.app-shell[data-active-tab="home"] > #core-progress-tab,
+.app-shell[data-active-tab="home"] > #auto-claim-tab,
+.app-shell[data-active-tab="home"] > #identity-tab,
+.app-shell[data-active-tab="home"] > #identity-history-tab,
+.app-shell[data-active-tab="home"] > #participation-tab,
+.app-shell[data-active-tab="home"] > #activity-timeline-tab {
+  padding: 13px 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid rgba(255,255,255,.075);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.app-shell[data-active-tab="home"] > #checkin-tab::before,
+.app-shell[data-active-tab="home"] > #core-progress-tab::before,
+.app-shell[data-active-tab="home"] > #auto-claim-tab::before,
+.app-shell[data-active-tab="home"] > #identity-tab::before,
+.app-shell[data-active-tab="home"] > #identity-history-tab::before,
+.app-shell[data-active-tab="home"] > #participation-tab::before,
+.app-shell[data-active-tab="home"] > #activity-timeline-tab::before { display:none; }
+.app-shell[data-active-tab="home"] > #checkin-tab .participation-card-heading,
+.app-shell[data-active-tab="home"] > #core-progress-tab .participation-card-heading,
+.app-shell[data-active-tab="home"] > #auto-claim-tab .participation-card-heading {
+  margin-bottom: 9px;
+}
+.app-shell[data-active-tab="home"] > #checkin-tab .checkin-rewards-strip {
+  gap: 5px;
+}
+.app-shell[data-active-tab="home"] > #checkin-tab .checkin-day {
+  padding: 8px 4px;
+  border-radius: 10px;
+}
+.app-shell[data-active-tab="home"] > #checkin-tab .primary-button {
+  width:100%;
+  min-height:44px;
+}
+.app-shell[data-active-tab="home"] > #core-progress-tab .participation-detail,
+.app-shell[data-active-tab="home"] > #auto-claim-tab .participation-detail {
+  min-height:36px;
+}
+.app-shell[data-active-tab="home"] > #identity-tab .tonbyt-motion-art {
+  max-height:120px;
+}
+.app-shell[data-active-tab="home"] > #activity-timeline-tab {
+  margin-bottom: 8px;
+}
+@media (max-width:380px) {
+  .app-shell[data-active-tab="home"] > #core-tab .core-vessel {
+    width: 190px;
+    height: 218px;
+  }
+}
