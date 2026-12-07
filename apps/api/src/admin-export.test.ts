@@ -4,7 +4,7 @@ import { buildCsv, escapeCsvCell } from "./admin-export";
 describe("admin CSV export safety", () => {
   it.each(["=1+1", "+SUM(A1:A2)", "-2+3", "@SUM(A1)", "\t=1+1", "\r=1+1"])(
     "neutralizes spreadsheet formula/control prefix %s",
-    value => expect(escapeCsvCell(value)).toBe("'"+value.replace(/"/g,'""').replace(/^/,"")+'"')
+    value => expect(escapeCsvCell(value)).toBe('"\''+value.replace(/"/g,'""')+'"')
   );
 
   it("quotes delimiters, line breaks and embedded quotes", () => {
