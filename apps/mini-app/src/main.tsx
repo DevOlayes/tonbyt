@@ -696,7 +696,7 @@ function App() {
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="founders" size={19}/><div><p className="eyebrow">TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">Founders</h2></div></div><span className={"participation-status founders-campaign-status "+(foundersData?.campaign?.open?"is-open":"is-closed")}>{foundersData?.campaign?.open?"CAMPAIGN OPEN":"CAMPAIGN CLOSED"}</span></div>
             <TonbytFeatureArt variant="founders" className="founders-feature-art" />
             <p className="participation-disclaimer">{foundersData?.campaign?.name ?? "TONBYT Founding Whitelist"} · {foundersData?.qualifiedReferrals ?? 0} qualified direct referrals.</p>
-            <p className="participation-disclaimer">Wallet connection does not require a deposit. Founders benefits include Founding Member status, an exclusive badge, early access to selected future features, eligibility for any formally established founding allocation, higher-tier campaign access, selected event priority and recognition. Undefined financial benefits are not promised.</p>
+            <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>About Founders</summary><p>Wallet connection does not require a deposit. Benefits may include Founding Member status, an exclusive badge, early access to selected features, eligibility for any formally established founding allocation, higher-tier campaign access, selected event priority and recognition. Undefined financial benefits are not promised.</p></details>
             {foundersData?.review?.status==="approved"&&<div className="participation-detail founders-badge-row"><span><TonbytIcon name="founders" size={15}/>Founding Member badge</span><strong>{(foundersData.tiers??[]).find((tier:any)=>tier.tier_key===foundersData.review.tier_key)?.display_name??"Approved"}</strong></div>}
             <div className="participation-detail founders-requirement"><span><TonbytIcon name="sparkles" size={14}/>Identity discovery</span><strong className={"founders-requirement-status "+(foundersData?.requirements?.identityDiscovery?"is-complete":"is-required")}>{foundersData?.requirements?.identityDiscovery?"Complete":"Required"}</strong></div>
             <div className="participation-detail founders-requirement"><span><TonbytIcon name="referrals" size={14}/>Official TONBYT channel</span><strong className={"founders-requirement-status "+(foundersData?.requirements?.officialChannel?"is-complete":"is-required")}>{foundersData?.requirements?.officialChannel?"Joined":"Required"}</strong></div>
@@ -714,7 +714,7 @@ function App() {
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="tasks" size={19}/><div><p className="eyebrow">TASKS & COMMUNITY</p><h2 id="tasks-title">Earn through participation</h2></div></div><span className="participation-status">{tasks.length} AVAILABLE</span></div>
             <div className="mystery-box-panel">
               <div className="participation-card-heading"><div><p className="eyebrow">MYSTERY GIFT BOXES</p><h3 style={{margin:0}}>TONBYT Mystery Vault</h3></div><span className="participation-status">{(mysteryBoxes?.bytPoints??0).toLocaleString()} BYT POINTS</span></div>
-              <p className="participation-disclaimer">Use BYT Points to reveal a random TONBYT reward. Check the odds before opening.</p>
+              <p className="participation-disclaimer">Open a Vault with BYT Points. Check the odds first.</p><details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Reward terms</summary><p>Rewards are chance-based and are not guaranteed to return the opening price. Published odds apply to every opening. No guaranteed profit or BYT Points cashback is offered.</p></details>
               {boxNotice&&<div className="vault-result-reveal" role="status"><span className="vault-result-reveal__icon"><TonbytIcon name="sparkles" size={19}/></span><div><span className="eyebrow">REWARD REVEALED</span><p>{boxNotice}</p></div></div>}
               {(!mysteryBoxes?.catalogue?.tiers?.length)&&<p className="participation-disclaimer">The TONBYT Mystery Vault is currently unavailable.</p>}
               <div className="vault-tier-grid">
@@ -733,8 +733,8 @@ function App() {
               <p className="participation-disclaimer">{mysteryBoxes?.testMode?"Development testing mode is enabled. This does not constitute legal approval for a public launch.":"Chance-based rewards remain subject to the project’s legal and regulatory launch review."} No guaranteed profit or BYT Points cashback is offered.</p>
             </div>
             {tasks.length===0?<div className="task-empty-state"><TonbytIcon name="tasks" size={23}/><p className="participation-disclaimer">No tasks available right now. Check back soon.</p></div>:tasks.map(task=><article className="participation-detail task-card" key={task.id}>
-              <div className="task-card-heading"><div className="task-card-title"><TonbytIcon name={task.task_key==="connect_ton_wallet"?"wallet":task.task_key==="first_referral_share"?"share":task.task_key==="join_official_channel"?"referrals":"tasks"} size={18}/><div><strong>{task.title}</strong><p className="participation-disclaimer">{task.description}</p><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div></div><span className={"participation-status task-status task-status-"+task.status}><TonbytIcon name={task.status==="completed"||task.status==="approved"||task.status==="verified"?"check":task.status==="rejected"||task.status==="failed"?"help":task.status==="pending"||task.status==="under_review"||task.status==="submitted"?"clock":"tasks"} size={12}/>{task.status.replaceAll("_"," ").toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer task-review-note">Review note: {task.review_reason}</p>}</div>
-              <p className="participation-disclaimer">{task.instructions}</p>
+              <div className="task-card-heading"><div className="task-card-title"><TonbytIcon name={task.task_key==="connect_ton_wallet"?"wallet":task.task_key==="first_referral_share"?"share":task.task_key==="join_official_channel"?"referrals":"tasks"} size={18}/><div><strong>{task.title}</strong><details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Task details</summary><p>{task.description}</p></details><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+Math.round(task.byt_points_reward*.95)+" BYT Points":""}</small></div></div><span className={"participation-status task-status task-status-"+task.status}><TonbytIcon name={task.status==="completed"||task.status==="approved"||task.status==="verified"?"check":task.status==="rejected"||task.status==="failed"?"help":task.status==="pending"||task.status==="under_review"||task.status==="submitted"?"clock":"tasks"} size={12}/>{task.status.replaceAll("_"," ").toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer task-review-note">Review note: {task.review_reason}</p>}</div>
+              <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>How to complete</summary><p>{task.instructions}</p></details>
               {task.destination_url&&<a href={task.destination_url} target="_blank" rel="noreferrer" className="text-button">Open official link ↗</a>}
               {task.task_key==="join_official_channel"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void verifyTelegramChannel(task)}>{taskBusy===task.id?"Checking membership…":"I joined — verify membership →"}</button>}
               {task.task_key==="connect_ton_wallet"&&<div className="ton-connect-task"><TonConnectButton />{wallet&&<p className="participation-disclaimer">Connected with {wallet.device.appName}. Your wallet connection is being confirmed and the one-time reward is credited automatically.</p>}</div>}
@@ -777,7 +777,7 @@ function App() {
               <div className="participation-detail"><span>Successful check-ins toward next grace day</span><strong>{checkins.successesSinceGrace} / 7</strong></div>
               {checkins.nextMilestone && <p className="participation-disclaimer">Next streak milestone: Day {checkins.nextMilestone}. Milestone rewards are additional to the seven-day schedule.</p>}
               <button className="primary-button" type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()}>{checkinBusy ? "Checking in…" : checkins.canClaim ? "Claim today's check-in" : "Today's check-in complete"} <span>{checkins.canClaim ? "→" : "✓"}</span></button>
-              <p className="micro-copy">One check-in per UTC calendar day. A grace day protects one missed day but does not pay its reward. Two or more consecutive missed days reset the streak.</p>
+              <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Check-in rules</summary><p>One check-in per UTC calendar day. A grace day protects one missed day but does not pay its reward. Two or more consecutive missed days reset the streak.</p></details>
             </section>
           )}
           {core && (
@@ -808,7 +808,7 @@ function App() {
             <section className="participation-card" aria-labelledby="auto-claim-title">
               <div className="participation-card-heading"><div><p className="eyebrow">AUTOMATION</p><h2 id="auto-claim-title">Auto-Claim Assistant</h2></div><span className="participation-status">{autoClaimActive ? "ACTIVE" : "OPTIONAL"}</span></div>
               {autoClaimActive ? <p className="participation-disclaimer">Auto-Claim runs until {new Date(autoClaimActive.expires_at.replace(" ","T")+"Z").toLocaleString()}. It collects completed cycles and starts the next eligible cycle automatically.</p> : <>
-                <p className="participation-disclaimer">Use BYT Points to keep Core cycles collected and restarted automatically while this pass is active. Auto-Claim does not increase your cycle rate.</p>
+                <p className="participation-disclaimer">Keep Core running automatically with BYT Points.</p><details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>How Auto-Claim works</summary><p>Auto-Claim collects completed cycles and starts the next eligible cycle while the pass is active. It does not increase your cycle rate.</p></details>
                 <div className="auto-claim-options">
                   {autoClaimPricing.map((option) => <button key={option.durationDays} type="button" disabled={coreBusy || !option.bytPointsCost || (rewards?.balances.BYT_POINTS ?? 0) < (option.bytPointsCost ?? 0)} onClick={() => void purchaseAutoClaim(option.durationDays)}>
                     <strong>{option.durationDays} day{option.durationDays===1?"":"s"}</strong><span>{option.bytPointsCost ? option.bytPointsCost.toLocaleString()+" BYT Points" : "Price not set"}</span>
@@ -825,7 +825,7 @@ function App() {
                 <div><strong>{rewards.balances.TONBYT.toLocaleString()}</strong><span>TONBYT</span></div>
                 <div><strong>{rewards.balances.BYT_POINTS.toLocaleString()}</strong><span>BYT Points</span></div>
               </div>
-              <p className="participation-disclaimer">Initial rewards follow the TONBYT Master Blueprint, page 6. Onboarding: 48 TONBYT. Identity Discovery: 238 TONBYT + 24 BYT Points. Each qualifying reward is credited once.</p>
+              <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Initial reward details</summary><p>Initial rewards follow the TONBYT Master Blueprint, page 6. Onboarding: 48 TONBYT. Identity Discovery: 238 TONBYT + 24 BYT Points. Each qualifying reward is credited once.</p></details>
             </section>
           )}
           <button className="profile-summary" onClick={() => { setNotice(""); setError(""); setScreen("profile"); }}>
@@ -847,14 +847,14 @@ function App() {
                     <span className="participation-metric-label">estimated months on Telegram</span>
                   </div>
                   <div className="participation-detail"><span>Estimated account start</span><strong>{new Date(identity.seniority.estimate.estimatedRegistrationDate).toLocaleDateString(undefined,{month:"short",year:"numeric"})}</strong></div>
-                  <p className="participation-disclaimer">This is an approximate estimate based on your Telegram user ID, not a date verified by Telegram. Confidence is low and the estimate has not been independently calibrated. Eligibility result: {identity.eligibility.status.replaceAll("_"," ")}.</p>
+                  <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>About this estimate</summary><p>Based on your Telegram user ID, not a date verified by Telegram. Confidence is low and the estimate has not been independently calibrated. Eligibility: {identity.eligibility.status.replaceAll("_"," ")}.</p></details>
                 </>
               ) : (
                 <p className="participation-disclaimer">{identity.seniority.reason}</p>
               )}
               {identity.combinedTitle?.value && <div className="participation-detail"><span>Your combined identity</span><strong>{identity.combinedTitle.value}</strong></div>}
               {identity.activity && <div className="participation-detail"><span>Telegram profile-footprint estimate</span><strong>{identity.activity.category} · {identity.activity.score}/100</strong></div>}
-              {identity.activity && <p className="participation-disclaimer">{identity.activity.explanation} Activity confidence: {identity.activity.confidence}. Percentiles are withheld until TONBYT has a representative comparison cohort.</p>}
+              {identity.activity && <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>How Activity is estimated</summary><p>{identity.activity.explanation} Confidence: {identity.activity.confidence}. Percentiles are withheld until TONBYT has a representative comparison cohort.</p></details>}
             </section>
           )}
           <section className="identity-history" aria-labelledby="identity-history-title">
@@ -869,7 +869,7 @@ function App() {
             )}
             <div className="identity-share-controls">
               <p>Identity-card sharing preferences</p>
-              <label className="consent-toggle"><input type="checkbox" checked={shareConsent} disabled={busy} onChange={event => void updateShareConsent(event.target.checked)} /> I agree to share my identity card through a trackable TONBYT link. I can revoke this at any time.</label>
+              <label className="consent-toggle"><input type="checkbox" checked={shareConsent} disabled={busy} onChange={event => void updateShareConsent(event.target.checked)} /> I agree to share my identity card via a trackable link.</label>
               <div className="identity-share-buttons">
                 <button type="button" disabled={!shareConsent || busy || identityHistory.length === 0} onClick={() => void createIdentityShare("full")}>Full card</button>
                 <button type="button" disabled={!shareConsent || busy || identityHistory.length === 0} onClick={() => void createIdentityShare("simplified")}>Simplified card</button>
@@ -894,7 +894,7 @@ function App() {
                 <div><strong>{participation.activeDaysLast30Days}</strong><span>Active days · 30 days</span></div>
               </div>
               <div className="participation-detail"><span>Lifetime confirmed events</span><strong>{participation.totalEngagementEvents}</strong></div>
-              <p className="participation-disclaimer">This is your participation inside TONBYT, not your Telegram-wide Activity identity result. Only server-confirmed platform events count. {participation.windows}</p>
+              <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>About participation data</summary><p>This covers your activity inside TONBYT, not Telegram-wide Activity. Only server-confirmed platform events count. {participation.windows}</p></details>
             </section>
           )}
           {activityEvents.length > 0 && (
