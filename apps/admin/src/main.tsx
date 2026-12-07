@@ -79,7 +79,7 @@ function App() {
   const exportAnalytics=()=>{
     if(!adminAnalytics)return;
     const rows=[["Metric","Value"],["Date range",String(adminAnalytics.range?.from??"")+" to "+String(adminAnalytics.range?.to??"")],["Users",String(adminAnalytics.users?.total??0)],["Onboarded",String(adminAnalytics.users?.onboarded??0)],["Task submissions",String(adminAnalytics.tasks?.submissions??0)],["Task rewards",String(adminAnalytics.tasks?.rewarded??0)],["Referrals",String(adminAnalytics.referrals?.total??0)],["Qualified referrals",String(adminAnalytics.referrals?.qualified??0)],["Vault openings",String(adminAnalytics.vaults?.openings??0)],["BYT Points spent",String(adminAnalytics.vaults?.points_spent??0)],["Core collections",String(adminAnalytics.core?.collections??0)],["Check-ins",String(adminAnalytics.checkins?.claims??0)],...(adminAnalytics.rewards??[]).map((x:any)=>["Issued "+x.currency,String(x.amount??0)])];
-    const csv=rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const csv=rows.map(row=>row.map((value:string)=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="tonbyt-operations-"+analyticsFrom+"-to-"+analyticsTo+".csv";link.click();URL.revokeObjectURL(url);
   };
   const load = async (session: string) => {
