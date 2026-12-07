@@ -22,6 +22,7 @@ const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.rea
 const hasPermission=(admin:AdminClaims,permission:string)=>permissions[admin.role]?.includes(permission)??false;
 const app=new Hono<{Bindings:Bindings}>();
 app.use("/api/*",async(c,next)=>{const origin=c.req.header("Origin");if(origin&&origin!==new URL(c.req.url).origin&&origin!=="http://localhost:5173"&&origin!=="http://localhost:5174")return c.json({error:"Origin not allowed"},403);await next();});
+app.use("*",async(c,next)=>{await next();const headers=new Headers(c.res.headers);headers.set("X-Content-Type-Options","nosniff");headers.set("Referrer-Policy","strict-origin-when-cross-origin");headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");headers.set("Cross-Origin-Resource-Policy","same-origin");if(new URL(c.req.url).protocol==="https:")headers.set("Strict-Transport-Security","max-age=31536000");c.res=new Response(c.res.body,{status:c.res.status,statusText:c.res.statusText,headers});});
 app.use("/api/*",async(c,next)=>{const start=Date.now();const requestId=crypto.randomUUID();await next();console.log(JSON.stringify({level:"info",event:"api_request",requestId,method:c.req.method,path:new URL(c.req.url).pathname,status:c.res.status,durationMs:Date.now()-start}));});
 app.onError((err,c)=>{console.error(JSON.stringify({level:"error",event:"api_error",path:new URL(c.req.url).pathname,message:err.message}));return c.json({error:"Internal server error"},500);});
 app.use("/api/*",async(c,next)=>{
