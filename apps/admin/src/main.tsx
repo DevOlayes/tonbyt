@@ -618,7 +618,7 @@ function App() {
         </article>
 
         <article className="panel">
-          <div className="panel-heading"><div><p className="eyebrow">PHASE 8 · PLATFORM OPERATIONS</p><h2>Operational analytics</h2><p className="muted">Aggregated figures from the server-side ledgers and feature records.</p></div><button className="integration-action" onClick={()=>void exportUsers()}>Export users CSV</button></div>
+          <div className="panel-heading"><div><p className="eyebrow">PHASE 8 · PLATFORM OPERATIONS</p><h2>Operational analytics</h2><p className="muted">Aggregated figures from the server-side ledgers and feature records.</p></div>{["owner","admin"].includes(admin.role)&&<button className="integration-action" onClick={()=>void exportUsers()}>Export users CSV</button>}</div>
           <div className="metrics">
             <div className="metric"><div className="metric-top"><span>Onboarded users</span></div><strong>{adminAnalytics?.users?.onboarded??"—"}</strong><small>Of {adminAnalytics?.users?.total??"—"} total accounts</small></div>
             <div className="metric"><div className="metric-top"><span>Task submissions</span></div><strong>{adminAnalytics?.tasks?.submissions??"—"}</strong><small>{adminAnalytics?.tasks?.rewarded??0} rewarded</small></div>
