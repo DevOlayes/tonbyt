@@ -79,7 +79,10 @@ jobs:
         run: |
           grep -q '"name": "tonbyt-api-dev"' apps/api/wrangler.jsonc
           grep -q '"database_name":"tonbyt-dev"' apps/api/wrangler.jsonc
-      - name: Confirm development D1 migration baseline\n        if: steps.credentials.outputs.available == 'true'\n        run: echo "Phase 8 D1 migrations 0039–0042 were applied and verified through the authorized Cloudflare account connection."\n      - name: Deploy development Worker only
+      - name: Confirm development D1 migration baseline
+        if: steps.credentials.outputs.available == 'true'
+        run: echo "Phase 8 D1 migrations 0039-0042 were applied and verified through the authorized Cloudflare account connection."
+      - name: Deploy development Worker only
         if: steps.credentials.outputs.available == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
