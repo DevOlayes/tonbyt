@@ -23,6 +23,17 @@ const app=new Hono<{Bindings:Bindings}>();
 app.use("/api/*",async(c,next)=>{const origin=c.req.header("Origin");if(origin&&origin!==new URL(c.req.url).origin&&origin!=="http://localhost:5173"&&origin!=="http://localhost:5174")return c.json({error:"Origin not allowed"},403);await next();});
 app.use("/api/*",async(c,next)=>{const start=Date.now();const requestId=crypto.randomUUID();await next();console.log(JSON.stringify({level:"info",event:"api_request",requestId,method:c.req.method,path:new URL(c.req.url).pathname,status:c.res.status,durationMs:Date.now()-start}));});
 app.onError((err,c)=>{console.error(JSON.stringify({level:"error",event:"api_error",path:new URL(c.req.url).pathname,message:err.message}));return c.json({error:"Internal server error"},500);});
+app.use("/api/*",async(c,next)=>{
+ const path=new URL(c.req.url).pathname;
+ if(c.req.method==="GET"||path.startsWith("/api/admin/")||path==="/api/telegram/webhook"){await next();return;}
+ const feature=path.startsWith("/api/core/")?"core_enabled":path.startsWith("/api/checkins/")?"checkins_enabled":path.startsWith("/api/tasks/")?"tasks_enabled":path.startsWith("/api/referrals/")||path.startsWith("/api/founders/")?"referrals_enabled":path.startsWith("/api/mystery-boxes/")?"mystery_vaults_enabled":null;
+ if(!feature){await next();return;}
+ const rows=await c.env.DB.prepare("SELECT control_key,enabled FROM admin_platform_controls WHERE control_key IN ('platform_paused',?)").bind(feature).all<{control_key:string;enabled:number}>();
+ const controls=new Map((rows.results??[]).map(row=>[row.control_key,row.enabled]));
+ if(controls.get("platform_paused")===1)return c.json({error:"TONBYT actions are temporarily paused. Please try again later.",code:"PLATFORM_PAUSED"},503);
+ if(controls.get(feature)===0)return c.json({error:"This TONBYT feature is temporarily unavailable.",code:"FEATURE_PAUSED"},503);
+ await next();
+});
 app.get("/health",c=>c.json({service:"tonbyt-api",status:"ok"}));
 app.post("/api/telegram/webhook",async c=>{
  if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot is not configured"},503);
@@ -613,6 +624,130 @@ app.post("/api/admin/telegram/webhook/register",async c=>{
 });
 app.get("/api/admin/me",async c=>{const a=await getAdmin(c);return a?c.json({admin:a,permissions:permissions[a.role]},200,{"Cache-Control":"no-store"}):c.json({error:"Unauthorized"},401);});
 app.get("/api/admin/overview",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"dashboard.read"))return c.json({error:"Forbidden"},403);const [u,ad,n]=await Promise.all([c.env.DB.prepare("SELECT COUNT(*) count FROM users").first<{count:number}>(),c.env.DB.prepare("SELECT COUNT(*) count FROM admin_users WHERE is_active=1").first<{count:number}>(),c.env.DB.prepare("SELECT COUNT(*) count FROM users WHERE created_at>=datetime('now','-7 days')").first<{count:number}>()]);return c.json({admin:{email:a.email,role:a.role},metrics:{totalUsers:u?.count??0,activeAdmins:ad?.count??0,newUsersLast7Days:n?.count??0}});});
+
+app.get("/api/admin/analytics",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"dashboard.read"))return c.json({error:"Forbidden"},403);
+ const [users,rewards,tasks,referrals,vaults,checkins,core]=await Promise.all([
+  c.env.DB.prepare("SELECT COUNT(*) total, SUM(CASE WHEN created_at>=datetime('now','-7 days') THEN 1 ELSE 0 END) new_7d, SUM(CASE WHEN onboarding_completed_at IS NOT NULL THEN 1 ELSE 0 END) onboarded FROM users").first<any>(),
+  c.env.DB.prepare("SELECT currency,SUM(amount) amount,COUNT(*) entries FROM (SELECT currency,amount FROM reward_ledger UNION ALL SELECT currency,amount FROM task_reward_ledger) GROUP BY currency").all<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) submissions,SUM(CASE WHEN status='reward_credited' THEN 1 ELSE 0 END) rewarded FROM task_submissions").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN qualified_at IS NOT NULL THEN 1 ELSE 0 END) qualified FROM referral_attributions").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) openings,COALESCE(SUM(price_byt_points),0) points_spent,COALESCE(SUM(prize_tonbyt),0) tonbyt_awarded FROM mystery_box_openings").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) claims FROM daily_checkins").first<any>().catch(()=>({claims:0})),
+  c.env.DB.prepare("SELECT COUNT(*) collections FROM core_cycles WHERE status='collected'").first<any>().catch(()=>({collections:0}))
+ ]);
+ return c.json({generatedAt:new Date().toISOString(),users,rewards:rewards.results??[],tasks,referrals,vaults,checkins,core});
+});
+app.get("/api/admin/audit-log",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"audit.read"))return c.json({error:"Forbidden"},403);
+ const limit=Math.min(100,Math.max(1,Number(c.req.query("limit")??50)||50)),offset=Math.max(0,Number(c.req.query("offset")??0)||0),action=(c.req.query("action")??"").slice(0,100);
+ const rows=await c.env.DB.prepare("SELECT l.id,l.admin_id,u.email admin_email,l.action,l.resource_type,l.resource_id,l.created_at FROM admin_audit_log l LEFT JOIN admin_users u ON u.id=l.admin_id WHERE (?='' OR l.action LIKE ?) ORDER BY l.created_at DESC LIMIT ? OFFSET ?").bind(action, "%"+action+"%",limit,offset).all();
+ return c.json({entries:rows.results??[],limit,offset});
+});
+app.get("/api/admin/users/export.csv",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT id,telegram_id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users ORDER BY created_at DESC LIMIT 10000").all<any>();
+ const quote=(v:any)=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv=["id,telegram_id,first_name,last_name,username,display_name,onboarding_completed_at,created_at",...(rows.results??[]).map((r:any)=>[r.id,r.telegram_id,r.first_name,r.last_name,r.username,r.display_name,r.onboarding_completed_at,r.created_at].map(quote).join(","))].join("\r\n");
+ return new Response(csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":"attachment; filename=tonbyt-users.csv","Cache-Control":"no-store"}});
+});
+app.get("/api/admin/users/:userId",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);
+ const id=c.req.param("userId");
+ const [user,wallets,ledger]=await Promise.all([
+  c.env.DB.prepare("SELECT id,telegram_id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users WHERE id=?").bind(id).first(),
+  c.env.DB.prepare("SELECT currency,balance,updated_at FROM wallet_balances WHERE user_id=? ORDER BY currency").bind(id).all(),
+  c.env.DB.prepare("SELECT currency,amount,reward_type,source_reference,created_at FROM reward_ledger WHERE user_id=? ORDER BY created_at DESC LIMIT 100").bind(id).all()
+ ]);
+ if(!user)return c.json({error:"User not found"},404);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'user.detail.read','user',?)").bind(a.sub,id).run();
+ return c.json({user,wallets:wallets.results??[],recentRewards:ledger.results??[]});
+});
+app.get("/api/admin/platform-controls",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT control_key,enabled,description,updated_by,updated_at FROM admin_platform_controls ORDER BY control_key").all();
+ return c.json({controls:rows.results??[]});
+});
+app.put("/api/admin/platform-controls/:key",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ const key=c.req.param("key"),allowed=["platform_paused","core_enabled","checkins_enabled","tasks_enabled","referrals_enabled","mystery_vaults_enabled","notifications_enabled"];
+ if(!allowed.includes(key))return c.json({error:"Unknown platform control"},404);
+ const body=await c.req.json<{enabled?:boolean;reason?:string}>();if(typeof body.enabled!=="boolean"||typeof body.reason!=="string"||body.reason.trim().length<5||body.reason.trim().length>500)return c.json({error:"Provide an enabled value and a reason between 5 and 500 characters"},400);
+ const previous=await c.env.DB.prepare("SELECT enabled FROM admin_platform_controls WHERE control_key=?").bind(key).first<{enabled:number}>();
+ if(!previous)return c.json({error:"Control not found"},404);
+ if(previous.enabled===(body.enabled?1:0))return c.json({updated:false,unchanged:true});
+ await c.env.DB.batch([
+  c.env.DB.prepare("UPDATE admin_platform_controls SET enabled=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE control_key=?").bind(body.enabled?1:0,a.sub,key),
+  c.env.DB.prepare("INSERT INTO admin_config_history(admin_id,config_key,previous_value,new_value,reason) VALUES(?,?,?,?,?)").bind(a.sub,key,String(previous.enabled),String(body.enabled?1:0),body.reason.trim()),
+  c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"platform.control.update","platform_control",key)
+ ]);
+ return c.json({updated:true,control:{key,enabled:body.enabled}});
+});
+app.get("/api/admin/config-history",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"audit.read"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT h.id,h.config_key,h.previous_value,h.new_value,h.reason,h.created_at,u.email admin_email FROM admin_config_history h JOIN admin_users u ON u.id=h.admin_id ORDER BY h.created_at DESC LIMIT 200").all();
+ return c.json({history:rows.results??[]});
+});
+app.get("/api/admin/risk-reviews",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
+ const status=c.req.query("status")??"open";
+ const rows=await c.env.DB.prepare("SELECT r.*,u.email created_by_email FROM admin_risk_reviews r JOIN admin_users u ON u.id=r.created_by WHERE (?='all' OR r.status=?) ORDER BY r.created_at DESC LIMIT 200").bind(status,status).all();
+ return c.json({reviews:rows.results??[]});
+});
+app.post("/api/admin/risk-reviews",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{subjectType:string;subjectId:string;reason:string}>();
+ if(!["user","referral","task_submission","reward"].includes(body.subjectType)||typeof body.subjectId!=="string"||!body.subjectId.trim()||typeof body.reason!=="string"||body.reason.trim().length<5||body.reason.trim().length>500)return c.json({error:"Invalid risk review details"},400);
+ const id=crypto.randomUUID().replace(/-/g,"");
+ try{await c.env.DB.batch([c.env.DB.prepare("INSERT INTO admin_risk_reviews(id,subject_type,subject_id,reason,created_by) VALUES(?,?,?,?,?)").bind(id,body.subjectType,body.subjectId.trim(),body.reason.trim(),a.sub),c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'risk_review.create','risk_review',?)").bind(a.sub,id)]);}catch{return c.json({error:"An open review already exists for this subject, or the record could not be created"},409);}
+ return c.json({created:true,id},201);
+});
+app.patch("/api/admin/risk-reviews/:reviewId",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{status:string;resolution:string}>();if(!["cleared","actioned"].includes(body.status)||typeof body.resolution!=="string"||body.resolution.trim().length<5||body.resolution.trim().length>1000)return c.json({error:"Choose cleared or actioned and provide a resolution"},400);
+ const r=await c.env.DB.prepare("UPDATE admin_risk_reviews SET status=?,resolution=?,resolved_by=?,resolved_at=CURRENT_TIMESTAMP WHERE id=? AND status='open'").bind(body.status,body.resolution.trim(),a.sub,c.req.param("reviewId")).run();
+ if(!r.meta.changes)return c.json({error:"Open review not found"},404);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"risk_review."+body.status,"risk_review",c.req.param("reviewId")).run();
+ return c.json({updated:true});
+});
+app.get("/api/admin/support-cases",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
+ const status=c.req.query("status")??"open";
+ const rows=await c.env.DB.prepare("SELECT s.*,u.telegram_id,u.username,u.display_name FROM admin_support_cases s JOIN users u ON u.id=s.user_id WHERE (?='all' OR s.status=?) ORDER BY s.created_at DESC LIMIT 200").bind(status,status).all();
+ return c.json({cases:rows.results??[]});
+});
+app.patch("/api/admin/support-cases/:caseId",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{status:string;resolution?:string}>();if(!["in_progress","resolved","closed"].includes(body.status)||((body.status==="resolved"||body.status==="closed")&&(typeof body.resolution!=="string"||body.resolution.trim().length<5)))return c.json({error:"Invalid case update or missing resolution"},400);
+ const r=await c.env.DB.prepare("UPDATE admin_support_cases SET status=?,resolution=?,assigned_to=?,updated_at=CURRENT_TIMESTAMP,resolved_at=CASE WHEN ? IN ('resolved','closed') THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id=? AND status IN ('open','in_progress')").bind(body.status,body.resolution?.trim()??null,a.sub,body.status,c.req.param("caseId")).run();
+ if(!r.meta.changes)return c.json({error:"Open support case not found"},404);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"support_case."+body.status,"support_case",c.req.param("caseId")).run();
+ return c.json({updated:true});
+});
+app.get("/api/admin/admins",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"admins.manage"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT id,email,role,is_active,created_at,last_login_at FROM admin_users ORDER BY created_at").all();
+ return c.json({admins:rows.results??[]});
+});
+app.post("/api/admin/admins",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{email:string;password:string;role:string}>();
+ const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof body.password!=="string"||body.password.length<12||body.password.length>256||!["admin","support","viewer"].includes(body.role))return c.json({error:"Provide a valid email, a 12–256 character password and a non-owner role"},400);
+ const id=crypto.randomUUID().replace(/-/g,""),hash=await hashAdminPassword(body.password);
+ try{await c.env.DB.batch([c.env.DB.prepare("INSERT INTO admin_users(id,email,password_hash,role) VALUES(?,?,?,?)").bind(id,email,hash,body.role),c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'admin.create','admin_user',?)").bind(a.sub,id)]);}catch{return c.json({error:"An administrator with that email already exists"},409);}
+ return c.json({created:true,id},201);
+});
+app.patch("/api/admin/admins/:adminId",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ const id=c.req.param("adminId");if(id===a.sub)return c.json({error:"You cannot deactivate your own account"},400);
+ const body=await c.req.json<{active:boolean;role?:string}>();if(typeof body.active!=="boolean"||(body.role!==undefined&&!["admin","support","viewer"].includes(body.role)))return c.json({error:"Invalid administrator update"},400);
+ const r=await c.env.DB.prepare("UPDATE admin_users SET is_active=?,role=COALESCE(?,role),updated_at=CURRENT_TIMESTAMP WHERE id=? AND role<>'owner'").bind(body.active?1:0,body.role??null,id).run();
+ if(!r.meta.changes)return c.json({error:"Administrator not found or protected owner account"},404);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,body.active?"admin.activate":"admin.deactivate","admin_user",id).run();
+ return c.json({updated:true});
+});
+
 app.get("/api/admin/users",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);const limit=Math.min(100,Math.max(1,Number(c.req.query("limit")??25)||25));const offset=Math.max(0,Number(c.req.query("offset")??0)||0);const result=await c.env.DB.prepare("SELECT id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?").bind(limit,offset).all();return c.json({users:result.results??[],limit,offset});});
 
 
