@@ -63,3 +63,5 @@ CREATE TABLE IF NOT EXISTS admin_support_cases (
  FOREIGN KEY(assigned_to) REFERENCES admin_users(id)
 );
 CREATE INDEX IF NOT EXISTS idx_admin_support_cases_status ON admin_support_cases(status,created_at DESC);
+
+ALTER TABLE admin_audit_log ADD COLUMN resource_id TEXT;
