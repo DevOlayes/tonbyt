@@ -18,3 +18,5 @@ Before applying future migrations, verify the target is the development database
 Migration 0035 adds Mystery Box tiers, outcome probabilities, legal-review activation gate, opening history and central reward-ledger support. Apply to development D1 only after CI migration smoke passes.
 
 Migration 0039 adds Phase 8 Admin platform controls, configuration history, risk reviews, and member support/dispute cases. CI applies and verifies the migration in its local D1 acceptance run. Apply to the development D1 database only after the full CI run passes; production remains untouched.
+
+Migration 0040 adds auditable administrator access reviews. Migration 0041 adds owner-authored operational notification campaigns and per-recipient Telegram delivery records. Migration 0042 adds automated, review-only risk signals; these signals never impose automatic account penalties. CI applies and acceptance-tests all three migrations locally before any development deployment.
