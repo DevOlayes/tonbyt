@@ -136,4 +136,5 @@ SELECT CASE WHEN
  AND (SELECT COUNT(*) FROM reward_ledger WHERE reward_type='referral_commission' AND source_reference='phase6-core-cycle-001' AND currency='BYT_POINTS')=0
  THEN 1 ELSE 0 END;
 SELECT rowid AS assertion_number, ok FROM phase6_assertions ORDER BY rowid;
+SELECT rowid AS assertion_number,ok FROM phase6_assertions ORDER BY rowid;
 SELECT CASE WHEN COUNT(*)=10 AND MIN(ok)=1 THEN 'PASS: Phase 6 direct referral attribution, active-stage timing, idempotency and Founders defaults' ELSE 'FAIL: Phase 6 acceptance' END AS phase6_acceptance FROM phase6_assertions;
