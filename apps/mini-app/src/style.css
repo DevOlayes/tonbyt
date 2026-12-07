@@ -1437,3 +1437,258 @@ button:focus-visible,
   margin: 0;
   line-height: 1.65;
 }
+
+/* Referrals and Founders rollout — presentation-only refinement. */
+#referrals-tab,
+#founders-tab {
+  border-color: rgba(106,170,216,.2);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(50,152,240,.065), transparent 44%),
+    linear-gradient(150deg, #202f3e 0%, #1b2734 68%, #192431 100%);
+}
+#referrals-tab .visual-section-heading > .tonbyt-icon,
+#founders-tab .visual-section-heading > .tonbyt-icon {
+  color: #8bd2ff;
+}
+#referrals-tab > h3,
+#founders-tab > h3 {
+  margin: 20px 0 9px;
+  color: #a9d8ff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .015em;
+}
+.referral-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+  margin: 14px 0;
+}
+.referral-stats-grid .participation-detail {
+  display: grid;
+  align-content: space-between;
+  gap: 9px;
+  min-width: 0;
+  min-height: 75px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid rgba(106,170,216,.14);
+  border-radius: 13px;
+  background: linear-gradient(150deg, rgba(37,57,74,.82), rgba(18,31,43,.82));
+}
+.referral-stats-grid .participation-detail span {
+  color: #93a9bc;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.referral-stats-grid .participation-detail strong {
+  color: #e8f4ff;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.referral-stats-grid .participation-detail:last-child {
+  border-color: rgba(50,152,240,.25);
+  background: linear-gradient(135deg, rgba(39,91,132,.32), rgba(18,31,43,.9));
+}
+.referral-stats-grid .participation-detail:last-child strong {
+  color: #a9d8ff;
+}
+.referral-invite-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  box-shadow: 0 9px 24px rgba(50,152,240,.17), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.referral-invite-button .tonbyt-icon {
+  flex: 0 0 auto;
+}
+#referrals-tab .identity-share-url {
+  margin-top: 11px;
+}
+.referral-member-row,
+.referral-leader-row,
+.referral-milestone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin: 7px 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(106,170,216,.12);
+  border-radius: 12px;
+  background: rgba(15,27,39,.34);
+}
+.referral-member-row > span,
+.referral-leader-row > span {
+  min-width: 0;
+  color: #cbd9e6;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.referral-member-row > strong,
+.referral-leader-row > strong {
+  flex: 0 0 auto;
+  color: #9bcfff;
+  font-size: 10px;
+  text-align: right;
+}
+.referral-milestone-row > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: #b8c9d8;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.referral-milestone-row > span .tonbyt-icon {
+  flex: 0 0 auto;
+  color: #8fcfff;
+}
+.referral-milestone-row > strong {
+  flex: 0 0 auto;
+  max-width: 48%;
+  color: #d9eafa;
+  font-size: 10px;
+  line-height: 1.45;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.referral-milestone-row.is-achieved {
+  border-color: rgba(67,190,143,.24);
+  background: linear-gradient(120deg, rgba(38,139,101,.12), rgba(15,27,39,.34));
+}
+.referral-milestone-row.is-achieved > span,
+.referral-milestone-row.is-achieved > span .tonbyt-icon {
+  color: #8ce0bd;
+}
+#founders-tab > .founders-feature-art {
+  margin: 8px auto 14px;
+  filter: drop-shadow(0 12px 20px rgba(0,0,0,.22));
+}
+#founders-tab > .participation-disclaimer {
+  margin: 11px 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(106,170,216,.11);
+  border-radius: 12px;
+  background: rgba(14,26,38,.28);
+  color: #aab9c8;
+  font-size: 11px;
+  line-height: 1.65;
+}
+#founders-tab .founders-campaign-status {
+  flex: 0 0 auto;
+  max-width: 48%;
+  text-align: center;
+  line-height: 1.4;
+}
+.founders-campaign-status.is-open {
+  border-color: rgba(67,190,143,.28);
+  background: rgba(38,139,101,.13);
+  color: #8ce0bd;
+}
+.founders-campaign-status.is-closed {
+  border-color: rgba(226,181,103,.25);
+  background: rgba(145,105,42,.12);
+  color: #e8c98d;
+}
+#founders-tab .founders-badge-row,
+#founders-tab .founders-requirement,
+#founders-tab .founders-tier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid rgba(106,170,216,.13);
+  border-radius: 13px;
+  background: rgba(15,27,39,.38);
+}
+#founders-tab .founders-badge-row {
+  border-color: rgba(226,181,103,.3);
+  background: linear-gradient(120deg, rgba(145,105,42,.15), rgba(15,27,39,.42));
+}
+.founders-badge-row > span,
+.founders-requirement > span,
+.founders-tier-row > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: #c6d8e8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.founders-badge-row > span .tonbyt-icon,
+.founders-tier-row > span .tonbyt-icon {
+  flex: 0 0 auto;
+  color: #e8c98d;
+}
+.founders-requirement > span .tonbyt-icon {
+  flex: 0 0 auto;
+  color: #8fcfff;
+}
+.founders-badge-row > strong {
+  flex: 0 0 auto;
+  color: #f0d79e;
+  font-size: 11px;
+  text-align: right;
+}
+.founders-requirement-status {
+  flex: 0 0 auto;
+  font-size: 10px;
+  text-align: right;
+}
+.founders-requirement-status.is-complete {
+  color: #8ce0bd;
+}
+.founders-requirement-status.is-required {
+  color: #e8c98d;
+}
+.founders-tier-row {
+  border-color: rgba(50,152,240,.2) !important;
+  background: linear-gradient(130deg, rgba(39,91,132,.18), rgba(15,27,39,.42)) !important;
+}
+.founders-tier-row > span {
+  flex: 1 1 auto;
+}
+.founders-tier-row > span > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.founders-tier-row > strong {
+  flex: 0 0 auto;
+  max-width: 48%;
+  color: #b9dcf8;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+#founders-tab > .primary-button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  box-shadow: 0 8px 22px rgba(50,152,240,.16);
+}
+@media (max-width: 380px) {
+  .referral-stats-grid { gap: 7px; }
+  .referral-stats-grid .participation-detail { padding: 10px; }
+  .referral-stats-grid .participation-detail strong { font-size: 12px; }
+  .referral-milestone-row,
+  .founders-tier-row { align-items: flex-start; }
+  .referral-milestone-row > strong,
+  .founders-tier-row > strong { max-width: 45%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .referral-invite-button,
+  #founders-tab > .primary-button { transition: none; }
+}
