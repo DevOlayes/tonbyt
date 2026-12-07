@@ -180,6 +180,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .profile-form input:focus { border-color: var(--blue); background: #172330; box-shadow: 0 0 0 3px rgba(50,152,240,.13); }
 .profile-form input::placeholder { color: var(--quiet); }
 .field-hint { color: var(--quiet); font-size: 10px; line-height: 1.5; }
+.info-disclosure { margin-top:8px; color:var(--muted); font-size:10px; line-height:1.55; }
+.info-disclosure summary { display:inline-flex; align-items:center; gap:5px; color:var(--blue-soft); cursor:pointer; list-style:none; font-weight:700; }
+.info-disclosure summary::-webkit-details-marker { display:none; }
+.info-disclosure[open] { padding:9px 11px; border:1px solid rgba(106,170,216,.14); border-radius:10px; background:rgba(21,30,39,.5); }
+.info-disclosure p { margin:7px 0 0; color:var(--muted); }
+.telegram-profile-preview { display:grid; gap:5px; padding:14px 16px; border:1px solid rgba(106,170,216,.18); border-radius:13px; background:rgba(21,30,39,.72); }
+.telegram-profile-preview strong { color:var(--text); font-size:15px; font-weight:750; }
+.telegram-profile-preview .field-hint:first-child { color:var(--blue-soft); font-size:9px; font-weight:800; letter-spacing:1.2px; }
 .primary-button {
   min-height: 52px;
   margin-top: 8px;
