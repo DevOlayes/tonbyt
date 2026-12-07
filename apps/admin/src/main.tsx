@@ -58,6 +58,8 @@ function App() {
   const [platformControls,setPlatformControls]=useState<any[]>([]);
   const [controlReasons,setControlReasons]=useState<Record<string,string>>({});
   const [adminAnalytics,setAdminAnalytics]=useState<any>(null);
+  const [analyticsFrom,setAnalyticsFrom]=useState(()=>new Date(Date.now()-30*86400000).toISOString().slice(0,10));
+  const [analyticsTo,setAnalyticsTo]=useState(()=>new Date().toISOString().slice(0,10));
   const [auditEntries,setAuditEntries]=useState<any[]>([]);
   const [riskReviews,setRiskReviews]=useState<any[]>([]);
   const [supportCases,setSupportCases]=useState<any[]>([]);
@@ -66,6 +68,16 @@ function App() {
   const [userDetail,setUserDetail]=useState<any>(null);
   const [newAdmin,setNewAdmin]=useState({email:"",password:"",role:"support"});
 
+  const refreshAnalytics=async(session=token,from=analyticsFrom,to=analyticsTo)=>{
+    const response=await fetch(API+"/api/admin/analytics?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to),{headers:{Authorization:"Bearer "+session}});
+    const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to load analytics.");setAdminAnalytics(data);
+  };
+  const exportAnalytics=()=>{
+    if(!adminAnalytics)return;
+    const rows=[["Metric","Value"],["Date range",String(adminAnalytics.range?.from??"")+" to "+String(adminAnalytics.range?.to??"")],["Users",String(adminAnalytics.users?.total??0)],["Onboarded",String(adminAnalytics.users?.onboarded??0)],["Task submissions",String(adminAnalytics.tasks?.submissions??0)],["Task rewards",String(adminAnalytics.tasks?.rewarded??0)],["Referrals",String(adminAnalytics.referrals?.total??0)],["Qualified referrals",String(adminAnalytics.referrals?.qualified??0)],["Vault openings",String(adminAnalytics.vaults?.openings??0)],["BYT Points spent",String(adminAnalytics.vaults?.points_spent??0)],["Core collections",String(adminAnalytics.core?.collections??0)],["Check-ins",String(adminAnalytics.checkins?.claims??0)],...(adminAnalytics.rewards??[]).map((x:any)=>["Issued "+x.currency,String(x.amount??0)])];
+    const csv=rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="tonbyt-operations-"+analyticsFrom+"-to-"+analyticsTo+".csv";link.click();URL.revokeObjectURL(url);
+  };
   const load = async (session: string) => {
     const headers = { Authorization: "Bearer " + session };
     const [adminResponse, overviewResponse, usersResponse] = await Promise.all([
@@ -82,7 +94,7 @@ function App() {
     setAdmin(adminData.admin);
     setMetrics(overviewData.metrics);
     setUsers(usersData.users);
-    const opsAnalytics=await fetch(API+"/api/admin/analytics",{headers});if(opsAnalytics.ok)setAdminAnalytics(await opsAnalytics.json());
+    await refreshAnalytics(session,analyticsFrom,analyticsTo);
     if (["owner","admin","support"].includes(adminData.admin.role)) {
       const queueResponse=await fetch(API+"/api/admin/tasks/submissions?status=under_review",{headers});
       if(queueResponse.ok){const queueData=await queueResponse.json() as {submissions:TaskSubmission[]};setTaskSubmissions(queueData.submissions);}
@@ -619,6 +631,11 @@ function App() {
 
         <article className="panel">
           <div className="panel-heading"><div><p className="eyebrow">PHASE 8 · PLATFORM OPERATIONS</p><h2>Operational analytics</h2><p className="muted">Aggregated figures from the server-side ledgers and feature records.</p></div>{["owner","admin"].includes(admin.role)&&<button className="integration-action" onClick={()=>void exportUsers()}>Export users CSV</button>}</div>
+          <div className="core-setting-grid">
+            <label>From date<input type="date" value={analyticsFrom} max={analyticsTo} onChange={e=>setAnalyticsFrom(e.target.value)}/></label>
+            <label>To date<input type="date" value={analyticsTo} min={analyticsFrom} onChange={e=>setAnalyticsTo(e.target.value)}/></label>
+            <div className="review-actions"><button className="integration-action" onClick={()=>void refreshAnalytics()}>Apply date range</button><button className="secondary-button" onClick={exportAnalytics} disabled={!adminAnalytics}>Export analytics CSV</button></div>
+          </div>
           <div className="metrics">
             <div className="metric"><div className="metric-top"><span>Onboarded users</span></div><strong>{adminAnalytics?.users?.onboarded??"—"}</strong><small>Of {adminAnalytics?.users?.total??"—"} total accounts</small></div>
             <div className="metric"><div className="metric-top"><span>Task submissions</span></div><strong>{adminAnalytics?.tasks?.submissions??"—"}</strong><small>{adminAnalytics?.tasks?.rewarded??0} rewarded</small></div>
