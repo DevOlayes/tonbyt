@@ -713,6 +713,41 @@ app.get("/api/admin/config-history",async c=>{
  const rows=await c.env.DB.prepare("SELECT h.id,h.config_key,h.previous_value,h.new_value,h.reason,h.created_at,u.email admin_email FROM admin_config_history h JOIN admin_users u ON u.id=h.admin_id ORDER BY h.created_at DESC LIMIT 200").all();
  return c.json({history:rows.results??[]});
 });
+app.get("/api/admin/risk-signals",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
+ const status=c.req.query("status")??"open";
+ const rows=await c.env.DB.prepare("SELECT s.*,u.first_name,u.username FROM admin_risk_signals s LEFT JOIN users u ON s.subject_type='user' AND u.id=s.subject_id WHERE (?='all' OR s.status=?) ORDER BY s.created_at DESC LIMIT 200").bind(status,status).all();
+ return c.json({signals:rows.results??[]});
+});
+app.post("/api/admin/risk-signals/scan",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner"&&a.role!=="admin")return c.json({error:"Forbidden"},403);
+ const [rejected,referrals]=await Promise.all([
+  c.env.DB.prepare("SELECT user_id,COUNT(*) count FROM task_submissions WHERE status='rejected' AND datetime(COALESCE(submitted_at,created_at))>=datetime('now','-24 hours') GROUP BY user_id HAVING COUNT(*)>=5").all<{user_id:string;count:number}>(),
+  c.env.DB.prepare("SELECT referrer_user_id,COUNT(*) count FROM referral_attributions WHERE datetime(created_at)>=datetime('now','-1 hour') GROUP BY referrer_user_id HAVING COUNT(*)>=10").all<{referrer_user_id:string;count:number}>()
+ ]);
+ let created=0;
+ for(const row of rejected.results??[]){
+  const key="repeated-rejected-tasks:"+row.user_id+":"+new Date().toISOString().slice(0,10);
+  const result=await c.env.DB.prepare("INSERT OR IGNORE INTO admin_risk_signals(id,signal_key,signal_type,subject_type,subject_id,severity,details) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID().replace(/-/g,""),key,"repeated_rejected_tasks","user",row.user_id,row.count>=10?"high":"medium",row.count+" rejected task submissions in the last 24 hours. Review evidence and account context; this is not a fraud determination.").run();
+  created+=result.meta.changes??0;
+ }
+ for(const row of referrals.results??[]){
+  const key="referral-burst:"+row.referrer_user_id+":"+new Date().toISOString().slice(0,13);
+  const result=await c.env.DB.prepare("INSERT OR IGNORE INTO admin_risk_signals(id,signal_key,signal_type,subject_type,subject_id,severity,details) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID().replace(/-/g,""),key,"referral_burst","referrer",row.referrer_user_id,row.count>=25?"high":"medium",row.count+" direct referrals attributed in the last hour. Review referral quality and attribution context; this is not a fraud determination.").run();
+  created+=result.meta.changes??0;
+ }
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'risk_signals.scan','risk_signals',?)").bind(a.sub,String(created)).run();
+ return c.json({scanned:true,signalsCreated:created,patterns:{repeatedRejectedTasks:rejected.results?.length??0,referralBursts:referrals.results?.length??0}});
+});
+app.patch("/api/admin/risk-signals/:signalId",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{status?:string;notes?:string}>().catch(()=>null);
+ if(!body||!["reviewed","dismissed"].includes(body.status??"")||typeof body.notes!=="string"||body.notes.trim().length<5||body.notes.trim().length>1000)return c.json({error:"Choose reviewed or dismissed and provide review notes"},400);
+ const result=await c.env.DB.prepare("UPDATE admin_risk_signals SET status=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,review_notes=? WHERE id=? AND status='open'").bind(body.status,a.sub,body.notes.trim(),c.req.param("signalId")).run();
+ if(!(result.meta.changes??0))return c.json({error:"Open risk signal not found"},404);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"risk_signal."+body.status,"risk_signal",c.req.param("signalId")).run();
+ return c.json({updated:true});
+});
 app.get("/api/admin/risk-reviews",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
  const status=c.req.query("status")??"open";
