@@ -942,6 +942,7 @@ app.post("/api/admin/tasks/submissions/:submissionId/review",async c=>{
  if(!result.ok)return c.json({error:result.reason},result.reason==="invalid_exceptional_bonus"?400:404);
  if(result.status==="reward_credited"&&result.qualifyingForCore){
   await recordActivityEvent(c.env.DB,{userId:result.userId,eventType:"task_completed",sourceType:"qualifying_task",sourceReference:result.taskKey,idempotencyKey:"qualifying-task:"+c.req.param("submissionId")});
+  await evaluateReferralForUser(c.env.DB,result.userId);
  }
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"task.submission."+body.decision,"task_submission",c.req.param("submissionId")).run();
  return c.json(result);
