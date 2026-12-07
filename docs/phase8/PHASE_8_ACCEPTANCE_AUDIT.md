@@ -31,14 +31,14 @@ The Admin application already contains the owner-controlled Founders campaign an
 
 ## Verification
 
-CI run 619 passed dependency installation, TypeScript, ordered D1 migrations, Phase 5–8 SQL acceptance, unit tests and the deployment build. It includes the support-intake, emergency-pause, administrator-role, notification authorization/pause-gating, and CSV-safety tests. Run 621 is validating the optional development-deployment workflow changes.
+CI run 624 passed dependency installation, TypeScript, ordered D1 migrations, Phase 5–8 SQL acceptance, unit tests and the deployment build. It includes the support-intake/ownership, emergency-pause, administrator lifecycle/role/access-review, notification authorization/pause-gating, and CSV-safety tests.
 
-The existing deployed API smoke job passed. A new optional CI deployment job now targets only `tonbyt-api-dev` and `tonbyt-dev`; when Cloudflare deployment credentials are available it applies migrations 0040–0042, deploys the development Worker, and runs protected-endpoint smoke checks for the new Phase 8 routes. If credentials are not configured, those remote checks are explicitly skipped. No production configuration is changed.
+Migrations 0039–0042 have been applied to the exact remote `tonbyt-dev` D1 database through the authorized Cloudflare account connection and verified in `d1_migrations`; the seven platform controls and four new Phase 8 tables were checked. The emergency pause remains off and all six feature controls remain enabled. The GitHub Actions Wrangler token returns Cloudflare error 7403 for D1 access, so CI cannot apply D1 migrations using that token. A development-only Worker deployment is being tested separately after the verified D1 migration baseline. No production configuration has been accessed or changed.
 
 ## Remaining Phase 8 work
 
 - Extend endpoint-level authorization tests to cover access-review mutation, support-case ownership isolation, risk-signal review outcomes and the full administrator-account lifecycle. Existing tests already cover support intake authentication/validation, viewer denial for owner-only administrator/export/notification/risk-scan actions, owner self-deactivation protection, emergency-pause enforcement and CSV formula-injection handling.
-- If the development Worker deployment job runs, verify campaign draft creation and a controlled Telegram delivery with a designated test recipient. CI does not send real Telegram messages and no delivery is claimed.
+- Complete development Worker deployment and protected-endpoint smoke checks once the GitHub Actions Cloudflare token has sufficient Workers deployment permission. CI does not send real Telegram messages and no delivery is claimed.
 - Verify analytics date filtering and report export through the deployed development Admin interface.
 - Add dispute escalation policy/ownership rules if required by the final Phase 8 blueprint; risk signals are implemented as review-only prompts and never trigger automatic penalties.
 - Add tests for endpoint authorization across owner/admin/support/viewer roles, emergency-pause enforcement, CSV escaping, support-case ownership, and admin-account lifecycle.
