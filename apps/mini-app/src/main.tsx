@@ -670,6 +670,7 @@ function App() {
             <p className="supporting-copy">Your TONBYT journey begins with identity discovery, then grows through Core, check-ins, tasks and referrals.</p>
           </section>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
+          {error && <div className="home-error-banner" role="alert">{error}</div>}
           <section className="participation-card" id="referrals-tab" aria-labelledby="referrals-title">
             <div className="participation-card-heading"><div><p className="eyebrow">DIRECT INVITATIONS</p><h2 id="referrals-title">Referrals</h2></div><span className="participation-status">{referralData?.summary?.qualified ?? 0} QUALIFIED</span></div>
             <div className="participation-detail"><span>Invitations / joined</span><strong>{referralData?.summary?.invitations ?? 0} / {referralData?.summary?.joined ?? 0}</strong></div>
