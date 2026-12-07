@@ -43,11 +43,11 @@ describe("Telegram bot webhook", () => {
     expect(await response.json()).toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledOnce();
     const request = fetchMock.mock.calls[0][1] as RequestInit;
-    expect(fetchMock.mock.calls[0][0]).toContain("/sendPhoto");
+    expect(fetchMock.mock.calls[0][0]).toContain("/sendAnimation");
     expect(request.headers).toEqual({"Content-Type":"application/json"});
     const payload = JSON.parse(String(request.body));
     expect(payload.chat_id).toBe(12345);
-    expect(payload.photo).toBe("https://tonbyt-api-dev.kyledicks2002.workers.dev/tonbyt-welcome.png");
+    expect(payload.animation).toBe("https://tonbyt-api-dev.kyledicks2002.workers.dev/welcome.gif");
     expect(payload.caption).toContain("minimum three-month eligibility requirement");
     expect(payload.reply_markup.inline_keyboard[0][0].web_app.url).toBe(env.MINI_APP_URL);
   });
