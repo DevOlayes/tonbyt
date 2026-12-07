@@ -29,3 +29,11 @@ This ledger covers assets currently approved and bundled by the Mini App visual 
 - Re-check the exact asset page and licence before adding any future third-party binary.
 - Record original and optimised formats, dimensions, duration/frame rate, file size, destination, and exact modification/distribution rights for each future binary asset.
 - Never assume a source catalogue's general licence applies to premium or newer items.
+
+
+## Phase F — Mystery Vault visual refinements
+
+| TONBYT asset | Repository path | Creator / source | Licence / rights | Format and use |
+|---|---|---|---|---|
+| Mystery Vault tier tonal variants and reward-reveal motion | `apps/mini-app/src/style.css` | Original TONBYT project styling, extending the existing owned SVG feature-art family | Original project-owned source; no third-party asset or paid dependency | Local CSS; four coordinated blue/cyan tier treatments, short reveal transition, responsive history presentation and reduced-motion override. |
+| Mystery Vault reward-reveal and history presentation | `apps/mini-app/src/main.tsx` | Original TONBYT project UI, using existing server-returned display data and shared Lucide wrapper | Original project-owned source; Lucide React remains ISC-licensed as recorded above | React presentation only; no API, reward, balance, odds or eligibility logic changed. |
