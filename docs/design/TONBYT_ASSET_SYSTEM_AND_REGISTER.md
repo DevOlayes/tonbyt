@@ -150,7 +150,14 @@ The shared system must support these product areas without redesigning their str
 - [x] Review individual 3D feature/reward candidates; defer them because the exact renders were not approved as a coherent TONBYT family.
 - [x] Review the Lottie loading candidate; defer it in favour of the existing native CSS/SVG motion foundation.
 - [x] Create the local asset licence ledger for the approved code-based icon and original illustration system.
-- [x] Add Lucide React dependency and create a semantic TONBYT icon wrapper (not yet rolled out across screens).
-- [ ] Complete a small visual consistency pilot before rolling the system across all screens.
+- [x] Add Lucide React dependency and create the semantic TONBYT icon wrapper.
+- [x] Create the original shared feature-art component for Core, Vault and Founders using one geometry, lighting, orbit and material language.
+- [x] Apply the feature-art family to Core, all four Mystery Vault tiers and Founders.
+- [x] Apply the shared Lucide icon family to the existing six-item main navigation without changing destinations or navigation behaviour.
+- [x] Align the navigation layout to six items and retain the established responsive sizing.
+- [x] Add restrained shared motion and a reduced-motion override for the new feature art.
+- [x] Record licence decisions and distinguish approved original artwork from reviewed-but-not-adopted third-party candidates.
 
-Phase A is not complete until the remaining unchecked items are genuinely implemented and recorded. This register intentionally distinguishes researched sources from assets that have actually been downloaded and approved.
+**Phase A exit:** the shared visual asset foundation and its representative implementation pilot are complete. Phase A establishes the reusable system; it does not claim that every existing screen has already been migrated. The remaining feature-by-feature icon/art rollout is subsequent implementation work and must preserve the current product structure and behaviour.
+
+**Verification boundary:** no build, typecheck, browser rendering, Telegram Android/iOS WebView test or CI run was performed during this visual implementation, in accordance with the project owner's instruction to defer overall verification until the visual work is finished. Source-level implementation is recorded; rendered acceptance remains unverified.
