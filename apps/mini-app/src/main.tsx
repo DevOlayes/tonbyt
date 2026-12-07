@@ -304,45 +304,49 @@ function App() {
         setUser(profile.user);
         const telegramProfileName = [profile.user.first_name, profile.user.last_name].filter(Boolean).join(" ").trim().slice(0, 40);
         setName(profile.user.display_name || (telegramProfileName.length >= 2 ? telegramProfileName : "Telegram member"));
-        try { const rewardResult = await request("/api/rewards/summary"); setRewards(rewardResult.rewards ?? null); } catch { setRewards(null); }
-        try { setTasks(await request("/api/tasks").then(result=>result.tasks??[])); } catch { setTasks([]); }
-        try { setChallenges(await request("/api/challenges").then(result=>result.challenges??[])); } catch { setChallenges([]); }
-        try {
-          const [referralResult,foundersResult]=await Promise.all([request("/api/referrals/dashboard"),request("/api/founders/status")]);
-          setReferralData(referralResult.referrals??null);
-          const founderState=foundersResult.founders??null;
-          setFoundersData(founderState);
-          try { setMysteryBoxes(await request("/api/mystery-boxes")); } catch { setMysteryBoxes(null); }
-          const landingKey="tonbyt:founders-first-landing:"+String(user?.id??window.Telegram?.WebApp?.initDataUnsafe?.user?.id??"member");
-          if(founderState?.campaign?.open&&founderState?.requirements?.identityDiscovery&&!localStorage.getItem(landingKey)){
-            localStorage.setItem(landingKey,"1");
-            setActiveTab("founders");
-            window.setTimeout(()=>document.getElementById("founders-tab")?.scrollIntoView({behavior:"smooth",block:"start"}),350);
-          }
-        } catch { setReferralData(null); setFoundersData(null); }
-        try { const [community,challengeBoard]=await Promise.all([request("/api/leaderboards/weekly-community"),request("/api/leaderboards/challenges")]); setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[]}); } catch { setLeaderboards({community:[],challenges:[]}); }
-        try { const coreResult = await request("/api/core/summary"); setCore(coreResult.core ?? null); } catch { setCore(null); }
-        try { const checkinResult = await request("/api/checkins/calendar"); setCheckins(checkinResult.checkins ?? null); } catch { setCheckins(null); }
-        try { const autoClaimResult = await request("/api/core/auto-claim/pricing"); setAutoClaimPricing(autoClaimResult.pricing ?? []); setAutoClaimActive(autoClaimResult.active ?? null); } catch { setAutoClaimPricing([]); setAutoClaimActive(null); }
+        // Resolve only the data required to choose the first real screen before
+        // dismissing the branded loader. Secondary dashboard data loads after.
         let eligibleByEstimate = false;
         try {
           const identityResult = await request("/api/identity/summary");
           setIdentity(identityResult.identity ?? null);
           eligibleByEstimate = identityResult.identity?.eligibility?.status === "eligible_by_estimate";
         } catch { setIdentity(null); }
-        try {
-          const participationResult = await request("/api/participation/summary");
-          setParticipation(participationResult.participation ?? null);
-          const activityResult = await request("/api/participation/activity?limit=8");
-          setActivityEvents(activityResult.events ?? []);
-        } catch { setParticipation(null); setActivityEvents([]); }
-        try {
-          const historyResult = await request("/api/identity/history");
-          setIdentityHistory(historyResult.history ?? []);
-          const consentResult = await request("/api/identity/share-consent");
-          setShareConsent(consentResult.consent?.active ?? false);
-        } catch { setIdentityHistory([]); setShareConsent(false); }
         setScreen(profile.user.onboarding_completed_at ? "home" : eligibleByEstimate ? "onboarding" : "eligibility");
+
+        // Load the remaining dashboard data in parallel so it never holds the
+        // first screen behind a long chain of unrelated API requests.
+        void Promise.all([
+          request("/api/rewards/summary").then(result => setRewards(result.rewards ?? null)).catch(() => setRewards(null)),
+          request("/api/tasks").then(result => setTasks(result.tasks ?? [])).catch(() => setTasks([])),
+          request("/api/challenges").then(result => setChallenges(result.challenges ?? [])).catch(() => setChallenges([])),
+          Promise.all([request("/api/referrals/dashboard"), request("/api/founders/status")]).then(async ([referralResult, foundersResult]) => {
+            setReferralData(referralResult.referrals ?? null);
+            const founderState = foundersResult.founders ?? null;
+            setFoundersData(founderState);
+            if (founderState?.campaign?.open && founderState?.requirements?.identityDiscovery) {
+              const landingKey = "tonbyt:founders-first-landing:" + String(profile.user?.id ?? telegram?.initDataUnsafe?.user?.id ?? "member");
+              if (!localStorage.getItem(landingKey)) {
+                localStorage.setItem(landingKey, "1");
+                setActiveTab("founders");
+                window.setTimeout(() => document.getElementById("founders-tab")?.scrollIntoView({behavior:"smooth",block:"start"}), 350);
+              }
+            }
+            try { setMysteryBoxes(await request("/api/mystery-boxes")); } catch { setMysteryBoxes(null); }
+          }).catch(() => { setReferralData(null); setFoundersData(null); }),
+          Promise.all([request("/api/leaderboards/weekly-community"), request("/api/leaderboards/challenges")]).then(([community, challengeBoard]) => setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[]})).catch(() => setLeaderboards({community:[],challenges:[]})),
+          request("/api/core/summary").then(result => setCore(result.core ?? null)).catch(() => setCore(null)),
+          request("/api/checkins/calendar").then(result => setCheckins(result.checkins ?? null)).catch(() => setCheckins(null)),
+          request("/api/core/auto-claim/pricing").then(result => { setAutoClaimPricing(result.pricing ?? []); setAutoClaimActive(result.active ?? null); }).catch(() => { setAutoClaimPricing([]); setAutoClaimActive(null); }),
+          request("/api/participation/summary").then(async result => {
+            setParticipation(result.participation ?? null);
+            try { const activity = await request("/api/participation/activity?limit=8"); setActivityEvents(activity.events ?? []); } catch { setActivityEvents([]); }
+          }).catch(() => { setParticipation(null); setActivityEvents([]); }),
+          request("/api/identity/history").then(async result => {
+            setIdentityHistory(result.history ?? []);
+            try { const consent = await request("/api/identity/share-consent"); setShareConsent(consent.consent?.active ?? false); } catch { setShareConsent(false); }
+          }).catch(() => { setIdentityHistory([]); setShareConsent(false); })
+        ]);
       } catch (cause) {
         setScreen("error");
         setError(cause instanceof Error ? cause.message : "Unable to connect to TONBYT.");
