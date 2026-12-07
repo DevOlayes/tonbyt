@@ -424,3 +424,27 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
   .main-tab-nav { width: calc(100% - 16px); gap: 1px; padding: 5px; }
   .main-tab-nav button { font-size: 8px; }
 }
+
+/* TONBYT visual-reference refinement: dark layered surfaces, electric-blue accents,
+   compact reward cards and restrained motion. Product mechanics remain unchanged. */
+.mystery-box-panel{margin:18px 0 22px;padding:18px;overflow:hidden;border:1px solid rgba(106,170,216,.22);border-radius:22px;background:linear-gradient(145deg,rgba(32,48,64,.98),rgba(24,32,48,.98) 72%);box-shadow:0 18px 42px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.045)}
+.vault-tier-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:18px 0 22px}
+.vault-tier-card{position:relative;min-width:0;padding:15px 12px 13px;overflow:hidden;display:flex;flex-direction:column;align-items:center;border:1px solid rgba(106,170,216,.17);border-radius:18px;background:linear-gradient(155deg,#263849 0%,#1B2937 58%,#182431 100%);box-shadow:0 10px 24px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.045);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.vault-tier-card::before{position:absolute;inset:0 0 auto;height:2px;content:"";background:linear-gradient(90deg,transparent,rgba(106,170,216,.55),transparent)}
+.vault-tier-card:active{transform:scale(.985)}.vault-tier-card:hover{transform:translateY(-2px);border-color:rgba(80,166,245,.42);box-shadow:0 15px 30px rgba(0,0,0,.22),0 0 22px rgba(50,152,240,.07)}
+.vault-art{position:relative;width:86px;height:76px;margin:3px auto 12px;filter:drop-shadow(0 9px 8px rgba(0,0,0,.26));animation:vault-float 4.8s ease-in-out infinite}
+.vault-art-body{position:absolute;left:13px;right:13px;bottom:4px;height:48px;border:1px solid rgba(255,255,255,.34);border-radius:9px 9px 13px 13px;background:linear-gradient(135deg,#4BA9F4 0%,#247BC8 48%,#174E91 100%);box-shadow:inset 5px 0 9px rgba(255,255,255,.16),inset -5px 0 10px rgba(0,0,0,.15)}
+.vault-art-lid{position:absolute;z-index:2;left:7px;right:7px;top:16px;height:16px;border:1px solid rgba(255,255,255,.42);border-radius:7px;background:linear-gradient(180deg,#9BD6FF,#3C9CEB 55%,#2676C4);box-shadow:0 3px 5px rgba(0,0,0,.22)}
+.vault-art-ribbon{position:absolute;z-index:3;top:16px;bottom:4px;left:37px;width:12px;border-left:2px solid rgba(255,255,255,.58);border-right:2px solid rgba(255,255,255,.42);background:linear-gradient(90deg,#F6D77C,#F4B83F);clip-path:polygon(0 0,100% 0,100% 100%,50% 84%,0 100%)}
+.vault-tier-pulse .vault-art-body{background:linear-gradient(135deg,#8E9BFF,#5367D9 55%,#303C92)}.vault-tier-pulse .vault-art-lid{background:linear-gradient(180deg,#C5CFFF,#8495FF 60%,#5267D7)}
+.vault-tier-orbit .vault-art-body{background:linear-gradient(135deg,#B58BFF,#8053D5 55%,#4D2D91)}.vault-tier-orbit .vault-art-lid{background:linear-gradient(180deg,#E0CCFF,#B18BFF 60%,#8254D8)}
+.vault-tier-nova .vault-art-body{background:linear-gradient(135deg,#F6D77C,#D89A31 55%,#93601B)}.vault-tier-nova .vault-art-lid{background:linear-gradient(180deg,#FFF0B6,#F5CE69 60%,#D99C35)}
+.vault-tier-name{width:100%;color:var(--text);font-size:13px;text-align:center;line-height:1.35}
+.vault-tier-price{margin:7px 0 10px;color:#8FCBFF;font-size:14px;font-weight:850;text-align:center}.vault-tier-price span{display:block;margin-top:2px;color:var(--muted);font-size:9px;font-weight:550}
+.vault-odds{width:100%;margin:0 0 10px;color:var(--muted);font-size:9px;line-height:1.5}.vault-odds summary{color:var(--blue-soft);font-weight:750;text-align:center;cursor:pointer;list-style:none}.vault-odds summary::-webkit-details-marker{display:none}.vault-odds summary::after{content:"  +";color:var(--blue)}.vault-odds[open] summary::after{content:"  −"}.vault-odds p{margin:7px 0 0;text-align:center}
+.vault-open-button{width:100%;min-height:42px;margin-top:auto;padding:0 8px;justify-content:center;gap:7px;font-size:10px}
+.button-spinner{width:13px;height:13px;flex:0 0 auto;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:tonbyt-spin .72s linear infinite}
+@keyframes tonbyt-spin{to{transform:rotate(360deg)}}@keyframes vault-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.mystery-box-panel h4{color:var(--text);font-size:13px}
+@media(max-width:350px){.vault-tier-grid{gap:8px}.vault-tier-card{padding:13px 9px}.vault-art{transform:scale(.92);margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){.vault-art{animation:none}.vault-tier-card{transition:none}.button-spinner{animation:none;border-top-color:rgba(255,255,255,.35)}}
