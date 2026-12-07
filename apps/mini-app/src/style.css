@@ -2135,3 +2135,44 @@ button:focus-visible,
 @media (prefers-reduced-motion:reduce) {
   .logo-loading-screen img { animation:none; }
 }
+
+ 
+/* Keep the welcome features in a clear vertical sequence rather than a grid. */
+.onboarding-compact .onboarding-overview {
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  width:100%;
+  margin:clamp(10px,1.8vh,15px) 0 clamp(10px,1.8vh,15px);
+}
+.onboarding-compact .onboarding-overview > div {
+  min-height:39px;
+  padding:6px 12px;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:12px;
+  border:1px solid rgba(106,170,216,.14);
+  border-radius:11px;
+  background:rgba(29,43,57,.72);
+}
+.onboarding-compact .onboarding-overview strong {
+  font-size:12px;
+  line-height:1.25;
+}
+.onboarding-compact .onboarding-overview .tonbyt-icon,
+.onboarding-compact .onboarding-overview .onboarding-item-icon {
+  flex:0 0 23px;
+  width:23px;
+  height:23px;
+}
+@media (max-height:680px) {
+  .onboarding-compact .onboarding-overview {
+    gap:5px;
+    margin:8px 0;
+  }
+  .onboarding-compact .onboarding-overview > div {
+    min-height:35px;
+    padding:5px 10px;
+  }
+}
