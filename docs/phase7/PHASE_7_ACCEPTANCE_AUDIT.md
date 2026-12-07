@@ -25,5 +25,5 @@ Blueprint source: TONBYT Master Project Blueprint, section 13 “Mystery Gift Bo
 - No production database or Worker is changed.
 
 ## TONBYT tier naming update
-- Spark (former Basic), Pulse (former Plus), Orbit (former Premium), Nova (former Elite). Stable internal tier keys preserve existing probability, price and reward mappings.
+- Spark Vault (former Basic), Pulse Vault (former Plus), Orbit Vault (former Premium), Nova Vault (former Elite). Stable internal tier keys preserve existing probability, price and reward mappings.
 - Development seed enables all four tiers for owner testing. A development-only Worker variable, MYSTERY_BOX_TEST_MODE=true, bypasses only the legal-reviewed opening gate. It does not set legal_reviewed=true. Remove this variable and complete legal review before any public deployment.
