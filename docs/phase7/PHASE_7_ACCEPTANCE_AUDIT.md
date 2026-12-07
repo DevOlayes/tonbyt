@@ -19,7 +19,11 @@ Blueprint source: TONBYT Master Project Blueprint, section 13 “Mystery Gift Bo
 - CI validates authenticated user/admin endpoints and builds the Mini App/Admin/API.
 
 ## Not yet launch-enabled
-- All four tiers remain disabled and legal review remains unrecorded. Owner/legal approval is required before any live opening.
+- Development database seeds all four renamed tiers as enabled and the dev Worker has a test-only legal-gate override. This allows owner testing without falsely recording legal approval. The legal_reviewed flag remains false. Production must not enable the test-mode variable; public activation still requires formal legal review and owner approval.
 - Full visual Admin dashboard controls and reporting are part of Phase 8; Phase 7 provides owner-protected configuration and opening-inspection APIs now.
 - Real Telegram user opening, wallet/points journey, and visual acceptance are deferred to owner final testing as instructed.
 - No production database or Worker is changed.
+
+## TONBYT tier naming update
+- Spark (former Basic), Pulse (former Plus), Orbit (former Premium), Nova (former Elite). Stable internal tier keys preserve existing probability, price and reward mappings.
+- Development seed enables all four tiers for owner testing. A development-only Worker variable, MYSTERY_BOX_TEST_MODE=true, bypasses only the legal-reviewed opening gate. It does not set legal_reviewed=true. Remove this variable and complete legal review before any public deployment.
