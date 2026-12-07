@@ -11,6 +11,7 @@ import { createSessionToken, verifySessionToken } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
 import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, applyGlobalReduction } from "./tasks";
 import { verifyTonProof, normalizeTonWalletAddress } from "./ton-proof";
+import { buildCsv } from "./admin-export";
 import { getRewardReconciliation, getMonthlyRewardBudgetStatus, setMonthlyRewardBudget } from "./reward-audit";
 import { createReferralAttribution, attachPendingReferral, evaluateReferralForUser, creditReferralCommission, getReferralDashboard, getFoundersStatus, requestFoundersReview, reviewFoundersQualification } from "./referrals";
 import { getMysteryBoxCatalogue, getMysteryBoxHistory, openMysteryBox, configureMysteryBoxes, type MysteryBoxTierKey, type MysteryBoxOutcomeKey } from "./mystery-boxes";
@@ -671,8 +672,7 @@ app.get("/api/admin/audit-log",async c=>{
 app.get("/api/admin/users/export.csv",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.export"))return c.json({error:"Forbidden"},403);
  const rows=await c.env.DB.prepare("SELECT id,telegram_id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users ORDER BY created_at DESC LIMIT 10000").all<any>();
- const quote=(v:any)=>{const raw=String(v??"");const safe=["=","+","-","@","\t","\r"].includes(raw[0])?"\'"+raw:raw;return '"' + safe.replace(/"/g,'""') + '"' ;};
- const csv=["id,telegram_id,first_name,last_name,username,display_name,onboarding_completed_at,created_at",...(rows.results??[]).map((r:any)=>[r.id,r.telegram_id,r.first_name,r.last_name,r.username,r.display_name,r.onboarding_completed_at,r.created_at].map(quote).join(","))].join("\r\n");
+ const csv=buildCsv(["id","telegram_id","first_name","last_name","username","display_name","onboarding_completed_at","created_at"],(rows.results??[]).map((r:any)=>[r.id,r.telegram_id,r.first_name,r.last_name,r.username,r.display_name,r.onboarding_completed_at,r.created_at]));
  return new Response(csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":"attachment; filename=tonbyt-users.csv","Cache-Control":"no-store"}});
 });
 app.get("/api/admin/users/:userId",async c=>{
