@@ -638,17 +638,12 @@ function App() {
 
       {screen === "onboarding" && (
         <section className="welcome-panel onboarding-panel onboarding-compact">
-          <div className="onboarding-fingerprint" aria-hidden="true">
-            <svg viewBox="0 0 72 72" focusable="false">
-              <path d="M36 9C22 9 12 19 12 33c0 7 2 12 2 19M36 17c-9 0-16 7-16 16 0 8 2 13 2 20M36 25c-5 0-9 4-9 9 0 9 1 14 0 20M36 9c14 0 24 10 24 24 0 8-2 14-5 21M36 17c9 0 16 7 16 16 0 8-2 14-4 21M36 25c5 0 9 4 9 9 0 8-1 14-3 20" />
-              <path d="M36 33v9c0 7-1 13-3 19" />
-            </svg>
-          </div>
+          <div className="onboarding-fingerprint" aria-hidden="true"><TonbytIcon name="identity" size={39} strokeWidth={1.65}/></div>
           <p className="eyebrow">WELCOME TO TONBYT</p>
           <h1>Discover. Connect. Earn.</h1>
           <p className="supporting-copy">Your Telegram identity. Your TONBYT journey.</p>
           <div className="onboarding-overview">
-            <div><span className="onboarding-item-icon identity-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-9 9c0 2.7 1.2 5.2 3.2 6.9M12 6a6 6 0 0 0-6 6c0 3 1 4.7 1.2 7M12 9a3 3 0 0 0-3 3c0 3.5.2 5.1-.4 7M12 3a9 9 0 0 1 9 9c0 3-1 5.8-2.4 8M12 6a6 6 0 0 1 6 6c0 3-.5 5.5-1.5 8M12 9a3 3 0 0 1 3 3c0 3-.3 5.5-1 7" /></svg></span><strong>Telegram identity</strong></div>
+            <div><TonbytIcon name="identity" size={25} strokeWidth={1.7}/><strong>Telegram identity</strong></div>
             <div><TonbytIcon name="core" size={19}/><strong>TONBYT Score</strong></div>
             <div><TonbytIcon name="vault" size={19}/><strong>Your rewards</strong></div>
             <div><TonbytIcon name="referrals" size={19}/><strong>Community</strong></div>
