@@ -130,7 +130,7 @@ jobs:
   phase1-smoke:
     name: Deployed API smoke checks (Phase 1 + Phase 4)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: validate
+    needs: deploy-dev
     runs-on: ubuntu-latest
     steps:
       - name: Verify deployed Mini App, Admin, API, and auth configuration
