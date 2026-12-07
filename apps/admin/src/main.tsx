@@ -62,6 +62,7 @@ function App() {
   const [analyticsTo,setAnalyticsTo]=useState(()=>new Date().toISOString().slice(0,10));
   const [auditEntries,setAuditEntries]=useState<any[]>([]);
   const [riskReviews,setRiskReviews]=useState<any[]>([]);
+  const [riskSignals,setRiskSignals]=useState<any[]>([]);
   const [supportCases,setSupportCases]=useState<any[]>([]);
   const [riskDraft,setRiskDraft]=useState({subjectType:"user",subjectId:"",reason:""});
   const [adminUsers,setAdminUsers]=useState<any[]>([]);
@@ -105,6 +106,7 @@ function App() {
     }
     if (["owner","admin","support"].includes(adminData.admin.role)) {
       const riskResponse=await fetch(API+"/api/admin/risk-reviews",{headers});if(riskResponse.ok){const d=await riskResponse.json();setRiskReviews(d.reviews??[]);}
+      const signalsResponse=await fetch(API+"/api/admin/risk-signals",{headers});if(signalsResponse.ok){const d=await signalsResponse.json();setRiskSignals(d.signals??[]);}
       const casesResponse=await fetch(API+"/api/admin/support-cases",{headers});if(casesResponse.ok){const d=await casesResponse.json();setSupportCases(d.cases??[]);}
     }
     if (adminData.admin.role === "owner") {
@@ -179,6 +181,18 @@ function App() {
     catch(cause){setError(cause instanceof Error?cause.message:"Unable to update platform control.");}
   };
   const exportUsers=async()=>{try{const response=await fetch(API+"/api/admin/users/export.csv",{headers:{Authorization:"Bearer "+token}});if(!response.ok)throw new Error("User export is unavailable.");const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download="tonbyt-users.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);setNotice("User export created.");}catch(cause){setError(cause instanceof Error?cause.message:"User export failed.");}};
+  const scanRiskSignals=async()=>{
+    const response=await fetch(API+"/api/admin/risk-signals/scan",{method:"POST",headers:{Authorization:"Bearer "+token}});
+    const data=await response.json();if(!response.ok){setError(data.error??"Unable to scan risk signals.");return;}
+    const refreshed=await fetch(API+"/api/admin/risk-signals",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const d=await refreshed.json();setRiskSignals(d.signals??[]);}
+    setNotice("Risk scan complete. "+data.signalsCreated+" new review signals recorded; no accounts were penalized.");
+  };
+  const resolveRiskSignal=async(item:any,status:"reviewed"|"dismissed")=>{
+    const notes=window.prompt("Add review notes (minimum 5 characters):")??"";if(notes.trim().length<5)return;
+    const response=await fetch(API+"/api/admin/risk-signals/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({status,notes})});
+    const data=await response.json();if(!response.ok){setError(data.error??"Unable to update risk signal.");return;}
+    setRiskSignals(old=>old.filter(x=>x.id!==item.id));setNotice("Risk signal review recorded.");
+  };
   const resolveRisk=async(item:any,status:"cleared"|"actioned")=>{const resolution=window.prompt("Record the review outcome (minimum 5 characters):")??"";if(resolution.trim().length<5)return;const response=await fetch(API+"/api/admin/risk-reviews/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({status,resolution})});const data=await response.json();if(!response.ok){setError(data.error??"Unable to update review.");return;}setRiskReviews(old=>old.filter(x=>x.id!==item.id));setNotice("Risk review outcome recorded.");};
   const createRiskReview=async()=>{const response=await fetch(API+"/api/admin/risk-reviews",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(riskDraft)});const data=await response.json();if(!response.ok){setError(data.error??"Unable to create risk review.");return;}const refreshed=await fetch(API+"/api/admin/risk-reviews",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const d=await refreshed.json();setRiskReviews(d.reviews??[]);}setRiskDraft({subjectType:"user",subjectId:"",reason:""});setNotice("Risk review opened.");};
   const updateSupportCase=async(item:any,status:string)=>{const resolution=status==="resolved"||status==="closed"?(window.prompt("Resolution note (minimum 5 characters):")??""):undefined;if((status==="resolved"||status==="closed")&&(resolution??"").trim().length<5)return;const response=await fetch(API+"/api/admin/support-cases/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({status,resolution})});const data=await response.json();if(!response.ok){setError(data.error??"Unable to update support case.");return;}setSupportCases(old=>old.filter(x=>x.id!==item.id));setNotice("Support case updated.");};
@@ -660,6 +674,10 @@ function App() {
           </tbody></table></div>
         </article>
 
+        {["owner","admin","support"].includes(admin.role)&&<article className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">AUTOMATED · REVIEW ONLY</p><h2>Risk signals</h2><p className="muted">Signals flag patterns for human review. They are not fraud findings and never trigger automatic penalties.</p></div>{["owner","admin"].includes(admin.role)&&<button className="integration-action" onClick={()=>void scanRiskSignals()}>Run signal scan</button>}</div>
+          {!riskSignals.length?<p className="muted">No open automated risk signals.</p>:<div className="review-queue">{riskSignals.map((item:any)=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.signal_type.replaceAll("_"," ")} · {item.first_name??item.subject_id}</strong><p className="muted">{item.details}</p><small>{item.created_at}</small></div><span className="status status-pending">{item.severity.toUpperCase()}</span></div><div className="review-actions"><button onClick={()=>void resolveRiskSignal(item,"reviewed")}>Mark reviewed</button><button className="secondary-button" onClick={()=>void resolveRiskSignal(item,"dismissed")}>Dismiss signal</button></div></section>)}</div>}
+        </article>}
         <article className="panel">
           <div className="panel-heading"><div><p className="eyebrow">PHASE 8 · PLATFORM OPERATIONS</p><h2>Operational analytics</h2><p className="muted">Aggregated figures from the server-side ledgers and feature records.</p></div>{["owner","admin"].includes(admin.role)&&<button className="integration-action" onClick={()=>void exportUsers()}>Export users CSV</button>}</div>
           <div className="core-setting-grid">
