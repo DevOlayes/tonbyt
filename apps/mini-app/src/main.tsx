@@ -645,10 +645,10 @@ function App() {
           <h1>First, what should<br />we call you?</h1>
           <p className="supporting-copy">TONBYT is a Telegram-native identity-discovery, engagement and rewards community. Set up your profile to begin; you can change your display name whenever you like.</p>
           <div className="onboarding-overview">
-            <div><strong>Discover your identity</strong><span>Discover your Telegram Seniority and estimated Activity. Results will distinguish verified information, estimates and unavailable data.</span></div>
-            <div><strong>Activate TONBYT Core</strong><span>Activate TONBYT Core for an eight-hour cycle and collect its server-calculated reward when complete.</span></div>
-            <div><strong>Understand your rewards</strong><span>TONBYT is the primary earning currency. BYT Points are a selective reward and spending currency for selected features.</span></div>
-            <div><strong>Grow with the community</strong><span>Complete tasks and invite friends through TONBYT's one-level direct referral programme.</span></div>
+            <div><TonbytIcon name="sparkles" size={20}/><strong>Discover your identity</strong><span>Discover your Telegram Seniority and estimated Activity. Results will distinguish verified information, estimates and unavailable data.</span></div>
+            <div><TonbytIcon name="core" size={20}/><strong>Activate TONBYT Core</strong><span>Activate TONBYT Core for an eight-hour cycle and collect its server-calculated reward when complete.</span></div>
+            <div><TonbytIcon name="vault" size={20}/><strong>Understand your rewards</strong><span>TONBYT is the primary earning currency. BYT Points are a selective reward and spending currency for selected features.</span></div>
+            <div><TonbytIcon name="referrals" size={20}/><strong>Grow with the community</strong><span>Complete tasks and invite friends through TONBYT's one-level direct referral programme.</span></div>
           </div>
           <form className="profile-form" onSubmit={saveProfile}>
             <label htmlFor="display-name">Your display name</label>
@@ -754,11 +754,11 @@ function App() {
           </section>
           {checkins && (
             <section className="participation-card checkin-card" aria-labelledby="checkin-title">
-              <div className="participation-card-heading"><div><p className="eyebrow">DAILY ENGAGEMENT</p><h2 id="checkin-title">Daily check-in</h2></div><span className="participation-status">{checkins.currentStreak} DAY STREAK</span></div>
+              <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="check" size={19}/><div><p className="eyebrow">DAILY ENGAGEMENT</p><h2 id="checkin-title">Daily check-in</h2></div></div><span className="participation-status">{checkins.currentStreak} DAY STREAK</span></div>
               <div className="checkin-rewards-strip">
                 {checkins.schedule.map((day) => (
                   <div className={"checkin-day " + day.status} key={day.day} aria-label={"Day " + day.day + ": " + day.tonbyt + " TONBYT" + (day.bytPoints ? " and " + day.bytPoints + " BYT Points" : "")}>
-                    <span>DAY {day.day}</span><strong>{day.tonbyt}</strong><small>TONBYT</small>{day.bytPoints > 0 && <em>+{day.bytPoints} BP</em>}
+                    <span className="checkin-day-label">{day.status === "completed" ? <TonbytIcon name="check" size={12}/> : null} DAY {day.day}</span><strong>{day.tonbyt}</strong><small>TONBYT</small>{day.bytPoints > 0 && <em>+{day.bytPoints} BP</em>}
                   </div>
                 ))}
               </div>
@@ -826,7 +826,7 @@ function App() {
           {identity && (
             <section className="identity-card" aria-labelledby="identity-title">
               <div className="participation-card-heading">
-                <div><p className="eyebrow">TELEGRAM IDENTITY DISCOVERY</p><h2 id="identity-title">Your Seniority</h2></div>
+                <div className="visual-section-heading"><TonbytIcon name="sparkles" size={19}/><div><p className="eyebrow">TELEGRAM IDENTITY DISCOVERY</p><h2 id="identity-title">Your Seniority</h2></div></div>
                 <span className="participation-status">{identity.seniority.status === "estimated" ? "ID ESTIMATE" : "PENDING"}</span>
               </div>
               {identity.seniority.estimate ? (
