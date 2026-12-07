@@ -91,6 +91,17 @@ describe("authenticated profile endpoints", () => {
     expect(response.status).toBe(401);
   });
 
+  it("rejects a previously issued token after the member session version is incremented", async () => {
+    const token = await session();
+    db.user.session_version = 1;
+    const response = await app.fetch(new Request("https://tonbyt.test/api/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ displayName: "Taylor" }),
+    }), env as never);
+    expect(response.status).toBe(401);
+  });
+
   it("marks onboarding complete only through the onboarding endpoint", async () => {
     const token = await session();
     const response = await app.fetch(new Request("https://tonbyt.test/api/onboarding/complete", {
