@@ -138,3 +138,6 @@ SELECT CASE WHEN
 SELECT rowid AS assertion_number, ok FROM phase6_assertions ORDER BY rowid;
 SELECT rowid AS assertion_number,ok FROM phase6_assertions ORDER BY rowid;
 SELECT CASE WHEN COUNT(*)=10 AND MIN(ok)=1 THEN 'PASS: Phase 6 direct referral attribution, active-stage timing, idempotency and Founders defaults' ELSE 'FAIL: Phase 6 acceptance' END AS phase6_acceptance FROM phase6_assertions;
+CREATE TABLE IF NOT EXISTS phase6_assert_guard(ok INTEGER NOT NULL CHECK(ok=1));
+DELETE FROM phase6_assert_guard;
+INSERT INTO phase6_assert_guard SELECT CASE WHEN COUNT(*)=10 AND MIN(ok)=1 THEN 1 ELSE 0 END FROM phase6_assertions;
