@@ -16,3 +16,5 @@ The applied migration history was checked against `d1_migrations`; the Phase 4 s
 Before applying future migrations, verify the target is the development database, apply in numeric order, and confirm the `d1_migrations` table. Never point local or development commands at production.
 
 Migration 0035 adds Mystery Box tiers, outcome probabilities, legal-review activation gate, opening history and central reward-ledger support. Apply to development D1 only after CI migration smoke passes.
+
+Migration 0039 adds Phase 8 Admin platform controls, configuration history, risk reviews, and member support/dispute cases. CI applies and verifies the migration in its local D1 acceptance run. Apply to the development D1 database only after the full CI run passes; production remains untouched.
