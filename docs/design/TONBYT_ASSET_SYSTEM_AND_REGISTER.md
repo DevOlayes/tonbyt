@@ -219,6 +219,6 @@ Initial implementation recorded:
 - [x] Add branded task and challenge empty states.
 - [x] Add compact-screen and reduced-motion styling.
 
-Phase C implementation status: the initial task/challenge visual pass is implemented in source. Remaining work is a source-level review of all task and challenge status values and a review of surrounding community surfaces before declaring this rollout stage complete. Owner physical Telegram rendering and acceptance remain deferred until the overall visual build is finished.
+Phase C implementation status: the initial task/challenge visual pass is implemented in source. The existing task and challenge handlers, status conditions, reward display expressions, objective counters and claim controls were retained; only presentation wrappers, semantic icon selection and CSS classes were added. Remaining work is source-level acceptance review and any suitable automated checks before declaring this rollout stage complete. Owner physical Telegram rendering and acceptance remain deferred until the overall visual build is finished.
 
-Verification boundary: no build, typecheck, browser rendering, Telegram WebView or CI run has been performed for this rollout stage. These are not represented as passed. No task, challenge, verification, eligibility, reward, API or claim logic was intentionally changed.
+Verification boundary: GitHub Actions CI run 47872004549 was triggered by the source updates and was still in progress at the time of this note. Its typecheck, acceptance smoke, test and build steps are not yet represented as passed. No local CLI build/typecheck/browser render or Telegram WebView run has been performed. No task, challenge, verification, eligibility, reward, API or claim logic was intentionally changed.
