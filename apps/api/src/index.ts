@@ -17,7 +17,7 @@ import { getMysteryBoxCatalogue, getMysteryBoxHistory, openMysteryBox, configure
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;MYSTERY_BOX_TEST_MODE?:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
-const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","admins.manage","settings.manage","audit.read","support.manage"],admin:["dashboard.read","users.read","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
+const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","users.export","admins.manage","settings.manage","audit.read","support.manage"],admin:["dashboard.read","users.read","users.export","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
 const hasPermission=(admin:AdminClaims,permission:string)=>permissions[admin.role]?.includes(permission)??false;
 const app=new Hono<{Bindings:Bindings}>();
 app.use("/api/*",async(c,next)=>{const origin=c.req.header("Origin");if(origin&&origin!==new URL(c.req.url).origin&&origin!=="http://localhost:5173"&&origin!=="http://localhost:5174")return c.json({error:"Origin not allowed"},403);await next();});
@@ -664,9 +664,9 @@ app.get("/api/admin/audit-log",async c=>{
  return c.json({entries:rows.results??[],limit,offset});
 });
 app.get("/api/admin/users/export.csv",async c=>{
- const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.export"))return c.json({error:"Forbidden"},403);
  const rows=await c.env.DB.prepare("SELECT id,telegram_id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users ORDER BY created_at DESC LIMIT 10000").all<any>();
- const quote=(v:any)=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const quote=(v:any)=>{const raw=String(v??"");const safe=/^[=+@\\-\\t\\r]/.test(raw)?"\'"+raw:raw;return '"' + safe.replace(/"/g,'""') + '"' ;};
  const csv=["id,telegram_id,first_name,last_name,username,display_name,onboarding_completed_at,created_at",...(rows.results??[]).map((r:any)=>[r.id,r.telegram_id,r.first_name,r.last_name,r.username,r.display_name,r.onboarding_completed_at,r.created_at].map(quote).join(","))].join("\r\n");
  return new Response(csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":"attachment; filename=tonbyt-users.csv","Cache-Control":"no-store"}});
 });
