@@ -1122,3 +1122,283 @@ button:focus-visible,
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
+/* Tasks and Community rollout — shared TONBYT presentation only. */
+#tasks-tab > .participation-card-heading {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+#tasks-tab .visual-section-heading > .tonbyt-icon,
+#challenges-title + .tonbyt-icon {
+  color: #8bd2ff;
+}
+#tasks-tab > .mystery-box-panel {
+  margin-top: 12px;
+}
+.task-card {
+  display: grid;
+  gap: 13px;
+  margin: 10px 0;
+  padding: 15px !important;
+  border: 1px solid rgba(106,170,216,.15);
+  border-radius: 16px;
+  background: linear-gradient(150deg, rgba(35,52,68,.92), rgba(22,34,46,.92));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 8px 20px rgba(0,0,0,.12);
+}
+.task-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.task-card-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  flex: 1 1 190px;
+  min-width: 0;
+}
+.task-card-title > .tonbyt-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  padding: 7px;
+  box-sizing: content-box;
+  border: 1px solid rgba(106,170,216,.18);
+  border-radius: 11px;
+  background: rgba(50,152,240,.09);
+  color: #8fcfff;
+}
+.task-card-title > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.task-card-title strong {
+  color: #eff7ff;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.task-card-title .participation-disclaimer {
+  margin: 0;
+  line-height: 1.55;
+}
+.task-card-title small {
+  color: #8fa8bd;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.task-card .participation-disclaimer {
+  margin: 0;
+}
+.task-status {
+  flex: 0 0 auto;
+  max-width: 100%;
+  padding: 6px 9px;
+  border: 1px solid rgba(106,170,216,.2);
+  border-radius: 999px;
+  background: rgba(50,152,240,.09);
+  color: #a9d8ff;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .55px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.task-status-completed,
+.task-status-approved,
+.task-status-verified {
+  border-color: rgba(67,190,143,.28);
+  background: rgba(38,139,101,.13);
+  color: #8ce0bd;
+}
+.task-status-rejected,
+.task-status-failed {
+  border-color: rgba(231,120,120,.28);
+  background: rgba(150,55,62,.14);
+  color: #ffaaaa;
+}
+.task-status-pending,
+.task-status-under_review,
+.task-status-submitted {
+  border-color: rgba(226,181,103,.3);
+  background: rgba(145,105,42,.14);
+  color: #f0ce8c;
+}
+.task-status-started {
+  border-color: rgba(106,170,216,.28);
+  background: rgba(50,152,240,.1);
+  color: #b4dcff;
+}
+.task-review-note {
+  flex: 1 0 100%;
+  padding: 10px 12px !important;
+  border-left: 2px solid rgba(231,120,120,.55);
+  border-radius: 0 10px 10px 0;
+  background: rgba(125,48,55,.12);
+  color: #ffc1c1;
+}
+.task-card > .participation-disclaimer {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(13,24,35,.34);
+  color: #a9b8c7;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.task-card .text-button {
+  justify-self: start;
+  color: #8fcfff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.task-card .primary-button {
+  width: 100%;
+  min-height: 43px;
+  justify-content: center;
+}
+.task-card textarea {
+  width: 100%;
+  min-height: 92px;
+  padding: 12px 13px;
+  border: 1px solid rgba(106,170,216,.2);
+  border-radius: 12px;
+  background: #14212d;
+  color: #f4f7fb;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.task-card textarea::placeholder {
+  color: #718497;
+}
+.task-card textarea:focus-visible {
+  outline: 2px solid rgba(80,166,245,.6);
+  outline-offset: 2px;
+  border-color: #3298f0;
+}
+.task-card .ton-connect-task {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 11px;
+  border: 1px solid rgba(106,170,216,.14);
+  border-radius: 12px;
+  background: rgba(13,24,35,.32);
+}
+#challenges-title {
+  color: var(--text);
+}
+.challenge-card {
+  display: grid;
+  gap: 13px;
+  margin: 11px 0;
+  padding: 15px !important;
+  border: 1px solid rgba(106,170,216,.16);
+  border-radius: 16px;
+  background: linear-gradient(150deg, rgba(35,52,68,.9), rgba(22,34,46,.94));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 8px 20px rgba(0,0,0,.12);
+}
+.challenge-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.challenge-card-heading > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.challenge-card-heading strong {
+  color: #eff7ff;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.challenge-card-heading .participation-disclaimer {
+  margin: 0;
+  line-height: 1.55;
+}
+.challenge-card-heading small {
+  color: #8fa8bd;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.challenge-status {
+  flex: 0 0 auto;
+  max-width: 44%;
+  text-align: center;
+  line-height: 1.35;
+}
+.challenge-status.is-complete {
+  border-color: rgba(67,190,143,.28);
+  background: rgba(38,139,101,.13);
+  color: #8ce0bd;
+}
+.challenge-status.is-ready {
+  border-color: rgba(226,181,103,.32);
+  background: rgba(145,105,42,.15);
+  color: #f0ce8c;
+}
+.challenge-status.is-progress {
+  border-color: rgba(106,170,216,.24);
+  background: rgba(50,152,240,.09);
+  color: #a9d8ff;
+}
+.challenge-card > p {
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(106,170,216,.12);
+  border-radius: 11px;
+  background: rgba(13,24,35,.34);
+  color: #b9dfff;
+  font-size: 12px;
+}
+.challenge-objective {
+  display: grid;
+  gap: 5px;
+  margin: 0 !important;
+  padding: 11px 12px !important;
+  border: 1px solid rgba(106,170,216,.12);
+  border-radius: 11px;
+  background: rgba(13,24,35,.32);
+}
+.challenge-objective strong {
+  color: #dceeff;
+  font-size: 11px;
+}
+.challenge-objective .participation-disclaimer {
+  margin: 0;
+  font-size: 10px;
+}
+.challenge-objective small {
+  color: #8fcfff;
+  font-size: 10px;
+  font-weight: 750;
+}
+.challenge-card > .primary-button {
+  width: 100%;
+  min-height: 43px;
+  justify-content: center;
+  box-shadow: 0 8px 22px rgba(50,152,240,.16);
+}
+@media (max-width: 380px) {
+  .task-card,
+  .challenge-card { padding: 12px !important; }
+  .task-card-heading,
+  .challenge-card-heading { gap: 9px; }
+  .task-status,
+  .challenge-status { font-size: 8px; padding: 5px 7px; }
+  .task-card-title { flex-basis: 150px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .task-card,
+  .challenge-card,
+  .task-card .primary-button,
+  .challenge-card > .primary-button { transition: none; }
+}
