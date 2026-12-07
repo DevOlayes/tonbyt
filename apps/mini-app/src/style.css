@@ -2469,3 +2469,7 @@ button:focus-visible,
     height: 218px;
   }
 }
+
+.app-shell[data-active-tab="home"] > #checkin-tab { order:4; }
+.app-shell[data-active-tab="home"] > #core-progress-tab { order:5; }
+.app-shell[data-active-tab="home"] > #auto-claim-tab { order:6; }
