@@ -2176,3 +2176,40 @@ button:focus-visible,
     padding:5px 10px;
   }
 }
+
+
+/* Align onboarding feature labels centrally beside consistent branded icons. */
+.onboarding-fingerprint {
+  color:#78b9e9;
+  border-color:rgba(120,185,233,.3);
+  background:linear-gradient(145deg,rgba(50,152,240,.2),rgba(25,43,59,.94));
+  box-shadow:0 8px 24px rgba(0,0,0,.15),0 0 22px rgba(50,152,240,.1),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.onboarding-fingerprint .tonbyt-icon {
+  color:#8bd2ff;
+  filter:drop-shadow(0 0 7px rgba(50,152,240,.22));
+}
+.onboarding-compact .onboarding-overview > div {
+  min-height:44px;
+  align-items:center;
+  gap:13px;
+}
+.onboarding-compact .onboarding-overview > div > .tonbyt-icon {
+  display:block;
+  flex:0 0 26px;
+  width:26px;
+  height:26px;
+  color:#8bd2ff;
+}
+.onboarding-compact .onboarding-overview strong {
+  display:flex;
+  align-items:center;
+  align-self:stretch;
+  flex:1 1 auto;
+  min-width:0;
+  line-height:1.35;
+  text-align:left;
+}
+@media (max-height:680px) {
+  .onboarding-compact .onboarding-overview > div { min-height:39px; }
+}
