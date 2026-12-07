@@ -183,12 +183,13 @@ Initial implementation recorded:
 Phase B implementation status — source-level visual pass complete:
 - [x] Review and style the identity estimate-present and estimate-unavailable presentations without changing estimate data or eligibility decisions.
 - [x] Refine the eligibility/onboarding feedback surfaces and existing error-message presentation.
+- [x] Surface the already-existing home-level error state in the home view and style it, so check-in/action failures are visible without changing their error handling or retry flow.
 - [x] Style identity history in both empty and populated states.
 - [x] Style sharing consent in unchecked, checked and disabled states, plus the existing share-button disabled/enabled and generated-link presentations.
 - [x] Refine check-in day cards for completed, current, grace/grace-used and pending/upcoming status classes, while retaining the existing schedule and claim controls.
 - [x] Improve compact-screen wrapping, keyboard focus visibility and share-link readability.
 - [x] Keep new transitions restrained and disable the added transitions under `prefers-reduced-motion`.
-- [x] Source-review the existing identity summary/history/consent/share request paths and check-in claim conditions; no business logic, API paths, data flow, reward values, eligibility conditions or claim rules were changed.
+- [x] Source-review the existing identity summary/history/consent/share request paths and check-in claim conditions; no business logic, API paths, data flow, reward values, eligibility conditions or claim rules were changed. The only TSX addition displays the existing home `error` state as an alert; it does not create or modify error state.
 - [ ] Inspect Telegram mobile rendering and reduced-motion behaviour at the final visual verification checkpoint (owner physical review).
 - [ ] Record final rendered acceptance after the owner has completed physical visual checks and provided feedback.
 
