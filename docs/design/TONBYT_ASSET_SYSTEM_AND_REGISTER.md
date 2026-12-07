@@ -286,3 +286,25 @@ Initial implementation recorded:
 Phase E implementation status: the initial source-level Leaderboard/Profile/Navigation visual pass is in progress. Remaining work is source-level review and automated CI verification before declaring the stage complete. Physical Telegram rendering and owner visual acceptance remain deferred until the overall visual build is finished.
 
 Verification boundary: GitHub Actions CI run **47873481052** has completed its validation job successfully: dependency installation, dependency-audit report step, `npm run typecheck`, Phase 5/6/7/8 D1 migrations and acceptance smoke, `npm run test`, and `npm run build:deploy` all passed. Its separate development-only Worker deployment job is queued. No leaderboard, profile, tab-navigation, account, rank, API or save logic was intentionally changed.
+
+
+## 15. Phase F — Mystery Vault visual refinement
+
+Working label: **Phase F** (visual-assets rollout only; not a numbered product-development phase).
+
+Scope:
+- Refine the existing four Vault tier illustrations as one TONBYT-owned SVG family. Tier distinction uses restrained tonal changes within the established navy, electric-blue and cyan palette; geometry, perspective, lighting and material treatment remain shared.
+- Present a clear reward-reveal feedback surface using the already-returned opening result. The reveal is triggered only by the existing result message; it does not create a new opening state or alter server behaviour.
+- Improve recent-opening rows with the shared icon family and a useful first-opening empty state.
+- Preserve the existing tier cards, prices, published odds, opening control, loading indicator, recent-opening data, and all existing text about chance-based rewards and launch review.
+- Preserve all Mystery Vault API calls, idempotency handling, balance updates, reward outcomes, probabilities, boost semantics, eligibility and server-side mechanics.
+
+Implementation record:
+- [x] Inspect the existing Vault screen, shared feature-art component, palette, animation rules and licence ledger before changing anything.
+- [x] Retain the original TONBYT SVG geometry and add tier-specific blue/cyan tonal accents without introducing a second illustration style.
+- [x] Add a restrained reward-reveal presentation around the existing success notice; no new reward logic or timing was introduced.
+- [x] Refine recent-opening rows and add a first-opening empty state using the existing data only.
+- [x] Keep all new motion short, non-blocking and disabled under `prefers-reduced-motion`.
+- [x] Use original in-repository artwork and CSS; no third-party asset, paid resource, external hotlink or new runtime dependency was added.
+
+Phase F source-level implementation status: visual changes are applied on the dedicated branch. Typecheck, production build, automated tests and CI have not yet been run for this branch. Physical Telegram rendering and owner visual acceptance remain part of the user's later whole-program review.
