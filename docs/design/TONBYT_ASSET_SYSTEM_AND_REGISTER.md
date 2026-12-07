@@ -308,3 +308,12 @@ Implementation record:
 - [x] Use original in-repository artwork and CSS; no third-party asset, paid resource, external hotlink or new runtime dependency was added.
 
 Phase F source-level implementation status: visual changes are applied on the dedicated branch. Typecheck, production build, automated tests and CI have not yet been run for this branch. Physical Telegram rendering and owner visual acceptance remain part of the user's later whole-program review.
+
+
+## Phase G — Admin Control Centre visual rollout
+
+| TONBYT asset / treatment | Repository path | Creator / source | Licence / rights | Format and use |
+|---|---|---|---|---|
+| Admin workspace surfaces, cards, responsive layout, tables, forms, review states and feedback treatments | `apps/admin/src/style.css` | Original TONBYT project styling, extending the approved visual standard | Original project-owned CSS; no third-party assets or paid dependency | Local CSS only. Uses the existing navy, electric-blue, cyan and semantic success/error palette; includes responsive and reduced-motion rules. |
+
+No new image, icon binary, animation file, external font, hotlink or runtime dependency was introduced in this Phase G pass. Existing Admin glyphs and data-bound statuses are visually refined in place; no controls, handlers, role visibility, permissions, API calls or operational logic were changed.
