@@ -125,6 +125,11 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [supportCategory,setSupportCategory]=useState("other");
+  const [supportSubject,setSupportSubject]=useState("");
+  const [supportDescription,setSupportDescription]=useState("");
+  const [supportCases,setSupportCases]=useState<Array<{id:string;category:string;subject:string;status:string;resolution:string|null;created_at:string}>>([]);
+  const [supportBusy,setSupportBusy]=useState(false);
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     const token = sessionStorage.getItem("tonbyt_session");
@@ -159,6 +164,18 @@ function App() {
       .catch(() => { /* Wallet linking remains unavailable until the API can issue a proof challenge. */ });
     return () => { cancelled = true; };
   }, [user?.id, tonConnectUI, request]);
+
+  const submitSupportCase = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSupportBusy(true);setError("");setNotice("");
+    try {
+      const result=await request("/api/support/cases",{method:"POST",body:JSON.stringify({category:supportCategory,subject:supportSubject,description:supportDescription})});
+      setSupportCases(current=>[{id:result.caseId,category:supportCategory,subject:supportSubject,status:"open",resolution:null,created_at:new Date().toISOString()},...current]);
+      setSupportSubject("");setSupportDescription("");
+      setNotice("Your support request has been submitted. You can track its status here.");
+    } catch(cause) { setError(cause instanceof Error?cause.message:"Unable to submit your support request."); }
+    finally { setSupportBusy(false); }
+  };
 
   const walletRewarded = useRef<string | null>(null);
   useEffect(() => {
@@ -841,6 +858,23 @@ function App() {
               ))}
             </section>
           )}
+          <section className="participation-card" id="support-tab" aria-labelledby="support-title">
+            <div className="participation-card-heading"><div><p className="eyebrow">MEMBER CARE</p><h2 id="support-title">Help & support</h2></div></div>
+            <p className="participation-disclaimer">Need help with your account, rewards, tasks, referrals or Vaults? Send the team a support request. Your case is private to your account.</p>
+            <form className="profile-form" onSubmit={submitSupportCase}>
+              <label htmlFor="support-category">Request category</label>
+              <select id="support-category" value={supportCategory} onChange={event=>setSupportCategory(event.target.value)}>
+                <option value="account">Account</option><option value="reward">Reward or balance</option><option value="task">Task</option><option value="referral">Referral</option><option value="vault">Mystery Vault</option><option value="other">Other</option>
+              </select>
+              <label htmlFor="support-subject">Subject</label>
+              <input id="support-subject" value={supportSubject} maxLength={120} onChange={event=>setSupportSubject(event.target.value)} minLength={4} required placeholder="Briefly describe the issue" />
+              <label htmlFor="support-description">Details</label>
+              <textarea id="support-description" value={supportDescription} onChange={event=>setSupportDescription(event.target.value)} minLength={10} maxLength={3000} required rows={4} placeholder="Tell us what happened and what you need help with" />
+              <button className="primary-button" type="submit" disabled={supportBusy||supportSubject.trim().length<4||supportDescription.trim().length<10}>{supportBusy?"Submitting…":"Submit support request"} <span>→</span></button>
+            </form>
+            {supportCases.length>0&&<><h3>Your recent requests</h3>{supportCases.map(item=><div className="participation-detail" key={item.id}><span>{item.subject}</span><strong>{item.status.replaceAll("_"," ")}</strong>{item.resolution&&<p>{item.resolution}</p>}</div>)}</>}
+            {error&&<p className="form-error" role="alert">{error}</p>}
+          </section>
           <section className="next-card">
             <div className="next-card-icon">✧</div>
             <div><p className="eyebrow">UP NEXT</p><h2>Your TONBYT experience</h2><p>We're getting your space ready. Your profile is saved and ready to go.</p></div>
@@ -850,7 +884,7 @@ function App() {
 
       {screen === "home" && user && (
         <nav className="main-tab-nav" aria-label="Main navigation">
-          {([["home","Home","home-tab"],["tasks","Tasks","tasks-tab"],["referrals","Referrals","referrals-tab"],["leaderboard","Leaderboard","leaderboard-tab"],["founders","Founders","founders-tab"]] as const).map(([key,label,target])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});}}>{label}</button>)}
+          {([["home","Home","home-tab"],["tasks","Tasks","tasks-tab"],["referrals","Referrals","referrals-tab"],["leaderboard","Leaderboard","leaderboard-tab"],["founders","Founders","founders-tab"],["support","Support","support-tab"]] as const).map(([key,label,target])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});}}>{label}</button>)}
         </nav>
       )}
 
