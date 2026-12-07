@@ -219,6 +219,13 @@ Initial implementation recorded:
 - [x] Add branded task and challenge empty states.
 - [x] Add compact-screen and reduced-motion styling.
 
-Phase C implementation status: the initial task/challenge visual pass is implemented in source. The existing task and challenge handlers, status conditions, reward display expressions, objective counters and claim controls were retained; only presentation wrappers, semantic icon selection and CSS classes were added. Remaining work is source-level acceptance review and any suitable automated checks before declaring this rollout stage complete. Owner physical Telegram rendering and acceptance remain deferred until the overall visual build is finished.
+Phase C implementation status — source-level visual pass complete:
+- [x] Complete task and challenge card hierarchy, category icons, status badges/icons and empty states.
+- [x] Complete compact-screen, focus and reduced-motion styling.
+- [x] Source-review task start, verification, evidence submission, wallet connection, referral-share and challenge-claim handlers; their existing conditions and callbacks remain unchanged.
+- [x] Source-review task/challenge reward expressions, task instructions, objective counters and claimability rendering; no values or mechanics were changed.
+- [x] Complete automated CI checks (see verification record below).
 
-Verification boundary: GitHub Actions CI run 47872004549 was triggered by the source updates and was still in progress at the time of this note. Its typecheck, acceptance smoke, test and build steps are not yet represented as passed. No local CLI build/typecheck/browser render or Telegram WebView run has been performed. No task, challenge, verification, eligibility, reward, API or claim logic was intentionally changed.
+Phase C implementation exit: the Tasks and Community source-level visual rollout is complete and is ready to hand off to the next planned feature group, **Referrals and Founders**. Owner physical Telegram rendering and acceptance remain deferred until the overall visual build is finished.
+
+Verification record: GitHub Actions CI run **47872004549** completed successfully. The following steps all passed: dependency installation, dependency-audit report step, `npm run typecheck`, Phase 5/6/7/8 D1 migrations and acceptance smoke, `npm run test`, and `npm run build:deploy`. The separate automated development-Worker deployment job had completed its build, development-target guard and D1 baseline checks; its final deploy step was still running at the time of this note. No Telegram WebView or physical visual acceptance has been performed. No task, challenge, verification, eligibility, reward, API or claim logic was intentionally changed.
