@@ -787,6 +787,56 @@ app.post("/api/admin/admins/:adminId/access-review",async c=>{
  return c.json({reviewed:true,id,reviewedAt:new Date().toISOString()});
 });
 
+app.get("/api/admin/notification-campaigns",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT c.id,c.title,c.message,c.status,c.created_at,c.dispatched_at,c.completed_at,c.delivered_count,c.failed_count,u.email created_by_email,(SELECT COUNT(*) FROM users) recipient_count FROM admin_notification_campaigns c JOIN admin_users u ON u.id=c.created_by ORDER BY c.created_at DESC LIMIT 50").all();
+ return c.json({campaigns:rows.results??[]});
+});
+app.post("/api/admin/notification-campaigns",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{title?:string;message?:string}>().catch(()=>null);
+ if(!body||typeof body.title!=="string"||body.title.trim().length<4||body.title.trim().length>100||typeof body.message!=="string"||body.message.trim().length<10||body.message.trim().length>1000)return c.json({error:"Provide a 4–100 character title and 10–1000 character message"},400);
+ const id=crypto.randomUUID().replace(/-/g,"");
+ await c.env.DB.batch([
+  c.env.DB.prepare("INSERT INTO admin_notification_campaigns(id,title,message,created_by) VALUES(?,?,?,?)").bind(id,body.title.trim(),body.message.trim(),a.sub),
+  c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"notification_campaign.create","notification_campaign",id)
+ ]);
+ return c.json({created:true,id},201);
+});
+app.post("/api/admin/notification-campaigns/:campaignId/dispatch",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot delivery is not configured"},503);
+ const controls=await c.env.DB.prepare("SELECT control_key,enabled FROM admin_platform_controls WHERE control_key IN ('platform_paused','notifications_enabled')").all<{control_key:string;enabled:number}>();
+ const controlMap=new Map((controls.results??[]).map(x=>[x.control_key,x.enabled]));
+ if(controlMap.get("platform_paused")===1||controlMap.get("notifications_enabled")!==1)return c.json({error:"Notification dispatch is paused by platform controls"},423);
+ const campaignId=c.req.param("campaignId");
+ const campaign=await c.env.DB.prepare("SELECT id,status FROM admin_notification_campaigns WHERE id=?").bind(campaignId).first<{id:string;status:string}>();
+ if(!campaign||!["draft","sending"].includes(campaign.status))return c.json({error:"Campaign not found or already completed"},404);
+ await c.env.DB.prepare("UPDATE admin_notification_campaigns SET status='sending',dispatched_at=COALESCE(dispatched_at,CURRENT_TIMESTAMP) WHERE id=?").bind(campaignId).run();
+ const recipients=await c.env.DB.prepare("SELECT u.id,u.telegram_id FROM users u WHERE NOT EXISTS(SELECT 1 FROM admin_notification_deliveries d WHERE d.campaign_id=? AND d.user_id=u.id) ORDER BY u.created_at LIMIT 10").bind(campaignId).all<{id:string;telegram_id:string}>();
+ const content=await c.env.DB.prepare("SELECT message FROM admin_notification_campaigns WHERE id=?").bind(campaignId).first<{message:string}>();
+ let sent=0,failed=0;
+ for(const recipient of recipients.results??[]){
+  let status:"sent"|"failed"="failed",error:string|null=null;
+  try{
+   const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:recipient.telegram_id,text:content?.message??"",disable_web_page_preview:true})});
+   const result=await response.json() as {ok?:boolean;description?:string};
+   if(response.ok&&result.ok===true){status="sent";sent++;}else{error=(result.description??"Telegram delivery failed").slice(0,500);failed++;}
+  }catch(cause){error=(cause instanceof Error?cause.message:"Telegram delivery failed").slice(0,500);failed++;}
+  await c.env.DB.prepare("INSERT OR IGNORE INTO admin_notification_deliveries(id,campaign_id,user_id,telegram_id,status,error) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID().replace(/-/g,""),campaignId,recipient.id,recipient.telegram_id,status,error).run();
+ }
+ const [counts,total]=await Promise.all([
+  c.env.DB.prepare("SELECT SUM(CASE WHEN status='sent' THEN 1 ELSE 0 END) delivered,SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) failed FROM admin_notification_deliveries WHERE campaign_id=?").bind(campaignId).first<{delivered:number;failed:number}>(),
+  c.env.DB.prepare("SELECT COUNT(*) total FROM users").first<{total:number}>()
+ ]);
+ const delivered=counts?.delivered??0,failedCount=counts?.failed??0;
+ const remaining=Math.max(0,(total?.total??0)-delivered-failedCount);
+ const status=remaining>0?"sending":failedCount>0?"completed_with_errors":"completed";
+ await c.env.DB.prepare("UPDATE admin_notification_campaigns SET status=?,delivered_count=?,failed_count=?,completed_at=CASE WHEN ?<=0 THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE id=?").bind(status,delivered,failedCount,remaining,campaignId).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"notification_campaign.dispatch_batch","notification_campaign",campaignId).run();
+ return c.json({processed:(recipients.results??[]).length,sent,failed:failed,deliveredCount:delivered,failedCount,remaining,status});
+});
+
 app.get("/api/admin/users",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);const limit=Math.min(100,Math.max(1,Number(c.req.query("limit")??25)||25));const offset=Math.max(0,Number(c.req.query("offset")??0)||0);const result=await c.env.DB.prepare("SELECT id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?").bind(limit,offset).all();return c.json({users:result.results??[],limit,offset});});
 
 
