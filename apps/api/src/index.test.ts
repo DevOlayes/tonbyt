@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "./index";
 import { createSessionToken } from "./session";
+import { createAdminSession } from "./admin-auth";
 
 const secret = "test-session-secret-that-is-long-enough";
 const telegramId = "123456";
@@ -8,6 +9,7 @@ const session = () => createSessionToken(telegramId, secret);
 
 function createDatabase() {
   const supportInserts: unknown[][] = [];
+  const admin: {id:string;is_active:number;role:"owner"|"admin"|"support"|"viewer";email:string} = {id:"admin-1",is_active:1,role:"viewer",email:"viewer@example.test"};
   const user: Record<string, unknown> = {
     id: "user-1",
     telegram_id: "2768409",
@@ -23,6 +25,7 @@ function createDatabase() {
   return {
     user,
     supportInserts,
+    admin,
     async batch(statements: Array<{ run: () => Promise<{ meta: { changes: number } }> }>) {
       const results = [];
       for (const statement of statements) results.push(await statement.run());
@@ -45,6 +48,7 @@ function createDatabase() {
           return { meta: { changes: 1 } };
         },
         async first() {
+          if (sql.includes("SELECT is_active,role,email FROM admin_users")) return { ...admin };
           if (sql.includes("identity_results")) return null;
           if (sql.includes("SELECT currency,balance")) return null;
           return { ...user };
@@ -96,6 +100,29 @@ describe("authenticated profile endpoints", () => {
     const body = await response.json() as { user: { display_name: string; onboarding_completed_at: string | null } };
     expect(body.user.display_name).toBe("Taylor Updated");
     expect(body.user.onboarding_completed_at).toBeNull();
+  });
+
+  it("denies viewer access to owner-only administrator and export operations", async () => {
+    const token = await createAdminSession({sub:"admin-1",email:"viewer@example.test",role:"viewer"},secret);
+    const create = await app.fetch(new Request("https://tonbyt.test/api/admin/admins", {
+      method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
+      body:JSON.stringify({email:"new@example.test",password:"long-test-password",role:"support"}),
+    }),env as never);
+    expect(create.status).toBe(403);
+    const exportResponse = await app.fetch(new Request("https://tonbyt.test/api/admin/users/export.csv", {
+      headers:{Authorization:`Bearer ${token}`},
+    }),env as never);
+    expect(exportResponse.status).toBe(403);
+  });
+
+  it("prevents an owner from deactivating their own administrator account", async () => {
+    db.admin.id="admin-1";db.admin.role="owner";db.admin.email="owner@example.test";
+    const token = await createAdminSession({sub:"admin-1",email:"owner@example.test",role:"owner"},secret);
+    const response = await app.fetch(new Request("https://tonbyt.test/api/admin/admins/admin-1", {
+      method:"PATCH",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
+      body:JSON.stringify({active:false}),
+    }),env as never);
+    expect(response.status).toBe(400);
   });
 
   it("requires authentication before accepting a support case", async () => {
