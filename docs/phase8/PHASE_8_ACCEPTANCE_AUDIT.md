@@ -31,7 +31,7 @@ The Admin application already contains the owner-controlled Founders campaign an
 
 ## Verification
 
-<badge color="success">Phase 8 passed</badge>
+**Phase 8 passed.**
 
 **Final CI:** Run 635 — success. Commit: `2d7518f1f305dafd9404e34fd236a81f17d5c9c5`.
 
