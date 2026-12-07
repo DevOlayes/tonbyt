@@ -782,7 +782,7 @@ app.post("/api/admin/admins/:adminId/access-review",async c=>{
  const id=crypto.randomUUID().replace(/-/g,"");
  await c.env.DB.batch([
   c.env.DB.prepare("INSERT INTO admin_access_reviews(id,admin_id,reviewed_by,decision,notes) VALUES(?,?,?,?,?)").bind(id,adminId,a.sub,body.decision,body.notes.trim()),
-  c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?,?)").bind(a.sub,"admin.access_review."+body.decision,"admin_user",adminId)
+  c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"admin.access_review."+body.decision,"admin_user",adminId)
  ]);
  return c.json({reviewed:true,id,reviewedAt:new Date().toISOString()});
 });
