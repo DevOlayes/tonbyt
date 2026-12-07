@@ -1692,3 +1692,28 @@ button:focus-visible,
   .referral-invite-button,
   #founders-tab > .primary-button { transition: none; }
 }
+
+.referral-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  margin: 8px 0;
+  padding: 16px 13px;
+  border: 1px dashed rgba(106,170,216,.18);
+  border-radius: 12px;
+  background: rgba(14,26,38,.25);
+  text-align: center;
+}
+.referral-empty-state > .tonbyt-icon {
+  color: #83bce9;
+}
+.referral-empty-state .participation-disclaimer {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.founders-review-note {
+  border-color: rgba(226,181,103,.2) !important;
+  background: rgba(145,105,42,.09) !important;
+  color: #e8c98d !important;
+}
