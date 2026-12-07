@@ -750,11 +750,13 @@ function App() {
             </article>)}
           </section>
           <section className="participation-card" id="leaderboard-tab" aria-labelledby="leaderboard-title">
-            <div className="participation-card-heading"><div><p className="eyebrow">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Leaderboards</h2></div></div>
+            <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="leaderboard" size={19}/><div><p className="eyebrow">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Leaderboards</h2></div></div></div>
             <h3>Weekly community engagement</h3>
-            {leaderboards.community.slice(0,10).map((row:any)=><div className="participation-detail" key={row.rank}><strong>#{row.rank} · {row.displayName}</strong><span>{row.activityCount} verified activities</span></div>)}
+            {leaderboards.community.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.activityCount} verified activities</span></div>)}
+            {leaderboards.community.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="users" size={21}/><p className="participation-disclaimer">The weekly community leaderboard will appear as verified activity is recorded.</p></div>}
             <h3>Special challenge achievements</h3>
-            {leaderboards.challenges.slice(0,10).map((row:any)=><div className="participation-detail" key={row.rank}><strong>#{row.rank} · {row.displayName}</strong><span>{row.achievements} achievements</span></div>)}
+            {leaderboards.challenges.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.achievements} achievements</span></div>)}
+            {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="trophy" size={21}/><p className="participation-disclaimer">Challenge achievement rankings will populate as community members complete campaigns.</p></div>}
           </section>
           {checkins && (
             <section className="participation-card checkin-card" aria-labelledby="checkin-title">
@@ -937,12 +939,12 @@ function App() {
           <button className="back-link" onClick={() => { setEditing(false); setError(""); setNotice(""); setScreen("home"); }}>← Back to home</button>
           <div className="profile-hero">
             <div className="profile-avatar profile-avatar-large">{initials}</div>
-            <p className="eyebrow">TONBYT MEMBER</p>
+            <p className="eyebrow profile-member-label"><TonbytIcon name="profile" size={13}/>TONBYT MEMBER</p>
             <h1>{displayName}</h1>
             <p className="supporting-copy">{user.username ? "@" + user.username : "Connected with Telegram"}</p>
           </div>
           <div className="details-card">
-            <div className="details-heading"><div><p className="eyebrow">ACCOUNT DETAILS</p><h2>Your profile</h2></div><button className="text-button" onClick={() => { setName(user.display_name ?? ""); setEditing(!editing); setError(""); setNotice(""); }}>{editing ? "Cancel" : "Edit"}</button></div>
+            <div className="details-heading"><div className="visual-section-heading"><TonbytIcon name="profile" size={17}/><div><p className="eyebrow">ACCOUNT DETAILS</p><h2>Your profile</h2></div></div><button className="text-button" onClick={() => { setName(user.display_name ?? ""); setEditing(!editing); setError(""); setNotice(""); }}>{editing ? "Cancel" : "Edit"}</button></div>
             {editing ? (
               <form className="profile-form edit-form" onSubmit={saveProfile}>
                 <label htmlFor="edit-display-name">Display name</label>
