@@ -3503,8 +3503,8 @@ body { background: #151e27; }
 
 /*
  * Daily check-in liquid surface.
- * Wave silhouette and layered travel adapted from coiger/fill-water-animation
- * (https://github.com/coiger/fill-water-animation), MIT-style source project.
+ * Liquid surface geometry and side-to-side wave motion adapted from the
+ * MIT-licensed CodeFronts liquid-fill snippet (https://codefronts.com/motion/css-keyframe-animations/css-liquid-fill-animation-progress-bar/).
  * The fill height remains driven by the existing 24-hour progress calculation.
  */
 .app-shell[data-active-tab="home"] .checkin-compact-button.is-counting {
@@ -3546,30 +3546,30 @@ body { background: #151e27; }
   height:24px;
   top:-13px;
   display:block;
-  background-image:url("./checkin-wave.svg");
-  background-repeat:repeat-x;
-  background-size:180px 36px;
-  background-position:0 0;
+  width:120%;
+  left:-10%;
+  background:inherit;
+  border-radius:50%;
   pointer-events:none;
 }
 .app-shell[data-active-tab="home"] .checkin-liquid-wave--back {
   top:-10px;
-  opacity:.42;
-  background-size:210px 31px;
-  animation:checkin-library-wave-drift 11s linear infinite;
+  height:22px;
+  opacity:.38;
+  animation:checkin-library-wave-drift 3.8s ease-in-out infinite reverse;
 }
 .app-shell[data-active-tab="home"] .checkin-liquid-wave--front {
   top:-14px;
-  opacity:.88;
-  background-size:170px 34px;
-  animation:checkin-library-wave-drift 7s linear infinite reverse;
+  height:26px;
+  opacity:.82;
+  animation:checkin-library-wave-drift 2.5s ease-in-out infinite;
 }
 .app-shell[data-active-tab="home"] .checkin-compact-button--gold .checkin-liquid-wave {
   filter:hue-rotate(145deg) saturate(.72) brightness(1.13);
 }
 @keyframes checkin-library-wave-drift {
-  from { background-position:0 0; }
-  to { background-position:360px 0; }
+  0%,100% { transform:translateX(-8px) scaleY(1); }
+  50% { transform:translateX(8px) scaleY(1.18); }
 }
 .app-shell[data-active-tab="home"] .checkin-button-copy,
 .app-shell[data-active-tab="home"] .checkin-button-copy--countdown {
