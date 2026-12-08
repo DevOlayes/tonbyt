@@ -24,19 +24,28 @@ declare global {
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
   const y = 514 - fill * 4.9;
-  const wave = `M0 ${(y+2).toFixed(1)} C78 ${(y-19).toFixed(1)} 133 ${(y+16).toFixed(1)} 211 ${(y+1).toFixed(1)} C289 ${(y-20).toFixed(1)} 351 ${(y-17).toFixed(1)} 426 ${(y-1).toFixed(1)} C505 ${(y+17).toFixed(1)} 604 ${(y-17).toFixed(1)} 680 ${(y-2).toFixed(1)}`;
+  // The waterline morphs through changing crest/trough positions. Its centre height
+  // remains anchored to real progress; only the surface shape moves.
+  const waveAt = (phase: number) => {
+    const s = (n: number) => Math.sin(n + phase);
+    const p = (x: number, base: number, amp: number, offset: number) => (base + amp * s(offset)).toFixed(1);
+    return `M0 ${p(0,y,3,0)} C78 ${p(78,y,20,0.4)} 133 ${p(133,y,17,1.2)} 211 ${p(211,y,3,2.1)} C289 ${p(289,y,20,2.8)} 351 ${p(351,y,18,3.7)} 426 ${p(426,y,3,4.5)} C505 ${p(505,y,18,5.2)} 604 ${p(604,y,20,6.1)} 680 ${p(680,y,3,7)}`;
+  };
+  const phases = [0, Math.PI / 2, Math.PI, Math.PI * 1.5, Math.PI * 2];
+  const waveValues = phases.map(waveAt).join(";");
+  const liquidValues = phases.map(path => path + " L680 540 L0 540 Z").join(";");
   // This is the approved TONBYT Gram silhouette. Do not alter its geometry.
   const shape = "M175 12 H505 C540 12 570 28 590 57 L655 128 C670 151 665 173 648 196 L390 490 C372 512 355 522 340 522 C325 522 308 512 290 490 L32 196 C15 173 10 151 25 128 L90 57 C110 28 140 12 175 12 Z";
   const leftGlassEdge = "M175 20 H505 C536 20 562 34 582 61 L645 132 C656 145 655 160 642 178 L384 482 C369 500 353 511 340 511 C327 511 311 500 296 482 L38 178 C25 160 24 145 35 132 L98 61 C118 34 144 20 175 20";
   const leftHighlight = "M174 24 H504 C533 24 557 37 576 63 L638 133 C648 145 647 156 636 172 L380 474";
   const rightHighlight = "M506 24 C537 24 560 38 579 64 L642 134";
+  const morph = <animate attributeName="d" values={waveValues} dur="4.2s" repeatCount="indefinite" />;
   return <div className="tonbyt-core-vessel" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
     <svg className="tonbyt-core-vessel-svg" viewBox="0 0 680 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs>
         <clipPath id="tonbytCoreVesselClip"><path d={shape}/></clipPath>
-        <clipPath id="tonbytCoreLiquidClip"><path d={wave + " L680 540 L0 540 Z"}/></clipPath>
+        <clipPath id="tonbytCoreLiquidClip"><path d={wave + " L680 540 L0 540 Z"}><animate attributeName="d" values={liquidValues} dur="4.2s" repeatCount="indefinite"/></path></clipPath>
         <linearGradient id="tonbytCoreLiquid" x1="0" y1="0" x2=".16" y2="1"><stop offset="0" stopColor="#A6E9FF"/><stop offset=".1" stopColor="#65C8F2"/><stop offset=".43" stopColor="#3298F0"/><stop offset=".82" stopColor="#247FCB"/><stop offset="1" stopColor="#33C187" stopOpacity=".82"/></linearGradient>
-        <linearGradient id="tonbytCoreShimmer" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="680" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity="0"/><stop offset=".38" stopColor="#DDF8FF" stopOpacity=".08"/><stop offset=".5" stopColor="#FFFFFF" stopOpacity=".52"/><stop offset=".62" stopColor="#DDF8FF" stopOpacity=".09"/><stop offset="1" stopColor="#FFFFFF" stopOpacity="0"/></linearGradient>
         <linearGradient id="tonbytCoreGlassDepth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".10"/><stop offset=".18" stopColor="#BCEBFF" stopOpacity=".045"/><stop offset=".5" stopColor="#3298F0" stopOpacity=".01"/><stop offset=".82" stopColor="#071827" stopOpacity=".07"/><stop offset="1" stopColor="#061321" stopOpacity=".18"/></linearGradient>
         <linearGradient id="tonbytCoreBevel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".62"/><stop offset=".16" stopColor="#DDF7FF" stopOpacity=".42"/><stop offset=".38" stopColor="#78C8F0" stopOpacity=".12"/><stop offset=".62" stopColor="#163B59" stopOpacity=".12"/><stop offset=".84" stopColor="#BCEBFF" stopOpacity=".20"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".48"/></linearGradient>
         <linearGradient id="tonbytCoreEdgeLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".68"/><stop offset=".38" stopColor="#C8F0FF" stopOpacity=".34"/><stop offset="1" stopColor="#6AAAD8" stopOpacity=".06"/></linearGradient>
@@ -47,18 +56,15 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
       </defs>
       <g clipPath="url(#tonbytCoreVesselClip)">
         <path d={shape} fill="url(#tonbytCoreGlassDepth)"/>
-        <path d={wave + " L680 540 L0 540 Z"} fill="url(#tonbytCoreLiquid)"/>
-        <rect className="tonbyt-core-liquid-shimmer" x="0" y="0" width="680" height="540" fill="url(#tonbytCoreShimmer)" clipPath="url(#tonbytCoreLiquidClip)"/>
-        <path d={wave} fill="none" stroke="#3298F0" strokeWidth="20" strokeOpacity=".24" strokeLinecap="round" filter="url(#tonbytCoreGlassSoft)" className="tonbyt-core-liquid-wave-glow"/>
-        <path d={wave} fill="none" stroke="#DDF8FF" strokeWidth="3.4" strokeOpacity=".92" strokeLinecap="round" className="tonbyt-core-liquid-wave"/>
-        <path d={wave} fill="none" stroke="#3298F0" strokeWidth="12" strokeLinecap="round" opacity=".14" filter="url(#tonbytCoreGlassSoft)"/>
+        <path d={wave + " L680 540 L0 540 Z"} fill="url(#tonbytCoreLiquid)"><animate attributeName="d" values={liquidValues} dur="4.2s" repeatCount="indefinite"/></path>
+        <path d={wave} fill="none" stroke="#3298F0" strokeWidth="20" strokeOpacity=".24" strokeLinecap="round" filter="url(#tonbytCoreGlassSoft)" className="tonbyt-core-liquid-wave-glow">{morph}</path>
+        <path d={wave} fill="none" stroke="#DDF8FF" strokeWidth="3.4" strokeOpacity=".92" strokeLinecap="round" className="tonbyt-core-liquid-wave">{morph}</path>
+        <path d={wave} fill="none" stroke="#3298F0" strokeWidth="12" strokeLinecap="round" opacity=".14" filter="url(#tonbytCoreGlassSoft)">{morph}</path>
         <path d={shape} fill="url(#tonbytCoreEdgeShade)"/>
-        {/* Broad, restrained studio reflection follows the vessel face rather than floating across it. */}
         <path d="M103 83 C151 55 207 58 258 87 C285 103 307 125 329 149 C274 125 226 117 181 127 C148 134 122 119 103 101Z" fill="url(#tonbytCoreReflection)" opacity=".22"/>
         <path d="M125 101 C148 121 166 133 188 143" fill="none" stroke="#FFFFFF" strokeOpacity=".10" strokeWidth="1.2" strokeLinecap="round"/>
         <g className="tonbyt-core-bubbles" clipPath="url(#tonbytCoreLiquidClip)" fill="rgba(221,248,255,.12)" stroke="#D9F4FF" strokeWidth="2"><circle cx="150" cy={y+62} r="5.5"/><circle cx="218" cy={y+105} r="7"/><circle cx="340" cy={y+49} r="5"/><circle cx="463" cy={y+119} r="7.5"/><circle cx="535" cy={y+75} r="5"/><circle cx="300" cy={y+150} r="4.5"/><circle cx="382" cy={y+170} r="5"/></g>
       </g>
-      {/* Real glass thickness: dark outer bevel, refractive edge and a fine inner return highlight. */}
       <path d={shape} fill="none" stroke="#061321" strokeOpacity=".48" strokeWidth="7" strokeLinejoin="round"/>
       <path d={shape} fill="none" stroke="url(#tonbytCoreBevel)" strokeWidth="4.5" strokeLinejoin="round"/>
       <path d={leftGlassEdge + " Z"} fill="none" stroke="#E8FAFF" strokeOpacity=".12" strokeWidth="1.4" strokeLinejoin="round"/>
