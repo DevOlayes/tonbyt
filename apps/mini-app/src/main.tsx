@@ -943,7 +943,8 @@ function App() {
           {core && (
             <section className="tonbyt-core-redesign" id="core-tab" aria-labelledby="tonbyt-core-title">
               <div className="tonbyt-core-heading">
-                <div className="tonbyt-core-heading-copy"><span className="tonbyt-core-kicker" id="tonbyt-core-title">TONBYT CORE</span><span className="tonbyt-core-level-label">{core.level} level</span></div>
+                <div className="tonbyt-core-heading-copy"><span className="tonbyt-core-kicker" id="tonbyt-core-title">TONBYT CORE</span><span className="tonbyt-core-level-label">{core.level} level</span>
+                  {core.boost?.percentage ? <span className="tonbyt-core-boost-pill">+{core.boost.percentage}% Boost</span> : null}</div>
                 <div className="tonbyt-core-heading-actions">
                   <span className={"tonbyt-core-status " + (core.canCollect ? "is-ready" : core.cycle ? "is-active" : "is-idle")}>{core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE CYCLE" : "READY TO ACTIVATE"}</span>
                   <button className="tonbyt-core-level-toggle" type="button" aria-expanded={coreLevelsOpen} onClick={()=>setCoreLevelsOpen(value=>!value)}>{coreLevelsOpen ? "Hide levels" : "View levels"} <span>{coreLevelsOpen ? "⌃" : "⌄"}</span></button>
