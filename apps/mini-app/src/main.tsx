@@ -156,9 +156,9 @@ type TonbytClientDiagnostic = { kind: string; message: string; stack?: string; c
 let tonbytStartupStage = "module_loaded";
 let tonbytLastDiagnosticAt = 0;
 const sanitizeDiagnosticText = (value: unknown, max = 1800) => String(value ?? "")
-  .replace(/https?:\\/\\/[^\\s)]+/g, (url) => { try { const parsed = new URL(url); return parsed.origin + parsed.pathname; } catch { return "[url]"; } })
-  .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [redacted]")
-  .replace(/(?:initData|token|authorization|session)=?[^&\\s]*/gi, "[redacted]")
+  .replace(/https?:\/\/[^\s)]+/g, (url) => { try { const parsed = new URL(url); return parsed.origin + parsed.pathname; } catch { return "[url]"; } })
+  .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]")
+  .replace(/(?:initData|token|authorization|session)=?[^&\s]*/gi, "[redacted]")
   .slice(0, max);
 function reportTonbytClientDiagnostic(input: { kind: string; message: unknown; stack?: unknown; componentStack?: unknown }) {
   const now = Date.now();
