@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { wave } from "@phaen/cyma";
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
@@ -23,39 +22,34 @@ declare global {
 }
 
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
-  const waveHost = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const host = waveHost.current;
-    if (!host) return;
-    const animation = wave(host, {
-      anchor: "bottom",
-      fill: "#3298F0",
-      speed: 0.001,
-      segments: 36,
-      waves: [
-        { amplitude: 0.16, frequency: 1.1, phase: 0.1, speed: 0.001 },
-        { amplitude: 0.045, frequency: 2.2, phase: 1.2, speed: 0.001 }
-      ]
-    });
-    return () => animation.destroy();
-  }, []);
-  const fillHeight = Math.max(0, Math.min(100, progress));
-  const silhouette = "M55 12 H105 C119 12 131 19 138 31 L151 54 C155 62 154 71 149 79 L100 151 C94 160 88 163 80 163 C72 163 66 160 60 151 L11 79 C6 71 5 62 9 54 L22 31 C29 19 41 12 55 12 Z";
+  const fill = Math.max(0, Math.min(100, progress));
+  const waterY = 24 + (302 * (1 - fill / 100));
+  const waterPath = `M0 ${waterY.toFixed(2)} C42 ${(waterY-13).toFixed(2)} 68 ${(waterY+10).toFixed(2)} 108 ${waterY.toFixed(2)} C150 ${(waterY-11).toFixed(2)} 177 ${(waterY-13).toFixed(2)} 214 ${(waterY-2).toFixed(2)} C254 ${(waterY+10).toFixed(2)} 280 ${(waterY-12).toFixed(2)} 320 ${(waterY-4).toFixed(2)} L320 350 L0 350 Z`;
+  const surfacePath = `M0 ${waterY.toFixed(2)} C42 ${(waterY-13).toFixed(2)} 68 ${(waterY+10).toFixed(2)} 108 ${waterY.toFixed(2)} C150 ${(waterY-11).toFixed(2)} 177 ${(waterY-13).toFixed(2)} 214 ${(waterY-2).toFixed(2)} C254 ${(waterY+10).toFixed(2)} 280 ${(waterY-12).toFixed(2)} 320 ${(waterY-4).toFixed(2)}`;
+  const silhouette = "M108 20 H212 C237 20 259 31 273 51 L305 91 C316 105 317 121 308 137 L201 307 C190 324 179 330 160 330 C141 330 130 324 119 307 L12 137 C3 121 4 105 15 91 L47 51 C61 31 83 20 108 20 Z";
   return (
     <div className="core-emblem-wrap core-emblem-wrap--liquid" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
-      <svg className="core-gram-clip-defs" viewBox="0 0 160 175" preserveAspectRatio="none" aria-hidden="true">
-        <defs><clipPath id="coreGramSilhouette"><path d={silhouette}/></clipPath></defs>
-      </svg>
-      <div className="core-gram-liquid-mask" aria-hidden="true">
-        <div className="core-gram-cyma-host" ref={waveHost} style={{ height: fillHeight + "%" }} />
-      </div>
-      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 160 175" preserveAspectRatio="none" aria-hidden="true">
+      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 320 350" preserveAspectRatio="none" aria-hidden="true">
         <defs>
-          <linearGradient id="gramRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e8f8ff"/><stop offset=".5" stopColor="#69c4fa"/><stop offset="1" stopColor="#1b70b4"/></linearGradient>
-          <filter id="gramDrop" x="-45%" y="-35%" width="190%" height="190%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".34"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <clipPath id="coreGramLiquidClip"><path d={silhouette}/></clipPath>
+          <linearGradient id="coreGlassFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6AAAD8" stopOpacity=".18"/><stop offset=".52" stopColor="#3298F0" stopOpacity=".12"/><stop offset="1" stopColor="#151E27" stopOpacity=".32"/></linearGradient>
+          <linearGradient id="coreLiquidFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6AAAD8"/><stop offset=".18" stopColor="#3298F0"/><stop offset=".72" stopColor="#247FCB"/><stop offset="1" stopColor="#33C187" stopOpacity=".82"/></linearGradient>
+          <linearGradient id="coreGlassRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F1FAFF"/><stop offset=".36" stopColor="#6AAAD8"/><stop offset=".72" stopColor="#3298F0"/><stop offset="1" stopColor="#33C187"/></linearGradient>
+          <filter id="coreGlassGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
-        <path d={silhouette} fill="rgba(21,54,82,.52)" stroke="url(#gramRim)" strokeWidth="3.5" strokeLinejoin="round" filter="url(#gramDrop)"/>
-        <path d="M55 15 H105 C117 15 128 21 135 33" fill="none" stroke="#e6f8ff" strokeOpacity=".58" strokeWidth="1.5"/><path d="M22 52 C26 40 38 24 53 18 C58 16 62 17 59 22 L27 57 C23 61 20 58 22 52Z" fill="#eaf7ff" fillOpacity=".38"/><path d="M108 17 C122 19 132 27 139 40" fill="none" stroke="#ffffff" strokeOpacity=".24" strokeWidth="1.1"/>
+        <g clipPath="url(#coreGramLiquidClip)">
+          <path d={silhouette} fill="url(#coreGlassFill)"/>
+          <path d={waterPath} fill="url(#coreLiquidFill)" className="core-liquid-body"/>
+          <path d={surfacePath} fill="none" stroke="#C8EDFF" strokeWidth="5" strokeLinecap="round" opacity=".92" className="core-liquid-surface"/>
+          <path d={surfacePath} fill="none" stroke="#3298F0" strokeWidth="12" strokeLinecap="round" opacity=".24" filter="url(#coreGlassGlow)"/>
+          <g className="core-liquid-bubbles" fill="none" stroke="#DDF4FF" strokeWidth="2" opacity=".68">
+            <circle cx="78" cy="220" r="5"/><circle cx="112" cy="246" r="8"/><circle cx="164" cy="214" r="6"/><circle cx="213" cy="251" r="9"/><circle cx="250" cy="208" r="5"/><circle cx="144" cy="286" r="4"/><circle cx="194" cy="292" r="4"/>
+          </g>
+        </g>
+        <path d={silhouette} fill="none" stroke="url(#coreGlassRim)" strokeWidth="5.5" strokeLinejoin="round" filter="url(#coreGlassGlow)"/>
+        <path d="M108 25 H212 C236 25 256 35 270 55" fill="none" stroke="#F4FBFF" strokeOpacity=".88" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M48 93 C62 66 80 42 105 29 C118 23 126 26 119 38 L66 101 C53 117 39 111 48 93Z" fill="#F1FAFF" fillOpacity=".58"/>
+        <path d="M221 29 C248 35 266 52 279 75" fill="none" stroke="#FFFFFF" strokeOpacity=".35" strokeWidth="2"/>
       </svg>
       <span className="core-liquid-percentage">{progress.toFixed(2)}<small>%</small></span>
     </div>
