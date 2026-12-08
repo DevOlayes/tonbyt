@@ -1004,7 +1004,7 @@ function App() {
             const percent=requirements.length?Math.round(requirements.reduce((sum,item)=>sum+Math.min(100,item.current/item.target*100),0)/requirements.length):100;
             return <section className="tonbyt-boosters-panel" aria-label="Level progression">
               <div className="tonbyt-booster-level-head">
-                <div><span>YOUR CURRENT LEVEL</span><strong>{current.name} <i>ACTIVE</i></strong></div>
+                <div><span>YOUR CURRENT LEVEL</span><strong>{current.displayName||current.name} <i>CURRENT LEVEL</i></strong></div>
                 <div className="tonbyt-booster-next"><span>YOUR TARGET LEVEL</span><strong>{targetIndex===currentIndex? "ALL LEVELS COMPLETED":(target.displayName||target.name)}</strong></div>
               </div>
               {targetIndex!==currentIndex&&<>
