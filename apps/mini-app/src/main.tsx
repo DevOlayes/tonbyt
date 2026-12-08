@@ -23,12 +23,12 @@ declare global {
 
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
-  // Reference-led TON/Gram vessel: broad rounded shoulders and a longer,
-  // softly radiused lower point. The 420×350 viewBox preserves the reference
-  // silhouette proportions instead of stretching a short diamond vertically.
+  // Reference-led TON/Gram vessel: narrower top span, defined upper bevels,
+  // controlled shoulder width and a compact rounded lower point. Keep the
+  // geometry inside the fixed 420×350 viewBox so it cannot stretch responsively.
   const y = 326 - fill * 2.72;
   const wave = `M0 ${(y+2).toFixed(1)} C52 ${(y-17).toFixed(1)} 91 ${(y+17).toFixed(1)} 142 ${(y+1).toFixed(1)} C190 ${(y-19).toFixed(1)} 230 ${(y-17).toFixed(1)} 278 ${(y-1).toFixed(1)} C330 ${(y+17).toFixed(1)} 369 ${(y-16).toFixed(1)} 420 ${(y-3).toFixed(1)}`;
-  const shape = "M82 12 H338 C374 12 401 31 414 64 C425 91 416 116 397 138 L252 314 C240 329 228 338 210 338 C192 338 180 329 168 314 L23 138 C4 116 -5 91 6 64 C19 31 46 12 82 12 Z";
+  const shape = "M92 12 H328 C360 12 386 29 402 57 L414 81 C424 103 416 126 399 147 L252 311 C240 325 228 333 210 333 C192 333 180 325 168 311 L21 147 C4 126 -4 103 6 81 L18 57 C34 29 60 12 92 12 Z";
   return <div className="tonbyt-core-vessel" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
     <svg className="tonbyt-core-vessel-svg" viewBox="0 0 420 350" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs>
