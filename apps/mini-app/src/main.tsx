@@ -761,7 +761,7 @@ function App() {
                     <div className={"checkin-day " + day.status} key={day.day} aria-label={"Day " + day.day + ": " + day.tonbyt + " TONBYT" + (day.bytPoints ? " and " + day.bytPoints + " BYT Points" : "")}>
                       <span className={"checkin-day-label" + (day.day === 7 ? " checkin-day-label--crown" : "")}>{day.day === 7 ? <TonbytIcon name="founders" size={13}/> : day.status === "completed" ? <TonbytIcon name="check" size={9}/> : null}{day.day === 7 ? null : "D" + day.day}</span>
                       <strong>+{day.tonbyt}</strong>
-                      <small>TON</small>
+                      <small>TBYT</small>
                       {day.bytPoints > 0 ? <em>+{day.bytPoints} BP</em> : null}
                     </div>
                   ))}
