@@ -943,7 +943,7 @@ function App() {
               <div className="core-earning-panel">
                 <div className="core-coin-medallion" aria-hidden="true"><span className="core-coin-stack"><i/><i/><i/></span><img src="/brand/tonbyt-logo-blue.png" alt="" /></div>
                 <div className="core-earning-content">
-                  <div className="core-earning-heading"><span>TONBYT Earned</span><strong>{core.accumulated.toLocaleString()}</strong></div>
+                  <div className="core-earning-heading"><span>TONBYT Earned</span><strong>{core.accumulated.toLocaleString()} / {core.ratePerCycle.toLocaleString()}</strong></div>
                   <div className="core-progress-track" role="progressbar" aria-label="Current Core cycle progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(coreProgressPercent)}><span style={{width:coreProgressPercent+"%"}}/></div>
                   <div className="core-earning-meta"><span>{core.ratePerCycle.toLocaleString()} TONBYT per cycle</span><span>{core.cycle ? (core.canCollect ? "Cycle complete" : "Cycle in progress") : "8-hour cycle"}</span></div>
                 </div>
