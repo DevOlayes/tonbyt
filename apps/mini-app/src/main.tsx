@@ -29,36 +29,38 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
     if (!host) return;
     const animation = wave(host, {
       anchor: "bottom",
-      fill: "#249BE8",
-      speed: 0.9,
+      fill: "#3298F0",
+      speed: 0,
       segments: 36,
       waves: [
-        { amplitude: 0.72, frequency: 1.1, phase: 0.1, speed: 0.32 },
-        { amplitude: 0.24, frequency: 2.7, phase: 1.2, speed: -0.48 },
-        { amplitude: 0.1, frequency: 4.6, phase: 2.1, speed: 0.68 }
+        { amplitude: 0.16, frequency: 1.1, phase: 0.1, speed: 0 },
+        { amplitude: 0.045, frequency: 2.2, phase: 1.2, speed: 0 }
       ]
     });
     return () => animation.destroy();
   }, []);
-  const fillHeight = Math.max(0.5, Math.min(200, progress * 2));
+  const fillHeight = Math.max(0, Math.min(100, progress));
+  const silhouette = "M55 12 H105 C119 12 131 19 138 31 L151 54 C155 62 154 71 149 79 L100 151 C94 160 87 165 80 165 C73 165 66 160 60 151 L11 79 C6 71 5 62 9 54 L22 31 C29 19 41 12 55 12 Z";
   return (
     <div className="core-emblem-wrap core-emblem-wrap--liquid" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
+      <svg className="core-gram-clip-defs" viewBox="0 0 160 175" aria-hidden="true">
+        <defs><clipPath id="coreGramSilhouette"><path d={silhouette}/></clipPath></defs>
+      </svg>
       <div className="core-gram-liquid-mask" aria-hidden="true">
         <div className="core-gram-cyma-host" ref={waveHost} style={{ height: fillHeight + "%" }} />
       </div>
-      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 240 260" aria-hidden="true">
+      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 160 175" aria-hidden="true">
         <defs>
           <linearGradient id="gramRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e8f8ff"/><stop offset=".5" stopColor="#69c4fa"/><stop offset="1" stopColor="#1b70b4"/></linearGradient>
           <filter id="gramDrop" x="-45%" y="-35%" width="190%" height="190%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".34"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
-        <path d="M120 18 211 103 120 238 29 103Z" fill="none" stroke="url(#gramRim)" strokeWidth="5" strokeLinejoin="round" filter="url(#gramDrop)"/>
-        <path d="M120 22 207 104 120 231 33 104Z" fill="none" stroke="#e6f8ff" strokeOpacity=".42" strokeWidth="1.5"/>
+        <path d={silhouette} fill="rgba(21,54,82,.52)" stroke="url(#gramRim)" strokeWidth="3.5" strokeLinejoin="round" filter="url(#gramDrop)"/>
+        <path d="M55 15 H105 C117 15 128 21 135 33" fill="none" stroke="#e6f8ff" strokeOpacity=".48" strokeWidth="1.2"/>
       </svg>
       <span className="core-liquid-percentage">{progress.toFixed(2)}<small>%</small></span>
     </div>
   );
 }
-
 function TonbytMotionIllustration({ variant = "journey" }: { variant?: "journey" | "welcome" }) {
   return (
     <div className={`tonbyt-motion-art tonbyt-motion-art--${variant}`} aria-hidden="true">
@@ -851,6 +853,7 @@ function App() {
             <section className="participation-card core-card core-card--focus" id="core-tab" aria-labelledby="core-title">
               <div className="core-focus-heading"><span className="eyebrow">TONBYT CORE</span><span className={"core-live-status " + (core.canCollect ? "is-ready" : core.cycle ? "is-active" : "is-idle")}>{core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE CYCLE" : "READY TO ACTIVATE"}</span></div>
               <CoreGramLiquid progress={coreProgressPercent} level={core.level} />
+              <div className="core-cycle-countdown"><strong>{new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19)}</strong><span>Time to next cycle</span></div>
               <div className="core-level-line"><span>CORE LEVEL</span><strong>{core.level}</strong><button type="button" aria-expanded={coreLevelsOpen} onClick={()=>setCoreLevelsOpen(value=>!value)}>{coreLevelsOpen ? "Hide levels" : "View levels"} <span>{coreLevelsOpen ? "⌃" : "⌄"}</span></button></div>
               {coreLevelsOpen && <div className="core-level-menu">
                 {[
@@ -863,7 +866,7 @@ function App() {
                 ].map(level=><div className={"core-level-option " + (level.name===core.level ? "is-current" : "")} key={level.name}><span><strong>{level.name}</strong><small>{level.requirement}</small></span><b>{level.rate.toLocaleString()} <small>TONBYT / 8h</small></b></div>)}
               </div>}
               <div className="core-earning-total"><strong>{core.accumulated.toLocaleString()}</strong><span>TONBYT accumulated</span></div>
-              <div className="core-cycle-meta"><span>{core.ratePerCycle.toLocaleString()} TONBYT / cycle</span><span>{core.cycle ? (core.canCollect ? "Cycle complete" : new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19) + " left") : "8-hour cycle"}</span></div>
+              <div className="core-cycle-meta"><span>{core.ratePerCycle.toLocaleString()} TONBYT / cycle</span><span>{core.cycle ? (core.canCollect ? "Cycle complete" : new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19) + " remaining") : "8-hour cycle"}</span></div>
               <div className="core-progress-track"><span style={{width:coreProgressPercent+"%"}}/></div>
               {core.canCollect ? <button className="primary-button core-action-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button core-action-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate Core"} <span>→</span></button> : <p className="core-running-note">Your reward remains safe until collection.</p>}
             </section>
