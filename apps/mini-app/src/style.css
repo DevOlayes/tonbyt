@@ -3498,3 +3498,113 @@ body { background: #151e27; }
   .app-shell[data-active-tab="home"] .checkin-compact-button .checkin-liquid::before,
   .app-shell[data-active-tab="home"] .checkin-compact-button .checkin-liquid::after { animation:none !important; }
 }
+
+
+
+/*
+ * Daily check-in liquid surface.
+ * Wave silhouette and layered travel adapted from coiger/fill-water-animation
+ * (https://github.com/coiger/fill-water-animation), MIT-style source project.
+ * The fill height remains driven by the existing 24-hour progress calculation.
+ */
+.app-shell[data-active-tab="home"] .checkin-compact-button.is-counting {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  contain:paint;
+  color:#fff;
+  background:#142f43;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button--gold.is-counting {
+  background:#3b301b;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button .checkin-liquid {
+  position:absolute;
+  z-index:1;
+  left:0;
+  right:0;
+  bottom:0;
+  top:auto;
+  width:100%;
+  max-width:none;
+  min-height:0;
+  overflow:visible;
+  border-radius:0;
+  background:linear-gradient(180deg,#3298d7 0%,#187db9 42%,#10547f 100%);
+  box-shadow:inset 0 1px 0 rgba(214,243,255,.25);
+  transition:height 1s linear;
+  will-change:height;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button--gold .checkin-liquid {
+  background:linear-gradient(180deg,#e8c36d 0%,#c89537 45%,#89601f 100%);
+  box-shadow:inset 0 1px 0 rgba(255,247,215,.32);
+}
+.app-shell[data-active-tab="home"] .checkin-liquid-wave {
+  position:absolute;
+  left:-50%;
+  width:200%;
+  height:24px;
+  top:-13px;
+  display:block;
+  background-image:url("./checkin-wave.svg");
+  background-repeat:repeat-x;
+  background-size:180px 36px;
+  background-position:0 0;
+  pointer-events:none;
+}
+.app-shell[data-active-tab="home"] .checkin-liquid-wave--back {
+  top:-10px;
+  opacity:.42;
+  background-size:210px 31px;
+  animation:checkin-library-wave-drift 11s linear infinite;
+}
+.app-shell[data-active-tab="home"] .checkin-liquid-wave--front {
+  top:-14px;
+  opacity:.88;
+  background-size:170px 34px;
+  animation:checkin-library-wave-drift 7s linear infinite reverse;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button--gold .checkin-liquid-wave {
+  filter:hue-rotate(145deg) saturate(.72) brightness(1.13);
+}
+@keyframes checkin-library-wave-drift {
+  from { background-position:0 0; }
+  to { background-position:360px 0; }
+}
+.app-shell[data-active-tab="home"] .checkin-button-copy,
+.app-shell[data-active-tab="home"] .checkin-button-copy--countdown {
+  position:relative;
+  z-index:4;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  text-align:center;
+  pointer-events:none;
+  text-shadow:0 1px 4px rgba(0,0,0,.42),0 0 9px rgba(0,0,0,.22);
+}
+.app-shell[data-active-tab="home"] .checkin-button-copy--countdown strong {
+  position:relative;
+  z-index:5;
+  width:100%;
+  color:#fff;
+  font-size:19px;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:1.4px;
+  line-height:1.1;
+  text-align:center;
+}
+.app-shell[data-active-tab="home"] .checkin-button-copy--countdown small {
+  position:relative;
+  z-index:5;
+  width:100%;
+  color:#fff;
+  text-align:center;
+  font-weight:700;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button.is-counting .checkin-button-action { display:none; }
+@media(prefers-reduced-motion:reduce) {
+  .app-shell[data-active-tab="home"] .checkin-liquid-wave { animation:none !important; }
+}
