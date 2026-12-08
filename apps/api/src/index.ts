@@ -40,6 +40,15 @@ app.use("/api/*",async(c,next)=>{
  if(controls.get(feature)===0)return c.json({error:"This TONBYT feature is temporarily unavailable.",code:"FEATURE_PAUSED"},503);
  await next();
 });
+app.post("/api/diagnostics/client-error",async c=>{
+ const length=Number(c.req.header("Content-Length")??0);
+ if(length>8192)return c.json({accepted:false},413);
+ const body=await c.req.json<{kind?:unknown;message?:unknown;stack?:unknown;componentStack?:unknown;stage?:unknown;timestamp?:unknown;userAgent?:unknown}>().catch(()=>null);
+ if(!body||typeof body.kind!=="string"||typeof body.message!=="string")return c.json({accepted:false},400);
+ const safe=(value:unknown,max:number)=>String(value??"").replace(/Bearer\\s+[^\\s]+/gi,"Bearer [redacted]").replace(/(?:initData|token|authorization|session)=?[^&\\s]*/gi,"[redacted]").slice(0,max);
+ console.error(JSON.stringify({level:"error",event:"TONBYT_CLIENT_DIAGNOSTIC",kind:safe(body.kind,80),message:safe(body.message,1200),stack:safe(body.stack,1800),componentStack:safe(body.componentStack,1200),stage:safe(body.stage,100),clientTimestamp:safe(body.timestamp,40),userAgent:safe(body.userAgent,300)}));
+ return c.json({accepted:true},202,{"Cache-Control":"no-store"});
+});
 app.get("/health",c=>c.json({service:"tonbyt-api",status:"ok"}));
 app.post("/api/telegram/webhook",async c=>{
  if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot is not configured"},503);
