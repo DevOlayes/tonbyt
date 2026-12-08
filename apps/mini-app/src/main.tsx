@@ -46,9 +46,11 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
         <g className="tonbyt-core-bubbles" fill="none" stroke="#D9F4FF" strokeWidth="2.5" opacity=".56"><circle cx="150" cy="305" r="7"/><circle cx="218" cy="365" r="11"/><circle cx="340" cy="286" r="9"/><circle cx="463" cy="366" r="13"/><circle cx="535" cy="310" r="7"/><circle cx="300" cy="455" r="6"/><circle cx="382" cy="462" r="6"/></g>
       </g>
       <path d={shape} fill="none" stroke="url(#tonbytCoreRim)" strokeWidth="6" strokeLinejoin="round" filter="url(#tonbytCoreGlow)"/>
-      <path d="M132 17 H548 C590 22 624 48 645 91" fill="none" stroke="url(#tonbytCoreReflection)" strokeWidth="5" strokeLinecap="round"/>
-      <path d="M79 64 C100 34 124 17 153 14 C174 12 181 21 166 42 L99 116 C77 140 58 93 79 64Z" fill="#F4FBFF" fillOpacity=".68"/>
-      <path d="M548 18 C592 27 624 56 646 103" fill="none" stroke="#FFFFFF" strokeOpacity=".62" strokeWidth="3.5"/>
+      {/* Glass reflections are drawn against the rebuilt flat crown and tapered shoulders. */}
+      <path d="M181 19 H499 C536 19 566 33 586 59" fill="none" stroke="url(#tonbytCoreReflection)" strokeWidth="5" strokeLinecap="round"/>
+      <path d="M154 21 C130 25 109 40 95 62 C83 81 82 99 92 111 C99 119 108 112 118 100 L168 42 C180 28 173 19 154 21Z" fill="#F4FBFF" fillOpacity=".68"/>
+      <path d="M520 22 C561 28 593 50 616 87" fill="none" stroke="#FFFFFF" strokeOpacity=".62" strokeWidth="3.5" strokeLinecap="round"/>
+      <path d="M91 119 C111 148 145 193 177 229" fill="none" stroke="#DDF6FF" strokeOpacity=".26" strokeWidth="2.5" strokeLinecap="round"/>
     </svg>
     <span className="tonbyt-core-percentage">{progress.toFixed(2)}<small>%</small></span>
   </div>;
