@@ -166,8 +166,8 @@ export async function getFoundersStatus(db:Db,userId:string) {
   db.prepare("SELECT tier_key,display_name,qualified_referrals_required,tonbyt_reward,byt_points_reward,enabled FROM founders_tiers ORDER BY qualified_referrals_required").all(),
   db.prepare("SELECT COUNT(*) AS total FROM referral_attributions WHERE referrer_user_id=? AND qualified_at IS NOT NULL").bind(userId).first<{total:number}>(),
   db.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL LIMIT 1").bind(userId).first<{id:string}>(),
-  db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='join_official_channel' LIMIT 1").bind(userId).first<{id:string}>(),
-  db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(userId).first<{id:string}>()
+  db.prepare("SELECT l.id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='join_official_channel' LIMIT 1").bind(userId).first<{id:string}>(),
+  db.prepare("SELECT l.id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(userId).first<{id:string}>()
  ]);
  const now=Date.now();const starts=campaign?.starts_at?parseCampaignDate(campaign.starts_at):-Infinity;const ends=campaign?.ends_at?parseCampaignDate(campaign.ends_at):Infinity;
  const campaignOpen=!!campaign&&campaign.enabled===1&&now>=starts&&now<=ends;
@@ -199,8 +199,8 @@ export async function reviewFoundersQualification(db:Db,reviewId:string,adminId:
   db.prepare("SELECT tier_key,qualified_referrals_required,tonbyt_reward,byt_points_reward,enabled FROM founders_tiers WHERE tier_key=?").bind(row.tier_key).first<{tier_key:string;qualified_referrals_required:number;tonbyt_reward:number;byt_points_reward:number;enabled:number}>(),
   db.prepare("SELECT COUNT(*) AS total FROM referral_attributions WHERE referrer_user_id=? AND qualified_at IS NOT NULL").bind(row.user_id).first<{total:number}>(),
   db.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL LIMIT 1").bind(row.user_id).first<{id:string}>(),
-  db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='join_official_channel' LIMIT 1").bind(row.user_id).first<{id:string}>(),
-  db.prepare("SELECT id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(row.user_id).first<{id:string}>()
+  db.prepare("SELECT l.id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='join_official_channel' LIMIT 1").bind(row.user_id).first<{id:string}>(),
+  db.prepare("SELECT l.id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(row.user_id).first<{id:string}>()
  ]);
  const now=Date.now(),starts=campaign?.starts_at?parseCampaignDate(campaign.starts_at):-Infinity,ends=campaign?.ends_at?parseCampaignDate(campaign.ends_at):Infinity;
  if(!campaign||campaign.enabled!==1||now<starts||now>ends||!tierRow||tierRow.enabled!==1||(count?.total??0)<tierRow.qualified_referrals_required||!identity||!channel||!wallet)return {ok:false as const,reason:"founders_requirements_changed" as const};
