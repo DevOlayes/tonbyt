@@ -4583,6 +4583,7 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .tonbyt-booster-level-title strong{color:#eaf4fb;font-size:11px}
 .tonbyt-booster-level-title small{margin-left:auto;color:#91a8b8;font-size:8px;font-weight:800;letter-spacing:.5px}
 .tonbyt-booster-level p{margin:5px 0 0 26px;color:#9eb3c2;font-size:9px;line-height:1.45}
+.tonbyt-booster-benefit{display:grid;gap:3px;margin:7px 0 0 26px;color:#c1d8e7;font-size:9px;line-height:1.4}.tonbyt-booster-benefit span{color:#79bde8;font-size:7px;font-weight:850;letter-spacing:.8px}
 .tonbyt-booster-level.is-achieved{border-color:rgba(51,193,135,.22);background:rgba(27,81,62,.13)}
 .tonbyt-booster-level.is-achieved .tonbyt-booster-state{background:rgba(51,193,135,.18);color:#75dfa9}
 .tonbyt-booster-level.is-achieved .tonbyt-booster-level-title strong{color:#a9e8c5}
