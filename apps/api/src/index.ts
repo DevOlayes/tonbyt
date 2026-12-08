@@ -45,7 +45,7 @@ app.post("/api/diagnostics/client-error",async c=>{
  if(length>8192)return c.json({accepted:false},413);
  const body=await c.req.json<{kind?:unknown;message?:unknown;stack?:unknown;componentStack?:unknown;stage?:unknown;timestamp?:unknown;userAgent?:unknown}>().catch(()=>null);
  if(!body||typeof body.kind!=="string"||typeof body.message!=="string")return c.json({accepted:false},400);
- const safe=(value:unknown,max:number)=>String(value??"").replace(/Bearer\\s+[^\\s]+/gi,"Bearer [redacted]").replace(/(?:initData|token|authorization|session)=?[^&\\s]*/gi,"[redacted]").slice(0,max);
+ const safe=(value:unknown,max:number)=>String(value??"").replace(/Bearer\s+[^\s]+/gi,"Bearer [redacted]").replace(/(?:initData|token|authorization|session)=?[^&\s]*/gi,"[redacted]").slice(0,max);
  console.error(JSON.stringify({level:"error",event:"TONBYT_CLIENT_DIAGNOSTIC",kind:safe(body.kind,80),message:safe(body.message,1200),stack:safe(body.stack,1800),componentStack:safe(body.componentStack,1200),stage:safe(body.stage,100),clientTimestamp:safe(body.timestamp,40),userAgent:safe(body.userAgent,300)}));
  return c.json({accepted:true},202,{"Cache-Control":"no-store"});
 });
