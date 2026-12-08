@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { wave } from "@phaen/cyma";
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
@@ -19,6 +20,43 @@ declare global {
       };
     };
   }
+}
+
+function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
+  const waveHost = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const host = waveHost.current;
+    if (!host) return;
+    const animation = wave(host, {
+      anchor: "bottom",
+      fill: "#249BE8",
+      speed: 0.9,
+      segments: 36,
+      waves: [
+        { amplitude: 0.72, frequency: 1.1, phase: 0.1, speed: 0.32 },
+        { amplitude: 0.24, frequency: 2.7, phase: 1.2, speed: -0.48 },
+        { amplitude: 0.1, frequency: 4.6, phase: 2.1, speed: 0.68 }
+      ]
+    });
+    return () => animation.destroy();
+  }, []);
+  const fillHeight = Math.max(0.5, Math.min(200, progress * 2));
+  return (
+    <div className="core-emblem-wrap core-emblem-wrap--liquid" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
+      <div className="core-gram-liquid-mask" aria-hidden="true">
+        <div className="core-gram-cyma-host" ref={waveHost} style={{ height: fillHeight + "%" }} />
+      </div>
+      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 240 260" aria-hidden="true">
+        <defs>
+          <linearGradient id="gramRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e8f8ff"/><stop offset=".5" stopColor="#69c4fa"/><stop offset="1" stopColor="#1b70b4"/></linearGradient>
+          <filter id="gramDrop" x="-45%" y="-35%" width="190%" height="190%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".34"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path d="M120 18 211 103 120 238 29 103Z" fill="none" stroke="url(#gramRim)" strokeWidth="5" strokeLinejoin="round" filter="url(#gramDrop)"/>
+        <path d="M120 22 207 104 120 231 33 104Z" fill="none" stroke="#e6f8ff" strokeOpacity=".42" strokeWidth="1.5"/>
+      </svg>
+      <span className="core-liquid-percentage">{progress.toFixed(2)}<small>%</small></span>
+    </div>
+  );
 }
 
 function TonbytMotionIllustration({ variant = "journey" }: { variant?: "journey" | "welcome" }) {
@@ -812,33 +850,7 @@ function App() {
           {core && (
             <section className="participation-card core-card core-card--focus" id="core-tab" aria-labelledby="core-title">
               <div className="core-focus-heading"><span className="eyebrow">TONBYT CORE</span><span className={"core-live-status " + (core.canCollect ? "is-ready" : core.cycle ? "is-active" : "is-idle")}>{core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE CYCLE" : "READY TO ACTIVATE"}</span></div>
-              <div className="core-emblem-wrap core-emblem-wrap--liquid" role="img" aria-label={"TONBYT Core, " + core.level + " level, " + coreProgressPercent.toFixed(2) + " percent complete"}>
-                <svg className="core-emblem core-emblem--liquid" viewBox="0 0 240 260" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="gramGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e1f6ff" stopOpacity=".96"/><stop offset=".34" stopColor="#72caff" stopOpacity=".34"/><stop offset="1" stopColor="#2b91d4" stopOpacity=".72"/></linearGradient>
-                    <linearGradient id="gramLiquid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#77d5ff"/><stop offset=".38" stopColor="#279eea"/><stop offset="1" stopColor="#0861ad"/></linearGradient>
-                    <linearGradient id="gramRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e8f8ff"/><stop offset=".5" stopColor="#69c4fa"/><stop offset="1" stopColor="#1b70b4"/></linearGradient>
-                    <clipPath id="gramSilhouetteClip"><path d="M120 18 211 103 120 238 29 103Z"/></clipPath>
-                    <filter id="gramDrop" x="-45%" y="-35%" width="190%" height="190%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".34"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-                  </defs>
-                  <path d="M120 18 211 103 120 238 29 103Z" fill="#0b2c45" opacity=".32" transform="translate(0 5)"/>
-                  <g clipPath="url(#gramSilhouetteClip)">
-                    <path d="M0 0H240V260H0Z" fill="#12344e" opacity=".92"/>
-                    <path d="M0 0H240V260H0Z" fill="url(#gramGlass)" opacity=".28"/>
-                    <rect className="core-gram-liquid-fill" x="0" y={260 - coreProgressPercent * 2.6} width="240" height={coreProgressPercent * 2.6 + 30} fill="url(#gramLiquid)"/>
-                    <path className="core-gram-liquid-wave core-gram-liquid-wave--back" d="M-30 0 Q0 -13 30 0 T90 0 T150 0 T210 0 T270 0 V28 H-30Z" fill="#a6e6ff" opacity=".55" transform={"translate(0 " + (260 - coreProgressPercent * 2.6 - 5) + ")"} />
-                    <path className="core-gram-liquid-wave core-gram-liquid-wave--front" d="M-30 0 Q0 12 30 0 T90 0 T150 0 T210 0 T270 0 V25 H-30Z" fill="#d2f3ff" opacity=".58" transform={"translate(0 " + (260 - coreProgressPercent * 2.6 - 3) + ")"} />
-                    <path d="M120 18 120 238 29 103Z" fill="#b9eaff" opacity=".11"/>
-                    <path d="M120 18 211 103 120 103Z" fill="#ffffff" opacity=".13"/>
-                    <path d="M29 103 120 103 120 238Z" fill="#003d70" opacity=".13"/>
-                    <path d="M211 103 120 103 120 238Z" fill="#002b50" opacity=".2"/>
-                    <path d="M48 108 120 43 192 108" fill="none" stroke="#e7f8ff" strokeOpacity=".2" strokeWidth="2"/>
-                  </g>
-                  <path d="M120 18 211 103 120 238 29 103Z" fill="none" stroke="url(#gramRim)" strokeWidth="5" strokeLinejoin="round" filter="url(#gramDrop)"/>
-                  <path d="M120 22 207 104 120 231 33 104Z" fill="none" stroke="#e6f8ff" strokeOpacity=".35" strokeWidth="1.5"/>
-                </svg>
-                <span className="core-liquid-percentage">{coreProgressPercent.toFixed(2)}<small>%</small></span>
-              </div>
+              <CoreGramLiquid progress={coreProgressPercent} level={core.level} />
               <div className="core-level-line"><span>CORE LEVEL</span><strong>{core.level}</strong><button type="button" aria-expanded={coreLevelsOpen} onClick={()=>setCoreLevelsOpen(value=>!value)}>{coreLevelsOpen ? "Hide levels" : "View levels"} <span>{coreLevelsOpen ? "⌃" : "⌄"}</span></button></div>
               {coreLevelsOpen && <div className="core-level-menu">
                 {[
