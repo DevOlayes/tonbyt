@@ -32,6 +32,7 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
     return `M0 ${p(0,y,3,0)} C78 ${p(78,y,20,0.4)} 133 ${p(133,y,17,1.2)} 211 ${p(211,y,3,2.1)} C289 ${p(289,y,20,2.8)} 351 ${p(351,y,18,3.7)} 426 ${p(426,y,3,4.5)} C505 ${p(505,y,18,5.2)} 604 ${p(604,y,20,6.1)} 680 ${p(680,y,3,7)}`;
   };
   const phases = [0, Math.PI / 2, Math.PI, Math.PI * 1.5, Math.PI * 2];
+  const wave = waveAt(0);
   const waveValues = phases.map(waveAt).join(";");
   const liquidValues = phases.map(path => path + " L680 540 L0 540 Z").join(";");
   // This is the approved TONBYT Gram silhouette. Do not alter its geometry.
