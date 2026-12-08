@@ -63,7 +63,7 @@ type User = {
 };
 
 type CoreSummary = { level: string; ratePerCycle: number; cycleDurationSeconds: number; progress?: {checkins:number;qualifyingTasks:number;verifiedDirectReferrals:number;nextLevel?:{name:string;rate:number;checkins:number;tasks:number;referrals:number}|null}; boost?: {percentage:number;boosts:Array<{boost_type:string;percentage:number;expires_at:string}>}; cycle: { id: string; activated_at: string; completes_at: string; status: string } | null; canActivate: boolean; canCollect: boolean; progressSeconds: number; remainingSeconds: number; accumulated: number };
-type CheckinSummary = { today:string; currentStreak:number; lastCheckinDate:string|null; graceDaysAvailable:number; successesSinceGrace:number; canClaim:boolean; todayClaim?:unknown; schedule:Array<{day:number;tonbyt:number;bytPoints:number;status:string}>; recent:Array<{checkin_date:string;streak_day:number;schedule_day:number;grace_day_used:number}>; nextMilestone:number|null };
+type CheckinSummary = { today:string; currentStreak:number; lastCheckinDate:string|null; cooldownStartedAt:string|null; nextClaimAt:string|null; graceDaysAvailable:number; successesSinceGrace:number; canClaim:boolean; todayClaim?:unknown; schedule:Array<{day:number;tonbyt:number;bytPoints:number;status:string}>; recent:Array<{checkin_date:string;streak_day:number;schedule_day:number;grace_day_used:number}>; nextMilestone:number|null };
 type RewardSummary = { balances: { TONBYT: number; BYT_POINTS: number }; ledger: Array<{ currency: "TONBYT" | "BYT_POINTS"; amount: number; reward_type: string; created_at: string }> };
 type ParticipationSummary = {
   tonbytTenure: { status: string; firstSeenAt: string; days: number | null };
@@ -356,10 +356,10 @@ function App() {
   }, [request]);
 
   useEffect(() => {
-    if (screen !== "home" || !core?.cycle) return;
+    if (screen !== "home" || (!core?.cycle && !checkins?.nextClaimAt)) return;
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
-  }, [screen, core?.cycle?.id]);
+  }, [screen, core?.cycle?.id, checkins?.nextClaimAt]);
 
   const refreshCore = async () => {
     const result = await request("/api/core/summary");
@@ -757,16 +757,41 @@ function App() {
               <div className="checkin-compact-heading"><h2 id="checkin-title">Daily check-in</h2><span>{checkins.currentStreak} day streak</span></div>
               <div className="checkin-compact-body">
                 <div className="checkin-rewards-strip">
-                  {checkins.schedule.map((day) => (
-                    <div className={"checkin-day " + day.status} key={day.day} aria-label={"Day " + day.day + ": " + day.tonbyt + " TONBYT" + (day.bytPoints ? " and " + day.bytPoints + " BYT Points" : "")}>
-                      <span className={"checkin-day-label" + (day.day === 7 ? " checkin-day-label--crown" : "")}>{day.day === 7 ? <TonbytIcon name="founders" size={13}/> : day.status === "completed" ? <TonbytIcon name="check" size={9}/> : null}{day.day === 7 ? null : "D" + day.day}</span>
-                      <strong>+{day.tonbyt}</strong>
-                      <small>TBYT</small>
-                      {day.bytPoints > 0 ? <em>+{day.bytPoints} BP</em> : null}
-                    </div>
-                  ))}
+                  {checkins.schedule.map((day) => {
+                    const hasBonus = day.bytPoints > 0;
+                    return (
+                      <div className={"checkin-day " + day.status + (hasBonus ? " checkin-day--bonus" : "")} key={day.day} aria-label={"Day " + day.day + ": " + day.tonbyt + " TBYT" + (day.bytPoints ? " and " + day.bytPoints + " BP" : "")}>
+                        <span className={"checkin-day-label" + (hasBonus ? " checkin-day-label--crown" : "")}>{hasBonus ? <TonbytIcon name="founders" size={13}/> : day.status === "completed" ? <TonbytIcon name="check" size={9}/> : null}{hasBonus ? null : "D" + day.day}</span>
+                        <strong>+{day.tonbyt}</strong>
+                        <small>TBYT</small>
+                        {hasBonus ? <em>+{day.bytPoints} BP</em> : null}
+                      </div>
+                    );
+                  })}
                 </div>
-                <button className="primary-button checkin-compact-button" type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()}>{checkinBusy ? "…" : checkins.canClaim ? "Check in" : "Done"} <span>{checkins.canClaim ? "→" : "✓"}</span></button>
+                {(() => {
+                  const nextDay = checkins.schedule.find((day) => day.day === ((checkins.currentStreak % 7) + 1)) ?? checkins.schedule[0];
+                  const bonus = nextDay.bytPoints > 0;
+                  const unlockAt = checkins.nextClaimAt ? Date.parse(checkins.nextClaimAt) : null;
+                  const startedAt = checkins.cooldownStartedAt ? Date.parse(checkins.cooldownStartedAt) : null;
+                  const remaining = unlockAt === null ? 0 : Math.max(0, unlockAt - clock);
+                  const progress = unlockAt === null || startedAt === null ? 100 : Math.min(100, Math.max(0, ((clock - startedAt) / 86_400_000) * 100));
+                  const hours = Math.floor(remaining / 3_600_000);
+                  const minutes = Math.floor((remaining % 3_600_000) / 60_000);
+                  const seconds = Math.floor((remaining % 60_000) / 1000);
+                  const timerText = String(hours).padStart(2,"0") + ":" + String(minutes).padStart(2,"0") + ":" + String(seconds).padStart(2,"0");
+                  return (
+                    <button className={"primary-button checkin-compact-button" + (bonus ? " checkin-compact-button--gold" : "") + (checkins.canClaim ? " is-claimable" : " is-counting")} type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()} aria-label={checkins.canClaim ? "Claim +" + nextDay.tonbyt + " TBYT daily check-in reward" : "Next check-in available in " + timerText}>
+                      {!checkins.canClaim && <span className="checkin-liquid" style={{width: progress + "%"}} aria-hidden="true"/>}
+                      {checkins.canClaim ? (
+                        <span className="checkin-button-copy"><strong>+{nextDay.tonbyt} TBYT{bonus ? " + " + nextDay.bytPoints + " BP" : ""}</strong><small>Daily check-in reward available · Tap to claim</small></span>
+                      ) : (
+                        <span className="checkin-button-copy"><strong>{timerText}</strong><small>Time to next check-in</small></span>
+                      )}
+                      <span className="checkin-button-action">{checkinBusy ? "…" : checkins.canClaim ? "CLAIM →" : "NEXT"}</span>
+                    </button>
+                  );
+                })()}
               </div>
             </section>
           )}
