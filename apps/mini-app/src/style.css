@@ -2585,3 +2585,370 @@ button:focus-visible,
   .onboarding-compact .onboarding-overview > div { padding:6px 2px; }
   .onboarding-compact .onboarding-overview small { font-size:9px; }
 }
+
+
+/* WALT visual-reference alignment — TONBYT content and mechanics retained.
+   Shared treatment: compact dark surfaces, readable rows, clear blue selection,
+   and a persistent floating navigation bar. */
+.app-shell {
+  width: min(100%, 560px);
+  padding-left: 20px;
+  padding-right: 20px;
+  background: transparent;
+}
+.app-header {
+  min-height: 46px;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.brand-logo-header { width: 38px; height: 38px; flex-basis: 38px; }
+.brand-copy { gap: 2px; }
+.brand-copy strong { font-size: 13px; letter-spacing: 1.35px; }
+.brand-copy span { font-size: 7px; letter-spacing: .9px; }
+.header-avatar {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: #202c39;
+  color: #dce8f4;
+  box-shadow: none;
+}
+.home-intro {
+  padding: 12px 4px 15px;
+}
+.home-intro::after { display: none; }
+.home-intro .eyebrow { margin-bottom: 7px; }
+.home-intro h1 {
+  margin: 0 0 5px;
+  font-size: clamp(22px, 5.8vw, 28px);
+  line-height: 1.18;
+  letter-spacing: -.65px;
+}
+.home-intro .supporting-copy {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.participation-card,
+.identity-card,
+.identity-history,
+.activity-timeline,
+.profile-page .details-card {
+  margin-top: 11px;
+  padding: 16px;
+  border: 0;
+  border-radius: 19px;
+  background: #1d2936;
+  box-shadow: none;
+}
+.participation-card-heading { gap: 9px; margin-bottom: 13px; }
+.participation-card-heading h2,
+.identity-card .participation-card-heading h2,
+.activity-timeline-heading h2 { font-size: 16px; letter-spacing: -.25px; }
+.participation-status {
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(50,152,240,.12);
+  color: #79bdf0;
+  font-size: 8px;
+  letter-spacing: .35px;
+}
+.participation-detail {
+  min-height: 43px;
+  border-top-color: rgba(255,255,255,.055);
+}
+.participation-detail span { font-size: 11px; color: #9aa8b7; }
+.participation-detail strong { font-size: 11px; color: #edf3f8; }
+.participation-disclaimer { font-size: 10px; line-height: 1.55; }
+.participation-grid > div {
+  padding: 11px 7px;
+  border: 0;
+  border-radius: 12px;
+  background: #17232f;
+}
+.participation-grid strong { font-size: 18px; }
+.visual-section-heading { gap: 9px; }
+.visual-section-heading > .tonbyt-icon { color: #70b9ef; }
+.task-card,
+.challenge-card {
+  margin: 9px 0;
+  padding: 13px !important;
+  border: 0;
+  border-radius: 15px;
+  background: #172430;
+  box-shadow: none;
+}
+.mystery-box-panel {
+  margin: 12px 0 16px;
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: #172430;
+  box-shadow: none;
+}
+.vault-tier-card {
+  border: 0;
+  border-radius: 15px;
+  background: #202e3b;
+  box-shadow: none;
+}
+.vault-tier-card::before { display: none; }
+.referral-stats-grid .participation-detail,
+.referral-member-row,
+.referral-leader-row,
+.referral-milestone-row,
+.founders-requirement,
+.founders-tier-row,
+.leaderboard-row {
+  border: 0;
+  border-radius: 12px;
+  background: #172430;
+  box-shadow: none;
+}
+.referral-stats-grid .participation-detail { min-height: 70px; }
+#referrals-tab,
+#founders-tab,
+#leaderboard-tab {
+  border: 0;
+  background: #1d2936;
+  box-shadow: none;
+}
+#referrals-tab > h3,
+#founders-tab > h3,
+#leaderboard-tab > h3 {
+  margin-top: 17px;
+  color: #80bce8;
+  font-size: 12px;
+}
+.checkin-card .checkin-day {
+  min-height: 72px;
+  border: 0;
+  border-radius: 10px;
+  background: #172430;
+  box-shadow: none;
+}
+.checkin-card .checkin-day.current { background: rgba(50,152,240,.2); }
+.checkin-card .checkin-day.completed { background: rgba(51,193,135,.12); }
+.core-card {
+  position: relative;
+  border: 1px solid rgba(50,152,240,.18);
+  background: linear-gradient(155deg,#202f3d,#1b2733 72%);
+}
+.core-card .participation-card-heading { align-items: flex-start; }
+.core-card .core-vessel {
+  width: 150px;
+  height: 170px;
+  margin: 16px auto 10px;
+  border-width: 1.5px;
+  border-color: rgba(106,170,216,.55);
+  background: linear-gradient(180deg,rgba(50,152,240,.035),rgba(50,152,240,.13));
+  box-shadow: inset 0 0 20px rgba(50,152,240,.08);
+}
+.core-card .core-vessel .tonbyt-feature-art { width: 138px; top: 10px; }
+.core-card .participation-tenure {
+  justify-content: center;
+  padding: 6px 0 15px;
+}
+.core-card .participation-metric {
+  color: #f5f8fb;
+  font-size: 31px;
+}
+.core-card .participation-metric-label { font-size: 11px; }
+.core-card > .primary-button { min-height: 47px; }
+#rewards-tab {
+  border: 0;
+  background: transparent;
+  padding: 8px 4px 14px;
+  margin-top: 5px;
+  box-shadow: none;
+}
+#rewards-tab .participation-card-heading { justify-content: center; text-align: center; }
+#rewards-tab .participation-card-heading > div { display: grid; justify-items: center; }
+#rewards-tab .participation-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+#rewards-tab .participation-grid > div {
+  min-height: 88px;
+  align-content: center;
+  gap: 5px;
+  background: transparent;
+  text-align: center;
+}
+#rewards-tab .participation-grid strong {
+  color: #f8fafc;
+  font-size: clamp(24px,7vw,34px);
+  font-weight: 650;
+  letter-spacing: -.8px;
+}
+#rewards-tab .participation-grid span { color: #8493a2; font-size: 10px; }
+#rewards-tab .info-disclosure { margin: 4px auto 0; text-align: center; }
+.profile-summary {
+  margin-top: 11px;
+  padding: 13px 14px;
+  border: 0;
+  border-radius: 15px;
+  background: #1d2936;
+  box-shadow: none;
+}
+.identity-card { background: #1d2936; }
+.identity-card > .tonbyt-motion-art { max-width: 130px; }
+.identity-history,
+.activity-timeline { background: #1d2936; }
+.main-tab-nav {
+  width: min(calc(100% - 28px), 520px);
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 3px;
+  padding: 6px;
+  border: 1px solid rgba(120,157,190,.18);
+  border-radius: 22px;
+  background: rgba(24,35,47,.97);
+  box-shadow: 0 9px 28px rgba(0,0,0,.36);
+  backdrop-filter: blur(18px);
+}
+.main-tab-nav button {
+  min-height: 49px;
+  gap: 3px;
+  border-radius: 17px;
+  color: #9ba9b8;
+  font-size: 9px;
+  font-weight: 650;
+}
+.main-tab-nav button .tonbyt-icon { width: 19px; height: 19px; }
+.main-tab-nav button.active {
+  background: #243e5d;
+  color: #75bdf1;
+  box-shadow: none;
+}
+.main-tab-nav button.active .tonbyt-icon { color: #75bdf1; }
+
+/* The five navigation destinations now show their own content rather than
+   leaving every destination stacked in one long feed. */
+.app-shell[data-active-tab="home"] #referrals-tab,
+.app-shell[data-active-tab="home"] #founders-tab,
+.app-shell[data-active-tab="home"] #tasks-tab,
+.app-shell[data-active-tab="home"] #challenges-tab,
+.app-shell[data-active-tab="home"] #leaderboard-tab,
+.app-shell[data-active-tab="home"] #support-tab { display: none; }
+
+.app-shell[data-active-tab="tasks"] #home-tab,
+.app-shell[data-active-tab="tasks"] #referrals-tab,
+.app-shell[data-active-tab="tasks"] #founders-tab,
+.app-shell[data-active-tab="tasks"] #leaderboard-tab,
+.app-shell[data-active-tab="tasks"] #checkin-tab,
+.app-shell[data-active-tab="tasks"] #core-tab,
+.app-shell[data-active-tab="tasks"] #core-progress-tab,
+.app-shell[data-active-tab="tasks"] #auto-claim-tab,
+.app-shell[data-active-tab="tasks"] #rewards-tab,
+.app-shell[data-active-tab="tasks"] .profile-summary,
+.app-shell[data-active-tab="tasks"] #identity-tab,
+.app-shell[data-active-tab="tasks"] #identity-history-tab,
+.app-shell[data-active-tab="tasks"] #participation-tab,
+.app-shell[data-active-tab="tasks"] #activity-timeline-tab,
+.app-shell[data-active-tab="tasks"] #support-tab,
+.app-shell[data-active-tab="tasks"] .next-card { display: none; }
+
+.app-shell[data-active-tab="referrals"] #home-tab,
+.app-shell[data-active-tab="referrals"] #founders-tab,
+.app-shell[data-active-tab="referrals"] #tasks-tab,
+.app-shell[data-active-tab="referrals"] #challenges-tab,
+.app-shell[data-active-tab="referrals"] #leaderboard-tab,
+.app-shell[data-active-tab="referrals"] #checkin-tab,
+.app-shell[data-active-tab="referrals"] #core-tab,
+.app-shell[data-active-tab="referrals"] #core-progress-tab,
+.app-shell[data-active-tab="referrals"] #auto-claim-tab,
+.app-shell[data-active-tab="referrals"] #rewards-tab,
+.app-shell[data-active-tab="referrals"] .profile-summary,
+.app-shell[data-active-tab="referrals"] #identity-tab,
+.app-shell[data-active-tab="referrals"] #identity-history-tab,
+.app-shell[data-active-tab="referrals"] #participation-tab,
+.app-shell[data-active-tab="referrals"] #activity-timeline-tab,
+.app-shell[data-active-tab="referrals"] #support-tab,
+.app-shell[data-active-tab="referrals"] .next-card { display: none; }
+
+.app-shell[data-active-tab="leaderboard"] #home-tab,
+.app-shell[data-active-tab="leaderboard"] #referrals-tab,
+.app-shell[data-active-tab="leaderboard"] #founders-tab,
+.app-shell[data-active-tab="leaderboard"] #tasks-tab,
+.app-shell[data-active-tab="leaderboard"] #challenges-tab,
+.app-shell[data-active-tab="leaderboard"] #checkin-tab,
+.app-shell[data-active-tab="leaderboard"] #core-tab,
+.app-shell[data-active-tab="leaderboard"] #core-progress-tab,
+.app-shell[data-active-tab="leaderboard"] #auto-claim-tab,
+.app-shell[data-active-tab="leaderboard"] #rewards-tab,
+.app-shell[data-active-tab="leaderboard"] .profile-summary,
+.app-shell[data-active-tab="leaderboard"] #identity-tab,
+.app-shell[data-active-tab="leaderboard"] #identity-history-tab,
+.app-shell[data-active-tab="leaderboard"] #participation-tab,
+.app-shell[data-active-tab="leaderboard"] #activity-timeline-tab,
+.app-shell[data-active-tab="leaderboard"] #support-tab,
+.app-shell[data-active-tab="leaderboard"] .next-card { display: none; }
+
+.app-shell[data-active-tab="founders"] #home-tab,
+.app-shell[data-active-tab="founders"] #referrals-tab,
+.app-shell[data-active-tab="founders"] #tasks-tab,
+.app-shell[data-active-tab="founders"] #challenges-tab,
+.app-shell[data-active-tab="founders"] #leaderboard-tab,
+.app-shell[data-active-tab="founders"] #checkin-tab,
+.app-shell[data-active-tab="founders"] #core-tab,
+.app-shell[data-active-tab="founders"] #core-progress-tab,
+.app-shell[data-active-tab="founders"] #auto-claim-tab,
+.app-shell[data-active-tab="founders"] #rewards-tab,
+.app-shell[data-active-tab="founders"] .profile-summary,
+.app-shell[data-active-tab="founders"] #identity-tab,
+.app-shell[data-active-tab="founders"] #identity-history-tab,
+.app-shell[data-active-tab="founders"] #participation-tab,
+.app-shell[data-active-tab="founders"] #activity-timeline-tab,
+.app-shell[data-active-tab="founders"] #support-tab,
+.app-shell[data-active-tab="founders"] .next-card { display: none; }
+
+.app-shell[data-active-tab="home"] #rewards-tab { order: 1; }
+.app-shell[data-active-tab="home"] #home-tab { order: 0; }
+.app-shell[data-active-tab="home"] #checkin-tab { order: 2; }
+.app-shell[data-active-tab="home"] #core-tab { order: 3; }
+.app-shell[data-active-tab="home"] #core-progress-tab { order: 4; }
+.app-shell[data-active-tab="home"] #auto-claim-tab { order: 5; }
+.app-shell[data-active-tab="home"] #identity-tab { order: 6; }
+.app-shell[data-active-tab="home"] #identity-history-tab { order: 7; }
+.app-shell[data-active-tab="home"] #participation-tab { order: 8; }
+.app-shell[data-active-tab="home"] #activity-timeline-tab { order: 9; }
+.app-shell[data-active-tab="home"] .profile-summary { order: 10; }
+.app-shell[data-active-tab="home"] .success-banner,
+.app-shell[data-active-tab="home"] .home-error-banner { order: 0; }
+
+.app-shell[data-active-tab="tasks"] #tasks-tab,
+.app-shell[data-active-tab="tasks"] #challenges-tab,
+.app-shell[data-active-tab="referrals"] #referrals-tab,
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab,
+.app-shell[data-active-tab="founders"] #founders-tab { display: block; }
+.app-shell[data-active-tab="tasks"] #tasks-tab { order: 1; }
+.app-shell[data-active-tab="tasks"] #challenges-tab { order: 2; }
+.app-shell[data-active-tab="referrals"] #referrals-tab { order: 1; }
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab { order: 1; }
+.app-shell[data-active-tab="founders"] #founders-tab { order: 1; }
+.app-shell[data-active-tab="tasks"] #home-tab,
+.app-shell[data-active-tab="referrals"] #home-tab,
+.app-shell[data-active-tab="leaderboard"] #home-tab,
+.app-shell[data-active-tab="founders"] #home-tab { display: block; }
+.app-shell[data-active-tab="tasks"] #home-tab,
+.app-shell[data-active-tab="referrals"] #home-tab,
+.app-shell[data-active-tab="leaderboard"] #home-tab,
+.app-shell[data-active-tab="founders"] #home-tab {
+  padding: 12px 4px 8px;
+}
+.app-shell[data-active-tab="tasks"] #home-tab h1,
+.app-shell[data-active-tab="referrals"] #home-tab h1,
+.app-shell[data-active-tab="leaderboard"] #home-tab h1,
+.app-shell[data-active-tab="founders"] #home-tab h1 { font-size: 22px; }
+.app-shell[data-active-tab="tasks"] #home-tab .supporting-copy,
+.app-shell[data-active-tab="referrals"] #home-tab .supporting-copy,
+.app-shell[data-active-tab="leaderboard"] #home-tab .supporting-copy,
+.app-shell[data-active-tab="founders"] #home-tab .supporting-copy { display: none; }
+
+@media (max-width: 380px) {
+  .app-shell { padding-left: 14px; padding-right: 14px; }
+  .main-tab-nav { width: calc(100% - 18px); }
+  .main-tab-nav button { font-size: 8px; }
+  .core-card .core-vessel { width: 136px; height: 158px; }
+}
