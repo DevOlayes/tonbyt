@@ -1123,4 +1123,14 @@ function App() {
   );
 }
 
-const rootElement = document.getElementById("root");\nif (rootElement) {\n  try {\n    ReactDOM.createRoot(rootElement).render(<TonbytErrorBoundary><React.StrictMode><TonConnectUIProvider manifestUrl={window.location.origin + "/tonconnect-manifest.json"}><App /></TonConnectUIProvider></React.StrictMode></TonbytErrorBoundary>);\n  } catch (error) {\n    reportTonbytClientDiagnostic({ kind: "root_mount_error", message: error instanceof Error ? error.message : "Root mount failed", stack: error instanceof Error ? error.stack : "" });\n    rootElement.textContent = "TONBYT could not start. Please close and reopen the Mini App.";\n  }\n} else {\n  reportTonbytClientDiagnostic({ kind: "missing_root_element", message: "The root element was not found." });\n}
+const rootElement = document.getElementById("root");
+if (rootElement) {
+  try {
+    ReactDOM.createRoot(rootElement).render(<TonbytErrorBoundary><React.StrictMode><TonConnectUIProvider manifestUrl={window.location.origin + "/tonconnect-manifest.json"}><App /></TonConnectUIProvider></React.StrictMode></TonbytErrorBoundary>);
+  } catch (error) {
+    reportTonbytClientDiagnostic({ kind: "root_mount_error", message: error instanceof Error ? error.message : "Root mount failed", stack: error instanceof Error ? error.stack : "" });
+    rootElement.textContent = "TONBYT could not start. Please close and reopen the Mini App.";
+  }
+} else {
+  reportTonbytClientDiagnostic({ kind: "missing_root_element", message: "The root element was not found." });
+}
