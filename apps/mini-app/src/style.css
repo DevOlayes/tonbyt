@@ -4926,17 +4926,16 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell .checkin-button-action { font-size:10px; }
 .app-shell .tonbyt-home-switch { margin:9px 0 8px; }
 .app-shell .tonbyt-home-switch button { min-height:33px;font-size:12px; }
-/* A horizontal, touch-scrollable rank journey: completed → current → target → locked. */
+/* Vertical level cards: retain the original scannable list presentation. */
 .app-shell[data-active-tab="home"][data-home-section="boosters"] .tonbyt-boosters-panel { overflow-x:hidden; }
 .app-shell .tonbyt-booster-level-list {
-  display:flex; flex-direction:row; align-items:stretch; gap:8px;
+  display:flex; flex-direction:column; align-items:stretch; gap:8px;
   width:100%; max-width:100%; padding:2px 1px 10px;
-  overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory;
-  -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+  overflow:visible;
 }
 .app-shell .tonbyt-booster-level {
-  flex:0 0 min(76vw,245px); min-width:0; min-height:116px;
-  padding:10px; scroll-snap-align:start;
+  flex:0 0 auto; width:100%; min-width:0; min-height:0;
+  padding:10px 11px;
 }
 .app-shell .tonbyt-booster-level-title { flex-wrap:wrap;gap:5px; }
 .app-shell .tonbyt-booster-level-title strong { font-size:12px !important; }
@@ -4954,3 +4953,25 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .app-shell .checkin-card--compact .checkin-day { min-height:53px;padding-inline:1px; }
   .app-shell .tonbyt-booster-level { flex-basis:78vw; }
 }
+
+
+/* Final TONBYT polish: restore compact vertical progression and native status icons. */
+.app-shell .tonbyt-booster-state {
+  display:inline-flex; flex:0 0 18px; width:18px; height:18px;
+  align-items:center; justify-content:center; font-size:0 !important;
+}
+.app-shell .tonbyt-booster-state svg { display:block; width:18px; height:18px; }
+.app-shell .tonbyt-booster-state.is-complete { color:#20a464; }
+.app-shell .tonbyt-booster-state.is-unlocked { color:#79b9e8; }
+.app-shell .tonbyt-booster-state.is-locked { color:#91a0ad; }
+.app-shell .tonbyt-booster-level.is-achieved .tonbyt-booster-level-title small { color:#78d6a5; }
+.app-shell .tonbyt-booster-level.is-locked { opacity:.58; }
+.app-shell .checkin-compact-heading h2 { font-size:14px; }
+.app-shell .checkin-card--compact .checkin-day-label { font-size:10px; }
+.app-shell .checkin-card--compact .checkin-day strong { font-size:12px; }
+.app-shell .checkin-card--compact .checkin-day small,
+.app-shell .checkin-card--compact .checkin-day em { font-size:9px; }
+.app-shell .checkin-button-copy strong { font-size:12px; }
+.app-shell .checkin-button-copy small { font-size:10px; }
+.app-shell :is(.participation-detail span,.participation-detail strong,.detail-row span,.detail-row strong) { font-size:12px; }
+.app-shell :is(p,li) { font-size:12.5px !important; line-height:1.42; }
