@@ -128,6 +128,7 @@ function App() {
   const [autoClaimRequestKey, setAutoClaimRequestKey] = useState<string | null>(null);
   const [clock, setClock] = useState(Date.now());
   const refreshedCoreCycle = useRef<string | null>(null);
+  const refreshedCheckinUnlock = useRef<string | null>(null);
   const [identity, setIdentity] = useState<IdentitySummary | null>(null);
   const [identityHistory, setIdentityHistory] = useState<IdentityHistoryItem[]>([]);
   const [shareConsent, setShareConsent] = useState(false);
@@ -374,6 +375,17 @@ function App() {
       void refreshCore().catch(() => { /* The server will retry on the next app refresh. */ });
     }
   }, [clock, core?.cycle?.id, core?.cycle?.completes_at, core?.canCollect]);
+
+  useEffect(() => {
+    if (!checkins?.nextClaimAt) return;
+    const unlockAt = Date.parse(checkins.nextClaimAt);
+    if (clock >= unlockAt && refreshedCheckinUnlock.current !== checkins.nextClaimAt) {
+      refreshedCheckinUnlock.current = checkins.nextClaimAt;
+      void request("/api/checkins/calendar")
+        .then((result) => setCheckins(result.checkins ?? null))
+        .catch(() => { refreshedCheckinUnlock.current = null; });
+    }
+  }, [clock, checkins?.nextClaimAt, request]);
 
   const startTask = async (task:TaskItem) => {
     setTaskBusy(task.id);setError("");setNotice("");
