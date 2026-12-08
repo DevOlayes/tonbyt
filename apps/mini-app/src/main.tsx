@@ -152,6 +152,72 @@ type SharePreview = { cardType: string; seniorityCategory: string | null; activi
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
+type TonbytClientDiagnostic = { kind: string; message: string; stack?: string; componentStack?: string; stage: string; timestamp: string; userAgent: string };
+let tonbytStartupStage = "module_loaded";
+let tonbytLastDiagnosticAt = 0;
+const sanitizeDiagnosticText = (value: unknown, max = 1800) => String(value ?? "")
+  .replace(/https?:\\/\\/[^\\s)]+/g, (url) => { try { const parsed = new URL(url); return parsed.origin + parsed.pathname; } catch { return "[url]"; } })
+  .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [redacted]")
+  .replace(/(?:initData|token|authorization|session)=?[^&\\s]*/gi, "[redacted]")
+  .slice(0, max);
+function reportTonbytClientDiagnostic(input: { kind: string; message: unknown; stack?: unknown; componentStack?: unknown }) {
+  const now = Date.now();
+  if (now - tonbytLastDiagnosticAt < 2500) return;
+  tonbytLastDiagnosticAt = now;
+  const report: TonbytClientDiagnostic = {
+    kind: sanitizeDiagnosticText(input.kind, 80),
+    message: sanitizeDiagnosticText(input.message, 1200),
+    stack: sanitizeDiagnosticText(input.stack, 1800),
+    componentStack: sanitizeDiagnosticText(input.componentStack, 1200),
+    stage: tonbytStartupStage,
+    timestamp: new Date(now).toISOString(),
+    userAgent: sanitizeDiagnosticText(navigator.userAgent, 300),
+  };
+  try {
+    void fetch(API + "/api/diagnostics/client-error", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(report),
+      keepalive: true,
+      credentials: "omit",
+    }).catch(() => {});
+  } catch { /* Diagnostics must never interrupt app startup. */ }
+}
+class TonbytErrorBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    reportTonbytClientDiagnostic({ kind: "react_render_error", message: error.message, stack: error.stack, componentStack: info.componentStack });
+  }
+  render() {
+    if (this.state.failed) return (
+      <main className="app-shell" role="alert">
+        <section className="loading-screen">
+          <h1>TONBYT</h1>
+          <p>Something interrupted this screen. Your account data is safe.</p>
+          <button className="primary-button" type="button" onClick={() => window.location.reload()}>Reload TONBYT <span>→</span></button>
+        </section>
+      </main>
+    );
+    return this.props.children;
+  }
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("error", event => reportTonbytClientDiagnostic({
+    kind: "window_error",
+    message: event.message || "Uncaught browser error",
+    stack: event.error instanceof Error ? event.error.stack : "",
+  }));
+  window.addEventListener("unhandledrejection", event => {
+    const reason = event.reason;
+    reportTonbytClientDiagnostic({
+      kind: "unhandled_rejection",
+      message: reason instanceof Error ? reason.message : typeof reason === "string" ? reason : "Unhandled promise rejection",
+      stack: reason instanceof Error ? reason.stack : "",
+    });
+  });
+}
+
 function App() {
   const wallet = useTonWallet();
   const [tonConnectUI] = useTonConnectUI();
@@ -337,13 +403,13 @@ function App() {
         if (!auth.ok || !authData.token || !authData.user) {
           throw new Error(authData.error ?? "We couldn't verify your Telegram account.");
         }
-        sessionStorage.setItem("tonbyt_session", authData.token);
+        sessionStorage.setItem("tonbyt_session", authData.token);\n        tonbytStartupStage = "telegram_auth_succeeded";
 
         // Read the canonical profile after authentication so the app always
         // renders the latest server-side onboarding and profile state.
         const profile = await request("/api/me");
         if (!profile.user) throw new Error("We couldn't load your TONBYT profile.");
-        setUser(profile.user);
+        setUser(profile.user);\n        tonbytStartupStage = "profile_loaded";
         const telegramProfileName = [profile.user.first_name, profile.user.last_name].filter(Boolean).join(" ").trim().slice(0, 40);
         setName(profile.user.display_name || (telegramProfileName.length >= 2 ? telegramProfileName : "Telegram member"));
         // Resolve only the data required to choose the first real screen before
@@ -354,7 +420,7 @@ function App() {
           setIdentity(identityResult.identity ?? null);
           eligibleByEstimate = identityResult.identity?.eligibility?.status === "eligible_by_estimate";
         } catch { setIdentity(null); }
-        setScreen(profile.user.onboarding_completed_at ? "home" : eligibleByEstimate ? "onboarding" : "eligibility");
+        setScreen(profile.user.onboarding_completed_at ? "home" : eligibleByEstimate ? "onboarding" : "eligibility");\n        tonbytStartupStage = "first_screen_selected";
 
         // Load the remaining dashboard data in parallel so it never holds the
         // first screen behind a long chain of unrelated API requests.
@@ -1050,4 +1116,4 @@ function App() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><TonConnectUIProvider manifestUrl={window.location.origin + "/tonconnect-manifest.json"}><App /></TonConnectUIProvider></React.StrictMode>);
+const rootElement = document.getElementById("root");\nif (rootElement) {\n  try {\n    ReactDOM.createRoot(rootElement).render(<TonbytErrorBoundary><React.StrictMode><TonConnectUIProvider manifestUrl={window.location.origin + "/tonconnect-manifest.json"}><App /></TonConnectUIProvider></React.StrictMode></TonbytErrorBoundary>);\n  } catch (error) {\n    reportTonbytClientDiagnostic({ kind: "root_mount_error", message: error instanceof Error ? error.message : "Root mount failed", stack: error instanceof Error ? error.stack : "" });\n    rootElement.textContent = "TONBYT could not start. Please close and reopen the Mini App.";\n  }\n} else {\n  reportTonbytClientDiagnostic({ kind: "missing_root_element", message: "The root element was not found." });\n}
