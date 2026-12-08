@@ -1024,6 +1024,7 @@ function App() {
                   return <article key={level.name} className={"tonbyt-booster-level "+(achieved?"is-achieved":isCurrent?"is-current":isTarget?"is-target":"is-locked")}>
                     <div className="tonbyt-booster-level-title"><span className="tonbyt-booster-state">{achieved?"✓":locked?"🔒":isCurrent?"●":Math.min(100,levelPercent)+"%"}</span><strong>{level.displayName||level.name}</strong><small>{achieved?"COMPLETED":isCurrent?"CURRENT LEVEL":isTarget?"YOUR TARGET":"LOCKED"}</small></div>
                     <p>{level.requirement}</p>
+                    <div className="tonbyt-level-unlock"><span>LEVEL BENEFIT</span><strong>{level.benefit}</strong></div>
                     {isTarget&&<div className="tonbyt-booster-mini-progress"><span style={{width:levelPercent+"%"}}/></div>}
                   </article>;
                 })}
