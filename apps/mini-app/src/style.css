@@ -405,7 +405,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .checkin-button-action { position:relative; z-index:1; flex-shrink:0; padding:7px 9px; border:1px solid rgba(255,255,255,.24); border-radius:9px; background:rgba(8,35,58,.18); color:#fff; font-size:10px; font-weight:850; letter-spacing:.04em; }
 .checkin-compact-button--gold .checkin-button-action { border-color:rgba(255,239,195,.36); background:rgba(69,44,5,.2); }
 @keyframes checkin-liquid-wave { from { transform:translateX(-2%) scaleY(.9); } to { transform:translateX(2%) scaleY(1.12); } }
-@media(max-width:360px) .checkin-button-copy strong { font-size:12px; }
+@media(max-width:360px) { .checkin-button-copy strong { font-size:12px; } .checkin-button-copy small { font-size:9px; } .checkin-compact-button { padding:9px 10px; gap:7px; } }
 @media(max-width:360px) { .checkin-rewards-strip { gap:3px; } .checkin-day { padding:7px 1px; } .checkin-day strong { font-size:11px; } .checkin-day>span { font-size:7px; } }
 
 /* Blueprint five-tab Mini App navigation */
