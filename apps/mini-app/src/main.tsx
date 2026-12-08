@@ -737,7 +737,7 @@ function App() {
     : 0;
 
   return (
-    <main className="app-shell" data-active-tab={activeTab}>
+    <main className="app-shell" data-active-tab={activeTab} data-home-section={homeSection}>
       {screen !== "loading" && <header className="app-header">
         <img className="brand-logo-header" src="/brand/tonbyt-logo-white.png" alt="TONBYT" />
         <div className="brand-copy"><strong>TONBYT</strong><span>YOUR COMMUNITY. YOUR JOURNEY.</span></div>
@@ -904,7 +904,7 @@ function App() {
             {leaderboards.challenges.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.achievements} achievements</span></div>)}
             {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="leaderboard" size={21}/><p className="participation-disclaimer">Challenge rankings appear as members complete campaigns.</p></div>}
           </section>
-          {checkins && (
+          {homeSection === "core" && checkins && (
             <section className="participation-card checkin-card checkin-card--compact" id="checkin-tab" aria-labelledby="checkin-title">
               <div className="checkin-compact-heading"><h2 id="checkin-title">Daily check-in</h2><span>{checkins.currentStreak} day streak</span></div>
               <div className="checkin-compact-body">
