@@ -24,7 +24,7 @@ declare global {
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
   const y = 514 - fill * 4.9;
-  const wave = \`M0 \${(y+2).toFixed(1)} C78 \${(y-19).toFixed(1)} 133 \${(y+16).toFixed(1)} 211 \${(y+1).toFixed(1)} C289 \${(y-20).toFixed(1)} 351 \${(y-17).toFixed(1)} 426 \${(y-1).toFixed(1)} C505 \${(y+17).toFixed(1)} 604 \${(y-17).toFixed(1)} 680 \${(y-2).toFixed(1)}\`;
+  const wave = `M0 ${(y+2).toFixed(1)} C78 ${(y-19).toFixed(1)} 133 ${(y+16).toFixed(1)} 211 ${(y+1).toFixed(1)} C289 ${(y-20).toFixed(1)} 351 ${(y-17).toFixed(1)} 426 ${(y-1).toFixed(1)} C505 ${(y+17).toFixed(1)} 604 ${(y-17).toFixed(1)} 680 ${(y-2).toFixed(1)}`;
   // This is the approved TONBYT Gram silhouette. Do not alter its geometry.
   const shape = "M175 12 H505 C540 12 570 28 590 57 L655 128 C670 151 665 173 648 196 L390 490 C372 512 355 522 340 522 C325 522 308 512 290 490 L32 196 C15 173 10 151 25 128 L90 57 C110 28 140 12 175 12 Z";
   const leftGlassEdge = "M175 20 H505 C536 20 562 34 582 61 L645 132 C656 145 655 160 642 178 L384 482 C369 500 353 511 340 511 C327 511 311 500 296 482 L38 178 C25 160 24 145 35 132 L98 61 C118 34 144 20 175 20";
