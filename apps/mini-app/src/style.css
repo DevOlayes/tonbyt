@@ -4483,3 +4483,51 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .app-shell[data-active-tab="home"] .tonbyt-core-heading-actions { gap:4px; }
   .app-shell[data-active-tab="home"] .tonbyt-core-status { padding:4px 6px; font-size:7px; }
 }
+
+
+/* TONBYT Core — vertical signal-style level progression. */
+.tonbyt-level-meter{
+  width:100%;flex:0 0 auto;margin:1px 0 5px;padding:9px 11px 8px;
+  border:1px solid rgba(106,170,216,.25);border-radius:16px;
+  background:linear-gradient(125deg,rgba(25,43,59,.78),rgba(19,34,47,.64));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 7px 18px rgba(0,0,0,.10)
+}
+.tonbyt-level-meter-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.tonbyt-level-meter-summary>div{display:grid;gap:2px}
+.tonbyt-level-meter-kicker{color:#8FC6EA;font-size:8px;font-weight:850;letter-spacing:1.15px}
+.tonbyt-level-meter-summary strong{color:#F4FAFF;font-size:13px;font-weight:850;line-height:1.1}
+.tonbyt-level-meter-percent{color:#A5E5C0;font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}
+.tonbyt-level-meter-body{display:grid;grid-template-columns:12px minmax(0,1fr);align-items:stretch;gap:11px}
+.tonbyt-level-signal{position:relative;align-self:stretch;min-height:67px;overflow:hidden;border:1px solid rgba(135,190,211,.2);border-radius:999px;background:rgba(7,21,34,.78);box-shadow:inset 0 1px 4px rgba(0,0,0,.38)}
+.tonbyt-level-signal>span{position:absolute;right:0;bottom:0;left:0;min-height:3px;border-radius:inherit;background:linear-gradient(to top,#3298F0 0%,#6AAAD8 48%,#91D7B1 82%,#B1E9C5 100%);box-shadow:0 0 10px rgba(89,194,166,.24);transition:height .7s ease}
+.tonbyt-level-signal-cap{position:absolute;top:0;left:50%;width:4px;height:4px;transform:translateX(-50%);border-radius:50%;background:#8CCFF4;box-shadow:0 0 7px #3298F0}
+.tonbyt-level-requirements{display:grid;gap:6px;min-width:0}
+.tonbyt-level-requirement{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:3px 0 4px;border-bottom:1px solid rgba(140,180,204,.10)}
+.tonbyt-level-requirement:last-child{border-bottom:0}
+.tonbyt-level-requirement-copy{display:grid;gap:2px;min-width:0}
+.tonbyt-level-requirement-copy strong{overflow:hidden;color:#E8F2F9;font-size:10px;font-weight:750;line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.tonbyt-level-requirement-copy small{color:#9DB5C6;font-size:8px;line-height:1.1}
+.tonbyt-level-requirement-state{flex:0 0 auto;color:#8FC6EA;font-size:9px;font-weight:850;font-variant-numeric:tabular-nums}
+.tonbyt-level-requirement.is-complete .tonbyt-level-requirement-state{color:#91DDB2}
+.tonbyt-level-requirement.is-complete .tonbyt-level-requirement-copy strong{color:#B9E9CC}
+.tonbyt-level-meter-footnote{margin:6px 0 0;color:#829CAD;font-size:8px;line-height:1.2}
+@media(max-width:380px){
+  .tonbyt-level-meter{padding:8px 9px 7px;margin-bottom:3px}
+  .tonbyt-level-meter-body{grid-template-columns:10px minmax(0,1fr);gap:9px}
+  .tonbyt-level-requirements{gap:4px}
+  .tonbyt-level-requirement-copy strong{font-size:9px}
+  .tonbyt-level-requirement-copy small{font-size:7px}
+}
+.app-shell[data-active-tab="home"] .tonbyt-level-meter{padding-top:7px;padding-bottom:6px;margin:0}
+.app-shell[data-active-tab="home"] .tonbyt-level-meter-summary{margin-bottom:5px}
+.app-shell[data-active-tab="home"] .tonbyt-level-signal{min-height:54px}
+.app-shell[data-active-tab="home"] .tonbyt-level-requirements{gap:3px}
+.app-shell[data-active-tab="home"] .tonbyt-level-requirement{padding:2px 0}
+.app-shell[data-active-tab="home"] .tonbyt-level-meter-footnote{margin-top:4px;font-size:7px}
+.app-shell[data-active-tab="home"] .tonbyt-core-vessel{max-height:calc(100% - 225px)}
+@media(max-height:760px){
+  .app-shell[data-active-tab="home"] .tonbyt-core-vessel{max-height:calc(100% - 215px)}
+  .app-shell[data-active-tab="home"] .tonbyt-level-meter{padding-top:6px;padding-bottom:5px}
+  .app-shell[data-active-tab="home"] .tonbyt-level-meter-footnote{display:none}
+}
+@media(prefers-reduced-motion:reduce){.tonbyt-level-signal>span{transition:none}}
