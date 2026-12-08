@@ -383,11 +383,29 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .checkin-rewards-strip { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; margin:16px 0 18px; }
 .checkin-day { min-width:0; min-height:82px; padding:9px 3px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:1px solid rgba(106,170,216,.16); border-radius:10px; background:#182030; opacity:.66; }
 .checkin-day.current { border-color:#3298F0; background:rgba(50,152,240,.12); opacity:1; box-shadow:0 0 0 1px rgba(50,152,240,.12); }
+.checkin-day--bonus, .checkin-day.current.checkin-day--bonus { border-color:rgba(224,178,75,.68); background:linear-gradient(155deg,rgba(224,178,75,.2),rgba(92,66,24,.16)); opacity:1; box-shadow:inset 0 0 12px rgba(224,178,75,.08),0 0 0 1px rgba(224,178,75,.12); }
+.checkin-day--bonus>span, .checkin-day--bonus em { color:#F0C96D; }
+.checkin-day--bonus strong { color:#FFE5A1; }
+.checkin-day-label--crown { color:#F0C96D!important; }
 .checkin-day.completed { border-color:rgba(51,193,135,.35); background:rgba(51,193,135,.08); opacity:1; }
 .checkin-day>span { color:#8D99A6; font-size:8px; letter-spacing:.04em; }
 .checkin-day strong { color:#F8F8F8; font-size:13px; line-height:1.1; }
 .checkin-day small { color:#AEB8C3; font-size:7px; }
 .checkin-day em { color:#6AAAD8; font-size:8px; font-style:normal; white-space:nowrap; }
+.checkin-compact-button { position:relative; isolation:isolate; overflow:hidden; width:100%; min-height:58px; padding:10px 15px; display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid rgba(106,170,216,.42); border-radius:13px; background:linear-gradient(110deg,#2379bd,#3298f0); color:#fff; text-align:left; box-shadow:0 5px 18px rgba(25,116,190,.2),inset 0 1px 0 rgba(255,255,255,.16); }
+.checkin-compact-button:disabled { opacity:1; cursor:default; }
+.checkin-compact-button--gold { border-color:rgba(240,201,109,.7); background:linear-gradient(110deg,#8b6420,#c79a3c); box-shadow:0 5px 18px rgba(180,133,42,.2),inset 0 1px 0 rgba(255,255,255,.2); }
+.checkin-compact-button .checkin-liquid { position:absolute; z-index:-1; inset:0 auto 0 0; max-width:100%; border-radius:inherit; background:linear-gradient(180deg,rgba(104,190,255,.52),rgba(23,107,176,.78)); transition:width .8s linear; overflow:hidden; }
+.checkin-compact-button--gold .checkin-liquid { background:linear-gradient(180deg,rgba(255,226,143,.7),rgba(177,123,27,.86)); }
+.checkin-compact-button .checkin-liquid::before { content:""; position:absolute; left:-5%; top:-5px; width:110%; height:12px; border-radius:50%; background:rgba(174,225,255,.75); animation:checkin-liquid-wave 3s ease-in-out infinite alternate; }
+.checkin-compact-button--gold .checkin-liquid::before { background:rgba(255,231,166,.88); }
+.checkin-button-copy { min-width:0; display:flex; flex:1; flex-direction:column; gap:4px; position:relative; z-index:1; }
+.checkin-button-copy strong { font-size:14px; line-height:1.15; font-weight:850; }
+.checkin-button-copy small { color:rgba(255,255,255,.88); font-size:10px; line-height:1.25; font-weight:650; }
+.checkin-button-action { position:relative; z-index:1; flex-shrink:0; padding:7px 9px; border:1px solid rgba(255,255,255,.24); border-radius:9px; background:rgba(8,35,58,.18); color:#fff; font-size:10px; font-weight:850; letter-spacing:.04em; }
+.checkin-compact-button--gold .checkin-button-action { border-color:rgba(255,239,195,.36); background:rgba(69,44,5,.2); }
+@keyframes checkin-liquid-wave { from { transform:translateX(-2%) scaleY(.9); } to { transform:translateX(2%) scaleY(1.12); } }
+@media(max-width:360px) .checkin-button-copy strong { font-size:12px; }
 @media(max-width:360px) { .checkin-rewards-strip { gap:3px; } .checkin-day { padding:7px 1px; } .checkin-day strong { font-size:11px; } .checkin-day>span { font-size:7px; } }
 
 /* Blueprint five-tab Mini App navigation */
