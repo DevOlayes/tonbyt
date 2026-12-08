@@ -2952,3 +2952,107 @@ button:focus-visible,
   .main-tab-nav button { font-size: 8px; }
   .core-card .core-vessel { width: 136px; height: 158px; }
 }
+
+
+/* WALT-style onboarding sheet: one centered intro, icon-led rows, one clear CTA. */
+body { background: #151e27; }
+.app-shell::before { display: none; }
+.welcome-panel.onboarding-compact {
+  width: 100%;
+  margin: auto 0;
+  padding: 18px 16px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.onboarding-compact .onboarding-fingerprint {
+  width: 68px;
+  height: 68px;
+  margin-bottom: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #202d3a;
+  box-shadow: none;
+}
+.onboarding-compact .eyebrow { font-size: 9px; letter-spacing: 1.25px; }
+.onboarding-compact h1 {
+  margin-bottom: 7px;
+  font-size: clamp(25px,6.5vw,31px);
+  line-height: 1.16;
+}
+.onboarding-compact > .supporting-copy {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.onboarding-compact .onboarding-overview {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin: 19px 0 17px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.onboarding-compact .onboarding-overview > div {
+  min-height: 68px;
+  padding: 11px 2px;
+  display: grid;
+  grid-template-columns: 42px minmax(0,1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,.065);
+  border-radius: 0;
+  background: transparent;
+}
+.onboarding-compact .onboarding-overview > div:last-child { border-bottom: 0; }
+.onboarding-compact .onboarding-overview > div > .tonbyt-icon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  color: #70b9ef;
+}
+.onboarding-compact .onboarding-overview > div > span {
+  grid-column: 2;
+  display: grid;
+  gap: 3px;
+  align-self: center;
+}
+.onboarding-compact .onboarding-overview strong {
+  color: #f4f7fa;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.onboarding-compact .onboarding-overview small {
+  color: #8f9eac;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.onboarding-compact .onboarding-continue {
+  margin: 4px 0 0;
+}
+.onboarding-compact .primary-button {
+  min-height: 49px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 999px;
+  background: #3298f0;
+  box-shadow: none;
+  font-size: 13px;
+}
+.onboarding-compact .primary-button:hover {
+  box-shadow: none;
+  filter: brightness(1.06);
+}
+@media (max-height: 740px) {
+  .welcome-panel.onboarding-compact { padding-top: 8px; padding-bottom: 8px; }
+  .onboarding-compact .onboarding-fingerprint { width: 56px; height: 56px; margin-bottom: 8px; }
+  .onboarding-compact .onboarding-overview { margin: 11px 0 9px; }
+  .onboarding-compact .onboarding-overview > div { min-height: 57px; padding: 7px 2px; }
+  .onboarding-compact .onboarding-overview small { font-size: 9px; }
+}
