@@ -29,29 +29,31 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
   const silhouette = "M50 14 H370 C387 14 399 23 408 39 L414 58 C418 69 415 80 405 91 L250 242 C239 253 228 259 210 259 C192 259 181 253 170 242 L15 91 C5 80 2 69 6 58 L12 39 C21 23 33 14 50 14 Z";
   return (
     <div className="core-emblem-wrap core-emblem-wrap--liquid" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
-      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 420 270" preserveAspectRatio="none" aria-hidden="true">
+      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 420 324" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <clipPath id="coreGramLiquidClip"><path d={silhouette}/></clipPath>
-          <linearGradient id="coreGlassFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6AAAD8" stopOpacity=".20"/><stop offset=".48" stopColor="#3298F0" stopOpacity=".11"/><stop offset="1" stopColor="#151E27" stopOpacity=".34"/></linearGradient>
-          <linearGradient id="coreLiquidFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6AAAD8"/><stop offset=".20" stopColor="#3298F0"/><stop offset=".74" stopColor="#247FCB"/><stop offset="1" stopColor="#33C187" stopOpacity=".72"/></linearGradient>
-          <linearGradient id="coreGlassRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F1FAFF"/><stop offset=".34" stopColor="#6AAAD8"/><stop offset=".72" stopColor="#3298F0"/><stop offset="1" stopColor="#6AAAD8"/></linearGradient>
-          <linearGradient id="coreTopGlint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".95"/><stop offset=".7" stopColor="#DDF4FF" stopOpacity=".72"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".18"/></linearGradient>
+          <linearGradient id="coreGlassFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6AAAD8" stopOpacity=".24"/><stop offset=".48" stopColor="#3298F0" stopOpacity=".13"/><stop offset="1" stopColor="#151E27" stopOpacity=".30"/></linearGradient>
+          <linearGradient id="coreLiquidFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8AD8F5"/><stop offset=".16" stopColor="#3298F0"/><stop offset=".72" stopColor="#247FCB"/><stop offset="1" stopColor="#33C187" stopOpacity=".76"/></linearGradient>
+          <linearGradient id="coreGlassRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F7FCFF"/><stop offset=".32" stopColor="#9BD7F4"/><stop offset=".68" stopColor="#3298F0"/><stop offset="1" stopColor="#78C5EC"/></linearGradient>
+          <linearGradient id="coreTopGlint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".98"/><stop offset=".7" stopColor="#DDF4FF" stopOpacity=".82"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".25"/></linearGradient>
           <filter id="coreGlassGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
-        <g clipPath="url(#coreGramLiquidClip)">
-          <path d={silhouette} fill="url(#coreGlassFill)"/>
-          <path d={water} fill="url(#coreLiquidFill)" className="core-liquid-body"/>
-          <path d={surface} fill="none" stroke="#BDEEFF" strokeWidth="4.5" strokeLinecap="round" opacity=".92" className="core-liquid-surface"/>
-          <path d={surface} fill="none" stroke="#3298F0" strokeWidth="11" strokeLinecap="round" opacity=".25" filter="url(#coreGlassGlow)"/>
-          <g className="core-liquid-bubbles" fill="none" stroke="#DDF4FF" strokeWidth="1.8" opacity=".62">
-            <circle cx="104" cy="155" r="4.5"/><circle cx="150" cy="184" r="7"/><circle cx="210" cy="147" r="5.5"/><circle cx="270" cy="183" r="8"/><circle cx="322" cy="153" r="4.5"/><circle cx="180" cy="224" r="3.5"/><circle cx="235" cy="229" r="3.5"/>
+        <g transform="scale(1 1.24)">
+          <g clipPath="url(#coreGramLiquidClip)">
+            <path d={silhouette} fill="url(#coreGlassFill)"/>
+            <path d={water} fill="url(#coreLiquidFill)" className="core-liquid-body"/>
+            <path d={surface} fill="none" stroke="#BDEEFF" strokeWidth="5.5" strokeLinecap="round" opacity=".98" className="core-liquid-surface"/>
+            <path d={surface} fill="none" stroke="#3298F0" strokeWidth="15" strokeLinecap="round" opacity=".32" filter="url(#coreGlassGlow)"/>
+            <g className="core-liquid-bubbles" fill="none" stroke="#DDF4FF" strokeWidth="1.8" opacity=".66">
+              <circle cx="104" cy="155" r="4.5"/><circle cx="150" cy="184" r="7"/><circle cx="210" cy="147" r="5.5"/><circle cx="270" cy="183" r="8"/><circle cx="322" cy="153" r="4.5"/><circle cx="180" cy="224" r="3.5"/><circle cx="235" cy="229" r="3.5"/>
+            </g>
           </g>
+          <path d={silhouette} fill="none" stroke="url(#coreGlassRim)" strokeWidth="5.5" strokeLinejoin="round" filter="url(#coreGlassGlow)"/>
+          <path d="M50 18 H370 C385 18 396 26 404 41" fill="none" stroke="url(#coreTopGlint)" strokeWidth="3.6" strokeLinecap="round"/>
+          <path d="M30 57 C43 38 58 23 81 17 C95 14 101 18 91 31 L47 76 C34 89 20 75 30 57Z" fill="#F1FAFF" fillOpacity=".62"/>
+          <path d="M340 19 C369 25 389 43 402 67" fill="none" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="2.5"/>
+          <path d="M28 96 L164 229 Q210 276 256 229 L392 96" fill="none" stroke="#FFFFFF" strokeOpacity=".075" strokeWidth="2"/>
         </g>
-        <path d={silhouette} fill="none" stroke="url(#coreGlassRim)" strokeWidth="5" strokeLinejoin="round" filter="url(#coreGlassGlow)"/>
-        <path d="M50 18 H370 C385 18 396 26 404 41" fill="none" stroke="url(#coreTopGlint)" strokeWidth="3.2" strokeLinecap="round"/>
-        <path d="M30 57 C43 38 58 23 81 17 C95 14 101 18 91 31 L47 76 C34 89 20 75 30 57Z" fill="#F1FAFF" fillOpacity=".58"/>
-        <path d="M340 19 C369 25 389 43 402 67" fill="none" stroke="#FFFFFF" strokeOpacity=".42" strokeWidth="2.2"/>
-        <path d="M28 96 L164 229 Q210 276 256 229 L392 96" fill="none" stroke="#FFFFFF" strokeOpacity=".055" strokeWidth="2"/>
       </svg>
       <span className="core-liquid-percentage">{progress.toFixed(2)}<small>%</small></span>
     </div>
