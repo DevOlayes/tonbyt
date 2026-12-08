@@ -393,6 +393,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 /* Blueprint five-tab Mini App navigation */
 .app-shell:has(.main-tab-nav) { padding-bottom: 112px; }
 .main-tab-nav {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   position: fixed;
   z-index: 30;
   left: 50%;
@@ -3080,6 +3081,7 @@ body { background: #151e27; }
 .app-shell[data-active-tab="home"] > #activity-timeline-tab,
 .app-shell[data-active-tab="home"] > .profile-summary { display:none !important; }
 .app-shell[data-active-tab="home"] > .app-header { flex:0 0 auto; margin-bottom:8px; }
+.app-shell[data-active-tab="home"] > .app-footer { display:none !important; }
 .app-shell[data-active-tab="home"] > #checkin-tab { order:1; flex:0 0 auto; }
 .app-shell[data-active-tab="home"] > #core-tab { order:2; flex:1 1 auto; min-height:0; }
 .app-shell[data-active-tab="home"] > .success-banner,
