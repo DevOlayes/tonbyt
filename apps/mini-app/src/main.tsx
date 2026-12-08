@@ -59,7 +59,7 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
         <path d={shape} fill="url(#tonbytCoreGlassDepth)"/>
         <path d={wave + " L680 540 L0 540 Z"} fill="url(#tonbytCoreLiquid)"><animate attributeName="d" values={liquidValues} dur="4.2s" repeatCount="indefinite"/></path>
         <path d={wave} fill="none" stroke="#3298F0" strokeWidth="20" strokeOpacity=".24" strokeLinecap="round" filter="url(#tonbytCoreGlassSoft)" className="tonbyt-core-liquid-wave-glow">{morph}</path>
-        <path d={wave} fill="none" stroke="#DDF8FF" strokeWidth="3.4" strokeOpacity=".92" strokeLinecap="round" className="tonbyt-core-liquid-wave">{morph}</path>
+        <path d={wave} fill="none" stroke="#8CCFF4" strokeWidth="4" strokeOpacity=".78" strokeLinecap="round" className="tonbyt-core-liquid-wave">{morph}</path>
         <path d={wave} fill="none" stroke="#3298F0" strokeWidth="12" strokeLinecap="round" opacity=".14" filter="url(#tonbytCoreGlassSoft)">{morph}</path>
         <path d={shape} fill="url(#tonbytCoreEdgeShade)"/>
         <path d="M103 83 C151 55 207 58 258 87 C285 103 307 125 329 149 C274 125 226 117 181 127 C148 134 122 119 103 101Z" fill="url(#tonbytCoreReflection)" opacity=".22"/>
