@@ -23,41 +23,33 @@ declare global {
 
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
-  const waterY = 14 + (210 * (1 - fill / 100));
-  const surface = `M0 ${waterY.toFixed(2)} C54 ${(waterY-11).toFixed(2)} 91 ${(waterY+8).toFixed(2)} 140 ${waterY.toFixed(2)} C190 ${(waterY-11).toFixed(2)} 230 ${(waterY-11).toFixed(2)} 280 ${(waterY-2).toFixed(2)} C330 ${(waterY+8).toFixed(2)} 366 ${(waterY-10).toFixed(2)} 420 ${(waterY-3).toFixed(2)}`;
-  const water = surface + " L420 270 L0 270 Z";
-  const silhouette = "M80 14 H340 C374 14 396 29 408 55 L416 75 C422 91 416 108 403 122 L251 240 C239 250 228 257 210 257 C192 257 181 250 169 240 L17 122 C4 108 -2 91 4 75 L12 55 C24 29 46 14 80 14 Z";
-  return (
-    <div className="core-emblem-wrap core-emblem-wrap--liquid" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
-      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 420 324" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <clipPath id="coreGramLiquidClip"><path d={silhouette}/></clipPath>
-          <linearGradient id="coreGlassFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6AAAD8" stopOpacity=".24"/><stop offset=".48" stopColor="#3298F0" stopOpacity=".13"/><stop offset="1" stopColor="#151E27" stopOpacity=".30"/></linearGradient>
-          <linearGradient id="coreLiquidFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8AD8F5"/><stop offset=".16" stopColor="#3298F0"/><stop offset=".72" stopColor="#247FCB"/><stop offset="1" stopColor="#33C187" stopOpacity=".76"/></linearGradient>
-          <linearGradient id="coreGlassRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F7FCFF"/><stop offset=".32" stopColor="#9BD7F4"/><stop offset=".68" stopColor="#3298F0"/><stop offset="1" stopColor="#78C5EC"/></linearGradient>
-          <linearGradient id="coreTopGlint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".98"/><stop offset=".7" stopColor="#DDF4FF" stopOpacity=".82"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".25"/></linearGradient>
-          <filter id="coreGlassGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        <g transform="scale(1 1.24)">
-          <g clipPath="url(#coreGramLiquidClip)">
-            <path d={silhouette} fill="url(#coreGlassFill)"/>
-            <path d={water} fill="url(#coreLiquidFill)" className="core-liquid-body"/>
-            <path d={surface} fill="none" stroke="#BDEEFF" strokeWidth="5.5" strokeLinecap="round" opacity=".98" className="core-liquid-surface"/>
-            <path d={surface} fill="none" stroke="#3298F0" strokeWidth="15" strokeLinecap="round" opacity=".32" filter="url(#coreGlassGlow)"/>
-            <g className="core-liquid-bubbles" fill="none" stroke="#DDF4FF" strokeWidth="1.8" opacity=".66">
-              <circle cx="104" cy="155" r="4.5"/><circle cx="150" cy="184" r="7"/><circle cx="210" cy="147" r="5.5"/><circle cx="270" cy="183" r="8"/><circle cx="322" cy="153" r="4.5"/><circle cx="180" cy="224" r="3.5"/><circle cx="235" cy="229" r="3.5"/>
-            </g>
-          </g>
-          <path d={silhouette} fill="none" stroke="url(#coreGlassRim)" strokeWidth="5.5" strokeLinejoin="round" filter="url(#coreGlassGlow)"/>
-          <path d="M80 18 H340 C370 22 392 39 404 68" fill="none" stroke="url(#coreTopGlint)" strokeWidth="3.6" strokeLinecap="round"/>
-          <path d="M30 57 C43 38 58 23 81 17 C95 14 101 18 91 31 L47 76 C34 89 20 75 30 57Z" fill="#F1FAFF" fillOpacity=".62"/>
-          <path d="M340 19 C369 25 389 43 402 67" fill="none" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="2.5"/>
-          <path d="M28 96 L164 229 Q210 276 256 229 L392 96" fill="none" stroke="#FFFFFF" strokeOpacity=".075" strokeWidth="2"/>
-        </g>
-      </svg>
-      <span className="core-liquid-percentage">{progress.toFixed(2)}<small>%</small></span>
-    </div>
-  );
+  const y = 300 - fill * 2.72;
+  const wave = `M0 ${(y+2).toFixed(1)} C52 ${(y-17).toFixed(1)} 91 ${(y+17).toFixed(1)} 142 ${(y+1).toFixed(1)} C190 ${(y-19).toFixed(1)} 230 ${(y-17).toFixed(1)} 278 ${(y-1).toFixed(1)} C330 ${(y+17).toFixed(1)} 369 ${(y-16).toFixed(1)} 420 ${(y-3).toFixed(1)}`;
+  const shape = "M82 12 H338 C374 12 398 30 412 60 L417 78 C422 96 415 114 400 130 L250 292 C239 304 228 312 210 312 C192 312 181 304 170 292 L20 130 C5 114 -2 96 3 78 L8 60 C22 30 46 12 82 12 Z";
+  return <div className="tonbyt-core-vessel" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
+    <svg className="tonbyt-core-vessel-svg" viewBox="0 0 420 324" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <clipPath id="tonbytCoreVesselClip"><path d={shape}/></clipPath>
+        <linearGradient id="tonbytCoreGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#EAF8FF" stopOpacity=".22"/><stop offset=".28" stopColor="#6AAAD8" stopOpacity=".13"/><stop offset=".72" stopColor="#3298F0" stopOpacity=".10"/><stop offset="1" stopColor="#151E27" stopOpacity=".38"/></linearGradient>
+        <linearGradient id="tonbytCoreLiquid" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stopColor="#A6E9FF"/><stop offset=".12" stopColor="#65C8F2"/><stop offset=".43" stopColor="#3298F0"/><stop offset=".82" stopColor="#247FCB"/><stop offset="1" stopColor="#33C187" stopOpacity=".82"/></linearGradient>
+        <linearGradient id="tonbytCoreRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F4FCFF"/><stop offset=".3" stopColor="#BCEBFF"/><stop offset=".62" stopColor="#6AAAD8"/><stop offset="1" stopColor="#3298F0"/></linearGradient>
+        <linearGradient id="tonbytCoreReflection" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".96"/><stop offset=".72" stopColor="#E5F7FF" stopOpacity=".82"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".18"/></linearGradient>
+        <filter id="tonbytCoreGlow" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <g clipPath="url(#tonbytCoreVesselClip)">
+        <path d={shape} fill="url(#tonbytCoreGlass)"/>
+        <path d={wave + " L420 324 L0 324 Z"} fill="url(#tonbytCoreLiquid)"/>
+        <path d={wave} fill="none" stroke="#B9F0FF" strokeWidth="7" strokeLinecap="round" className="tonbyt-core-liquid-wave"/>
+        <path d={wave} fill="none" stroke="#3298F0" strokeWidth="18" strokeLinecap="round" opacity=".28" filter="url(#tonbytCoreGlow)"/>
+        <g className="tonbyt-core-bubbles" fill="none" stroke="#D9F4FF" strokeWidth="2" opacity=".56"><circle cx="105" cy="190" r="5"/><circle cx="151" cy="224" r="8"/><circle cx="210" cy="177" r="6"/><circle cx="270" cy="225" r="9"/><circle cx="324" cy="187" r="5"/><circle cx="183" cy="274" r="4"/><circle cx="236" cy="280" r="4"/></g>
+      </g>
+      <path d={shape} fill="none" stroke="url(#tonbytCoreRim)" strokeWidth="5.2" strokeLinejoin="round" filter="url(#tonbytCoreGlow)"/>
+      <path d="M82 16 H338 C370 19 393 37 407 67" fill="none" stroke="url(#tonbytCoreReflection)" strokeWidth="4" strokeLinecap="round"/>
+      <path d="M30 58 C44 36 60 20 83 15 C99 12 103 18 91 34 L47 91 C32 108 16 81 30 58Z" fill="#F4FBFF" fillOpacity=".68"/>
+      <path d="M338 17 C373 23 396 43 408 75" fill="none" stroke="#FFFFFF" strokeOpacity=".62" strokeWidth="2.8"/>
+    </svg>
+    <span className="tonbyt-core-percentage">{progress.toFixed(2)}<small>%</small></span>
+  </div>;
 }
 function TonbytMotionIllustration({ variant = "journey" }: { variant?: "journey" | "welcome" }) {
   return (
@@ -921,15 +913,15 @@ function App() {
             </section>
           )}
           {core && (
-            <section className="participation-card core-card core-card--focus" id="core-tab" aria-labelledby="core-title">
-              <div className="core-focus-heading">
-                <div className="core-heading-copy"><span className="eyebrow" id="core-title">TONBYT CORE</span><span className="core-level-label">{core.level} level</span></div>
-                <div className="core-heading-actions">
-                  <span className={"core-live-status " + (core.canCollect ? "is-ready" : core.cycle ? "is-active" : "is-idle")}>{core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE CYCLE" : "READY TO ACTIVATE"}</span>
-                  <button className="core-level-toggle" type="button" aria-expanded={coreLevelsOpen} onClick={()=>setCoreLevelsOpen(value=>!value)}>{coreLevelsOpen ? "Hide levels" : "View levels"} <span>{coreLevelsOpen ? "⌃" : "⌄"}</span></button>
+            <section className="tonbyt-core-redesign" id="core-tab" aria-labelledby="tonbyt-core-title">
+              <div className="tonbyt-core-heading">
+                <div className="tonbyt-core-heading-copy"><span className="tonbyt-core-kicker" id="tonbyt-core-title">TONBYT CORE</span><span className="tonbyt-core-level-label">{core.level} level</span></div>
+                <div className="tonbyt-core-heading-actions">
+                  <span className={"tonbyt-core-status " + (core.canCollect ? "is-ready" : core.cycle ? "is-active" : "is-idle")}>{core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE CYCLE" : "READY TO ACTIVATE"}</span>
+                  <button className="tonbyt-core-level-toggle" type="button" aria-expanded={coreLevelsOpen} onClick={()=>setCoreLevelsOpen(value=>!value)}>{coreLevelsOpen ? "Hide levels" : "View levels"} <span>{coreLevelsOpen ? "⌃" : "⌄"}</span></button>
                 </div>
               </div>
-              {coreLevelsOpen && <div className="core-level-menu">
+              {coreLevelsOpen && <div className="tonbyt-core-level-menu">
                 {[
                   {name:"Starter",rate:380,requirement:"Onboarding + identity + first activation"},
                   {name:"Active",rate:428,requirement:"7 check-ins + 5 qualifying tasks"},
@@ -937,23 +929,23 @@ function App() {
                   {name:"Elite",rate:546,requirement:"30 check-ins + 30 tasks + 10 referrals"},
                   {name:"Master",rate:618,requirement:"60 check-ins + 60 tasks + 25 referrals"},
                   {name:"Legend / OG",rate:760,requirement:"1,000+ activated, verified direct referrals"}
-                ].map(level=><div className={"core-level-option " + (level.name===core.level ? "is-current" : "")} key={level.name}><span><strong>{level.name}</strong><small>{level.requirement}</small></span><b>{level.rate.toLocaleString()} <small>TONBYT / 8h</small></b></div>)}
+                ].map(level=><div className={"tonbyt-core-level-option " + (level.name===core.level ? "is-current" : "")} key={level.name}><span><strong>{level.name}</strong><small>{level.requirement}</small></span><b>{level.rate.toLocaleString()} <small>TONBYT / 8h</small></b></div>)}
               </div>}
               <CoreGramLiquid progress={coreProgressPercent} level={core.level} />
-              <div className="core-cycle-countdown">
-                <svg className="core-clock-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19.5"/><path d="M24 12.5v12h11"/></svg>
-                <div className="core-countdown-copy"><strong>{new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19)}</strong><span>Time to next cycle</span></div>
+              <div className="tonbyt-core-countdown">
+                <svg className="tonbyt-core-clock" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19.5"/><path d="M24 12.5v12h11"/></svg>
+                <div><strong>{new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19)}</strong><span>Time to next cycle</span></div>
               </div>
-              <div className="core-earning-panel">
-                <div className="core-coin-medallion core-coin-medallion--gold" aria-hidden="true"><span className="core-coin-stack"><i/><i/><i/></span></div>
-                <div className="core-earning-content">
-                  <div className="core-earning-heading"><span>TONBYT Earned</span><strong>{core.accumulated.toLocaleString()} / {core.ratePerCycle.toLocaleString()}</strong></div>
-                  <div className="core-progress-track" role="progressbar" aria-label="Current Core cycle progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(coreProgressPercent)}><span style={{width:coreProgressPercent+"%"}}/></div>
-                  <div className="core-earning-meta"><span>{core.ratePerCycle.toLocaleString()} TONBYT per cycle</span><span>{core.cycle ? (core.canCollect ? "Cycle complete" : "Cycle in progress") : "8-hour cycle"}</span></div>
+              <div className="tonbyt-core-earnings">
+                <div className="tonbyt-core-gold-coins" aria-hidden="true"><i/><i/><i/></div>
+                <div className="tonbyt-core-earnings-content">
+                  <div className="tonbyt-core-earnings-heading"><span>TONBYT Earned</span><strong>{core.accumulated.toLocaleString()} / {core.ratePerCycle.toLocaleString()}</strong></div>
+                  <div className="tonbyt-core-progress" role="progressbar" aria-label="Current Core cycle progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(coreProgressPercent)}><span style={{width:coreProgressPercent+"%"}}/></div>
+                  <div className="tonbyt-core-earnings-meta"><span>{core.ratePerCycle.toLocaleString()} TONBYT per cycle</span><span>{core.cycle ? (core.canCollect ? "Cycle complete" : "Cycle in progress") : "8-hour cycle"}</span></div>
                 </div>
               </div>
-              <p className="core-encouragement">Keep checking in to earn more <strong>TONBYT!</strong></p>
-              {core.canCollect ? <button className="primary-button core-action-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button core-action-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate Core"} <span>→</span></button> : <p className="core-running-note">Your reward remains safe until collection.</p>}
+              <p className="tonbyt-core-encouragement">Keep checking in to earn more <strong>TONBYT!</strong></p>
+              {core.canCollect ? <button className="primary-button tonbyt-core-action" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button tonbyt-core-action" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate Core"} <span>→</span></button> : <p className="tonbyt-core-running-note">Your reward remains safe until collection.</p>}
             </section>
           )}
           {core && (
