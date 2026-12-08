@@ -4370,3 +4370,121 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 @keyframes tonbyt-core-bubble{from{transform:translateY(3px);opacity:.35}to{transform:translateY(-5px);opacity:.68}}
 @media(max-width:380px){.tonbyt-core-redesign{padding:11px 5px 13px}.tonbyt-core-vessel{width:min(100%,360px);margin-top:3px}.tonbyt-core-percentage{font-size:clamp(32px,8.5vw,42px)}.tonbyt-core-countdown{gap:9px;margin-bottom:13px}.tonbyt-core-clock{width:39px;height:39px}.tonbyt-core-countdown strong{font-size:clamp(28px,7.3vw,35px)}.tonbyt-core-countdown span{font-size:12px}.tonbyt-core-earnings{grid-template-columns:51px minmax(0,1fr);gap:8px;padding:10px 9px;border-radius:19px}.tonbyt-core-gold-coins{transform:scale(.88);transform-origin:center;width:49px}.tonbyt-core-earnings-heading{gap:5px}.tonbyt-core-earnings-heading span{font-size:12px}.tonbyt-core-earnings-heading strong{font-size:clamp(17px,4.9vw,22px)}.tonbyt-core-earnings-meta{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.tonbyt-core-liquid-wave,.tonbyt-core-bubbles circle{animation:none!important}}
+
+
+/* TONBYT Home viewport fit: keep the complete Core reward stack above the fixed tab bar. */
+.app-shell[data-active-tab="home"] {
+  padding-top:max(5px,env(safe-area-inset-top));
+  padding-bottom:calc(88px + env(safe-area-inset-bottom));
+}
+.app-shell[data-active-tab="home"] > .app-header { margin-bottom:5px; }
+.app-shell[data-active-tab="home"] > #checkin-tab {
+  flex:0 0 auto;
+  margin-bottom:2px;
+  padding:8px 10px;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-heading { margin-bottom:6px; }
+.app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day {
+  min-height:52px;
+  height:52px;
+  gap:2px;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button {
+  min-height:50px;
+  height:50px;
+  margin-top:7px;
+}
+.app-shell[data-active-tab="home"] > #core-tab {
+  flex:1 1 0;
+  min-height:0;
+  overflow:hidden;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-redesign {
+  height:100%;
+  min-height:0;
+  flex:1 1 0;
+  justify-content:space-between;
+  gap:clamp(2px,.55dvh,6px);
+  padding:5px 6px 3px;
+  overflow:hidden;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-heading {
+  flex:0 0 auto;
+  min-height:26px;
+  margin:0;
+  gap:5px;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-vessel {
+  flex:0 1 auto;
+  width:min(100%,34dvh,360px);
+  max-height:calc(100% - 150px);
+  margin:0 auto;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-countdown {
+  flex:0 0 auto;
+  gap:9px;
+  margin:0;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-clock { width:36px; height:36px; }
+.app-shell[data-active-tab="home"] .tonbyt-core-countdown strong {
+  font-size:clamp(25px,5.7vw,32px);
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-countdown span { font-size:11px; }
+.app-shell[data-active-tab="home"] .tonbyt-core-earnings {
+  flex:0 0 auto;
+  grid-template-columns:48px minmax(0,1fr);
+  gap:8px;
+  margin:0;
+  padding:8px 10px;
+  border-radius:18px;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-gold-coins {
+  width:46px;
+  height:46px;
+  transform:scale(.84);
+  transform-origin:center;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-earnings-content { gap:5px; }
+.app-shell[data-active-tab="home"] .tonbyt-core-earnings-heading span { font-size:12px; }
+.app-shell[data-active-tab="home"] .tonbyt-core-earnings-heading strong {
+  font-size:clamp(17px,4.8vw,22px);
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-progress { height:8px; }
+.app-shell[data-active-tab="home"] .tonbyt-core-earnings-meta { font-size:8px; }
+.app-shell[data-active-tab="home"] .tonbyt-core-encouragement {
+  flex:0 0 auto;
+  margin:0;
+  font-size:11px;
+  line-height:1.2;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-running-note {
+  flex:0 0 auto;
+  margin:0;
+  font-size:9px;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-action {
+  flex:0 0 auto;
+  min-height:36px;
+  margin:0;
+  padding:7px 12px;
+  font-size:11px;
+}
+@media(max-height:760px) {
+  .app-shell[data-active-tab="home"] { padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+  .app-shell[data-active-tab="home"] > #checkin-tab { padding:7px 9px; }
+  .app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day { min-height:48px; height:48px; }
+  .app-shell[data-active-tab="home"] .checkin-compact-button { min-height:46px; height:46px; margin-top:6px; }
+  .app-shell[data-active-tab="home"] .tonbyt-core-vessel { width:min(100%,30dvh,330px); max-height:calc(100% - 142px); }
+  .app-shell[data-active-tab="home"] .tonbyt-core-clock { width:32px; height:32px; }
+  .app-shell[data-active-tab="home"] .tonbyt-core-countdown strong { font-size:clamp(23px,5.3vw,29px); }
+  .app-shell[data-active-tab="home"] .tonbyt-core-earnings { padding:7px 9px; }
+  .app-shell[data-active-tab="home"] .tonbyt-core-earnings-meta { font-size:7px; }
+  .app-shell[data-active-tab="home"] .tonbyt-core-encouragement { font-size:10px; }
+}
+@media(max-height:650px) {
+  .app-shell[data-active-tab="home"] > .app-header { min-height:40px; }
+  .app-shell[data-active-tab="home"] .brand-logo-header { width:38px; height:38px; flex-basis:38px; }
+  .app-shell[data-active-tab="home"] .tonbyt-core-vessel { width:min(100%,26dvh,290px); }
+  .app-shell[data-active-tab="home"] .tonbyt-core-heading-actions { gap:4px; }
+  .app-shell[data-active-tab="home"] .tonbyt-core-status { padding:4px 6px; font-size:7px; }
+}
