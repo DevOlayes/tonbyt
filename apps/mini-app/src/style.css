@@ -4327,3 +4327,46 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   section.core-card--focus .core-liquid-surface,
   section.core-card--focus .core-liquid-bubbles { animation:none !important; }
 }
+
+
+/* TONBYT Core — clean reference-led rebuild, isolated from the retired component. */
+.tonbyt-core-redesign{--core-blue:#3298F0;position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:stretch;width:100%;min-width:0;margin:0;padding:14px 8px 16px;overflow:visible;color:#F8F8F8;background:transparent}
+.tonbyt-core-redesign::before{content:"";position:absolute;z-index:-2;pointer-events:none;top:26px;left:50%;width:min(148vw,680px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 50% 43%,rgba(50,152,240,.19),rgba(50,152,240,.11) 34%,rgba(17,36,66,.16) 57%,transparent 72%);box-shadow:0 0 0 32px rgba(50,152,240,.012),0 0 0 66px rgba(50,152,240,.014),0 0 0 102px rgba(50,152,240,.009)}
+.tonbyt-core-redesign::after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:0 -12px;opacity:.9;background:repeating-radial-gradient(ellipse at 50% 34%,transparent 0 42px,rgba(106,170,216,.022) 43px 44px,transparent 45px 86px),radial-gradient(ellipse at 50% 44%,transparent 0 36%,rgba(4,13,24,.16) 70%,transparent 84%)}
+.tonbyt-core-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 10px;min-height:32px;margin:0 0 7px}
+.tonbyt-core-heading-copy,.tonbyt-core-heading-actions{display:flex;align-items:center;gap:7px;min-width:0}
+.tonbyt-core-kicker{color:#D9EAF6;font-size:10px;line-height:1.2;font-weight:850;letter-spacing:1.5px;white-space:nowrap}
+.tonbyt-core-level-label{color:#AFC3D2;font-size:11px;white-space:nowrap}
+.tonbyt-core-status{padding:5px 9px;border:1px solid rgba(106,170,216,.35);border-radius:999px;background:rgba(50,152,240,.09);color:#9BC9E8;font-size:8px;font-weight:800;letter-spacing:.8px;white-space:nowrap}
+.tonbyt-core-level-toggle{border:0;padding:4px 0;background:transparent;color:#8FC6EA;font-size:10px;font-weight:700;white-space:nowrap}
+.tonbyt-core-level-menu{display:grid;gap:6px;margin:0 0 10px;padding:9px;border:1px solid rgba(106,170,216,.3);border-radius:14px;background:rgba(19,34,49,.94)}
+.tonbyt-core-level-option{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#DCEAF4;font-size:10px}
+.tonbyt-core-level-option span{display:grid;gap:2px}.tonbyt-core-level-option small{color:#9DB2C2;font-size:8px}.tonbyt-core-level-option b{color:#8FC6EA;font-size:10px;white-space:nowrap}
+.tonbyt-core-vessel{position:relative;flex:0 0 auto;width:min(100%,390px);aspect-ratio:420 / 324;margin:2px auto 9px;isolation:isolate;filter:drop-shadow(0 9px 16px rgba(0,0,0,.2)) drop-shadow(0 0 18px rgba(50,152,240,.28))}
+.tonbyt-core-vessel-svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
+.tonbyt-core-liquid-wave{animation:tonbyt-core-wave 4.6s ease-in-out infinite alternate}
+.tonbyt-core-bubbles circle{animation:tonbyt-core-bubble 4.2s ease-in-out infinite alternate}.tonbyt-core-bubbles circle:nth-child(even){animation-delay:-2s}
+.tonbyt-core-percentage{position:absolute;top:25%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:baseline;gap:2px;color:#F8F8F8;font-size:clamp(35px,8vw,48px);font-weight:850;line-height:1;letter-spacing:-1.4px;white-space:nowrap;text-shadow:0 2px 14px rgba(3,14,27,.48),0 0 20px rgba(50,152,240,.22)}
+.tonbyt-core-percentage small{color:#D5F0FC;font-size:.48em}
+.tonbyt-core-countdown{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:0 0 16px;text-align:left}
+.tonbyt-core-clock{flex:0 0 auto;width:44px;height:44px;fill:none;stroke:#3298F0;stroke-width:3.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 7px rgba(50,152,240,.2))}
+.tonbyt-core-countdown>div{display:grid;gap:3px;min-width:0}
+.tonbyt-core-countdown strong{color:#F8F8F8;font-size:clamp(31px,7.2vw,40px);font-weight:850;line-height:1;letter-spacing:.1px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tonbyt-core-countdown span{color:#B8CBD9;font-size:13px;line-height:1.2}
+.tonbyt-core-earnings{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:10px;width:100%;margin:0 0 8px;padding:13px 13px 12px;border:1.2px solid rgba(106,170,216,.82);border-radius:23px;background:linear-gradient(145deg,rgba(20,43,67,.94),rgba(17,31,48,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 18px rgba(50,152,240,.10),0 8px 20px rgba(0,0,0,.16)}
+.tonbyt-core-gold-coins{position:relative;width:58px;height:58px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.32))}
+.tonbyt-core-gold-coins i{position:absolute;left:5px;width:47px;height:17px;border:1px solid #F7C94F;border-radius:50%;background:linear-gradient(180deg,#FFF3AD 0%,#FFD84D 34%,#E8AB20 72%,#B9770B 100%);box-shadow:0 4px 0 #A96508,inset 0 1px 0 rgba(255,255,255,.86)}
+.tonbyt-core-gold-coins i:nth-child(1){bottom:5px;left:9px}.tonbyt-core-gold-coins i:nth-child(2){bottom:17px;left:6px}.tonbyt-core-gold-coins i:nth-child(3){bottom:29px;left:4px}
+.tonbyt-core-earnings-content{display:grid;gap:8px;min-width:0}
+.tonbyt-core-earnings-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.tonbyt-core-earnings-heading span{color:#F8F8F8;font-size:clamp(13px,3.7vw,17px);font-weight:800;line-height:1.1;white-space:nowrap}
+.tonbyt-core-earnings-heading strong{color:#12BDEB;font-size:clamp(19px,5.2vw,27px);font-weight:850;line-height:1;letter-spacing:-.7px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tonbyt-core-progress{height:11px;width:100%;overflow:hidden;border-radius:999px;background:#19345B;box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+.tonbyt-core-progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#087AF0 0%,#159CF4 56%,#31D4E8 100%);box-shadow:0 0 10px rgba(50,152,240,.42),inset 0 1px 0 rgba(255,255,255,.35);transition:width .8s linear}
+.tonbyt-core-earnings-meta{display:flex;justify-content:space-between;gap:8px;color:#AFC4D4;font-size:9px;line-height:1.2}.tonbyt-core-earnings-meta span:last-child{text-align:right}
+.tonbyt-core-encouragement{margin:5px 0 7px;color:#D4E2EC;font-size:13px;line-height:1.35;text-align:center}.tonbyt-core-encouragement strong{color:#33C187;font-weight:850}
+.tonbyt-core-action{width:100%;margin-top:6px}.tonbyt-core-running-note{margin:3px 0 0;color:#AFC4D4;font-size:11px;text-align:center}
+@keyframes tonbyt-core-wave{from{transform:translateX(-2px) translateY(0)}to{transform:translateX(2px) translateY(-2px)}}
+@keyframes tonbyt-core-bubble{from{transform:translateY(3px);opacity:.35}to{transform:translateY(-5px);opacity:.68}}
+@media(max-width:380px){.tonbyt-core-redesign{padding:11px 5px 13px}.tonbyt-core-vessel{width:min(100%,360px);margin-top:3px}.tonbyt-core-percentage{font-size:clamp(32px,8.5vw,42px)}.tonbyt-core-countdown{gap:9px;margin-bottom:13px}.tonbyt-core-clock{width:39px;height:39px}.tonbyt-core-countdown strong{font-size:clamp(28px,7.3vw,35px)}.tonbyt-core-countdown span{font-size:12px}.tonbyt-core-earnings{grid-template-columns:51px minmax(0,1fr);gap:8px;padding:10px 9px;border-radius:19px}.tonbyt-core-gold-coins{transform:scale(.88);transform-origin:center;width:49px}.tonbyt-core-earnings-heading{gap:5px}.tonbyt-core-earnings-heading span{font-size:12px}.tonbyt-core-earnings-heading strong{font-size:clamp(17px,4.9vw,22px)}.tonbyt-core-earnings-meta{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.tonbyt-core-liquid-wave,.tonbyt-core-bubbles circle{animation:none!important}}
