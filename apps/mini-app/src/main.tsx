@@ -590,7 +590,7 @@ function App() {
         <img className="brand-logo-header" src="/brand/tonbyt-logo-white.png" alt="TONBYT" />
         <div className="brand-copy"><strong>TONBYT</strong><span>YOUR COMMUNITY. YOUR JOURNEY.</span></div>
         {user && screen !== "error" && (
-          <button className="header-avatar" aria-label="Open profile" onClick={() => { setError(""); setNotice(""); setScreen("profile"); }}>{initials}</button>
+          <button className="header-avatar" aria-label="Open profile" onClick={() => { setError(""); setNotice(""); setScreen("profile"); }}>{user.photo_url ? <img src={user.photo_url} alt="" referrerPolicy="no-referrer" /> : <span>{initials}</span>}</button>
         )}
       </header>}
 
@@ -759,12 +759,26 @@ function App() {
                 <div className="checkin-rewards-strip">
                   {checkins.schedule.map((day) => (
                     <div className={"checkin-day " + day.status} key={day.day} aria-label={"Day " + day.day + ": " + day.tonbyt + " TONBYT" + (day.bytPoints ? " and " + day.bytPoints + " BYT Points" : "")}>
-                      <span className="checkin-day-label">{day.status === "completed" ? <TonbytIcon name="check" size={11}/> : null} {day.day}</span>
+                      <span className="checkin-day-label">{day.status === "completed" ? <TonbytIcon name="check" size={10}/> : null} {day.day}</span>
+                      <strong>{day.tonbyt}</strong>
+                      {day.bytPoints > 0 ? <small>+{day.bytPoints} BP</small> : <small>TON</small>}
                     </div>
                   ))}
                 </div>
                 <button className="primary-button checkin-compact-button" type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()}>{checkinBusy ? "…" : checkins.canClaim ? "Check in" : "Done"} <span>{checkins.canClaim ? "→" : "✓"}</span></button>
               </div>
+              {(() => {
+                const milestoneDay = checkins.nextMilestone ?? (checkins.currentStreak < 14 ? 14 : checkins.currentStreak < 30 ? 30 : null);
+                const milestone = milestoneDay === 14 ? { tonbyt: 285, points: 143 } : milestoneDay === 30 ? { tonbyt: 713, points: 285 } : null;
+                return milestoneDay && milestone ? (
+                  <div className="checkin-milestone" aria-label={"Next consistency milestone: day " + milestoneDay + ", " + milestone.tonbyt + " TONBYT and " + milestone.points + " BYT Points"}>
+                    <span className="checkin-milestone-medal"><TonbytIcon name="founders" size={15}/></span>
+                    <span className="checkin-milestone-copy"><strong>Next reward · Day {milestoneDay}</strong><small>Consistency checkpoint</small></span>
+                    <span className="checkin-milestone-prize"><strong>+{milestone.tonbyt}</strong><small>TONBYT</small></span>
+                    <span className="checkin-milestone-prize"><strong>+{milestone.points}</strong><small>BYT Points</small></span>
+                  </div>
+                ) : null;
+              })()}
             </section>
           )}
           {core && (
