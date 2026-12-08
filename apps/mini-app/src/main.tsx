@@ -23,34 +23,40 @@ declare global {
 
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
-  // Rebuilt to the reference's compact, broad Gram silhouette: short flat crown,
-  // crisp bevelled shoulders, long diagonal sides and a softly rounded lower point.
   const y = 514 - fill * 4.9;
   const wave = `M0 ${(y+2).toFixed(1)} C78 ${(y-19).toFixed(1)} 133 ${(y+16).toFixed(1)} 211 ${(y+1).toFixed(1)} C289 ${(y-20).toFixed(1)} 351 ${(y-17).toFixed(1)} 426 ${(y-1).toFixed(1)} C505 ${(y+17).toFixed(1)} 604 ${(y-17).toFixed(1)} 680 ${(y-2).toFixed(1)}`;
+  // Preserve the approved silhouette exactly; all glass layers below are fitted to this path.
   const shape = "M175 12 H505 C540 12 570 28 590 57 L655 128 C670 151 665 173 648 196 L390 490 C372 512 355 522 340 522 C325 522 308 512 290 490 L32 196 C15 173 10 151 25 128 L90 57 C110 28 140 12 175 12 Z";
   return <div className="tonbyt-core-vessel" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
     <svg className="tonbyt-core-vessel-svg" viewBox="0 0 680 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs>
         <clipPath id="tonbytCoreVesselClip"><path d={shape}/></clipPath>
-        <linearGradient id="tonbytCoreGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#EAF8FF" stopOpacity=".22"/><stop offset=".28" stopColor="#6AAAD8" stopOpacity=".13"/><stop offset=".72" stopColor="#3298F0" stopOpacity=".10"/><stop offset="1" stopColor="#151E27" stopOpacity=".38"/></linearGradient>
         <linearGradient id="tonbytCoreLiquid" x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stopColor="#A6E9FF"/><stop offset=".12" stopColor="#65C8F2"/><stop offset=".43" stopColor="#3298F0"/><stop offset=".82" stopColor="#247FCB"/><stop offset="1" stopColor="#33C187" stopOpacity=".82"/></linearGradient>
-        <linearGradient id="tonbytCoreRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F4FCFF"/><stop offset=".3" stopColor="#BCEBFF"/><stop offset=".62" stopColor="#6AAAD8"/><stop offset="1" stopColor="#3298F0"/></linearGradient>
-        <linearGradient id="tonbytCoreReflection" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".96"/><stop offset=".72" stopColor="#E5F7FF" stopOpacity=".82"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".18"/></linearGradient>
-        <filter id="tonbytCoreGlow" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <linearGradient id="tonbytCoreGlassBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F5FCFF" stopOpacity=".24"/><stop offset=".22" stopColor="#BCEBFF" stopOpacity=".10"/><stop offset=".58" stopColor="#3298F0" stopOpacity=".035"/><stop offset="1" stopColor="#061321" stopOpacity=".30"/></linearGradient>
+        <linearGradient id="tonbytCoreGlassRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".96"/><stop offset=".22" stopColor="#DDF6FF" stopOpacity=".84"/><stop offset=".52" stopColor="#6AAAD8" stopOpacity=".68"/><stop offset=".82" stopColor="#3298F0" stopOpacity=".72"/><stop offset="1" stopColor="#BCEBFF" stopOpacity=".92"/></linearGradient>
+        <linearGradient id="tonbytCoreTopSpecular" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".20"/><stop offset=".16" stopColor="#FFFFFF" stopOpacity=".95"/><stop offset=".78" stopColor="#EAF9FF" stopOpacity=".86"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".14"/></linearGradient>
+        <linearGradient id="tonbytCoreLeftRefraction" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".92"/><stop offset=".38" stopColor="#E6F8FF" stopOpacity=".54"/><stop offset="1" stopColor="#6AAAD8" stopOpacity=".02"/></linearGradient>
+        <linearGradient id="tonbytCoreRightRefraction" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".74"/><stop offset=".48" stopColor="#BCEBFF" stopOpacity=".22"/><stop offset="1" stopColor="#3298F0" stopOpacity=".02"/></linearGradient>
+        <linearGradient id="tonbytCoreInnerShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".14"/><stop offset=".18" stopColor="#FFFFFF" stopOpacity="0"/><stop offset=".78" stopColor="#061321" stopOpacity="0"/><stop offset="1" stopColor="#061321" stopOpacity=".34"/></linearGradient>
+        <filter id="tonbytCoreGlassBloom" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4" result="soft"/><feMerge><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       </defs>
       <g clipPath="url(#tonbytCoreVesselClip)">
-        <path d={shape} fill="url(#tonbytCoreGlass)"/>
+        <path d={shape} fill="url(#tonbytCoreGlassBody)"/>
         <path d={wave + " L680 540 L0 540 Z"} fill="url(#tonbytCoreLiquid)"/>
-        <path d={wave} fill="none" stroke="#B9F0FF" strokeWidth="8" strokeLinecap="round" className="tonbyt-core-liquid-wave"/>
-        <path d={wave} fill="none" stroke="#3298F0" strokeWidth="20" strokeLinecap="round" opacity=".28" filter="url(#tonbytCoreGlow)"/>
+        <path d={wave} fill="none" stroke="#C8F3FF" strokeWidth="7" strokeLinecap="round" className="tonbyt-core-liquid-wave"/>
+        <path d={wave} fill="none" stroke="#3298F0" strokeWidth="18" strokeLinecap="round" opacity=".24" filter="url(#tonbytCoreGlassBloom)"/>
+        <path d={shape} fill="url(#tonbytCoreInnerShade)"/>
         <g className="tonbyt-core-bubbles" fill="none" stroke="#D9F4FF" strokeWidth="2.5" opacity=".56"><circle cx="150" cy="305" r="7"/><circle cx="218" cy="365" r="11"/><circle cx="340" cy="286" r="9"/><circle cx="463" cy="366" r="13"/><circle cx="535" cy="310" r="7"/><circle cx="300" cy="455" r="6"/><circle cx="382" cy="462" r="6"/></g>
       </g>
-      <path d={shape} fill="none" stroke="url(#tonbytCoreRim)" strokeWidth="6" strokeLinejoin="round" filter="url(#tonbytCoreGlow)"/>
-      {/* Glass reflections are drawn against the rebuilt flat crown and tapered shoulders. */}
-      <path d="M181 19 H499 C536 19 566 33 586 59" fill="none" stroke="url(#tonbytCoreReflection)" strokeWidth="5" strokeLinecap="round"/>
-      <path d="M154 21 C130 25 109 40 95 62 C83 81 82 99 92 111 C99 119 108 112 118 100 L168 42 C180 28 173 19 154 21Z" fill="#F4FBFF" fillOpacity=".68"/>
-      <path d="M520 22 C561 28 593 50 616 87" fill="none" stroke="#FFFFFF" strokeOpacity=".62" strokeWidth="3.5" strokeLinecap="round"/>
-      <path d="M91 119 C111 148 145 193 177 229" fill="none" stroke="#DDF6FF" strokeOpacity=".26" strokeWidth="2.5" strokeLinecap="round"/>
+      {/* Freshly composed glass rim and speculars, mapped to the approved silhouette. */}
+      <path d={shape} fill="none" stroke="#071827" strokeOpacity=".52" strokeWidth="13" strokeLinejoin="round"/>
+      <path d={shape} fill="none" stroke="url(#tonbytCoreGlassRim)" strokeWidth="5.5" strokeLinejoin="round" filter="url(#tonbytCoreGlassBloom)"/>
+      <path d="M177 19 H503 C538 19 565 32 585 58" fill="none" stroke="url(#tonbytCoreTopSpecular)" strokeWidth="6" strokeLinecap="round"/>
+      <path d="M153 23 C126 28 104 46 91 72 C79 96 84 115 98 119 C109 122 119 108 132 91 L169 43 C184 25 174 18 153 23Z" fill="url(#tonbytCoreLeftRefraction)" opacity=".88"/>
+      <path d="M520 23 C559 29 591 52 613 88 C621 102 621 117 612 124" fill="none" stroke="url(#tonbytCoreRightRefraction)" strokeWidth="7" strokeLinecap="round"/>
+      <path d="M96 132 C129 176 160 211 190 244" fill="none" stroke="#E8FAFF" strokeOpacity=".34" strokeWidth="2.8" strokeLinecap="round"/>
+      <path d="M601 137 C574 179 543 213 516 244" fill="none" stroke="#BCEBFF" strokeOpacity=".22" strokeWidth="2.2" strokeLinecap="round"/>
+      <path d="M308 515 Q340 528 372 515" fill="none" stroke="#DDF6FF" strokeOpacity=".54" strokeWidth="3" strokeLinecap="round"/>
     </svg>
     <span className="tonbyt-core-percentage">{progress.toFixed(2)}<small>%</small></span>
   </div>;
