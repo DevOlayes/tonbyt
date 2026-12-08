@@ -849,6 +849,7 @@ function App() {
               </div>
             </section>
           )}
+          {/* TEMPORARILY DISABLED FOR TELEGRAM WEBVIEW ISOLATION TEST — original TONBYT Core score UI preserved below.
           {core && (
             <section className="participation-card core-card core-card--focus" id="core-tab" aria-labelledby="core-title">
               <div className="core-focus-heading"><span className="eyebrow">TONBYT CORE</span><span className={"core-live-status " + (core.canCollect ? "is-ready" : core.cycle ? "is-active" : "is-idle")}>{core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE CYCLE" : "READY TO ACTIVATE"}</span></div>
@@ -871,6 +872,7 @@ function App() {
               {core.canCollect ? <button className="primary-button core-action-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button core-action-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate Core"} <span>→</span></button> : <p className="core-running-note">Your reward remains safe until collection.</p>}
             </section>
           )}
+          */}
           {core && (
             <section className="participation-card" id="core-progress-tab" aria-labelledby="core-progress-title">
               <div className="participation-card-heading"><div><p className="eyebrow">CORE PROGRESSION</p><h2 id="core-progress-title">Your milestones</h2></div><span className="participation-status">{core.boost?.percentage ?? 0}% BOOST</span></div>
