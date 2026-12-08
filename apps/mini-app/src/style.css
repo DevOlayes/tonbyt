@@ -4674,3 +4674,46 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   padding: 4px 0 8px;
   background: linear-gradient(145deg, rgba(29,43,57,.99), rgba(21,32,44,.99));
 }
+
+
+/* Home/Core layout refinement after the mobile typography increase. */
+.app-shell[data-active-tab="home"][data-home-section="core"] > #checkin-tab {
+  display:block;
+  flex:0 0 auto;
+}
+.app-shell[data-active-tab="home"][data-home-section="boosters"] > #checkin-tab {
+  display:none !important;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-vessel {
+  width:min(100%,40dvh,420px);
+  max-height:calc(100% - 125px);
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-visual-row {
+  grid-template-columns:minmax(90px,.29fr) minmax(0,1fr);
+  gap:7px;
+}
+@media(max-height:760px) {
+  .app-shell[data-active-tab="home"] .tonbyt-core-vessel {
+    width:min(100%,35dvh,370px);
+    max-height:calc(100% - 118px);
+  }
+}
+@media(max-height:650px) {
+  .app-shell[data-active-tab="home"] .tonbyt-core-vessel {
+    width:min(100%,31dvh,340px);
+    max-height:calc(100% - 112px);
+  }
+}
+
+/* Keep Booster content scrollable inside the available phone viewport. */
+.app-shell[data-active-tab="home"][data-home-section="boosters"] {
+  min-height:100dvh;
+}
+.app-shell[data-active-tab="home"][data-home-section="boosters"] .tonbyt-boosters-panel {
+  flex:1 1 auto;
+  min-height:0;
+  max-height:calc(100dvh - 210px);
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
