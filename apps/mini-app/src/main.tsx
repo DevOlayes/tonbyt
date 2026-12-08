@@ -23,13 +23,13 @@ declare global {
 
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
-  const waterY = 24 + (302 * (1 - fill / 100));
-  const waterPath = `M0 ${waterY.toFixed(2)} C42 ${(waterY-13).toFixed(2)} 68 ${(waterY+10).toFixed(2)} 108 ${waterY.toFixed(2)} C150 ${(waterY-11).toFixed(2)} 177 ${(waterY-13).toFixed(2)} 214 ${(waterY-2).toFixed(2)} C254 ${(waterY+10).toFixed(2)} 280 ${(waterY-12).toFixed(2)} 320 ${(waterY-4).toFixed(2)} L320 350 L0 350 Z`;
-  const surfacePath = `M0 ${waterY.toFixed(2)} C42 ${(waterY-13).toFixed(2)} 68 ${(waterY+10).toFixed(2)} 108 ${waterY.toFixed(2)} C150 ${(waterY-11).toFixed(2)} 177 ${(waterY-13).toFixed(2)} 214 ${(waterY-2).toFixed(2)} C254 ${(waterY+10).toFixed(2)} 280 ${(waterY-12).toFixed(2)} 320 ${(waterY-4).toFixed(2)}`;
-  const silhouette = "M108 20 H212 C237 20 259 31 273 51 L305 91 C316 105 317 121 308 137 L201 307 C190 324 179 330 160 330 C141 330 130 324 119 307 L12 137 C3 121 4 105 15 91 L47 51 C61 31 83 20 108 20 Z";
+  const waterY = 20 + (270 * (1 - fill / 100));
+  const waterPath = `M0 ${waterY.toFixed(2)} C54 ${(waterY-12).toFixed(2)} 91 ${(waterY+9).toFixed(2)} 140 ${waterY.toFixed(2)} C190 ${(waterY-12).toFixed(2)} 230 ${(waterY-12).toFixed(2)} 280 ${(waterY-2).toFixed(2)} C330 ${(waterY+9).toFixed(2)} 366 ${(waterY-11).toFixed(2)} 420 ${(waterY-3).toFixed(2)} L420 324 L0 324 Z`;
+  const surfacePath = `M0 ${waterY.toFixed(2)} C54 ${(waterY-12).toFixed(2)} 91 ${(waterY+9).toFixed(2)} 140 ${waterY.toFixed(2)} C190 ${(waterY-12).toFixed(2)} 230 ${(waterY-12).toFixed(2)} 280 ${(waterY-2).toFixed(2)} C330 ${(waterY+9).toFixed(2)} 366 ${(waterY-11).toFixed(2)} 420 ${(waterY-3).toFixed(2)}`;
+  const silhouette = "M128 18 H292 C326 18 350 31 369 59 L397 98 C407 113 406 129 397 145 L258 287 C246 300 232 306 210 306 C188 306 174 300 162 287 L23 145 C14 129 13 113 23 98 L51 59 C70 31 94 18 128 18 Z";
   return (
     <div className="core-emblem-wrap core-emblem-wrap--liquid" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
-      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 320 350" preserveAspectRatio="none" aria-hidden="true">
+      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 420 324" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <clipPath id="coreGramLiquidClip"><path d={silhouette}/></clipPath>
           <linearGradient id="coreGlassFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6AAAD8" stopOpacity=".18"/><stop offset=".52" stopColor="#3298F0" stopOpacity=".12"/><stop offset="1" stopColor="#151E27" stopOpacity=".32"/></linearGradient>
@@ -43,13 +43,13 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
           <path d={surfacePath} fill="none" stroke="#C8EDFF" strokeWidth="5" strokeLinecap="round" opacity=".92" className="core-liquid-surface"/>
           <path d={surfacePath} fill="none" stroke="#3298F0" strokeWidth="12" strokeLinecap="round" opacity=".24" filter="url(#coreGlassGlow)"/>
           <g className="core-liquid-bubbles" fill="none" stroke="#DDF4FF" strokeWidth="2" opacity=".68">
-            <circle cx="78" cy="220" r="5"/><circle cx="112" cy="246" r="8"/><circle cx="164" cy="214" r="6"/><circle cx="213" cy="251" r="9"/><circle cx="250" cy="208" r="5"/><circle cx="144" cy="286" r="4"/><circle cx="194" cy="292" r="4"/>
+            <circle cx="104" cy="192" r="5"/><circle cx="150" cy="220" r="8"/><circle cx="210" cy="184" r="6"/><circle cx="270" cy="221" r="9"/><circle cx="322" cy="190" r="5"/><circle cx="180" cy="267" r="4"/><circle cx="235" cy="274" r="4"/>
           </g>
         </g>
         <path d={silhouette} fill="none" stroke="url(#coreGlassRim)" strokeWidth="5.5" strokeLinejoin="round" filter="url(#coreGlassGlow)"/>
-        <path d="M108 25 H212 C236 25 256 35 270 55" fill="none" stroke="#F4FBFF" strokeOpacity=".88" strokeWidth="3" strokeLinecap="round"/>
-        <path d="M48 93 C62 66 80 42 105 29 C118 23 126 26 119 38 L66 101 C53 117 39 111 48 93Z" fill="#F1FAFF" fillOpacity=".58"/>
-        <path d="M221 29 C248 35 266 52 279 75" fill="none" stroke="#FFFFFF" strokeOpacity=".35" strokeWidth="2"/>
+        <path d="M128 23 H292 C325 23 347 36 365 63" fill="none" stroke="#F4FBFF" strokeOpacity=".88" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M55 99 C74 69 96 40 126 27 C142 21 150 25 141 39 L78 111 C62 129 44 119 55 99Z" fill="#F1FAFF" fillOpacity=".58"/>
+        <path d="M302 28 C335 36 358 57 376 88" fill="none" stroke="#FFFFFF" strokeOpacity=".35" strokeWidth="2"/>
       </svg>
       <span className="core-liquid-percentage">{progress.toFixed(2)}<small>%</small></span>
     </div>
