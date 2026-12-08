@@ -106,14 +106,20 @@ export async function getCheckinSummary(db: D1Database, userId: string, now = ne
   const recent = await db.prepare(
     "SELECT checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward,milestone_tonbyt,milestone_byt_points,grace_day_used FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 7"
   ).bind(userId).all();
-  const todayClaim = ((recent.results ?? []).find((row: any) => row.checkin_date === today) ?? null) as { schedule_day: number } | null;
+  const lastClaim = ((recent.results ?? [])[0] ?? null) as { schedule_day: number; created_at: string } | null;
+  const cooldownStartedAt = lastClaim?.created_at ? new Date(lastClaim.created_at.replace(" ", "T") + "Z") : null;
+  const nextClaimAtDate = cooldownStartedAt ? new Date(cooldownStartedAt.getTime() + 86_400_000) : null;
+  const canClaim = !nextClaimAtDate || now.getTime() >= nextClaimAtDate.getTime();
+  const todayClaim = !canClaim && lastClaim ? lastClaim : null;
   return {
     today,
+    cooldownStartedAt: cooldownStartedAt?.toISOString() ?? null,
+    nextClaimAt: canClaim ? null : nextClaimAtDate?.toISOString() ?? null,
     currentStreak: state?.current_streak ?? 0,
     lastCheckinDate: state?.last_checkin_date ?? null,
     graceDaysAvailable: state?.grace_days ?? 0,
     successesSinceGrace: state?.successes_since_grace ?? 0,
-    canClaim: !todayClaim,
+    canClaim,
     todayClaim,
     schedule: getCheckinScheduleStatuses(state?.current_streak ?? 0, todayClaim?.schedule_day ?? null).map((status) => ({
       ...status,
@@ -135,8 +141,13 @@ export async function claimDailyCheckin(db: D1Database, userId: string, now = ne
     "SELECT current_streak,last_checkin_date,grace_days,successes_since_grace,version FROM checkin_state WHERE user_id=?"
   ).bind(userId).first<CheckinState>();
   if (!state) return { ok: false as const, reason: "checkin_state_unavailable" as const };
-  const existing = await db.prepare("SELECT id FROM daily_checkins WHERE user_id=? AND checkin_date=?").bind(userId, today).first();
-  if (existing) return { ok: false as const, reason: "already_checked_in" as const };
+  const latest = await db.prepare("SELECT id,created_at FROM daily_checkins WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT 1").bind(userId).first<{id:string;created_at:string}>();
+  if (latest?.created_at) {
+    const lastClaimAt = Date.parse(latest.created_at.replace(" ", "T") + "Z");
+    if (Number.isFinite(lastClaimAt) && now.getTime() < lastClaimAt + 86_400_000) {
+      return { ok: false as const, reason: "checkin_cooldown" as const };
+    }
+  }
 
   const transition = calculateCheckinTransition(state, today);
   if (transition.gap <= 0) return { ok: false as const, reason: "already_checked_in" as const };
