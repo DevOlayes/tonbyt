@@ -43,19 +43,19 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
   const silhouette = "M55 12 H105 C119 12 131 19 138 31 L151 54 C155 62 154 71 149 79 L100 151 C94 160 88 163 80 163 C72 163 66 160 60 151 L11 79 C6 71 5 62 9 54 L22 31 C29 19 41 12 55 12 Z";
   return (
     <div className="core-emblem-wrap core-emblem-wrap--liquid" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
-      <svg className="core-gram-clip-defs" viewBox="0 0 160 175" aria-hidden="true">
+      <svg className="core-gram-clip-defs" viewBox="0 0 160 175" preserveAspectRatio="none" aria-hidden="true">
         <defs><clipPath id="coreGramSilhouette"><path d={silhouette}/></clipPath></defs>
       </svg>
       <div className="core-gram-liquid-mask" aria-hidden="true">
         <div className="core-gram-cyma-host" ref={waveHost} style={{ height: fillHeight + "%" }} />
       </div>
-      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 160 175" aria-hidden="true">
+      <svg className="core-emblem core-emblem--liquid" viewBox="0 0 160 175" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="gramRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e8f8ff"/><stop offset=".5" stopColor="#69c4fa"/><stop offset="1" stopColor="#1b70b4"/></linearGradient>
           <filter id="gramDrop" x="-45%" y="-35%" width="190%" height="190%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".34"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
         <path d={silhouette} fill="rgba(21,54,82,.52)" stroke="url(#gramRim)" strokeWidth="3.5" strokeLinejoin="round" filter="url(#gramDrop)"/>
-        <path d="M55 15 H105 C117 15 128 21 135 33" fill="none" stroke="#e6f8ff" strokeOpacity=".48" strokeWidth="1.2"/>
+        <path d="M55 15 H105 C117 15 128 21 135 33" fill="none" stroke="#e6f8ff" strokeOpacity=".58" strokeWidth="1.5"/><path d="M22 52 C26 40 38 24 53 18 C58 16 62 17 59 22 L27 57 C23 61 20 58 22 52Z" fill="#eaf7ff" fillOpacity=".38"/><path d="M108 17 C122 19 132 27 139 40" fill="none" stroke="#ffffff" strokeOpacity=".24" strokeWidth="1.1"/>
       </svg>
       <span className="core-liquid-percentage">{progress.toFixed(2)}<small>%</small></span>
     </div>
