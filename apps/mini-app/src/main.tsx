@@ -43,7 +43,7 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
         <path d={wave + " L680 540 L0 540 Z"} fill="url(#tonbytCoreLiquid)"/>
         <path d={wave} fill="none" stroke="#B9F0FF" strokeWidth="8" strokeLinecap="round" className="tonbyt-core-liquid-wave"/>
         <path d={wave} fill="none" stroke="#3298F0" strokeWidth="20" strokeLinecap="round" opacity=".28" filter="url(#tonbytCoreGlow)"/>
-        <g className="tonbyt-core-bubbles" fill="none" stroke="#D9F4FF" strokeWidth="2.5" opacity=".56"><circle cx="150" cy="305" r="7"/><circle cx="218" cy="365" r="11"/><circle cx="340" cy="286" r="9"/><circle cx="463" cy="366" r="13"/><circle cx="535" cy="310" r="7"/><circle cx="300" cy="455" r="6"/><circle cx="382" cy="462" r="6/></g>
+        <g className="tonbyt-core-bubbles" fill="none" stroke="#D9F4FF" strokeWidth="2.5" opacity=".56"><circle cx="150" cy="305" r="7"/><circle cx="218" cy="365" r="11"/><circle cx="340" cy="286" r="9"/><circle cx="463" cy="366" r="13"/><circle cx="535" cy="310" r="7"/><circle cx="300" cy="455" r="6"/><circle cx="382" cy="462" r="6"/></g>
       </g>
       <path d={shape} fill="none" stroke="url(#tonbytCoreRim)" strokeWidth="6" strokeLinejoin="round" filter="url(#tonbytCoreGlow)"/>
       <path d="M132 17 H548 C590 22 624 48 645 91" fill="none" stroke="url(#tonbytCoreReflection)" strokeWidth="5" strokeLinecap="round"/>
