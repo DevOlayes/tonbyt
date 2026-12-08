@@ -794,13 +794,15 @@ function App() {
                   const timerText = String(hours).padStart(2,"0") + ":" + String(minutes).padStart(2,"0") + ":" + String(seconds).padStart(2,"0");
                   return (
                     <button className={"primary-button checkin-compact-button" + (bonus ? " checkin-compact-button--gold" : "") + (checkins.canClaim ? " is-claimable" : " is-counting")} type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()} aria-label={checkins.canClaim ? "Claim +" + nextDay.tonbyt + " TBYT daily check-in reward" : "Next check-in available in " + timerText}>
-                      {!checkins.canClaim && <span className="checkin-liquid" style={{width: progress + "%"}} aria-hidden="true"/>}
+                      {!checkins.canClaim && <span className="checkin-liquid" style={{height: progress + "%"}} aria-hidden="true"/>}
                       {checkins.canClaim ? (
-                        <span className="checkin-button-copy"><strong>+{nextDay.tonbyt} TBYT{bonus ? " + " + nextDay.bytPoints + " BP" : ""}</strong><small>Daily check-in reward available · Tap to claim</small></span>
+                        <>
+                          <span className="checkin-button-copy"><strong>+{nextDay.tonbyt} TBYT{bonus ? " + " + nextDay.bytPoints + " BP" : ""}</strong><small>Daily check-in reward available · Tap to claim</small></span>
+                          <span className="checkin-button-action">{checkinBusy ? "…" : "CLAIM →"}</span>
+                        </>
                       ) : (
-                        <span className="checkin-button-copy"><strong>{timerText}</strong><small>Time to next check-in</small></span>
+                        <span className="checkin-button-copy checkin-button-copy--countdown"><strong>{timerText}</strong><small>Time to next check-in</small></span>
                       )}
-                      <span className="checkin-button-action">{checkinBusy ? "…" : checkins.canClaim ? "CLAIM →" : "NEXT"}</span>
                     </button>
                   );
                 })()}
