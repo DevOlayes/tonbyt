@@ -4842,3 +4842,57 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .main-tab-nav button { min-height:49px; font-size:10px !important; }
   .main-tab-nav button .tonbyt-icon { width:18px; height:18px; }
 }
+
+
+/* Site-wide typography rebalance: preserve readability while restoring
+   the compact hierarchy and spacing of the TONBYT mobile design. */
+.app-shell { font-size:15px; }
+.app-shell h1 { font-size:clamp(21px,5.4vw,25px); line-height:1.16; }
+.app-shell h2 { font-size:19px; line-height:1.2; }
+.app-shell h3 { font-size:16px; line-height:1.25; }
+.app-shell p { font-size:13px; line-height:1.42; }
+.app-shell .field-hint,
+.app-shell .muted,
+.app-shell .helper-text { font-size:12px; line-height:1.35; }
+
+/* Daily check-in: compact title, reward labels and action copy. */
+.app-shell .checkin-day strong { font-size:12px; }
+.app-shell .checkin-day>span,
+.app-shell .checkin-day small,
+.app-shell .checkin-day em { font-size:10px; }
+.app-shell .checkin-button-copy strong { font-size:13px; line-height:1.15; }
+.app-shell .checkin-button-copy small { font-size:11px; line-height:1.25; }
+.app-shell .checkin-compact-button { gap:8px; padding:9px 11px; }
+
+/* Five evenly sized destinations; labels remain centered and never collide. */
+.main-tab-nav {
+  box-sizing:border-box;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  width:min(calc(100% - 28px),500px);
+  min-height:0;
+  gap:3px;
+  padding:5px;
+  border-radius:18px;
+}
+.main-tab-nav button {
+  box-sizing:border-box;
+  min-width:0;
+  min-height:48px;
+  padding:5px 0 4px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  font-size:10px !important;
+  line-height:1.05;
+  font-weight:700;
+  letter-spacing:0;
+  white-space:nowrap;
+}
+.main-tab-nav button .tonbyt-icon { width:18px; height:18px; flex:0 0 18px; }
+@media(max-width:380px) {
+  .main-tab-nav { width:calc(100% - 20px); gap:1px; padding:4px; }
+  .main-tab-nav button { min-height:46px; font-size:9px !important; }
+  .main-tab-nav button .tonbyt-icon { width:17px; height:17px; flex-basis:17px; }
+}
