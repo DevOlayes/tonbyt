@@ -4717,3 +4717,128 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;
 }
+
+
+/* Final mobile refinement: protect the Core action area and keep Boosters
+   strictly inside the Home destination. */
+.app-shell[data-active-tab="home"] .tonbyt-boosters-panel { display:none; }
+.app-shell[data-active-tab="home"][data-home-section="boosters"] .tonbyt-boosters-panel { display:block; }
+.app-shell:not([data-active-tab="home"]) .tonbyt-home-switch,
+.app-shell:not([data-active-tab="home"]) .tonbyt-core-redesign,
+.app-shell:not([data-active-tab="home"]) .tonbyt-boosters-panel,
+.app-shell:not([data-active-tab="home"]) #checkin-tab { display:none !important; }
+
+/* Gram remains the hero, but its footprint leaves room for progress and CTA. */
+.app-shell[data-active-tab="home"] .tonbyt-core-redesign {
+  justify-content:flex-start;
+  gap:clamp(3px,.6dvh,7px);
+  padding:3px 6px 5px;
+  overflow:visible;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-vessel {
+  flex:0 1 auto;
+  width:min(100%,27dvh,270px);
+  max-height:225px;
+  margin:0 auto;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-countdown { margin:0; }
+.app-shell[data-active-tab="home"] .tonbyt-core-earnings { margin:0; }
+.app-shell[data-active-tab="home"] .tonbyt-core-action {
+  min-height:42px;
+  margin:2px 0 0;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-encouragement,
+.app-shell[data-active-tab="home"] .tonbyt-core-running-note { margin:0; }
+@media(max-height:760px) {
+  .app-shell[data-active-tab="home"] .tonbyt-core-vessel {
+    width:min(100%,24dvh,235px);
+    max-height:195px;
+  }
+  .app-shell[data-active-tab="home"] .tonbyt-core-countdown strong { font-size:25px; }
+  .app-shell[data-active-tab="home"] .tonbyt-core-earnings { padding:6px 8px; }
+  .app-shell[data-active-tab="home"] .tonbyt-core-action { min-height:39px; }
+}
+@media(max-height:650px) {
+  .app-shell[data-active-tab="home"] .tonbyt-core-vessel {
+    width:min(100%,21dvh,205px);
+    max-height:165px;
+  }
+  .app-shell[data-active-tab="home"] .tonbyt-core-heading { min-height:22px; }
+  .app-shell[data-active-tab="home"] .tonbyt-core-encouragement { font-size:12px; }
+}
+
+/* Boosters is a clean progression canvas, not one oversized enclosing card.
+   Individual levels remain distinct and scannable. */
+.app-shell[data-active-tab="home"][data-home-section="boosters"] .tonbyt-boosters-panel {
+  flex:1 1 auto;
+  min-height:0;
+  width:100%;
+  max-height:calc(100dvh - 225px);
+  margin:0;
+  padding:0 1px 10px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  overflow-y:auto !important;
+}
+.tonbyt-boosters-panel .tonbyt-booster-level-head {
+  position:static;
+  display:flex;
+  margin:0 0 12px;
+  padding:5px 0 10px;
+  border-bottom:1px solid rgba(140,180,204,.14);
+  background:transparent;
+}
+.tonbyt-booster-action {
+  margin:0 0 8px;
+  padding:7px 9px;
+}
+.tonbyt-booster-action span { display:none; }
+.tonbyt-booster-progress-meta { margin:0 0 5px; }
+.tonbyt-booster-requirements { margin:7px 0 12px; }
+.tonbyt-booster-level-list { gap:8px; }
+.tonbyt-booster-level {
+  padding:10px 11px;
+  border-radius:13px;
+  background:rgba(24,37,50,.62);
+}
+.tonbyt-booster-level p {
+  margin:5px 0 0 23px;
+  color:#a9bfce;
+  font-size:12px !important;
+  line-height:1.3;
+}
+.tonbyt-booster-level.is-current,
+.tonbyt-booster-level.is-target,
+.tonbyt-booster-level.is-achieved { box-shadow:inset 0 0 0 1px rgba(106,170,216,.06); }
+
+/* Rebalanced fixed navigation: clearer hierarchy without oversized labels. */
+.main-tab-nav {
+  gap:4px;
+  padding:6px;
+  border-radius:20px;
+}
+.main-tab-nav button {
+  min-height:52px;
+  gap:4px;
+  padding:5px 1px;
+  border-radius:14px;
+  font-size:11px !important;
+  font-weight:700;
+  letter-spacing:0;
+}
+.main-tab-nav button .tonbyt-icon {
+  width:19px;
+  height:19px;
+}
+.main-tab-nav button.active {
+  background:linear-gradient(160deg,rgba(50,152,240,.20),rgba(50,152,240,.08));
+  color:#a9d8ff;
+  box-shadow:inset 0 0 0 1px rgba(106,170,216,.17);
+}
+@media(max-width:360px) {
+  .main-tab-nav { width:calc(100% - 18px); gap:2px; padding:5px; }
+  .main-tab-nav button { min-height:49px; font-size:10px !important; }
+  .main-tab-nav button .tonbyt-icon { width:18px; height:18px; }
+}
