@@ -104,7 +104,7 @@ export async function getCheckinSummary(db: D1Database, userId: string, now = ne
   ).bind(userId).first<CheckinState>();
   const configured = await getConfiguredCheckinRewardSettings(db);
   const recent = await db.prepare(
-    "SELECT checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward,milestone_tonbyt,milestone_byt_points,grace_day_used FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 7"
+    "SELECT checkin_date,streak_day,schedule_day,tonbyt_reward,byt_points_reward,milestone_tonbyt,milestone_byt_points,grace_day_used,created_at FROM daily_checkins WHERE user_id=? ORDER BY checkin_date DESC LIMIT 7"
   ).bind(userId).all();
   const lastClaim = ((recent.results ?? [])[0] ?? null) as { schedule_day: number; created_at: string } | null;
   const cooldownStartedAt = lastClaim?.created_at ? new Date(lastClaim.created_at.replace(" ", "T") + "Z") : null;
