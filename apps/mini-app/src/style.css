@@ -3201,3 +3201,60 @@ body { background: #151e27; }
 @media (prefers-reduced-motion: reduce) {
   .core-emblem,.core-emblem-outline,.core-emblem-wrap::before,.core-emblem-spark { animation:none !important; }
 }
+
+
+/* Daily check-in: keep the seven-day rhythm compact while making rewards legible. */
+.checkin-card--compact .checkin-card--compact {}
+.checkin-card--compact .checkin-day {
+  min-height:48px;
+  height:48px;
+  gap:2px;
+  padding:3px 1px;
+}
+.checkin-card--compact .checkin-day-label { font-size:8px; line-height:1; }
+.checkin-card--compact .checkin-day strong {
+  display:block;
+  color:#f4f8fb;
+  font-size:10px;
+  line-height:1;
+  font-weight:800;
+}
+.checkin-card--compact .checkin-day small {
+  display:block;
+  color:#9fb7c9;
+  font-size:6px;
+  line-height:1;
+  white-space:nowrap;
+}
+.checkin-card--compact .checkin-day.completed strong { color:#7fe0b6; }
+.checkin-milestone {
+  display:grid;
+  grid-template-columns:27px minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:7px;
+  margin-top:8px;
+  padding:7px 8px;
+  border:1px solid rgba(231,190,91,.28);
+  border-radius:11px;
+  background:linear-gradient(100deg,rgba(139,101,35,.2),rgba(75,61,37,.13));
+}
+.checkin-milestone-medal {
+  width:25px;height:25px;display:grid;place-items:center;border-radius:50%;
+  color:#f6d47c;background:radial-gradient(circle at 35% 25%,#8d7138,#4e3b1d);
+  box-shadow:0 0 0 1px rgba(247,211,125,.25),0 0 12px rgba(230,184,75,.16);
+}
+.checkin-milestone-copy,.checkin-milestone-prize { min-width:0;display:grid;gap:2px; }
+.checkin-milestone-copy strong { color:#f4d58c;font-size:9px;white-space:nowrap; }
+.checkin-milestone-copy small { color:#b7a477;font-size:7px; }
+.checkin-milestone-prize { justify-items:end; }
+.checkin-milestone-prize strong { color:#ffe4a2;font-size:10px;line-height:1; }
+.checkin-milestone-prize small { color:#c2ad7d;font-size:6px;white-space:nowrap; }
+.header-avatar { overflow:hidden; padding:0; }
+.header-avatar img { display:block;width:100%;height:100%;object-fit:cover;border-radius:50%; }
+.header-avatar span { display:grid;place-items:center;width:100%;height:100%; }
+@media(max-width:360px) {
+  .checkin-card--compact .checkin-rewards-strip { gap:3px; }
+  .checkin-milestone { grid-template-columns:24px minmax(0,1fr) auto auto;gap:5px;padding:6px; }
+  .checkin-milestone-copy strong { font-size:8px; }
+  .checkin-milestone-prize strong { font-size:9px; }
+}
