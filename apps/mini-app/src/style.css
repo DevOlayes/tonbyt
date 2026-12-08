@@ -4896,3 +4896,61 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .main-tab-nav button { min-height:46px; font-size:9px !important; }
   .main-tab-nav button .tonbyt-icon { width:17px; height:17px; flex-basis:17px; }
 }
+
+
+/* TONBYT refinement pass — compact type scale, Check-in session,
+   and a true current-to-target Booster progression. */
+.app-shell { font-size:14px; }
+.app-shell :is(h1,h2,h3) { letter-spacing:-.25px; }
+.app-shell :is(p,li) { font-size:13px !important; line-height:1.4; }
+.app-shell :is(.participation-detail span,.participation-detail strong,.detail-row span,.detail-row strong) { font-size:13px; }
+.app-shell .checkin-card--compact {
+  margin-top:9px; padding:12px 13px 11px; border-radius:15px;
+  border-color:rgba(106,170,216,.20);
+  background:linear-gradient(145deg,rgba(29,43,57,.92),rgba(24,32,48,.94));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+.app-shell .checkin-compact-heading { display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px; }
+.app-shell .checkin-compact-heading h2 { margin:0;font-size:15px;line-height:1.2; }
+.app-shell .checkin-compact-heading>span { padding:4px 7px;border-radius:20px;background:rgba(50,152,240,.12);color:#a9d8ff;font-size:10px;font-weight:750;white-space:nowrap; }
+.app-shell .checkin-rewards-strip { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px; }
+.app-shell .checkin-card--compact .checkin-day { min-width:0;min-height:57px;height:auto;padding:5px 2px 4px;gap:2px;border-radius:9px; }
+.app-shell .checkin-card--compact .checkin-day-label { min-height:12px;font-size:9px;line-height:1; }
+.app-shell .checkin-card--compact .checkin-day strong { font-size:11px;line-height:1.05; }
+.app-shell .checkin-card--compact .checkin-day small { font-size:8px;line-height:1; }
+.app-shell .checkin-card--compact .checkin-day em { font-size:8px;line-height:1; }
+.app-shell .checkin-compact-button { min-height:44px;height:auto;margin-top:8px;padding:7px 10px;border-radius:11px; }
+.app-shell .checkin-button-copy { gap:2px; }
+.app-shell .checkin-button-copy strong { font-size:12px; }
+.app-shell .checkin-button-copy small { font-size:10px; }
+.app-shell .checkin-button-action { font-size:10px; }
+.app-shell .tonbyt-home-switch { margin:9px 0 8px; }
+.app-shell .tonbyt-home-switch button { min-height:33px;font-size:12px; }
+/* A horizontal, touch-scrollable rank journey: completed → current → target → locked. */
+.app-shell[data-active-tab="home"][data-home-section="boosters"] .tonbyt-boosters-panel { overflow-x:hidden; }
+.app-shell .tonbyt-booster-level-list {
+  display:flex; flex-direction:row; align-items:stretch; gap:8px;
+  width:100%; max-width:100%; padding:2px 1px 10px;
+  overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+}
+.app-shell .tonbyt-booster-level {
+  flex:0 0 min(76vw,245px); min-width:0; min-height:116px;
+  padding:10px; scroll-snap-align:start;
+}
+.app-shell .tonbyt-booster-level-title { flex-wrap:wrap;gap:5px; }
+.app-shell .tonbyt-booster-level-title strong { font-size:12px !important; }
+.app-shell .tonbyt-booster-level-title small { font-size:9px !important; }
+.app-shell .tonbyt-booster-level p { margin:7px 0 0 22px;font-size:11px !important;line-height:1.3; }
+.app-shell .tonbyt-level-unlock { display:grid;gap:3px;margin:8px 0 0 22px;padding-top:6px;border-top:1px solid rgba(140,180,204,.10); }
+.app-shell .tonbyt-level-unlock span { color:#83bfe7;font-size:8px;font-weight:850;letter-spacing:.8px; }
+.app-shell .tonbyt-level-unlock strong { color:#c7ddeb;font-size:10px;font-weight:700;line-height:1.25; }
+.app-shell .tonbyt-booster-level.is-achieved .tonbyt-level-unlock strong { color:#a9e8c5; }
+.app-shell .tonbyt-booster-level.is-target { border-color:rgba(50,152,240,.5); }
+.app-shell .tonbyt-booster-level.is-locked { opacity:.58; }
+.app-shell .tonbyt-booster-mini-progress { margin:8px 0 0 22px; }
+@media(max-width:360px) {
+  .app-shell .checkin-rewards-strip { gap:3px; }
+  .app-shell .checkin-card--compact .checkin-day { min-height:53px;padding-inline:1px; }
+  .app-shell .tonbyt-booster-level { flex-basis:78vw; }
+}
