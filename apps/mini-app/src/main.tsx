@@ -35,12 +35,12 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
       <defs>
         <clipPath id="tonbytCoreVesselClip"><path d={shape}/></clipPath>
         <linearGradient id="tonbytCoreLiquid" x1="0" y1="0" x2=".16" y2="1"><stop offset="0" stopColor="#A6E9FF"/><stop offset=".1" stopColor="#65C8F2"/><stop offset=".43" stopColor="#3298F0"/><stop offset=".82" stopColor="#247FCB"/><stop offset="1" stopColor="#33C187" stopOpacity=".82"/></linearGradient>
-        <linearGradient id="tonbytCoreGlassDepth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".18"/><stop offset=".16" stopColor="#BCEBFF" stopOpacity=".075"/><stop offset=".5" stopColor="#3298F0" stopOpacity=".018"/><stop offset=".82" stopColor="#071827" stopOpacity=".12"/><stop offset="1" stopColor="#061321" stopOpacity=".32"/></linearGradient>
-        <linearGradient id="tonbytCoreBevel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".98"/><stop offset=".13" stopColor="#DDF7FF" stopOpacity=".78"/><stop offset=".31" stopColor="#78C8F0" stopOpacity=".28"/><stop offset=".55" stopColor="#163B59" stopOpacity=".18"/><stop offset=".78" stopColor="#BCEBFF" stopOpacity=".34"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".88"/></linearGradient>
-        <linearGradient id="tonbytCoreEdgeLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".98"/><stop offset=".38" stopColor="#C8F0FF" stopOpacity=".65"/><stop offset="1" stopColor="#6AAAD8" stopOpacity=".10"/></linearGradient>
+        <linearGradient id="tonbytCoreGlassDepth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".10"/><stop offset=".18" stopColor="#BCEBFF" stopOpacity=".045"/><stop offset=".5" stopColor="#3298F0" stopOpacity=".01"/><stop offset=".82" stopColor="#071827" stopOpacity=".07"/><stop offset="1" stopColor="#061321" stopOpacity=".18"/></linearGradient>
+        <linearGradient id="tonbytCoreBevel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".62"/><stop offset=".16" stopColor="#DDF7FF" stopOpacity=".42"/><stop offset=".38" stopColor="#78C8F0" stopOpacity=".12"/><stop offset=".62" stopColor="#163B59" stopOpacity=".12"/><stop offset=".84" stopColor="#BCEBFF" stopOpacity=".20"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".48"/></linearGradient>
+        <linearGradient id="tonbytCoreEdgeLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".68"/><stop offset=".38" stopColor="#C8F0FF" stopOpacity=".34"/><stop offset="1" stopColor="#6AAAD8" stopOpacity=".06"/></linearGradient>
         <linearGradient id="tonbytCoreEdgeShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#061321" stopOpacity=".45"/><stop offset=".16" stopColor="#FFFFFF" stopOpacity=".04"/><stop offset=".5" stopColor="#FFFFFF" stopOpacity=".0"/><stop offset=".84" stopColor="#FFFFFF" stopOpacity=".04"/><stop offset="1" stopColor="#061321" stopOpacity=".48"/></linearGradient>
-        <linearGradient id="tonbytCoreReflection" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".0"/><stop offset=".18" stopColor="#FFFFFF" stopOpacity=".48"/><stop offset=".38" stopColor="#E8FAFF" stopOpacity=".12"/><stop offset=".7" stopColor="#FFFFFF" stopOpacity=".025"/><stop offset="1" stopColor="#FFFFFF" stopOpacity="0"/></linearGradient>
-        <linearGradient id="tonbytCoreRimGlint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".22"/><stop offset=".14" stopColor="#FFFFFF" stopOpacity=".98"/><stop offset=".72" stopColor="#DDF7FF" stopOpacity=".9"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".18"/></linearGradient>
+        <linearGradient id="tonbytCoreReflection" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".0"/><stop offset=".18" stopColor="#FFFFFF" stopOpacity=".24"/><stop offset=".38" stopColor="#E8FAFF" stopOpacity=".07"/><stop offset=".7" stopColor="#FFFFFF" stopOpacity=".025"/><stop offset="1" stopColor="#FFFFFF" stopOpacity="0"/></linearGradient>
+        <linearGradient id="tonbytCoreRimGlint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".12"/><stop offset=".14" stopColor="#FFFFFF" stopOpacity=".58"/><stop offset=".72" stopColor="#DDF7FF" stopOpacity=".48"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".10"/></linearGradient>
         <filter id="tonbytCoreGlassSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4"/></filter>
       </defs>
       <g clipPath="url(#tonbytCoreVesselClip)">
@@ -50,20 +50,20 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
         <path d={wave} fill="none" stroke="#3298F0" strokeWidth="12" strokeLinecap="round" opacity=".18" filter="url(#tonbytCoreGlassSoft)"/>
         <path d={shape} fill="url(#tonbytCoreEdgeShade)"/>
         {/* Broad, restrained studio reflection follows the vessel face rather than floating across it. */}
-        <path d="M86 74 C170 34 246 42 320 92 C368 125 408 164 454 207 C370 181 296 172 225 192 C167 207 123 183 86 145Z" fill="url(#tonbytCoreReflection)" opacity=".42"/>
-        <path d="M112 105 C145 137 174 160 207 178" fill="none" stroke="#FFFFFF" strokeOpacity=".16" strokeWidth="1.8" strokeLinecap="round"/>
-        <g className="tonbyt-core-bubbles" fill="none" stroke="#D9F4FF" strokeWidth="2" opacity=".48"><circle cx="150" cy="305" r="7"/><circle cx="218" cy="365" r="11"/><circle cx="340" cy="286" r="9"/><circle cx="463" cy="366" r="13"/><circle cx="535" cy="310" r="7"/><circle cx="300" cy="455" r="6"/><circle cx="382" cy="462" r="6"/></g>
+        <path d="M103 83 C151 55 207 58 258 87 C285 103 307 125 329 149 C274 125 226 117 181 127 C148 134 122 119 103 101Z" fill="url(#tonbytCoreReflection)" opacity=".22"/>
+        <path d="M125 101 C148 121 166 133 188 143" fill="none" stroke="#FFFFFF" strokeOpacity=".10" strokeWidth="1.2" strokeLinecap="round"/>
+        <g className="tonbyt-core-bubbles" fill="none" stroke="#D9F4FF" strokeWidth="1.5" opacity=".30"><circle cx="150" cy="305" r="7"/><circle cx="218" cy="365" r="11"/><circle cx="340" cy="286" r="9"/><circle cx="463" cy="366" r="13"/><circle cx="535" cy="310" r="7"/><circle cx="300" cy="455" r="6"/><circle cx="382" cy="462" r="6"/></g>
       </g>
       {/* Real glass thickness: dark outer bevel, refractive edge and a fine inner return highlight. */}
-      <path d={shape} fill="none" stroke="#061321" strokeOpacity=".78" strokeWidth="14" strokeLinejoin="round"/>
-      <path d={shape} fill="none" stroke="url(#tonbytCoreBevel)" strokeWidth="9" strokeLinejoin="round"/>
-      <path d={leftGlassEdge + " Z"} fill="none" stroke="#E8FAFF" strokeOpacity=".20" strokeWidth="2.2" strokeLinejoin="round"/>
-      <path d={leftHighlight} fill="none" stroke="url(#tonbytCoreEdgeLight)" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d={rightHighlight} fill="none" stroke="#FFFFFF" strokeOpacity=".62" strokeWidth="2.1" strokeLinecap="round"/>
-      <path d="M180 19 H501 C534 19 561 33 583 60" fill="none" stroke="url(#tonbytCoreRimGlint)" strokeWidth="4.2" strokeLinecap="round"/>
-      <path d="M31 139 C24 151 27 164 38 177 L291 483" fill="none" stroke="#FFFFFF" strokeOpacity=".16" strokeWidth="1.7" strokeLinecap="round"/>
-      <path d="M649 139 C656 151 653 164 642 177 L389 483" fill="none" stroke="#061321" strokeOpacity=".32" strokeWidth="2.2" strokeLinecap="round"/>
-      <path d="M310 513 Q340 523 370 513" fill="none" stroke="#EAFBFF" strokeOpacity=".72" strokeWidth="2.4" strokeLinecap="round"/>
+      <path d={shape} fill="none" stroke="#061321" strokeOpacity=".48" strokeWidth="7" strokeLinejoin="round"/>
+      <path d={shape} fill="none" stroke="url(#tonbytCoreBevel)" strokeWidth="4.5" strokeLinejoin="round"/>
+      <path d={leftGlassEdge + " Z"} fill="none" stroke="#E8FAFF" strokeOpacity=".12" strokeWidth="1.4" strokeLinejoin="round"/>
+      <path d={leftHighlight} fill="none" stroke="url(#tonbytCoreEdgeLight)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d={rightHighlight} fill="none" stroke="#FFFFFF" strokeOpacity=".30" strokeWidth="1.3" strokeLinecap="round"/>
+      <path d="M180 19 H501 C534 19 561 33 583 60" fill="none" stroke="url(#tonbytCoreRimGlint)" strokeWidth="2.4" strokeLinecap="round"/>
+      <path d="M31 139 C24 151 27 164 38 177 L291 483" fill="none" stroke="#FFFFFF" strokeOpacity=".09" strokeWidth="1.2" strokeLinecap="round"/>
+      <path d="M649 139 C656 151 653 164 642 177 L389 483" fill="none" stroke="#061321" strokeOpacity=".20" strokeWidth="1.5" strokeLinecap="round"/>
+      <path d="M310 513 Q340 523 370 513" fill="none" stroke="#EAFBFF" strokeOpacity=".38" strokeWidth="1.6" strokeLinecap="round"/>
     </svg>
     <span className="tonbyt-core-percentage">{progress.toFixed(2)}<small>%</small></span>
   </div>;
