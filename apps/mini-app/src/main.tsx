@@ -30,11 +30,11 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
     const animation = wave(host, {
       anchor: "bottom",
       fill: "#3298F0",
-      speed: 0,
+      speed: 0.001,
       segments: 36,
       waves: [
-        { amplitude: 0.16, frequency: 1.1, phase: 0.1, speed: 0 },
-        { amplitude: 0.045, frequency: 2.2, phase: 1.2, speed: 0 }
+        { amplitude: 0.16, frequency: 1.1, phase: 0.1, speed: 0.001 },
+        { amplitude: 0.045, frequency: 2.2, phase: 1.2, speed: 0.001 }
       ]
     });
     return () => animation.destroy();
