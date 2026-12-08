@@ -23,11 +23,14 @@ declare global {
 
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
-  const y = 300 - fill * 2.72;
+  // Reference-led TON/Gram vessel: broad rounded shoulders and a longer,
+  // softly radiused lower point. The 420×350 viewBox preserves the reference
+  // silhouette proportions instead of stretching a short diamond vertically.
+  const y = 326 - fill * 2.72;
   const wave = `M0 ${(y+2).toFixed(1)} C52 ${(y-17).toFixed(1)} 91 ${(y+17).toFixed(1)} 142 ${(y+1).toFixed(1)} C190 ${(y-19).toFixed(1)} 230 ${(y-17).toFixed(1)} 278 ${(y-1).toFixed(1)} C330 ${(y+17).toFixed(1)} 369 ${(y-16).toFixed(1)} 420 ${(y-3).toFixed(1)}`;
-  const shape = "M82 12 H338 C374 12 398 30 412 60 L417 78 C422 96 415 114 400 130 L250 292 C239 304 228 312 210 312 C192 312 181 304 170 292 L20 130 C5 114 -2 96 3 78 L8 60 C22 30 46 12 82 12 Z";
+  const shape = "M82 12 H338 C374 12 401 31 414 64 C425 91 416 116 397 138 L252 314 C240 329 228 338 210 338 C192 338 180 329 168 314 L23 138 C4 116 -5 91 6 64 C19 31 46 12 82 12 Z";
   return <div className="tonbyt-core-vessel" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
-    <svg className="tonbyt-core-vessel-svg" viewBox="0 0 420 324" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <svg className="tonbyt-core-vessel-svg" viewBox="0 0 420 350" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs>
         <clipPath id="tonbytCoreVesselClip"><path d={shape}/></clipPath>
         <linearGradient id="tonbytCoreGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#EAF8FF" stopOpacity=".22"/><stop offset=".28" stopColor="#6AAAD8" stopOpacity=".13"/><stop offset=".72" stopColor="#3298F0" stopOpacity=".10"/><stop offset="1" stopColor="#151E27" stopOpacity=".38"/></linearGradient>
@@ -38,7 +41,7 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
       </defs>
       <g clipPath="url(#tonbytCoreVesselClip)">
         <path d={shape} fill="url(#tonbytCoreGlass)"/>
-        <path d={wave + " L420 324 L0 324 Z"} fill="url(#tonbytCoreLiquid)"/>
+        <path d={wave + " L420 350 L0 350 Z"} fill="url(#tonbytCoreLiquid)"/>
         <path d={wave} fill="none" stroke="#B9F0FF" strokeWidth="7" strokeLinecap="round" className="tonbyt-core-liquid-wave"/>
         <path d={wave} fill="none" stroke="#3298F0" strokeWidth="18" strokeLinecap="round" opacity=".28" filter="url(#tonbytCoreGlow)"/>
         <g className="tonbyt-core-bubbles" fill="none" stroke="#D9F4FF" strokeWidth="2" opacity=".56"><circle cx="105" cy="190" r="5"/><circle cx="151" cy="224" r="8"/><circle cx="210" cy="177" r="6"/><circle cx="270" cy="225" r="9"/><circle cx="324" cy="187" r="5"/><circle cx="183" cy="274" r="4"/><circle cx="236" cy="280" r="4"/></g>
