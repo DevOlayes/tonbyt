@@ -924,10 +924,13 @@ function App() {
           )}
           {core && (
             <section className="participation-card core-card core-card--focus" id="core-tab" aria-labelledby="core-title">
-              <div className="core-focus-heading"><span className="eyebrow">TONBYT CORE</span><span className={"core-live-status " + (core.canCollect ? "is-ready" : core.cycle ? "is-active" : "is-idle")}>{core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE CYCLE" : "READY TO ACTIVATE"}</span></div>
-              <CoreGramLiquid progress={coreProgressPercent} level={core.level} />
-              <div className="core-cycle-countdown"><strong>{new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19)}</strong><span>Time to next cycle</span></div>
-              <div className="core-level-line"><span>CORE LEVEL</span><strong>{core.level}</strong><button type="button" aria-expanded={coreLevelsOpen} onClick={()=>setCoreLevelsOpen(value=>!value)}>{coreLevelsOpen ? "Hide levels" : "View levels"} <span>{coreLevelsOpen ? "⌃" : "⌄"}</span></button></div>
+              <div className="core-focus-heading">
+                <div className="core-heading-copy"><span className="eyebrow" id="core-title">TONBYT CORE</span><span className="core-level-label">{core.level} level</span></div>
+                <div className="core-heading-actions">
+                  <span className={"core-live-status " + (core.canCollect ? "is-ready" : core.cycle ? "is-active" : "is-idle")}>{core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE CYCLE" : "READY TO ACTIVATE"}</span>
+                  <button className="core-level-toggle" type="button" aria-expanded={coreLevelsOpen} onClick={()=>setCoreLevelsOpen(value=>!value)}>{coreLevelsOpen ? "Hide levels" : "View levels"} <span>{coreLevelsOpen ? "⌃" : "⌄"}</span></button>
+                </div>
+              </div>
               {coreLevelsOpen && <div className="core-level-menu">
                 {[
                   {name:"Starter",rate:380,requirement:"Onboarding + identity + first activation"},
@@ -938,11 +941,22 @@ function App() {
                   {name:"Legend / OG",rate:760,requirement:"1,000+ activated, verified direct referrals"}
                 ].map(level=><div className={"core-level-option " + (level.name===core.level ? "is-current" : "")} key={level.name}><span><strong>{level.name}</strong><small>{level.requirement}</small></span><b>{level.rate.toLocaleString()} <small>TONBYT / 8h</small></b></div>)}
               </div>}
-              <div className="core-earning-panel"><div className="core-coin-medallion" aria-hidden="true"><span className="core-coin-stack"><i/><i/><i/></span><img src="/brand/tonbyt-logo-blue.png" alt="" /></div><div className="core-earning-total"><span>TONBYT earned</span><strong>{core.accumulated.toLocaleString()}</strong><small>Keep checking in to earn more TONBYT</small></div></div>
-              <div className="core-cycle-meta"><span>{core.ratePerCycle.toLocaleString()} TONBYT / cycle</span><span>{core.cycle ? (core.canCollect ? "Cycle complete" : new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19) + " remaining") : "8-hour cycle"}</span></div>
-              <div className="core-progress-track"><span style={{width:coreProgressPercent+"%"}}/></div>
+              <CoreGramLiquid progress={coreProgressPercent} level={core.level} />
+              <div className="core-cycle-countdown">
+                <svg className="core-clock-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19.5"/><path d="M24 12.5v12h11"/></svg>
+                <div className="core-countdown-copy"><strong>{new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19)}</strong><span>Time to next cycle</span></div>
+              </div>
+              <div className="core-earning-panel">
+                <div className="core-coin-medallion" aria-hidden="true"><span className="core-coin-stack"><i/><i/><i/></span><img src="/brand/tonbyt-logo-blue.png" alt="" /></div>
+                <div className="core-earning-content">
+                  <div className="core-earning-heading"><span>TONBYT Earned</span><strong>{core.accumulated.toLocaleString()}</strong></div>
+                  <div className="core-progress-track" role="progressbar" aria-label="Current Core cycle progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(coreProgressPercent)}><span style={{width:coreProgressPercent+"%"}}/></div>
+                  <div className="core-earning-meta"><span>{core.ratePerCycle.toLocaleString()} TONBYT per cycle</span><span>{core.cycle ? (core.canCollect ? "Cycle complete" : "Cycle in progress") : "8-hour cycle"}</span></div>
+                </div>
+              </div>
+              <p className="core-encouragement">Keep checking in to earn more <strong>TONBYT!</strong></p>
               {core.canCollect ? <button className="primary-button core-action-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button core-action-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate Core"} <span>→</span></button> : <p className="core-running-note">Your reward remains safe until collection.</p>}
-            </section>
+            </section>  </section>
           )}
           {core && (
             <section className="participation-card" id="core-progress-tab" aria-labelledby="core-progress-title">
