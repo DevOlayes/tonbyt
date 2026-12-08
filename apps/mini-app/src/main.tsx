@@ -23,14 +23,13 @@ declare global {
 
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
-  // Reference-led TON/Gram vessel: narrower top span, defined upper bevels,
-  // controlled shoulder width and a compact rounded lower point. Keep the
-  // geometry inside the fixed 420×350 viewBox so it cannot stretch responsively.
-  const y = 326 - fill * 2.72;
-  const wave = `M0 ${(y+2).toFixed(1)} C52 ${(y-17).toFixed(1)} 91 ${(y+17).toFixed(1)} 142 ${(y+1).toFixed(1)} C190 ${(y-19).toFixed(1)} 230 ${(y-17).toFixed(1)} 278 ${(y-1).toFixed(1)} C330 ${(y+17).toFixed(1)} 369 ${(y-16).toFixed(1)} 420 ${(y-3).toFixed(1)}`;
-  const shape = "M92 12 H328 C360 12 386 29 402 57 L414 81 C424 103 416 126 399 147 L252 311 C240 325 228 333 210 333 C192 333 180 325 168 311 L21 147 C4 126 -4 103 6 81 L18 57 C34 29 60 12 92 12 Z";
+  // Rebuilt to the reference's compact, broad Gram silhouette: short flat crown,
+  // crisp bevelled shoulders, long diagonal sides and a softly rounded lower point.
+  const y = 514 - fill * 4.9;
+  const wave = `M0 ${(y+2).toFixed(1)} C78 ${(y-19).toFixed(1)} 133 ${(y+16).toFixed(1)} 211 ${(y+1).toFixed(1)} C289 ${(y-20).toFixed(1)} 351 ${(y-17).toFixed(1)} 426 ${(y-1).toFixed(1)} C505 ${(y+17).toFixed(1)} 604 ${(y-17).toFixed(1)} 680 ${(y-2).toFixed(1)}`;
+  const shape = "M150 12 H530 C565 12 592 28 610 57 L655 128 C670 151 665 173 648 196 L390 490 C372 512 355 522 340 522 C325 522 308 512 290 490 L32 196 C15 173 10 151 25 128 L70 57 C88 28 115 12 150 12 Z";
   return <div className="tonbyt-core-vessel" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
-    <svg className="tonbyt-core-vessel-svg" viewBox="0 0 420 350" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <svg className="tonbyt-core-vessel-svg" viewBox="0 0 680 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs>
         <clipPath id="tonbytCoreVesselClip"><path d={shape}/></clipPath>
         <linearGradient id="tonbytCoreGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#EAF8FF" stopOpacity=".22"/><stop offset=".28" stopColor="#6AAAD8" stopOpacity=".13"/><stop offset=".72" stopColor="#3298F0" stopOpacity=".10"/><stop offset="1" stopColor="#151E27" stopOpacity=".38"/></linearGradient>
@@ -41,15 +40,15 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
       </defs>
       <g clipPath="url(#tonbytCoreVesselClip)">
         <path d={shape} fill="url(#tonbytCoreGlass)"/>
-        <path d={wave + " L420 350 L0 350 Z"} fill="url(#tonbytCoreLiquid)"/>
-        <path d={wave} fill="none" stroke="#B9F0FF" strokeWidth="7" strokeLinecap="round" className="tonbyt-core-liquid-wave"/>
-        <path d={wave} fill="none" stroke="#3298F0" strokeWidth="18" strokeLinecap="round" opacity=".28" filter="url(#tonbytCoreGlow)"/>
-        <g className="tonbyt-core-bubbles" fill="none" stroke="#D9F4FF" strokeWidth="2" opacity=".56"><circle cx="105" cy="190" r="5"/><circle cx="151" cy="224" r="8"/><circle cx="210" cy="177" r="6"/><circle cx="270" cy="225" r="9"/><circle cx="324" cy="187" r="5"/><circle cx="183" cy="274" r="4"/><circle cx="236" cy="280" r="4"/></g>
+        <path d={wave + " L680 540 L0 540 Z"} fill="url(#tonbytCoreLiquid)"/>
+        <path d={wave} fill="none" stroke="#B9F0FF" strokeWidth="8" strokeLinecap="round" className="tonbyt-core-liquid-wave"/>
+        <path d={wave} fill="none" stroke="#3298F0" strokeWidth="20" strokeLinecap="round" opacity=".28" filter="url(#tonbytCoreGlow)"/>
+        <g className="tonbyt-core-bubbles" fill="none" stroke="#D9F4FF" strokeWidth="2.5" opacity=".56"><circle cx="150" cy="305" r="7"/><circle cx="218" cy="365" r="11"/><circle cx="340" cy="286" r="9"/><circle cx="463" cy="366" r="13"/><circle cx="535" cy="310" r="7"/><circle cx="300" cy="455" r="6"/><circle cx="382" cy="462" r="6/></g>
       </g>
-      <path d={shape} fill="none" stroke="url(#tonbytCoreRim)" strokeWidth="5.2" strokeLinejoin="round" filter="url(#tonbytCoreGlow)"/>
-      <path d="M82 16 H338 C370 19 393 37 407 67" fill="none" stroke="url(#tonbytCoreReflection)" strokeWidth="4" strokeLinecap="round"/>
-      <path d="M30 58 C44 36 60 20 83 15 C99 12 103 18 91 34 L47 91 C32 108 16 81 30 58Z" fill="#F4FBFF" fillOpacity=".68"/>
-      <path d="M338 17 C373 23 396 43 408 75" fill="none" stroke="#FFFFFF" strokeOpacity=".62" strokeWidth="2.8"/>
+      <path d={shape} fill="none" stroke="url(#tonbytCoreRim)" strokeWidth="6" strokeLinejoin="round" filter="url(#tonbytCoreGlow)"/>
+      <path d="M132 17 H548 C590 22 624 48 645 91" fill="none" stroke="url(#tonbytCoreReflection)" strokeWidth="5" strokeLinecap="round"/>
+      <path d="M79 64 C100 34 124 17 153 14 C174 12 181 21 166 42 L99 116 C77 140 58 93 79 64Z" fill="#F4FBFF" fillOpacity=".68"/>
+      <path d="M548 18 C592 27 624 56 646 103" fill="none" stroke="#FFFFFF" strokeOpacity=".62" strokeWidth="3.5"/>
     </svg>
     <span className="tonbyt-core-percentage">{progress.toFixed(2)}<small>%</small></span>
   </div>;
