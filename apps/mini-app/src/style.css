@@ -3729,3 +3729,134 @@ body { background: #151e27; }
 @media (prefers-reduced-motion:reduce) {
   .core-gram-cyma-host { transition:none; }
 }
+
+
+/* Premium TONBYT Core finish: dimensional glass, integrated liquid and aligned reward row. */
+.core-card--focus {
+  position:relative;
+  border:1px solid rgba(106,170,216,.34);
+  background:
+    radial-gradient(ellipse at 50% 27%,rgba(50,152,240,.22),transparent 48%),
+    linear-gradient(155deg,#202f3d 0%,#17232f 62%,#121d28 100%);
+  box-shadow:0 18px 44px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.10),inset 0 -18px 34px rgba(4,12,20,.18);
+}
+.core-emblem-wrap--liquid {
+  width:min(100%,320px);
+  filter:drop-shadow(0 16px 20px rgba(0,0,0,.30)) drop-shadow(0 0 16px rgba(50,152,240,.22));
+}
+.core-gram-liquid-mask {
+  inset:3.2% 3.2% 3.4%;
+  -webkit-clip-path:polygon(34.4% 6.9%,65.6% 6.9%,72% 9.2%,78% 13.8%,86.3% 17.7%,94.4% 30.9%,94.4% 37.1%,93.1% 42.3%,62.5% 86.3%,57.5% 90.9%,53.1% 92.4%,51.4% 93.1%,50% 93.3%,48.6% 93.1%,46.9% 92.4%,42.5% 90.9%,37.5% 86.3%,6.9% 42.3%,5.6% 37.1%,5.6% 30.9%,13.7% 17.7%,22% 13.8%,28% 9.2%);
+  clip-path:polygon(34.4% 6.9%,65.6% 6.9%,72% 9.2%,78% 13.8%,86.3% 17.7%,94.4% 30.9%,94.4% 37.1%,93.1% 42.3%,62.5% 86.3%,57.5% 90.9%,53.1% 92.4%,51.4% 93.1%,50% 93.3%,48.6% 93.1%,46.9% 92.4%,42.5% 90.9%,37.5% 86.3%,6.9% 42.3%,5.6% 37.1%,5.6% 30.9%,13.7% 17.7%,22% 13.8%,28% 9.2%);
+  background:linear-gradient(145deg,rgba(106,170,216,.13),rgba(9,35,55,.58));
+}
+.core-gram-cyma-host {
+  filter:saturate(1.12) drop-shadow(0 -4px 8px rgba(106,170,216,.35));
+}
+.core-emblem--liquid {
+  filter:drop-shadow(0 0 4px rgba(255,255,255,.36)) drop-shadow(0 0 13px rgba(50,152,240,.32));
+}
+.core-emblem--liquid path:first-of-type {
+  fill:rgba(17,39,57,.34);
+  stroke-width:2.6;
+}
+.core-emblem--liquid path:last-of-type {
+  stroke:#eaf7ff;
+  stroke-opacity:.72;
+  stroke-width:1.7;
+}
+.core-liquid-percentage {
+  top:38%;
+  font-size:clamp(29px,8vw,42px);
+  text-shadow:0 3px 14px rgba(3,16,28,.85),0 0 22px rgba(106,170,216,.35);
+}
+.core-cycle-countdown { margin:4px 0 12px; gap:5px; }
+.core-cycle-countdown strong {
+  font-size:clamp(32px,9vw,46px);
+  letter-spacing:1.5px;
+  text-shadow:0 3px 18px rgba(0,0,0,.34),0 0 16px rgba(50,152,240,.16);
+}
+.core-cycle-countdown span { font-size:12px; letter-spacing:.15px; }
+.core-earning-panel {
+  width:100%;
+  display:grid;
+  grid-template-columns:58px minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+  margin:3px 0 7px;
+  padding:12px 13px;
+  border:1px solid rgba(106,170,216,.35);
+  border-radius:17px;
+  background:linear-gradient(145deg,rgba(38,58,76,.92),rgba(21,34,47,.94));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 24px rgba(0,0,0,.16);
+}
+.core-coin-medallion {
+  position:relative;
+  width:54px;
+  height:54px;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(255,205,91,.7);
+  border-radius:50%;
+  background:radial-gradient(circle at 34% 25%,#fff2bd 0%,#e8b84c 32%,#98601b 74%,#4a321a 100%);
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.62),inset 0 -5px 8px rgba(77,39,5,.52),0 5px 13px rgba(0,0,0,.32),0 0 15px rgba(232,184,76,.18);
+}
+.core-coin-medallion::after {
+  content:"";
+  position:absolute;
+  inset:5px;
+  border:1px solid rgba(255,246,206,.64);
+  border-radius:50%;
+  pointer-events:none;
+}
+.core-coin-medallion img {
+  position:relative;
+  z-index:2;
+  width:26px;
+  height:26px;
+  object-fit:contain;
+  filter:drop-shadow(0 1px 2px rgba(50,35,10,.55));
+}
+.core-coin-stack { position:absolute; left:7px; bottom:-4px; width:40px; height:17px; z-index:1; }
+.core-coin-stack i {
+  position:absolute;
+  left:0;
+  width:39px;
+  height:11px;
+  border:1px solid #b47a25;
+  border-radius:50%;
+  background:linear-gradient(180deg,#ffe69a 0%,#e5ae39 48%,#9a641b 100%);
+  box-shadow:0 2px 0 #704615;
+}
+.core-coin-stack i:nth-child(1){bottom:0}
+.core-coin-stack i:nth-child(2){bottom:5px}
+.core-coin-stack i:nth-child(3){bottom:10px}
+.core-earning-total {
+  min-width:0;
+  justify-items:start;
+  gap:3px;
+  margin:0;
+  text-align:left;
+}
+.core-earning-total span { color:#b8cbd9; font-size:10px; font-weight:650; letter-spacing:.25px; }
+.core-earning-total strong { color:#f7fbff; font-size:clamp(22px,6.4vw,31px); line-height:1.05; letter-spacing:-.7px; font-variant-numeric:tabular-nums; }
+.core-earning-total small { margin:1px 0 0; color:#9eb5c7; font-size:9px; text-align:left; }
+.core-progress-track {
+  height:8px;
+  border:1px solid rgba(255,255,255,.08);
+  background:linear-gradient(90deg,#172b3b,#263d50);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.28);
+}
+.core-progress-track > span {
+  background:linear-gradient(90deg,#267cc1 0%,#3298f0 55%,#8bd2ff 100%);
+  box-shadow:0 0 12px rgba(50,152,240,.58),inset 0 1px 0 rgba(255,255,255,.35);
+}
+@media(max-width:380px) {
+  .core-earning-panel { grid-template-columns:48px minmax(0,1fr); gap:9px; padding:10px; }
+  .core-coin-medallion { width:46px; height:46px; }
+  .core-coin-medallion img { width:23px; height:23px; }
+  .core-earning-total strong { font-size:22px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .core-emblem--liquid,.core-gram-cyma-host { animation:none !important; }
+}
