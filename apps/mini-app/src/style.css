@@ -3541,13 +3541,11 @@ body { background: #151e27; }
 }
 .app-shell[data-active-tab="home"] .checkin-liquid-wave {
   position:absolute;
-  left:-50%;
-  width:200%;
+  left:-10%;
+  width:120%;
   height:24px;
   top:-13px;
   display:block;
-  width:120%;
-  left:-10%;
   background:inherit;
   border-radius:50%;
   pointer-events:none;
