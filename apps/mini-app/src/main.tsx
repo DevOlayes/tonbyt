@@ -830,9 +830,9 @@ function App() {
             {(referralData?.referrals??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="referrals" size={20}/><p className="participation-disclaimer">Your invited friends will appear here.</p></div>}
             <h3>Referral milestones</h3>
             {(referralData?.milestones??[]).map((m:any)=><div className={"participation-detail referral-milestone-row "+(m.claimed?"is-achieved":"")} key={m.count}><span><TonbytIcon name={m.claimed?"check":"referrals"} size={14}/>{m.count.toLocaleString()} qualified referrals {m.claimed?"· achieved":""}</span><strong>{m.tonbyt.toLocaleString()} TONBYT · {m.bytPoints.toLocaleString()} BYT Points</strong></div>)}
-            <h3>Weekly referral leaderboard</h3>
+            <h3>Weekly referral rank</h3>
             {(referralData?.weeklyLeaderboard??[]).slice(0,10).map((row:any)=><div className="participation-detail referral-leader-row" key={row.userId}><span>#{row.rank} · {row.name}</span><strong>{row.total} qualified</strong></div>)}
-            {(referralData?.weeklyLeaderboard??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="leaderboard" size={20}/><p className="participation-disclaimer">Leaderboard updates as referrals qualify.</p></div>}
+            {(referralData?.weeklyLeaderboard??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="leaderboard" size={20}/><p className="participation-disclaimer">Rank updates as referrals qualify.</p></div>}
           </section>
           <section className="participation-card" id="founders-tab" aria-labelledby="founders-title">
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="founders" size={19}/><div><p className="eyebrow">TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">Founders</h2></div></div><span className={"participation-status founders-campaign-status "+(foundersData?.campaign?.open?"is-open":"is-closed")}>{foundersData?.campaign?.open?"CAMPAIGN OPEN":"CAMPAIGN CLOSED"}</span></div>
@@ -896,13 +896,13 @@ function App() {
             </article>)}
           </section>
           <section className="participation-card" id="leaderboard-tab" aria-labelledby="leaderboard-title">
-            <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="leaderboard" size={19}/><div><p className="eyebrow">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Leaderboards</h2></div></div></div>
+            <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="leaderboard" size={19}/><div><p className="eyebrow">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Rank</h2></div></div></div>
             <h3>Weekly community engagement</h3>
             {leaderboards.community.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.activityCount} verified activities</span></div>)}
-            {leaderboards.community.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="referrals" size={21}/><p className="participation-disclaimer">Rankings appear as verified activity is recorded.</p></div>}
+            {leaderboards.community.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="referrals" size={21}/><p className="participation-disclaimer">Ranks appear as verified activity is recorded.</p></div>}
             <h3>Special challenge achievements</h3>
             {leaderboards.challenges.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.achievements} achievements</span></div>)}
-            {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="leaderboard" size={21}/><p className="participation-disclaimer">Challenge rankings appear as members complete campaigns.</p></div>}
+            {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="leaderboard" size={21}/><p className="participation-disclaimer">Challenge ranks appear as members complete campaigns.</p></div>}
           </section>
           {activeTab === "home" && homeSection === "core" && checkins && (
             <section className="participation-card checkin-card checkin-card--compact" id="checkin-tab" aria-labelledby="checkin-title">
@@ -1162,7 +1162,7 @@ function App() {
 
       {screen === "home" && user && (
         <nav className="main-tab-nav" aria-label="Main navigation">
-          {([["home","Home","home"],["tasks","Tasks","tasks"],["referrals","Referrals","referrals"],["leaderboard","Leaderboard","leaderboard"],["founders","Founders","founders"]] as const).map(([key,label,icon])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);setNotice("");setError("");}}><TonbytIcon name={icon} size={17}/><span>{label}</span></button>)}
+          {([["home","Home","home"],["tasks","Tasks","tasks"],["referrals","Referrals","referrals"],["leaderboard","Rank","leaderboard"],["founders","Founders","founders"]] as const).map(([key,label,icon])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);setNotice("");setError("");}}><TonbytIcon name={icon} size={17}/><span>{label}</span></button>)}
         </nav>
       )}
 
