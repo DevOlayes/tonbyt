@@ -26,7 +26,7 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
   const waterY = 14 + (210 * (1 - fill / 100));
   const surface = `M0 ${waterY.toFixed(2)} C54 ${(waterY-11).toFixed(2)} 91 ${(waterY+8).toFixed(2)} 140 ${waterY.toFixed(2)} C190 ${(waterY-11).toFixed(2)} 230 ${(waterY-11).toFixed(2)} 280 ${(waterY-2).toFixed(2)} C330 ${(waterY+8).toFixed(2)} 366 ${(waterY-10).toFixed(2)} 420 ${(waterY-3).toFixed(2)}`;
   const water = surface + " L420 270 L0 270 Z";
-  const silhouette = "M50 14 H370 C387 14 399 23 408 39 L414 58 C418 69 415 80 405 91 L250 242 C239 253 228 259 210 259 C192 259 181 253 170 242 L15 91 C5 80 2 69 6 58 L12 39 C21 23 33 14 50 14 Z";
+  const silhouette = "M80 14 H340 C374 14 396 29 408 55 L416 75 C422 91 416 108 403 122 L251 240 C239 250 228 257 210 257 C192 257 181 250 169 240 L17 122 C4 108 -2 91 4 75 L12 55 C24 29 46 14 80 14 Z";
   return (
     <div className="core-emblem-wrap core-emblem-wrap--liquid" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
       <svg className="core-emblem core-emblem--liquid" viewBox="0 0 420 324" preserveAspectRatio="none" aria-hidden="true">
@@ -49,7 +49,7 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
             </g>
           </g>
           <path d={silhouette} fill="none" stroke="url(#coreGlassRim)" strokeWidth="5.5" strokeLinejoin="round" filter="url(#coreGlassGlow)"/>
-          <path d="M50 18 H370 C385 18 396 26 404 41" fill="none" stroke="url(#coreTopGlint)" strokeWidth="3.6" strokeLinecap="round"/>
+          <path d="M80 18 H340 C370 22 392 39 404 68" fill="none" stroke="url(#coreTopGlint)" strokeWidth="3.6" strokeLinecap="round"/>
           <path d="M30 57 C43 38 58 23 81 17 C95 14 101 18 91 31 L47 76 C34 89 20 75 30 57Z" fill="#F1FAFF" fillOpacity=".62"/>
           <path d="M340 19 C369 25 389 43 402 67" fill="none" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="2.5"/>
           <path d="M28 96 L164 229 Q210 276 256 229 L392 96" fill="none" stroke="#FFFFFF" strokeOpacity=".075" strokeWidth="2"/>
