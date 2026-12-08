@@ -794,7 +794,7 @@ function App() {
                   const timerText = String(hours).padStart(2,"0") + ":" + String(minutes).padStart(2,"0") + ":" + String(seconds).padStart(2,"0");
                   return (
                     <button className={"primary-button checkin-compact-button" + (bonus ? " checkin-compact-button--gold" : "") + (checkins.canClaim ? " is-claimable" : " is-counting")} type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()} aria-label={checkins.canClaim ? "Claim +" + nextDay.tonbyt + " TBYT daily check-in reward" : "Next check-in available in " + timerText}>
-                      {!checkins.canClaim && <span className="checkin-liquid" style={{height: progress + "%"}} aria-hidden="true"/>}
+                      {!checkins.canClaim && <span className="checkin-liquid" style={{height: progress + "%"}} aria-hidden="true"><span className="checkin-liquid-wave checkin-liquid-wave--back"/><span className="checkin-liquid-wave checkin-liquid-wave--front"/></span>}
                       {checkins.canClaim ? (
                         <>
                           <span className="checkin-button-copy"><strong>+{nextDay.tonbyt} TBYT{bonus ? " + " + nextDay.bytPoints + " BP" : ""}</strong><small>Daily check-in reward available · Tap to claim</small></span>
