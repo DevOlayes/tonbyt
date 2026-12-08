@@ -4332,6 +4332,7 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .tonbyt-core-heading-copy,.tonbyt-core-heading-actions{display:flex;align-items:center;gap:7px;min-width:0}
 .tonbyt-core-kicker{color:#D9EAF6;font-size:10px;line-height:1.2;font-weight:850;letter-spacing:1.5px;white-space:nowrap}
 .tonbyt-core-level-label{color:#AFC3D2;font-size:11px;white-space:nowrap}
+.tonbyt-core-boost-pill{display:inline-flex;align-items:center;justify-content:center;padding:4px 9px;border:1px solid rgba(140,207,244,.38);border-radius:999px;background:linear-gradient(135deg,rgba(50,152,240,.2),rgba(140,207,244,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 12px rgba(50,152,240,.12);color:#A9DFFF;font-size:10px;font-weight:800;letter-spacing:.1px;line-height:1;white-space:nowrap}
 .tonbyt-core-status{padding:5px 9px;border:1px solid rgba(106,170,216,.35);border-radius:999px;background:rgba(50,152,240,.09);color:#9BC9E8;font-size:8px;font-weight:800;letter-spacing:.8px;white-space:nowrap}
 .tonbyt-core-level-toggle{border:0;padding:4px 0;background:transparent;color:#8FC6EA;font-size:10px;font-weight:700;white-space:nowrap}
 .tonbyt-core-level-menu{display:grid;gap:6px;margin:0 0 10px;padding:9px;border:1px solid rgba(106,170,216,.3);border-radius:14px;background:rgba(19,34,49,.94)}
