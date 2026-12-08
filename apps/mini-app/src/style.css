@@ -3379,3 +3379,122 @@ body { background: #151e27; }
   .app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day small,
   .app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day em { font-size:6px; }
 }
+
+
+/* Daily check-in refinement: bonus-day priority, calm centered cooldown, and a rising liquid vessel. */
+.app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day.checkin-day--bonus,
+.app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day.checkin-day--bonus.current,
+.app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day.checkin-day--bonus.completed {
+  border:1px solid rgba(246,212,124,.9);
+  background:linear-gradient(155deg,#80652d 0%,#5c451f 58%,#423116 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,230,160,.18),inset 0 0 15px rgba(255,215,125,.1),0 2px 10px rgba(205,159,58,.16);
+}
+.app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day.checkin-day--bonus .checkin-day-label,
+.app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day.checkin-day--bonus strong,
+.app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day.checkin-day--bonus small,
+.app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day.checkin-day--bonus em { color:#ffe6a4; }
+.app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day.checkin-day--bonus em { font-weight:800; }
+
+.app-shell[data-active-tab="home"] .checkin-compact-button {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  justify-content:center;
+  text-align:center;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button.is-counting {
+  cursor:default;
+  border-color:rgba(106,170,216,.48);
+  background:linear-gradient(115deg,#173b57,#1d4e70 52%,#173b57);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 18px rgba(25,116,190,.16);
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button--gold.is-counting {
+  border-color:rgba(246,212,124,.76);
+  background:linear-gradient(115deg,#463619,#6b5122 52%,#463619);
+  box-shadow:inset 0 1px 0 rgba(255,240,190,.15),0 5px 18px rgba(180,133,42,.17);
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button .checkin-liquid {
+  position:absolute;
+  z-index:0;
+  left:0;
+  right:0;
+  bottom:0;
+  top:auto;
+  width:100% !important;
+  max-width:none;
+  min-height:0;
+  border-radius:0;
+  overflow:hidden;
+  background:linear-gradient(180deg,rgba(80,181,244,.64) 0%,rgba(34,132,194,.82) 48%,rgba(18,91,145,.96) 100%);
+  transition:height 1s linear;
+  box-shadow:inset 0 1px 0 rgba(206,240,255,.18);
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button--gold .checkin-liquid {
+  background:linear-gradient(180deg,rgba(255,225,145,.72) 0%,rgba(218,169,68,.88) 48%,rgba(151,105,30,.98) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,246,211,.25);
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button .checkin-liquid::before {
+  content:"";
+  position:absolute;
+  left:-55%;
+  top:-9px;
+  width:210%;
+  height:17px;
+  border-radius:46% 54% 0 0 / 65% 72% 0 0;
+  background:rgba(190,235,255,.76);
+  filter:drop-shadow(0 -2px 4px rgba(185,230,255,.28));
+  animation:checkin-surface-flow 4.2s linear infinite;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button .checkin-liquid::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background-image:radial-gradient(ellipse at 18% 78%,rgba(226,248,255,.28) 0 1px,transparent 2px),radial-gradient(ellipse at 73% 62%,rgba(226,248,255,.2) 0 1.5px,transparent 2.5px),radial-gradient(ellipse at 48% 38%,rgba(226,248,255,.17) 0 1px,transparent 2px);
+  background-size:74px 42px,96px 54px,61px 38px;
+  animation:checkin-liquid-drift 7s linear infinite;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button--gold .checkin-liquid::before {
+  background:rgba(255,239,190,.88);
+  filter:drop-shadow(0 -2px 4px rgba(255,226,150,.3));
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button--gold .checkin-liquid::after {
+  background-image:radial-gradient(ellipse at 18% 78%,rgba(255,248,219,.3) 0 1px,transparent 2px),radial-gradient(ellipse at 73% 62%,rgba(255,248,219,.23) 0 1.5px,transparent 2.5px),radial-gradient(ellipse at 48% 38%,rgba(255,248,219,.18) 0 1px,transparent 2px);
+}
+.app-shell[data-active-tab="home"] .checkin-button-copy { z-index:2; }
+.app-shell[data-active-tab="home"] .checkin-button-copy--countdown {
+  width:100%;
+  flex:0 1 auto;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  gap:3px;
+}
+.app-shell[data-active-tab="home"] .checkin-button-copy--countdown strong {
+  width:100%;
+  color:#fff;
+  font-size:19px;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:1.4px;
+  line-height:1.1;
+  text-align:center;
+  text-shadow:0 1px 5px rgba(0,0,0,.22);
+}
+.app-shell[data-active-tab="home"] .checkin-button-copy--countdown small {
+  width:100%;
+  color:rgba(255,255,255,.9);
+  text-align:center;
+}
+.app-shell[data-active-tab="home"] .checkin-compact-button.is-counting .checkin-button-action { display:none; }
+@keyframes checkin-surface-flow {
+  0% { transform:translateX(0) translateY(0) rotate(0deg); }
+  50% { transform:translateX(24%) translateY(2px) rotate(1.2deg); }
+  100% { transform:translateX(48%) translateY(0) rotate(0deg); }
+}
+@keyframes checkin-liquid-drift {
+  from { background-position:0 0,0 0,0 0; }
+  to { background-position:74px -18px,-96px -24px,61px -12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .app-shell[data-active-tab="home"] .checkin-compact-button .checkin-liquid::before,
+  .app-shell[data-active-tab="home"] .checkin-compact-button .checkin-liquid::after { animation:none !important; }
+}
