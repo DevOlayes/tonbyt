@@ -4531,3 +4531,27 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .app-shell[data-active-tab="home"] .tonbyt-level-meter-footnote{display:none}
 }
 @media(prefers-reduced-motion:reduce){.tonbyt-level-signal>span{transition:none}}
+
+
+/* Keep the level meter alongside—not above or below—the Gram vessel. */
+.tonbyt-core-visual-row{display:grid;grid-template-columns:minmax(104px,.34fr) minmax(0,1fr);align-items:center;gap:9px;width:100%;min-width:0;margin:2px 0 9px}
+.tonbyt-core-visual-row>.tonbyt-level-meter{align-self:center;width:100%;min-width:0;margin:0;padding:9px 8px 8px}
+.tonbyt-core-visual-row>.tonbyt-core-vessel{width:100%;max-width:390px;min-width:0;margin:0 auto;justify-self:center}
+.tonbyt-core-visual-row .tonbyt-level-meter-summary{align-items:flex-start;gap:3px;flex-direction:column;margin-bottom:8px}
+.tonbyt-core-visual-row .tonbyt-level-meter-summary strong{font-size:12px}
+.tonbyt-core-visual-row .tonbyt-level-meter-percent{font-size:13px}
+.tonbyt-core-visual-row .tonbyt-level-meter-body{grid-template-columns:9px minmax(0,1fr);gap:6px}
+.tonbyt-core-visual-row .tonbyt-level-signal{min-height:150px}
+.tonbyt-core-visual-row .tonbyt-level-requirements{gap:8px}
+.tonbyt-core-visual-row .tonbyt-level-requirement{align-items:flex-start;flex-direction:column;gap:2px;padding:3px 0}
+.tonbyt-core-visual-row .tonbyt-level-requirement-copy strong{white-space:normal;font-size:9px;line-height:1.2}
+.tonbyt-core-visual-row .tonbyt-level-requirement-copy small{font-size:8px}
+.tonbyt-core-visual-row .tonbyt-level-requirement-state{font-size:8px}
+.tonbyt-core-visual-row .tonbyt-level-meter-footnote{font-size:7px;line-height:1.25}
+@media(max-width:360px){
+ .tonbyt-core-visual-row{grid-template-columns:minmax(94px,.36fr) minmax(0,1fr);gap:6px}
+ .tonbyt-core-visual-row>.tonbyt-level-meter{padding:7px 6px}
+ .tonbyt-core-visual-row .tonbyt-level-signal{min-height:130px}
+ .tonbyt-core-visual-row .tonbyt-level-requirement-copy strong{font-size:8px}
+ .tonbyt-core-visual-row .tonbyt-level-requirement-copy small{font-size:7px}
+}
