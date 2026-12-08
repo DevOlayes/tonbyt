@@ -988,45 +988,48 @@ function App() {
               {name:"Master",checks:60,tasks:60,referrals:25,requirement:"60 verified check-ins, 60 qualifying tasks and 25 verified direct referrals.",benefit:"Access to premium community campaigns and special missions."},
               {name:"Legend / OG",checks:0,tasks:0,referrals:1000,requirement:"1,000 activated, verified direct referrals.",benefit:"Ambassador status, exclusive campaigns, priority access and a badge."}
             ];
-            const currentIndex=Math.max(0,levels.findIndex(level=>level.name===core.level));
-            const nextIndex=Math.min(levels.length-1,currentIndex+1);
+            const matchedLevelIndex=levels.findIndex(level=>level.name===core.level);
+            const currentIndex=matchedLevelIndex<0?0:matchedLevelIndex;
+            const targetIndex=Math.min(levels.length-1,currentIndex+1);
             const current=levels[currentIndex];
-            const next=levels[nextIndex];
+            const target=levels[targetIndex];
             const checkins=core.progress?.checkins??0;
             const tasks=core.progress?.qualifyingTasks??0;
             const referrals=core.progress?.verifiedDirectReferrals??0;
-            const requirements=nextIndex===5?[{label:"Activated, verified direct referrals",current:referrals,target:1000}]:[
-              ...(next.checks?[{label:"Verified check-ins",current:checkins,target:next.checks}]:[]),
-              ...(next.tasks?[{label:"Qualifying tasks",current:tasks,target:next.tasks}]:[]),
-              ...(next.referrals?[{label:"Verified direct referrals",current:referrals,target:next.referrals}]:[])
+            const requirements=targetIndex===5?[{label:"Activated, verified direct referrals",current:referrals,target:1000}]:[
+              ...(target.checks?[{label:"Verified check-ins",current:checkins,target:target.checks}]:[]),
+              ...(target.tasks?[{label:"Qualifying tasks",current:tasks,target:target.tasks}]:[]),
+              ...(target.referrals?[{label:"Verified direct referrals",current:referrals,target:target.referrals}]:[])
             ];
             const percent=requirements.length?Math.round(requirements.reduce((sum,item)=>sum+Math.min(100,item.current/item.target*100),0)/requirements.length):100;
             return <section className="tonbyt-boosters-panel" aria-label="Level progression">
               <div className="tonbyt-booster-level-head">
-                <div><span>CURRENT LEVEL</span><strong>{current.name} <i>ACTIVE</i></strong></div>
-                <div className="tonbyt-booster-next"><span>NEXT LEVEL</span><strong>{nextIndex===currentIndex? "MAX LEVEL":next.name}</strong></div>
+                <div><span>YOUR CURRENT LEVEL</span><strong>{current.name} <i>ACTIVE</i></strong></div>
+                <div className="tonbyt-booster-next"><span>YOUR TARGET LEVEL</span><strong>{targetIndex===currentIndex? "ALL LEVELS COMPLETED":target.name}</strong></div>
               </div>
-              {nextIndex!==currentIndex&&<>
-                <div className="tonbyt-booster-progress-meta"><span>Progress to {next.name}</span><b>{percent}%</b></div>
-                <div className="tonbyt-booster-progress" role="progressbar" aria-label={"Progress towards "+next.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:percent+"%"}}/></div>
+              {targetIndex!==currentIndex&&<>
+                <div className="tonbyt-booster-action"><strong>YOUR MISSION: REACH {target.name.toUpperCase()}</strong><span>Complete these requirements to unlock {target.name}.</span></div>
+                <div className="tonbyt-booster-progress-meta"><span>Progress towards {target.name}</span><b>{percent}%</b></div>
+                <div className="tonbyt-booster-progress" role="progressbar" aria-label={"Progress towards "+target.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:percent+"%"}}/></div>
                 <div className="tonbyt-booster-requirements">{requirements.map(item=><div key={item.label}><span>{item.label}</span><b>{Math.min(item.current,item.target).toLocaleString()} / {item.target.toLocaleString()}</b></div>)}</div>
               </>}
               <div className="tonbyt-booster-level-list">
                 {levels.map((level,index)=>{
-                  const achieved=index<=currentIndex;
-                  const active=index===nextIndex&&nextIndex!==currentIndex;
-                  const locked=index>nextIndex;
+                  const achieved=index<currentIndex;
+                  const isCurrent=index===currentIndex;
+                  const isTarget=index===targetIndex&&targetIndex!==currentIndex;
+                  const locked=index>targetIndex;
                   const progressItems=[...(level.checks?[checkins/level.checks]:[]),...(level.tasks?[tasks/level.tasks]:[]),...(level.referrals?[referrals/level.referrals]:[])];
                   const levelPercent=progressItems.length?Math.round(progressItems.reduce((sum,value)=>sum+Math.min(1,value),0)/progressItems.length*100):100;
-                  return <article key={level.name} className={"tonbyt-booster-level "+(achieved?"is-achieved":active?"is-next":"is-locked")}>
-                    <div className="tonbyt-booster-level-title"><span className="tonbyt-booster-state">{achieved?"✓":locked?"🔒":Math.min(100,levelPercent)+"%"}</span><strong>{level.name}</strong><small>{achieved?"Criteria achieved":active?"NEXT LEVEL":"Locked"}</small></div>
-                    <p>{level.requirement}</p>
+                  return <article key={level.name} className={"tonbyt-booster-level "+(achieved?"is-achieved":isCurrent?"is-current":isTarget?"is-target":"is-locked")}>
+                    <div className="tonbyt-booster-level-title"><span className="tonbyt-booster-state">{achieved?"✓":locked?"🔒":isCurrent?"●":Math.min(100,levelPercent)+"%"}</span><strong>{level.name}</strong><small>{achieved?"COMPLETED":isCurrent?"ACTIVE":isTarget?"YOUR TARGET":"LOCKED"}</small></div>
+                    <p>{isTarget?"MISSION: "+level.requirement:level.requirement}</p>
                     <div className="tonbyt-booster-benefit"><span>LEVEL BENEFIT</span>{level.benefit}</div>
-                    {active&&<div className="tonbyt-booster-mini-progress"><span style={{width:levelPercent+"%"}}/></div>}
+                    {isTarget&&<div className="tonbyt-booster-mini-progress"><span style={{width:levelPercent+"%"}}/></div>}
                   </article>;
                 })}
               </div>
-              <p className="tonbyt-level-meter-footnote">Only verified activity counts towards level progression. Levels unlock in sequence.</p>
+              <p className="tonbyt-level-meter-footnote">Complete the target mission to unlock the next level. Only verified activity counts.</p>
             </section>;
           })()}
           {core && (
