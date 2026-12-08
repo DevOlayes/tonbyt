@@ -403,13 +403,15 @@ function App() {
         if (!auth.ok || !authData.token || !authData.user) {
           throw new Error(authData.error ?? "We couldn't verify your Telegram account.");
         }
-        sessionStorage.setItem("tonbyt_session", authData.token);\n        tonbytStartupStage = "telegram_auth_succeeded";
+        sessionStorage.setItem("tonbyt_session", authData.token);
+        tonbytStartupStage = "telegram_auth_succeeded";
 
         // Read the canonical profile after authentication so the app always
         // renders the latest server-side onboarding and profile state.
         const profile = await request("/api/me");
         if (!profile.user) throw new Error("We couldn't load your TONBYT profile.");
-        setUser(profile.user);\n        tonbytStartupStage = "profile_loaded";
+        setUser(profile.user);
+        tonbytStartupStage = "profile_loaded";
         const telegramProfileName = [profile.user.first_name, profile.user.last_name].filter(Boolean).join(" ").trim().slice(0, 40);
         setName(profile.user.display_name || (telegramProfileName.length >= 2 ? telegramProfileName : "Telegram member"));
         // Resolve only the data required to choose the first real screen before
@@ -420,7 +422,8 @@ function App() {
           setIdentity(identityResult.identity ?? null);
           eligibleByEstimate = identityResult.identity?.eligibility?.status === "eligible_by_estimate";
         } catch { setIdentity(null); }
-        setScreen(profile.user.onboarding_completed_at ? "home" : eligibleByEstimate ? "onboarding" : "eligibility");\n        tonbytStartupStage = "first_screen_selected";
+        setScreen(profile.user.onboarding_completed_at ? "home" : eligibleByEstimate ? "onboarding" : "eligibility");
+        tonbytStartupStage = "first_screen_selected";
 
         // Load the remaining dashboard data in parallel so it never holds the
         // first screen behind a long chain of unrelated API requests.
@@ -453,8 +456,12 @@ function App() {
             setIdentityHistory(result.history ?? []);
             try { const consent = await request("/api/identity/share-consent"); setShareConsent(consent.consent?.active ?? false); } catch { setShareConsent(false); }
           }).catch(() => { setIdentityHistory([]); setShareConsent(false); })
-        ]);
+        ]).then(() => { tonbytStartupStage = "dashboard_data_loaded"; }).catch(cause => {
+          reportTonbytClientDiagnostic({ kind: "dashboard_hydration_error", message: cause instanceof Error ? cause.message : "Dashboard hydration failed", stack: cause instanceof Error ? cause.stack : "" });
+        });
       } catch (cause) {
+        tonbytStartupStage = "startup_caught_error";
+        reportTonbytClientDiagnostic({ kind: "startup_error", message: cause instanceof Error ? cause.message : "Startup failed", stack: cause instanceof Error ? cause.stack : "" });
         setScreen("error");
         setError(cause instanceof Error ? cause.message : "Unable to connect to TONBYT.");
       }
