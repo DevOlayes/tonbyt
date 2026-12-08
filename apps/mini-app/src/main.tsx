@@ -149,6 +149,7 @@ function App() {
   const [boxBusy,setBoxBusy]=useState(false);
   const [boxNotice,setBoxNotice]=useState("");
   const [activeTab,setActiveTab]=useState("home");
+  const [coreLevelsOpen,setCoreLevelsOpen]=useState(false);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -660,11 +661,6 @@ function App() {
 
       {screen === "home" && user && (
         <>
-          <section className="home-intro" id="home-tab">
-            <p className="eyebrow">YOUR TONBYT SPACE</p>
-            <h1>Good to have you<br />here, {displayName.split(" ")[0]}.</h1>
-            <p className="supporting-copy">Discover your identity, activate Core and earn rewards.</p>
-          </section>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
           {error && <div className="home-error-banner" role="alert">{error}</div>}
           <section className="participation-card" id="referrals-tab" aria-labelledby="referrals-title">
@@ -757,36 +753,58 @@ function App() {
             {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="leaderboard" size={21}/><p className="participation-disclaimer">Challenge rankings appear as members complete campaigns.</p></div>}
           </section>
           {checkins && (
-            <section className="participation-card checkin-card" id="checkin-tab" aria-labelledby="checkin-title">
-              <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="check" size={19}/><div><p className="eyebrow">DAILY ENGAGEMENT</p><h2 id="checkin-title">Daily check-in</h2></div></div><span className="participation-status">{checkins.currentStreak} DAY STREAK</span></div>
-              <div className="checkin-rewards-strip">
-                {checkins.schedule.map((day) => (
-                  <div className={"checkin-day " + day.status} key={day.day} aria-label={"Day " + day.day + ": " + day.tonbyt + " TONBYT" + (day.bytPoints ? " and " + day.bytPoints + " BYT Points" : "")}>
-                    <span className="checkin-day-label">{day.status === "completed" ? <TonbytIcon name="check" size={12}/> : null} DAY {day.day}</span><strong>{day.tonbyt}</strong><small>TONBYT</small>{day.bytPoints > 0 && <em>+{day.bytPoints} BP</em>}
-                  </div>
-                ))}
+            <section className="participation-card checkin-card checkin-card--compact" id="checkin-tab" aria-labelledby="checkin-title">
+              <div className="checkin-compact-heading"><h2 id="checkin-title">Daily check-in</h2><span>{checkins.currentStreak} day streak</span></div>
+              <div className="checkin-compact-body">
+                <div className="checkin-rewards-strip">
+                  {checkins.schedule.map((day) => (
+                    <div className={"checkin-day " + day.status} key={day.day} aria-label={"Day " + day.day + ": " + day.tonbyt + " TONBYT" + (day.bytPoints ? " and " + day.bytPoints + " BYT Points" : "")}>
+                      <span className="checkin-day-label">{day.status === "completed" ? <TonbytIcon name="check" size={11}/> : null} {day.day}</span>
+                    </div>
+                  ))}
+                </div>
+                <button className="primary-button checkin-compact-button" type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()}>{checkinBusy ? "…" : checkins.canClaim ? "Check in" : "Done"} <span>{checkins.canClaim ? "→" : "✓"}</span></button>
               </div>
-              <div className="participation-detail"><span>Current streak</span><strong>{checkins.currentStreak} days</strong></div>
-              <div className="participation-detail"><span>Grace days available</span><strong>{checkins.graceDaysAvailable} / 1</strong></div>
-              <div className="participation-detail"><span>Successful check-ins toward next grace day</span><strong>{checkins.successesSinceGrace} / 7</strong></div>
-              {checkins.nextMilestone && <p className="participation-disclaimer">Next streak milestone: Day {checkins.nextMilestone}. Milestone rewards are additional to the seven-day schedule.</p>}
-              <button className="primary-button" type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()}>{checkinBusy ? "Checking in…" : checkins.canClaim ? "Claim today's check-in" : "Today's check-in complete"} <span>{checkins.canClaim ? "→" : "✓"}</span></button>
-              <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Check-in rules</summary><p>One check-in per UTC calendar day. A grace day protects one missed day but does not pay its reward. Two or more consecutive missed days reset the streak.</p></details>
             </section>
           )}
           {core && (
-            <section className="participation-card core-card" id="core-tab" aria-labelledby="core-title">
-              <div className="participation-card-heading"><div><p className="eyebrow">TONBYT CORE</p><h2 id="core-title">Your earning cycle</h2></div><span className="participation-status">{core.cycle?.status === "ready" || core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE" : "STARTER"}</span></div>
-              <div className="core-vessel" role="img" aria-label={core.cycle ? Math.round((core.progressSeconds / core.cycleDurationSeconds) * 100) + " percent cycle progress" : "TONBYT Core vessel"}>
-                <TonbytFeatureArt variant="core" />
-                <div className="core-vessel-liquid" style={{ height: coreProgressPercent + "%" }} />
+            <section className="participation-card core-card core-card--focus" id="core-tab" aria-labelledby="core-title">
+              <div className="core-focus-heading"><span className="eyebrow">TONBYT CORE</span><span className={"core-live-status " + (core.canCollect ? "is-ready" : core.cycle ? "is-active" : "is-idle")}>{core.canCollect ? "READY TO COLLECT" : core.cycle ? "ACTIVE CYCLE" : "READY TO ACTIVATE"}</span></div>
+              <div className="core-emblem-wrap" role="img" aria-label={"TONBYT Core, " + core.level + " level"}>
+                <svg className="core-emblem" viewBox="0 0 240 260" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="coreDiamondFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8bd8ff"/><stop offset=".48" stopColor="#3298f0"/><stop offset="1" stopColor="#15518f"/></linearGradient>
+                    <linearGradient id="coreDiamondEdge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d4f2ff"/><stop offset="1" stopColor="#3298f0"/></linearGradient>
+                    <filter id="coreDiamondGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="8" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                  </defs>
+                  <path className="core-emblem-halo" d="M120 8 225 104 120 252 15 104Z" fill="#3298f0" opacity=".12"/>
+                  <path className="core-emblem-outline" d="M120 18 211 103 120 238 29 103Z" fill="url(#coreDiamondFill)" stroke="url(#coreDiamondEdge)" strokeWidth="3" filter="url(#coreDiamondGlow)"/>
+                  <path d="M120 18 120 238 29 103Z" fill="#a8e2ff" opacity=".2"/>
+                  <path d="M120 18 211 103 120 103Z" fill="#e4f7ff" opacity=".23"/>
+                  <path d="M29 103 120 103 120 238Z" fill="#0b4c88" opacity=".24"/>
+                  <path d="M211 103 120 103 120 238Z" fill="#062e59" opacity=".3"/>
+                  <path className="core-emblem-inner" d="M120 78 157 112 120 177 83 112Z" fill="#102f4c" stroke="#bce9ff" strokeOpacity=".9" strokeWidth="2"/>
+                  <path d="M120 91 142 112 120 151 98 112Z" fill="#3298f0"/>
+                  <path d="M120 91V151" stroke="#d9f3ff" strokeWidth="3" strokeLinecap="round" opacity=".9"/>
+                </svg>
+                <span className="core-emblem-spark core-emblem-spark--one"/>
+                <span className="core-emblem-spark core-emblem-spark--two"/>
               </div>
-              <div className="participation-tenure"><span className="participation-metric">{core.accumulated.toLocaleString()}</span><span className="participation-metric-label">TONBYT accumulated</span></div>
-              <div className="participation-detail"><span>Core level</span><strong>{core.level}</strong></div>
-              <div className="participation-detail"><span>Reward per 8-hour cycle</span><strong>{core.ratePerCycle.toLocaleString()} TONBYT</strong></div>
-              {core.cycle && <div className="participation-detail"><span>{core.canCollect ? "Cycle complete" : "Time remaining"}</span><strong>{core.canCollect ? "Ready to collect" : new Date(coreRemainingSeconds * 1000).toISOString().slice(11, 19)}</strong></div>}
-              {!core.cycle && <p className="participation-disclaimer">Activate Core to start your 8-hour earning cycle.</p>}
-              {core.canCollect ? <button className="primary-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate TONBYT Core"} <span>→</span></button> : <p className="participation-disclaimer">Your reward stays ready until you collect it.</p>}
+              <div className="core-level-line"><span>CORE LEVEL</span><strong>{core.level}</strong><button type="button" aria-expanded={coreLevelsOpen} onClick={()=>setCoreLevelsOpen(value=>!value)}>{coreLevelsOpen ? "Hide levels" : "View levels"} <span>{coreLevelsOpen ? "⌃" : "⌄"}</span></button></div>
+              {coreLevelsOpen && <div className="core-level-menu">
+                {[
+                  {name:"Starter",rate:380,requirement:"Onboarding + identity + first activation"},
+                  {name:"Active",rate:428,requirement:"7 check-ins + 5 qualifying tasks"},
+                  {name:"Advanced",rate:475,requirement:"14 check-ins + 15 tasks + 3 referrals"},
+                  {name:"Elite",rate:546,requirement:"30 check-ins + 30 tasks + 10 referrals"},
+                  {name:"Master",rate:618,requirement:"60 check-ins + 60 tasks + 25 referrals"},
+                  {name:"Legend / OG",rate:760,requirement:"1,000+ activated, verified direct referrals"}
+                ].map(level=><div className={"core-level-option " + (level.name===core.level ? "is-current" : "")} key={level.name}><span><strong>{level.name}</strong><small>{level.requirement}</small></span><b>{level.rate.toLocaleString()} <small>TONBYT / 8h</small></b></div>)}
+              </div>}
+              <div className="core-earning-total"><strong>{core.accumulated.toLocaleString()}</strong><span>TONBYT accumulated</span></div>
+              <div className="core-cycle-meta"><span>{core.ratePerCycle.toLocaleString()} TONBYT / cycle</span><span>{core.cycle ? (core.canCollect ? "Cycle complete" : new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19) + " left") : "8-hour cycle"}</span></div>
+              <div className="core-progress-track"><span style={{width:coreProgressPercent+"%"}}/></div>
+              {core.canCollect ? <button className="primary-button core-action-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button core-action-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate Core"} <span>→</span></button> : <p className="core-running-note">Your reward remains safe until collection.</p>}
             </section>
           )}
           {core && (
