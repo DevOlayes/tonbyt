@@ -36,7 +36,7 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
         <clipPath id="tonbytCoreVesselClip"><path d={shape}/></clipPath>
         <clipPath id="tonbytCoreLiquidClip"><path d={wave + " L680 540 L0 540 Z"}/></clipPath>
         <linearGradient id="tonbytCoreLiquid" x1="0" y1="0" x2=".16" y2="1"><stop offset="0" stopColor="#A6E9FF"/><stop offset=".1" stopColor="#65C8F2"/><stop offset=".43" stopColor="#3298F0"/><stop offset=".82" stopColor="#247FCB"/><stop offset="1" stopColor="#33C187" stopOpacity=".82"/></linearGradient>
-        <linearGradient id="tonbytCoreShimmer" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity="0"/><stop offset=".42" stopColor="#DDF8FF" stopOpacity=".025"/><stop offset=".5" stopColor="#FFFFFF" stopOpacity=".22"/><stop offset=".58" stopColor="#DDF8FF" stopOpacity=".035"/><stop offset="1" stopColor="#FFFFFF" stopOpacity="0"/></linearGradient>
+        <linearGradient id="tonbytCoreShimmer" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="680" y2="0"><stop offset="0" stopColor="#FFFFFF" stopOpacity="0"/><stop offset=".38" stopColor="#DDF8FF" stopOpacity=".08"/><stop offset=".5" stopColor="#FFFFFF" stopOpacity=".52"/><stop offset=".62" stopColor="#DDF8FF" stopOpacity=".09"/><stop offset="1" stopColor="#FFFFFF" stopOpacity="0"/></linearGradient>
         <linearGradient id="tonbytCoreGlassDepth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".10"/><stop offset=".18" stopColor="#BCEBFF" stopOpacity=".045"/><stop offset=".5" stopColor="#3298F0" stopOpacity=".01"/><stop offset=".82" stopColor="#071827" stopOpacity=".07"/><stop offset="1" stopColor="#061321" stopOpacity=".18"/></linearGradient>
         <linearGradient id="tonbytCoreBevel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".62"/><stop offset=".16" stopColor="#DDF7FF" stopOpacity=".42"/><stop offset=".38" stopColor="#78C8F0" stopOpacity=".12"/><stop offset=".62" stopColor="#163B59" stopOpacity=".12"/><stop offset=".84" stopColor="#BCEBFF" stopOpacity=".20"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".48"/></linearGradient>
         <linearGradient id="tonbytCoreEdgeLight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".68"/><stop offset=".38" stopColor="#C8F0FF" stopOpacity=".34"/><stop offset="1" stopColor="#6AAAD8" stopOpacity=".06"/></linearGradient>
@@ -48,14 +48,15 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
       <g clipPath="url(#tonbytCoreVesselClip)">
         <path d={shape} fill="url(#tonbytCoreGlassDepth)"/>
         <path d={wave + " L680 540 L0 540 Z"} fill="url(#tonbytCoreLiquid)"/>
-        <rect className="tonbyt-core-liquid-shimmer" x="-680" y="0" width="2040" height="540" fill="url(#tonbytCoreShimmer)" clipPath="url(#tonbytCoreLiquidClip)"/>
-        <path d={wave} fill="none" stroke="#DDF8FF" strokeWidth="2.6" strokeOpacity=".72" strokeLinecap="round" className="tonbyt-core-liquid-wave"/>
+        <rect className="tonbyt-core-liquid-shimmer" x="0" y="0" width="680" height="540" fill="url(#tonbytCoreShimmer)" clipPath="url(#tonbytCoreLiquidClip)"/>
+        <path d={wave} fill="none" stroke="#3298F0" strokeWidth="20" strokeOpacity=".24" strokeLinecap="round" filter="url(#tonbytCoreGlassSoft)" className="tonbyt-core-liquid-wave-glow"/>
+        <path d={wave} fill="none" stroke="#DDF8FF" strokeWidth="3.4" strokeOpacity=".92" strokeLinecap="round" className="tonbyt-core-liquid-wave"/>
         <path d={wave} fill="none" stroke="#3298F0" strokeWidth="12" strokeLinecap="round" opacity=".14" filter="url(#tonbytCoreGlassSoft)"/>
         <path d={shape} fill="url(#tonbytCoreEdgeShade)"/>
         {/* Broad, restrained studio reflection follows the vessel face rather than floating across it. */}
         <path d="M103 83 C151 55 207 58 258 87 C285 103 307 125 329 149 C274 125 226 117 181 127 C148 134 122 119 103 101Z" fill="url(#tonbytCoreReflection)" opacity=".22"/>
         <path d="M125 101 C148 121 166 133 188 143" fill="none" stroke="#FFFFFF" strokeOpacity=".10" strokeWidth="1.2" strokeLinecap="round"/>
-        <g className="tonbyt-core-bubbles" clipPath="url(#tonbytCoreLiquidClip)" fill="none" stroke="#D9F4FF" strokeWidth="1.5"><circle cx="150" cy={y+52} r="4.5"/><circle cx="218" cy={y+88} r="6"/><circle cx="340" cy={y+43} r="4"/><circle cx="463" cy={y+102} r="6.5"/><circle cx="535" cy={y+63} r="3.8"/><circle cx="300" cy={y+132} r="3.5"/><circle cx="382" cy={y+151} r="4"/></g>
+        <g className="tonbyt-core-bubbles" clipPath="url(#tonbytCoreLiquidClip)" fill="rgba(221,248,255,.12)" stroke="#D9F4FF" strokeWidth="2"><circle cx="150" cy={y+62} r="5.5"/><circle cx="218" cy={y+105} r="7"/><circle cx="340" cy={y+49} r="5"/><circle cx="463" cy={y+119} r="7.5"/><circle cx="535" cy={y+75} r="5"/><circle cx="300" cy={y+150} r="4.5"/><circle cx="382" cy={y+170} r="5"/></g>
       </g>
       {/* Real glass thickness: dark outer bevel, refractive edge and a fine inner return highlight. */}
       <path d={shape} fill="none" stroke="#061321" strokeOpacity=".48" strokeWidth="7" strokeLinejoin="round"/>
