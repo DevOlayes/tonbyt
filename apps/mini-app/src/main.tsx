@@ -959,6 +959,17 @@ function App() {
                   <button className="tonbyt-core-level-toggle" type="button" aria-expanded={coreLevelsOpen} onClick={()=>setCoreLevelsOpen(value=>!value)}>{coreLevelsOpen ? "Hide levels" : "View levels"} <span>{coreLevelsOpen ? "⌃" : "⌄"}</span></button>
                 </div>
               </div>
+              {coreLevelsOpen && <div className="tonbyt-core-level-menu">
+                {[
+                  {name:"Starter",rate:380,requirement:"Onboarding + identity + first activation"},
+                  {name:"Active",rate:428,requirement:"7 check-ins + 5 qualifying tasks"},
+                  {name:"Advanced",rate:475,requirement:"14 check-ins + 15 tasks + 3 referrals"},
+                  {name:"Elite",rate:546,requirement:"30 check-ins + 30 tasks + 10 referrals"},
+                  {name:"Master",rate:618,requirement:"60 check-ins + 60 tasks + 25 referrals"},
+                  {name:"Legend / OG",rate:760,requirement:"1,000+ activated, verified direct referrals"}
+                ].map(level=><div className={"tonbyt-core-level-option " + (level.name===core.level ? "is-current" : "")} key={level.name}><span><strong>{level.name}</strong><small>{level.requirement}</small></span><b>{level.rate.toLocaleString()} <small>TONBYT / 8h</small></b></div>)}
+              </div>}
+              <div className="tonbyt-core-visual-row">
               {coreLevelTargets && <section className="tonbyt-level-meter" aria-label={`Progress towards ${coreLevelTargets.name} level`}>
                 <div className="tonbyt-level-meter-summary">
                   <div><span className="tonbyt-level-meter-kicker">NEXT LEVEL</span><strong>{coreLevelTargets.name}</strong></div>
@@ -981,17 +992,8 @@ function App() {
                 </div>
                 <p className="tonbyt-level-meter-footnote">Only verified activity counts towards your next level.</p>
               </section>}
-              {coreLevelsOpen && <div className="tonbyt-core-level-menu">
-                {[
-                  {name:"Starter",rate:380,requirement:"Onboarding + identity + first activation"},
-                  {name:"Active",rate:428,requirement:"7 check-ins + 5 qualifying tasks"},
-                  {name:"Advanced",rate:475,requirement:"14 check-ins + 15 tasks + 3 referrals"},
-                  {name:"Elite",rate:546,requirement:"30 check-ins + 30 tasks + 10 referrals"},
-                  {name:"Master",rate:618,requirement:"60 check-ins + 60 tasks + 25 referrals"},
-                  {name:"Legend / OG",rate:760,requirement:"1,000+ activated, verified direct referrals"}
-                ].map(level=><div className={"tonbyt-core-level-option " + (level.name===core.level ? "is-current" : "")} key={level.name}><span><strong>{level.name}</strong><small>{level.requirement}</small></span><b>{level.rate.toLocaleString()} <small>TONBYT / 8h</small></b></div>)}
-              </div>}
-              <CoreGramLiquid progress={coreProgressPercent} level={core.level} />
+                              <CoreGramLiquid progress={coreProgressPercent} level={core.level} />
+              </div>
               <div className="tonbyt-core-countdown">
                 <svg className="tonbyt-core-clock" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19.5"/><path d="M24 12.5v12h11"/></svg>
                 <div><strong>{new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19)}</strong><span>Time to next cycle</span></div>
