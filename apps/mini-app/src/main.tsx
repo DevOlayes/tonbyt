@@ -40,7 +40,7 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
     return () => animation.destroy();
   }, []);
   const fillHeight = Math.max(0, Math.min(100, progress));
-  const silhouette = "M55 12 H105 C119 12 131 19 138 31 L151 54 C155 62 154 71 149 79 L100 151 C94 160 87 165 80 165 C73 165 66 160 60 151 L11 79 C6 71 5 62 9 54 L22 31 C29 19 41 12 55 12 Z";
+  const silhouette = "M55 12 H105 C119 12 131 19 138 31 L151 54 C155 62 154 71 149 79 L100 151 C94 160 88 163 80 163 C72 163 66 160 60 151 L11 79 C6 71 5 62 9 54 L22 31 C29 19 41 12 55 12 Z";
   return (
     <div className="core-emblem-wrap core-emblem-wrap--liquid" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
       <svg className="core-gram-clip-defs" viewBox="0 0 160 175" aria-hidden="true">
@@ -865,7 +865,7 @@ function App() {
                   {name:"Legend / OG",rate:760,requirement:"1,000+ activated, verified direct referrals"}
                 ].map(level=><div className={"core-level-option " + (level.name===core.level ? "is-current" : "")} key={level.name}><span><strong>{level.name}</strong><small>{level.requirement}</small></span><b>{level.rate.toLocaleString()} <small>TONBYT / 8h</small></b></div>)}
               </div>}
-              <div className="core-earning-total"><strong>{core.accumulated.toLocaleString()}</strong><span>TONBYT accumulated</span></div>
+              <div className="core-earning-total"><strong>{core.accumulated.toLocaleString()}</strong><span>TONBYT earned</span><small>Keep checking in to earn more TONBYT</small></div>
               <div className="core-cycle-meta"><span>{core.ratePerCycle.toLocaleString()} TONBYT / cycle</span><span>{core.cycle ? (core.canCollect ? "Cycle complete" : new Date(coreRemainingSeconds * 1000).toISOString().slice(11,19) + " remaining") : "8-hour cycle"}</span></div>
               <div className="core-progress-track"><span style={{width:coreProgressPercent+"%"}}/></div>
               {core.canCollect ? <button className="primary-button core-action-button" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button core-action-button" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate Core"} <span>→</span></button> : <p className="core-running-note">Your reward remains safe until collection.</p>}
