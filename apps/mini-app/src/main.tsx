@@ -726,6 +726,15 @@ function App() {
   const coreElapsedSeconds = core?.cycle ? Math.max(core.progressSeconds, Math.floor((clock - Date.parse(core.cycle.activated_at.replace(" ", "T") + "Z")) / 1000)) : 0;
   const coreProgressPercent = core?.cycle ? Math.min(100, coreElapsedSeconds / core.cycleDurationSeconds * 100) : 0;
   const coreRemainingSeconds = core?.cycle ? Math.max(0, Math.ceil((Date.parse(core.cycle.completes_at.replace(" ", "T") + "Z") - clock) / 1000)) : 0;
+  const coreLevelTargets = core?.progress?.nextLevel;
+  const coreLevelRequirements = coreLevelTargets ? [
+    { key: "checkins", label: "Verified check-ins", current: core?.progress?.checkins ?? 0, target: coreLevelTargets.checkins },
+    { key: "tasks", label: "Qualifying tasks", current: core?.progress?.qualifyingTasks ?? 0, target: coreLevelTargets.tasks },
+    { key: "referrals", label: "Verified direct referrals", current: core?.progress?.verifiedDirectReferrals ?? 0, target: coreLevelTargets.referrals },
+  ].filter(item => item.target > 0) : [];
+  const coreLevelProgress = coreLevelRequirements.length
+    ? Math.round(coreLevelRequirements.reduce((sum, item) => sum + Math.min(100, item.current / item.target * 100), 0) / coreLevelRequirements.length)
+    : 0;
 
   return (
     <main className="app-shell" data-active-tab={activeTab}>
@@ -950,6 +959,28 @@ function App() {
                   <button className="tonbyt-core-level-toggle" type="button" aria-expanded={coreLevelsOpen} onClick={()=>setCoreLevelsOpen(value=>!value)}>{coreLevelsOpen ? "Hide levels" : "View levels"} <span>{coreLevelsOpen ? "⌃" : "⌄"}</span></button>
                 </div>
               </div>
+              {coreLevelTargets && <section className="tonbyt-level-meter" aria-label={`Progress towards ${coreLevelTargets.name} level`}>
+                <div className="tonbyt-level-meter-summary">
+                  <div><span className="tonbyt-level-meter-kicker">NEXT LEVEL</span><strong>{coreLevelTargets.name}</strong></div>
+                  <span className="tonbyt-level-meter-percent">{coreLevelProgress}%</span>
+                </div>
+                <div className="tonbyt-level-meter-body">
+                  <div className="tonbyt-level-signal" role="progressbar" aria-label="Overall level requirement progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={coreLevelProgress}>
+                    <span style={{height:coreLevelProgress+"%"}} />
+                    <i className="tonbyt-level-signal-cap" />
+                  </div>
+                  <div className="tonbyt-level-requirements">
+                    {coreLevelRequirements.map(item => {
+                      const complete = item.current >= item.target;
+                      return <div className={"tonbyt-level-requirement" + (complete ? " is-complete" : "")} key={item.key}>
+                        <span className="tonbyt-level-requirement-copy"><strong>{item.label}</strong><small>{Math.min(item.current,item.target).toLocaleString()} / {item.target.toLocaleString()} completed</small></span>
+                        <span className="tonbyt-level-requirement-state">{complete ? "✓" : Math.round(Math.min(100,item.current/item.target*100))+"%"}</span>
+                      </div>;
+                    })}
+                  </div>
+                </div>
+                <p className="tonbyt-level-meter-footnote">Only verified activity counts towards your next level.</p>
+              </section>}
               {coreLevelsOpen && <div className="tonbyt-core-level-menu">
                 {[
                   {name:"Starter",rate:380,requirement:"Onboarding + identity + first activation"},
@@ -975,15 +1006,6 @@ function App() {
               </div>
               <p className="tonbyt-core-encouragement">Keep checking in to earn more <strong>TONBYT!</strong></p>
               {core.canCollect ? <button className="primary-button tonbyt-core-action" type="button" disabled={coreBusy} onClick={() => void collectCoreCycle()}>{coreBusy ? "Collecting…" : "Collect " + core.ratePerCycle.toLocaleString() + " TONBYT"} <span>→</span></button> : !core.cycle ? <button className="primary-button tonbyt-core-action" type="button" disabled={coreBusy || !identity?.combinedTitle?.value} onClick={() => void activateCoreCycle()}>{coreBusy ? "Activating…" : "Activate Core"} <span>→</span></button> : <p className="tonbyt-core-running-note">Your reward remains safe until collection.</p>}
-            </section>
-          )}
-          {core && (
-            <section className="participation-card" id="core-progress-tab" aria-labelledby="core-progress-title">
-              <div className="participation-card-heading"><div><p className="eyebrow">CORE PROGRESSION</p><h2 id="core-progress-title">Your milestones</h2></div><span className="participation-status">{core.boost?.percentage ?? 0}% BOOST</span></div>
-              <div className="participation-detail"><span>Verified check-ins</span><strong>{core.progress?.checkins ?? 0}</strong></div>
-              <div className="participation-detail"><span>Qualifying tasks</span><strong>{core.progress?.qualifyingTasks ?? 0}</strong></div>
-              <div className="participation-detail"><span>Verified direct referrals</span><strong>{core.progress?.verifiedDirectReferrals ?? 0}</strong></div>
-              {core.progress?.nextLevel && <p className="participation-disclaimer">Next level: {core.progress.nextLevel.name} · {core.progress.nextLevel.rate.toLocaleString()} TONBYT per cycle. Progress advances only from verified qualifying activity.</p>}
             </section>
           )}
           {core && (
