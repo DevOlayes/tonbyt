@@ -4638,9 +4638,9 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 }
 .app-shell :is(.eyebrow, .brand-copy span, .profile-summary-copy span,
   .details-heading .eyebrow, .next-card .eyebrow) {
-  font-size: 14px !important; line-height: 1.3; letter-spacing: .8px;
+  font-size: 12px !important; line-height: 1.3; letter-spacing: .8px;
 }
-.app-shell .main-tab-nav button { font-size: 12px !important; font-weight: 650; }
+.app-shell .main-tab-nav button { font-size: 13px !important; font-weight: 650; }
 .app-shell :is(.tonbyt-booster-level-title strong,
   .tonbyt-booster-level-head strong, .tonbyt-booster-action strong) {
   font-size: 14px !important; line-height: 1.35;
@@ -4653,7 +4653,7 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 }
 .app-shell .tonbyt-booster-level-title small { letter-spacing: .2px; }
 @media (max-width: 360px) {
-  .app-shell .main-tab-nav button { font-size: 14px !important; }
+  .app-shell .main-tab-nav button { font-size: 12px !important; }
 }
 
 /* Booster progression is independently scrollable on compact phone screens. */
