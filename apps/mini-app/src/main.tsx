@@ -27,7 +27,7 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
   // crisp bevelled shoulders, long diagonal sides and a softly rounded lower point.
   const y = 514 - fill * 4.9;
   const wave = `M0 ${(y+2).toFixed(1)} C78 ${(y-19).toFixed(1)} 133 ${(y+16).toFixed(1)} 211 ${(y+1).toFixed(1)} C289 ${(y-20).toFixed(1)} 351 ${(y-17).toFixed(1)} 426 ${(y-1).toFixed(1)} C505 ${(y+17).toFixed(1)} 604 ${(y-17).toFixed(1)} 680 ${(y-2).toFixed(1)}`;
-  const shape = "M150 12 H530 C565 12 592 28 610 57 L655 128 C670 151 665 173 648 196 L390 490 C372 512 355 522 340 522 C325 522 308 512 290 490 L32 196 C15 173 10 151 25 128 L70 57 C88 28 115 12 150 12 Z";
+  const shape = "M175 12 H505 C540 12 570 28 590 57 L655 128 C670 151 665 173 648 196 L390 490 C372 512 355 522 340 522 C325 522 308 512 290 490 L32 196 C15 173 10 151 25 128 L90 57 C110 28 140 12 175 12 Z";
   return <div className="tonbyt-core-vessel" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
     <svg className="tonbyt-core-vessel-svg" viewBox="0 0 680 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs>
