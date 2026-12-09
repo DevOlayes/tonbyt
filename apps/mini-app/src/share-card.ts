@@ -65,8 +65,8 @@ export async function createTonbytShareCard(data: TonbytShareCardData): Promise<
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Image rendering is unavailable on this device.");
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Unable to export the TONBYT share card.")), "image/png"));
-    return new File([png], isFounders ? "tonbyt-founding-invitation.png" : "tonbyt-identity-card.png", { type: "image/png" });
+    const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Unable to export the TONBYT share card.")), "image/jpeg", 0.94));
+    return new File([png], isFounders ? "tonbyt-founding-invitation.jpg" : "tonbyt-identity-card.jpg", { type: "image/jpeg" });
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
