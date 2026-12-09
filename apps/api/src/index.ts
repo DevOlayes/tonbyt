@@ -305,8 +305,7 @@ app.post("/api/share/prepare",async c=>{
  })});
  const preparedResult=await prepared.json<{ok?:boolean;description?:string;result?:{id:string;expiration_date?:number}}>();
  if(!prepared.ok||!preparedResult.ok||!preparedResult.result?.id)return c.json({error:"Telegram could not prepare the share message. Please use the image-sharing fallback."},502);
- const mediaBase=c.env.MINI_APP_URL??new URL(c.req.url).origin;
- const mediaUrl=new URL("/api/share/media/"+mediaToken,mediaBase).toString();
+ const mediaUrl=new URL("/api/share/media/"+mediaToken,c.req.url).toString();
  return c.json({preparedMessageId:preparedResult.result.id,expiresAt:preparedResult.result.expiration_date??null,mediaUrl},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/config",c=>c.json({features:{onboarding:c.env.FEATURE_ONBOARDING!=="false",admin:c.env.FEATURE_ADMIN!=="false"}}));
