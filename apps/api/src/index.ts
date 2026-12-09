@@ -274,13 +274,13 @@ app.post("/api/share/prepare",async c=>{
  if(!telegramId)return c.json({error:"Unauthorized"},401);
  if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot is not configured"},503);
  const body=await c.req.json<{imageBase64?:string;caption?:string;buttonText?:string;buttonUrl?:string}>().catch(()=>null);
- if(!body||typeof body.imageBase64!=="string"||body.imageBase64.length<100||body.imageBase64.length>5_500_000)return c.json({error:"A valid share-card image is required (maximum 4 MB)."},400);
+ if(!body||typeof body.imageBase64!=="string"||body.imageBase64.length<100||body.imageBase64.length>2_100_000)return c.json({error:"A valid share-card image is required (maximum 1.5 MB)."},400);
  if(typeof body.caption!=="string"||!body.caption.trim()||body.caption.length>900)return c.json({error:"A share caption is required."},400);
  if(typeof body.buttonText!=="string"||!body.buttonText.trim()||body.buttonText.length>64)return c.json({error:"A valid share button label is required."},400);
  if(typeof body.buttonUrl!=="string"||!/^https:\/\//i.test(body.buttonUrl))return c.json({error:"A secure invitation URL is required."},400);
  let imageBytes:Uint8Array;
  try{const binary=atob(body.imageBase64);imageBytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)imageBytes[i]=binary.charCodeAt(i);}catch{return c.json({error:"The share-card image could not be decoded."},400);}
- if(imageBytes.length>4*1024*1024)return c.json({error:"The share-card image exceeds the 4 MB limit."},413);
+ if(imageBytes.length>1_500_000)return c.json({error:"The share-card image exceeds the 1.5 MB limit."},413);
  const mediaTokenBytes=new Uint8Array(32);crypto.getRandomValues(mediaTokenBytes);
  const mediaToken=Array.from(mediaTokenBytes,b=>b.toString(16).padStart(2,"0")).join("");
  const mediaDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(mediaToken));
