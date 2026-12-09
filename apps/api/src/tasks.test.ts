@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { applyGlobalReduction, calculateTaskRewardAmounts } from "./tasks";
+import { applyGlobalReduction, calculateTaskRewardAmounts, hasTonbytNameSuffix } from "./tasks";
+
+describe("Telegram profile-name task", () => {
+  it("accepts TONBYT only as the final name suffix", () => {
+    expect(hasTonbytNameSuffix("Kyle TONBYT")).toBe(true);
+    expect(hasTonbytNameSuffix("Kyle Smith TONBYT")).toBe(true);
+    expect(hasTonbytNameSuffix("Kyle")).toBe(false);
+    expect(hasTonbytNameSuffix("TONBYT Kyle")).toBe(false);
+    expect(hasTonbytNameSuffix("Kyle TONBYT Smith")).toBe(false);
+  });
+});
 
 describe("Phase 5 task reward calculations", () => {
   it("applies the blueprint's 5% reduction and rounds to whole units", () => {
