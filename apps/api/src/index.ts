@@ -1180,6 +1180,32 @@ app.get("/api/admin/tasks/analytics",async c=>{
  return c.json({tasks:byTask.results??[],statuses:byStatus.results??[],challenges:challenges.results??[]});
 });
 
+app.post("/api/admin/tasks/submissions/:submissionId/revoke",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);
+ if(!hasPermission(a,"support.manage"))return c.json({error:"Forbidden"},403);
+ const submissionId=c.req.param("submissionId");
+ const body=await c.req.json<{reason?:string}>().catch(()=>null);
+ const reason=typeof body?.reason==="string"?body.reason.trim().slice(0,1000):"";
+ if(reason.length<5)return c.json({error:"Provide a reason of at least 5 characters"},400);
+ const submission=await c.env.DB.prepare("SELECT s.id,s.user_id,s.task_id,s.status,t.task_key FROM task_submissions s JOIN tasks t ON t.id=s.task_id WHERE s.id=?").bind(submissionId).first<{id:string;user_id:string;task_id:string;status:string;task_key:string}>();
+ if(!submission)return c.json({error:"Task submission not found"},404);
+ if(submission.task_key!=="add_tonbyt_to_telegram_name")return c.json({error:"Only the Telegram profile-name task can be reset through this action"},400);
+ if(submission.status!=="reward_credited")return c.json({error:"This task reward is not currently credited or has already been revoked"},409);
+ const ledger=await c.env.DB.prepare("SELECT currency,amount FROM task_reward_ledger WHERE submission_id=? ORDER BY currency").bind(submissionId).all<{currency:string;amount:number}>();
+ if(!ledger.results?.length)return c.json({error:"No reward ledger entries were found for this submission"},409);
+ const grantId=crypto.randomUUID();
+ const statements:D1PreparedStatement[]=[
+  c.env.DB.prepare("INSERT INTO task_reward_reversals(id,user_id,task_id,submission_id,currency,amount,reason,admin_id,idempotency_key) SELECT lower(hex(randomblob(16))),l.user_id,l.task_id,l.submission_id,l.currency,l.amount,?,?,('task-reversal:'||l.submission_id||':'||l.currency) FROM task_reward_ledger l WHERE l.submission_id=? AND NOT EXISTS(SELECT 1 FROM task_reward_reversals x WHERE x.submission_id=l.submission_id) AND (SELECT COUNT(*) FROM wallet_balances w WHERE w.user_id=l.user_id AND w.currency=l.currency AND w.balance>=l.amount)=(SELECT COUNT(*) FROM task_reward_ledger x WHERE x.submission_id=l.submission_id)").bind(reason,a.sub,submissionId),
+  c.env.DB.prepare("UPDATE wallet_balances SET balance=balance-(SELECT r.amount FROM task_reward_reversals r WHERE r.submission_id=? AND r.user_id=wallet_balances.user_id AND r.currency=wallet_balances.currency),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND EXISTS(SELECT 1 FROM task_reward_reversals r WHERE r.submission_id=? AND r.user_id=wallet_balances.user_id AND r.currency=wallet_balances.currency)").bind(submissionId,submission.user_id,submissionId),
+  c.env.DB.prepare("UPDATE task_submissions SET status='rejected',review_reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='reward_credited' AND (SELECT COUNT(*) FROM task_reward_reversals WHERE submission_id=?)=(SELECT COUNT(*) FROM task_reward_ledger WHERE submission_id=?)").bind("Reward reversed and retry authorized: "+reason,a.sub,submissionId,submissionId,submissionId),
+  c.env.DB.prepare("INSERT INTO task_retry_grants(id,user_id,task_id,revoked_submission_id,status,created_by) SELECT ?,?,?,?,'pending',? WHERE EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND status='rejected' AND (SELECT COUNT(*) FROM task_reward_reversals WHERE submission_id=?)=(SELECT COUNT(*) FROM task_reward_ledger WHERE submission_id=?))").bind(grantId,submission.user_id,submission.task_id,submissionId,a.sub,submissionId,submissionId,submissionId),
+  c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) SELECT ?,'task.submission.revoke','task_submission',? WHERE EXISTS(SELECT 1 FROM task_retry_grants WHERE id=?)").bind(a.sub,submissionId,grantId)
+ ];
+ const result=await c.env.DB.batch(statements);
+ if((result[0].meta.changes??0)!==ledger.results.length)return c.json({error:"Reward reversal was not applied. Check the user's available balances and retry status."},409);
+ return c.json({revoked:true,retryAuthorized:true,reversed:ledger.results,grantId},200,{"Cache-Control":"no-store"});
+});
+
 app.post("/api/admin/tasks",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
  const body=await c.req.json<any>().catch(()=>null);
