@@ -4,7 +4,7 @@ import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send,
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
-import { createTonbytShareCard, tonbytShareCardBase64 } from "./share-card";
+import { createTonbytShareCard, createTonbytStoryCard, tonbytShareCardBase64 } from "./share-card";
 import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
 import { TonbytIcon } from "./components/visual/TonbytIcon";
 
@@ -448,6 +448,7 @@ function App() {
 
   const shareToExternalPlatform = async (platform: "whatsapp"|"facebook"|"instagram"|"x") => {
     if (!shareDialog || shareActionBusy) return;
+    setExternalSharePickerOpen(false);
     setShareActionBusy(true); setError("");
     try {
       const shareText = shareDialog.text + " " + shareDialog.url;
