@@ -1571,7 +1571,7 @@ function App() {
           <button className="reward-celebration-close" type="button" aria-label="Close sharing options" onClick={()=>{setShareDialog(null);setStoryAwaitingConfirmation(false);}}><X size={17}/></button>
           <div className="tonbyt-share-brand"><img src="/brand/tonbyt-logo-white.png" alt=""/><strong>TONBYT</strong></div>
           <span className="tonbyt-share-kicker">READY TO SHARE</span>
-          <h2 id="tonbyt-share-title">{shareDialog.kind==="identity"?"Share your TONBYT identity with friends":shareDialog.kind==="founders"?"Share Founders invitation":"Share your TONBYT referral with friends"}</h2>
+          <h2 id="tonbyt-share-title">{shareDialog.kind==="identity"?<>Share your TONBYT<br/>identity with friends</>:shareDialog.kind==="founders"?"Share Founders invitation":<>Share your TONBYT<br/>referral with friends</>}</h2>
           <p>{shareDialog.kind==="identity"?"Show your Telegram identity and invite others to discover theirs.":"Invite friends to discover TONBYT and join your community."}</p>
           <div className="tonbyt-share-options">
             <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("story")}><span className="tonbyt-share-option-icon"><Camera size={21}/></span><span><strong>Telegram Story / Status</strong><small>Post your card to your Story</small></span><ChevronRight size={18}/></button>
