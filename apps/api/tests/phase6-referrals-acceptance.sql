@@ -88,13 +88,10 @@ SELECT CASE WHEN (
 INSERT OR IGNORE INTO users(id,telegram_id,first_name) VALUES
  ('phase6-referred-two','990000000064','Referred Two'),
  ('phase6-referred-three','990000000065','Referred Three');
-INSERT OR IGNORE INTO referral_share_links(id,user_id,token_hash) VALUES
- ('phase6-share-link-three','phase6-referrer','phase6-token-hash-three'),
- ('phase6-share-link-four','phase6-referrer','phase6-token-hash-four');
 INSERT OR IGNORE INTO referral_attributions(referrer_user_id,referred_telegram_id,referred_user_id,share_link_id,attribution_status,qualified_at)
 VALUES
- ('phase6-referrer','990000000064','phase6-referred-two','phase6-share-link-three','attributed','2026-12-05 12:00:00'),
- ('phase6-referrer','990000000065','phase6-referred-three','phase6-share-link-four','attributed','2026-12-05 12:00:00');
+ ('phase6-referrer','990000000064','phase6-referred-two','phase6-share-link','attributed','2026-12-05 12:00:00'),
+ ('phase6-referrer','990000000065','phase6-referred-three','phase6-share-link','attributed','2026-12-05 12:00:00');
 UPDATE referral_attributions SET qualified_at='2026-12-05 12:00:00' WHERE referred_telegram_id='990000000062';
 INSERT OR IGNORE INTO referral_milestone_claims(user_id,qualified_referral_count,idempotency_key)
 VALUES('phase6-referrer',3,'referral-milestone:phase6-referrer:3');
