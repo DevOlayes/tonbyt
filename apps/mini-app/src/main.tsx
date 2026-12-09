@@ -1187,6 +1187,41 @@ function App() {
               <button type="button" className={taskSection==="vault"?"is-active":""} aria-pressed={taskSection==="vault"} onClick={()=>setTaskSection("vault")}><TonbytIcon name="vault" size={15}/>Gift Box</button>
             </nav>
             {taskSection==="tasks"&&<div className="tasks-view-panel">
+              {challenges.filter(challenge=>challenge.challenge_type==="weekly").slice(0,1).map(challenge=>{
+                const completedObjectives=challenge.objectives.filter(objective=>objective.complete).length;
+                const totalObjectives=challenge.objectives.length;
+                const progressPercent=totalObjectives?Math.round(completedObjectives/totalObjectives*100):0;
+                const rewardTonbyt=Math.round(challenge.tonbyt_reward*.95);
+                const rewardPoints=Math.round(challenge.byt_points_reward*.95);
+                const daysRemaining=Math.max(0,Math.ceil((parseCampaignTimestamp(challenge.ends_at)-Date.now())/86400000));
+                const challengeStatus=challenge.claimed?"REWARD CLAIMED":challenge.claimable?"READY TO CLAIM":"IN PROGRESS";
+                return <section className="challenge-section" aria-label="Weekly challenge" key={challenge.id}>
+                  <h3>Weekly challenge</h3>
+                  <article className="challenge-card">
+                    <div className="challenge-card-heading">
+                      <div><span>7-DAY CHALLENGE</span><strong>{challenge.title}</strong></div>
+                      <span className={"challenge-status "+(challenge.claimed?"is-complete":challenge.claimable?"is-ready":"is-progress")}>{challengeStatus}</span>
+                    </div>
+                    <p>{challenge.description} · {daysRemaining} {daysRemaining===1?"day":"days"} left</p>
+                    <div className="challenge-progress" role="progressbar" aria-label="Weekly challenge progress" aria-valuemin={0} aria-valuemax={totalObjectives} aria-valuenow={completedObjectives}>
+                      <span style={{width:progressPercent+"%"}}/>
+                    </div>
+                    <div className="challenge-objectives">
+                      {challenge.objectives.map(objective=><div className="challenge-objective" key={objective.id}>
+                        <div><strong>{objective.title}</strong><span>{objective.completed_count}/{objective.required_count}</span></div>
+                        {objective.description&&<p>{objective.description}</p>}
+                        <div className="challenge-progress" role="progressbar" aria-label={objective.title} aria-valuemin={0} aria-valuemax={objective.required_count} aria-valuenow={Math.min(objective.completed_count,objective.required_count)}>
+                          <span style={{width:Math.min(100,Math.round(objective.completed_count/objective.required_count*100))+"%"}}/>
+                        </div>
+                      </div>)}
+                    </div>
+                    <strong className="challenge-reward">Completion bonus: {rewardTonbyt.toLocaleString()} TONBYT + {rewardPoints.toLocaleString()} BYT Points</strong>
+                    <button className="primary-button" type="button" disabled={!challenge.claimable||challenge.claimed||challengeBusy===challenge.id} onClick={()=>void claimChallenge(challenge)}>
+                      {challengeBusy===challenge.id?"Claiming…":challenge.claimed?"Reward claimed":"Claim reward"}
+                    </button>
+                  </article>
+                </section>;
+              })}
               {tasks.filter(task=>!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).length===0?<div className="tasks-empty"><TonbytIcon name="sparkles" size={24}/><strong>No tasks available right now</strong><p>New opportunities will appear here when they are active.</p></div>:<div className="tasks-clean-list">{tasks.filter(task=>task.category!=="special"&&!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).map(task=>{
                 const completed=task.status==="reward_credited"||task.status==="completed"||task.status==="verified";
                 const waiting=["pending","under_review","submitted","started","approved"].includes(task.status);
@@ -1213,7 +1248,7 @@ function App() {
                   {task.category==="social"&&(task.status==="started"||task.status==="rejected")&&<div className="task-submission"><textarea aria-label={"Evidence for "+task.title} value={taskDrafts[task.id]??""} onChange={e=>setTaskDrafts(old=>({...old,[task.id]:e.target.value}))} placeholder="Paste your public profile link."/><button className="primary-button" type="button" disabled={taskBusy===task.id||(taskDrafts[task.id]??"").trim().length<8} onClick={()=>void submitTask(task)}>Submit</button></div>}
                 </article>;
               })}</div>}
-              {tasks.some(task=>task.category==="special")&&<section className="special-task-section is-active"><h3>Special tasks</h3>{tasks.filter(task=>task.category==="special").map(task=><article className="tonbyt-booster-level task-list-row" key={task.id}><strong>{task.title}</strong><p>{task.description}</p><strong>{task.tonbyt_reward.toLocaleString()} TONBYT</strong></article>)}</section>}
+              
               
             </div>}
             {taskSection==="vault"&&<div className="tasks-vault-view">
