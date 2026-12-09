@@ -5779,7 +5779,7 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 /* Concise, actionable Telegram profile-name task helper. */
 .profile-name-help-modal .core-activation-lead {margin:10px 0 14px;font-size:12px;line-height:1.5;}
 .profile-name-suggestion-label {display:block;margin:0 0 6px;text-align:left;color:#9FB6C8;font-size:10px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;}
-.profile-name-suggestion {box-sizing:border-box;width:100%;min-height:43px;padding:10px 12px;border:1px solid rgba(106,170,216,.3);border-radius:11px;background:rgba(5,16,26,.55);color:#F8F4E8;font:700 14px inherit;text-align:center;outline:none;user-select:all;-webkit-user-select:all;}
+.profile-name-suggestion {box-sizing:border-box;width:100%;min-height:43px;padding:10px 12px;border:1px solid rgba(106,170,216,.3);border-radius:11px;background:rgba(5,16,26,.55);color:#F8F4E8;font-family:inherit;font-size:14px;font-weight:700;text-align:center;outline:none;user-select:all;-webkit-user-select:all;}
 .profile-name-help-modal .core-activation-confirm {margin-top:10px;}
 .profile-name-copy-status {margin:8px 0 0;color:#9FB6C8;font-size:10px;line-height:1.4;}
 .profile-name-help-done {margin-top:13px;color:#9FCDF0;font-size:11px;}
