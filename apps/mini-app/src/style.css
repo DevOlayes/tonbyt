@@ -5783,3 +5783,27 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .profile-name-help-modal .core-activation-confirm {margin-top:10px;}
 .profile-name-copy-status {margin:8px 0 0;color:#9FB6C8;font-size:10px;line-height:1.4;}
 .profile-name-help-done {margin-top:13px;color:#9FCDF0;font-size:11px;}
+
+
+/* Destination picker for TONBYT identity and invitation cards */
+.tonbyt-share-backdrop { position:fixed; inset:0; z-index:1800; display:flex; align-items:flex-end; justify-content:center; padding:18px; background:rgba(3,10,18,.78); backdrop-filter:blur(12px); }
+.tonbyt-share-modal { position:relative; width:min(100%,480px); max-height:min(88dvh,760px); overflow-y:auto; padding:27px 22px 24px; border:1px solid rgba(113,194,245,.34); border-radius:28px 28px 22px 22px; background:radial-gradient(ellipse at 100% 0%,rgba(50,152,240,.2),transparent 45%),linear-gradient(155deg,#1B3042 0%,#121F2D 55%,#0B1723 100%); box-shadow:0 24px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08); }
+.tonbyt-share-brand { display:flex; align-items:center; gap:9px; margin-bottom:19px; color:#F8F8F8; letter-spacing:.13em; font-size:15px; font-weight:800; }
+.tonbyt-share-brand img { width:32px; height:32px; object-fit:contain; }
+.tonbyt-share-kicker { color:#70C9FF; font-size:10px; font-weight:800; letter-spacing:.2em; }
+.tonbyt-share-modal h2 { margin:8px 40px 7px 0; color:#FFFFFF; font-size:25px; line-height:1.15; letter-spacing:-.025em; }
+.tonbyt-share-modal>p { margin:0 26px 20px 0; color:#AFC2D2; font-size:13px; line-height:1.55; }
+.tonbyt-share-options { display:grid; gap:9px; }
+.tonbyt-share-options>button { display:flex; align-items:center; gap:12px; width:100%; min-height:72px; padding:12px 13px; text-align:left; border:1px solid rgba(142,198,231,.16); border-radius:17px; color:#F8F8F8; background:linear-gradient(110deg,rgba(39,77,105,.72),rgba(21,43,62,.82)); transition:transform .16s ease,border-color .16s ease,background .16s ease; }
+.tonbyt-share-options>button:active { transform:scale(.985); }
+.tonbyt-share-options>button:disabled { opacity:.55; }
+.tonbyt-share-options>button>span:nth-child(2) { flex:1; min-width:0; display:grid; gap:4px; }
+.tonbyt-share-options strong { font-size:14px; line-height:1.25; }
+.tonbyt-share-options small { color:#9EB4C6; font-size:11px; line-height:1.35; }
+.tonbyt-share-option-icon { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border:1px solid rgba(113,194,245,.24); border-radius:13px; color:#83D4FF; background:linear-gradient(145deg,rgba(50,152,240,.24),rgba(28,190,160,.12)); }
+.tonbyt-share-options>button>svg:last-child { color:#7D9DB5; }
+.tonbyt-share-confirm { margin-top:15px; padding:14px; border:1px solid rgba(66,214,180,.28); border-radius:15px; background:rgba(28,190,160,.09); }
+.tonbyt-share-confirm p { margin:0 0 11px; color:#B8D4D6; font-size:12px; line-height:1.45; }
+.tonbyt-share-confirm .primary-button { width:100%; }
+.tonbyt-share-processing { margin:14px 0 0 !important; color:#8FCBEB !important; text-align:center; font-size:12px !important; }
+@media (min-width:560px) { .tonbyt-share-backdrop { align-items:center; } .tonbyt-share-modal { border-radius:28px; padding:30px 26px 26px; } }
