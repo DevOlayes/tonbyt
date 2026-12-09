@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { PartyPopper, X, Gift, CheckCircle2, Clock3, Instagram, ChevronRight, Send, Users, Share2 } from "lucide-react";
+import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send, Users, Share2 } from "lucide-react";
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
@@ -1370,10 +1370,10 @@ function App() {
               <p>Identity-card sharing preferences</p>
               <label className="consent-toggle"><input type="checkbox" checked={shareConsent} disabled={busy} onChange={event => void updateShareConsent(event.target.checked)} /> I agree to share my identity card via a trackable link.</label>
               <div className="identity-share-buttons">
-                <button type="button" disabled={!shareConsent || busy || identityHistory.length === 0} onClick={() => void createIdentityShare("full")}>Full card</button>
-                <button type="button" disabled={!shareConsent || busy || identityHistory.length === 0} onClick={() => void createIdentityShare("simplified")}>Simplified card</button>
+                <button type="button" disabled={!shareConsent || busy || identityHistory.length === 0} onClick={() => void createIdentityShare("full")}>Share full card</button>
+                <button type="button" disabled={!shareConsent || busy || identityHistory.length === 0} onClick={() => void createIdentityShare("simplified")}>Share simplified card</button>
               </div>
-              {shareUrl && <div className="identity-share-url"><span>{shareUrl}</span><div><button type="button" onClick={() => void navigator.clipboard?.writeText(shareUrl)}>Copy link</button>{identityStoryMediaUrl&&<button type="button" onClick={()=>shareTonbytStory(identityStoryMediaUrl,shareUrl,"Discover your Telegram identity with TONBYT")}>Share to Story</button>}</div></div>}
+
             </div>
           </section>
           {participation && (
@@ -1512,7 +1512,7 @@ function App() {
           <h2 id="tonbyt-share-title">{shareDialog.kind==="identity"?"Share my identity":shareDialog.kind==="founders"?"Share Founders invitation":"Share your invite"}</h2>
           <p>{shareDialog.kind==="identity"?"Show your Telegram identity and invite others to discover theirs.":"Invite friends to discover TONBYT and join your community."}</p>
           <div className="tonbyt-share-options">
-            <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("story")}><span className="tonbyt-share-option-icon"><Instagram size={21}/></span><span><strong>Telegram Story / Status</strong><small>Post your card to your Story</small></span><ChevronRight size={18}/></button>
+            <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("story")}><span className="tonbyt-share-option-icon"><Camera size={21}/></span><span><strong>Telegram Story / Status</strong><small>Post your card to your Story</small></span><ChevronRight size={18}/></button>
             <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("contacts")}><span className="tonbyt-share-option-icon"><Send size={21}/></span><span><strong>Telegram contacts</strong><small>Send to a person in Telegram</small></span><ChevronRight size={18}/></button>
             <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("groups")}><span className="tonbyt-share-option-icon"><Users size={21}/></span><span><strong>Telegram groups or channels</strong><small>Choose a group or channel in Telegram</small></span><ChevronRight size={18}/></button>
             <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("external")}><span className="tonbyt-share-option-icon"><Share2 size={21}/></span><span><strong>Other social platforms</strong><small>Share using apps on your device</small></span><ChevronRight size={18}/></button>
