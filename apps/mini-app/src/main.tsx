@@ -4,7 +4,7 @@ import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send,
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
-import { createTonbytShareCard, shareTonbytCard, tonbytShareCardBase64 } from "./share-card";
+import { createTonbytShareCard, tonbytShareCardBase64 } from "./share-card";
 import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
 import { TonbytIcon } from "./components/visual/TonbytIcon";
 
