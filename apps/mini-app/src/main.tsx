@@ -21,6 +21,8 @@ declare global {
         openLink?: (url: string) => void;
         shareMessage?: (messageId: string, callback?: (success: boolean) => void) => void;
         shareToStory?: (mediaUrl: string, params?: { text?: string; widget_link?: { url: string; name?: string } }) => void;
+        version?: string;
+        isVersionAtLeast?: (version: string) => boolean;
         BackButton?: { show: () => void; hide: () => void; onClick: (fn: () => void) => void; offClick: (fn: () => void) => void };
       };
     };
@@ -295,6 +297,8 @@ function App() {
   const [shareDialog, setShareDialog] = useState<ShareDialogState | null>(null);
   const [shareActionBusy, setShareActionBusy] = useState(false);
   const [storyAwaitingConfirmation, setStoryAwaitingConfirmation] = useState(false);
+  const [externalAwaitingConfirmation, setExternalAwaitingConfirmation] = useState(false);
+  const [externalSharePickerOpen, setExternalSharePickerOpen] = useState(false);
   const [sharePreview, setSharePreview] = useState<SharePreview | null>(null);
   const [shareBotUrl, setShareBotUrl] = useState("");
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
@@ -374,7 +378,7 @@ function App() {
     if (!shareDialog) return;
     if (!shareDialog.taskKey) {
       setNotice("Your TONBYT card has been shared.");
-      setShareDialog(null); setStoryAwaitingConfirmation(false);
+      setShareDialog(null); setStoryAwaitingConfirmation(false); setExternalAwaitingConfirmation(false); setExternalSharePickerOpen(false);
       return;
     }
     const result = await request("/api/tasks/share-complete", {
@@ -394,31 +398,89 @@ function App() {
 
   const chooseShareDestination = async (destination: "story"|"contacts"|"groups"|"external") => {
     if (!shareDialog || shareActionBusy) return;
+    if (destination === "external") {
+      setExternalSharePickerOpen(true);
+      return;
+    }
     setShareActionBusy(true); setError("");
     try {
       if (destination === "story") {
-        const shareStory = window.Telegram?.WebApp?.shareToStory;
-        if (!shareStory) throw new Error("Telegram Story sharing is not available in this Telegram version.");
-        shareStory.call(window.Telegram?.WebApp, shareDialog.mediaUrl, { text: shareDialog.caption, widget_link: { url: shareDialog.url, name: "TONBYT" } });
-        setStoryAwaitingConfirmation(true);
-        setNotice("Publish your Story in Telegram, then return here and confirm.");
-      } else if (destination === "contacts" || destination === "groups") {
+        const webApp = window.Telegram?.WebApp;
+        const shareStory = webApp?.shareToStory;
+        const supported = webApp?.isVersionAtLeast ? webApp.isVersionAtLeast("7.8") : Boolean(shareStory);
+        if (shareStory && supported) {
+          // Call synchronously from the tap so Telegram retains the user gesture.
+          shareStory.call(webApp, new URL(shareDialog.mediaUrl, window.location.origin).toString(), {
+            text: shareDialog.caption,
+            widget_link: { url: shareDialog.url, name: "TONBYT" },
+          });
+          setStoryAwaitingConfirmation(true);
+          setNotice("Telegram's Story editor should now be open. Publish your card, then return here to confirm.");
+        } else {
+          // Older Telegram clients cannot launch the Story composer. Open the ready-to-post
+          // personalised image as a fallback instead of leaving the button inert.
+          webApp?.openLink?.(shareDialog.mediaUrl);
+          setError("Your Telegram version does not support direct Story sharing. The prepared card has been opened; save it and add it to your Telegram Story.");
+        }
+      } else {
         const telegramShare = window.Telegram?.WebApp?.shareMessage;
-        if (!telegramShare) throw new Error("Telegram's native chat sharing is not available. Choose Other social platforms instead.");
+        if (!telegramShare) throw new Error("Telegram's native chat sharing is not available in this Telegram version.");
         const success = await new Promise<boolean>((resolve, reject) => {
           try { telegramShare.call(window.Telegram?.WebApp, shareDialog.preparedMessageId, resolve); }
           catch (cause) { reject(cause); }
         });
         if (success) await finishShareTask("telegram_chat");
         else setNotice("Sharing was cancelled. Your task is still available.");
-      } else {
-        const outcome=await shareTonbytCard(shareDialog.file,{title:shareDialog.title,text:shareDialog.text,url:shareDialog.url});
-        if(outcome==="unavailable")throw new Error("Sharing to other apps is not supported on this device.");
-        await finishShareTask("external");
       }
     } catch (cause) {
       if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Unable to share this TONBYT card.");
     } finally { setShareActionBusy(false); }
+  };
+
+  const shareToExternalPlatform = async (platform: "whatsapp"|"facebook"|"instagram"|"x") => {
+    if (!shareDialog || shareActionBusy) return;
+    setShareActionBusy(true); setError("");
+    try {
+      const shareText = shareDialog.text + " " + shareDialog.url;
+      if (platform === "instagram") {
+        // Instagram accepts image uploads, not ordinary URL-share intents.
+        if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({files:[shareDialog.file]})) {
+          await navigator.share({files:[shareDialog.file], title:shareDialog.title, text:shareDialog.caption});
+          await finishShareTask("external");
+          return;
+        }
+        const objectUrl=URL.createObjectURL(shareDialog.file);
+        const anchor=document.createElement("a");
+        anchor.href=objectUrl; anchor.download=shareDialog.file.name; anchor.click();
+        window.setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+        window.Telegram?.WebApp?.openLink?.("https://www.instagram.com/");
+        setExternalAwaitingConfirmation(true);
+        setNotice("Your TONBYT card has been saved. Open Instagram, create a Story or post, and add the saved image. Return here to confirm.");
+      } else {
+        const target = platform === "whatsapp"
+          ? "https://wa.me/?text=" + encodeURIComponent(shareText)
+          : platform === "facebook"
+            ? "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(shareDialog.url)
+            : "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareDialog.text) + "&url=" + encodeURIComponent(shareDialog.url);
+        const webApp=window.Telegram?.WebApp;
+        if (webApp?.openLink) webApp.openLink(target);
+        else window.open(target,"_blank","noopener,noreferrer");
+        setExternalAwaitingConfirmation(true);
+        setNotice("Complete your share in the selected app, then return here to confirm.");
+      }
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === "AbortError") {
+        setNotice("Sharing was cancelled. Your task is still available.");
+      } else setError(cause instanceof Error ? cause.message : "Unable to open the selected sharing app.");
+    } finally { setShareActionBusy(false); }
+  };
+
+  const confirmExternalShare = async () => {
+    if (!shareDialog || !externalAwaitingConfirmation || shareActionBusy) return;
+    setShareActionBusy(true);
+    try { await finishShareTask("external"); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to confirm your share."); }
+    finally { setShareActionBusy(false); }
   };
 
   const confirmStoryPublished = async () => {
@@ -1518,6 +1580,15 @@ function App() {
             <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("external")}><span className="tonbyt-share-option-icon"><Share2 size={21}/></span><span><strong>Other social platforms</strong><small>Share using apps on your device</small></span><ChevronRight size={18}/></button>
           </div>
           {storyAwaitingConfirmation&&<div className="tonbyt-share-confirm"><p>Once your Story is published, come back and confirm it.</p><button className="primary-button" type="button" disabled={shareActionBusy} onClick={()=>void confirmStoryPublished()}>{shareActionBusy?"Confirming…":"I've posted my Story"}</button></div>}
+          {externalSharePickerOpen&&<div className="tonbyt-social-picker">
+            <div className="tonbyt-social-picker-heading"><strong>Choose a platform</strong><button type="button" onClick={()=>setExternalSharePickerOpen(false)} aria-label="Back to sharing options"><X size={17}/></button></div>
+            <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("whatsapp")}><span className="tonbyt-social-mark">WA</span><span><strong>WhatsApp</strong><small>Share your TONBYT invitation</small></span><ChevronRight size={17}/></button>
+            <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("facebook")}><span className="tonbyt-social-mark">f</span><span><strong>Facebook</strong><small>Share your invitation link</small></span><ChevronRight size={17}/></button>
+            <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("instagram")}><span className="tonbyt-social-mark">◎</span><span><strong>Instagram</strong><small>Share the personalised card image</small></span><ChevronRight size={17}/></button>
+            <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("x")}><span className="tonbyt-social-mark">𝕏</span><span><strong>X</strong><small>Post your invitation</small></span><ChevronRight size={17}/></button>
+          </div>}
+          {externalAwaitingConfirmation&&<div className="tonbyt-share-confirm"><p>After completing your share in the selected app, return here to confirm it.</p><button className="primary-button" type="button" disabled={shareActionBusy} onClick={()=>void confirmExternalShare()}>{shareActionBusy?"Confirming…":"I've shared my card"}</button></div>}
+          {error&&<p className="tonbyt-share-error" role="alert">{error}</p>}
           {shareActionBusy&&<p className="tonbyt-share-processing">Preparing your share…</p>}
         </section>
       </div>}
