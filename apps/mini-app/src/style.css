@@ -5820,3 +5820,55 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .tonbyt-social-picker small { color:#A9C0D2; font-size:11px; }
 .tonbyt-social-mark { display:grid; place-items:center; width:36px; height:36px; border-radius:11px; color:#8DDAFF; background:rgba(50,152,240,.19); font-size:16px; font-weight:800; }
 .tonbyt-share-error { margin:12px 0 0 !important; padding:11px 12px; border:1px solid rgba(255,132,132,.28); border-radius:12px; color:#FFD0D0 !important; background:rgba(180,54,54,.12); font-size:12px !important; line-height:1.45; }
+
+
+/* Weekly challenge — clear reward-first hierarchy and easy-to-scan goals. */
+.app-shell[data-active-tab="tasks"] #tasks-tab .tasks-view-panel {display:flex;flex-direction:column;gap:16px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-section {display:flex;flex-direction:column;gap:9px;margin-top:2px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-section-heading {display:flex;align-items:flex-end;justify-content:space-between}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-section-kicker {display:block;margin-bottom:3px;color:#75C8FF;font-size:8px;font-weight:900;letter-spacing:1.2px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-section-heading h3 {margin:0;color:#F2F7FC;font-size:15px;font-weight:850;letter-spacing:-.2px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-card {padding:14px;border:1px solid rgba(106,170,216,.25);border-radius:17px;background:radial-gradient(ellipse at 0% 0%,rgba(50,152,240,.13),transparent 48%),linear-gradient(145deg,rgba(25,43,59,.97),rgba(12,25,38,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 9px 25px rgba(0,0,0,.13)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-card-top {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-card-title {min-width:0}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-period {display:flex;align-items:center;gap:6px;color:#8ECDF5;font-size:8px;font-weight:900;letter-spacing:.75px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-period i {width:3px;height:3px;border-radius:50%;background:#6C9DBE}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-card-title h4 {margin:6px 0 4px;color:#F3F8FC;font-size:16px;line-height:1.2;font-weight:900;letter-spacing:-.35px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-card-title>p {margin:0;color:#A9BDCC;font-size:10px;line-height:1.45}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-reward-pill {display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:145px;padding:8px 9px;border:1px solid rgba(230,189,104,.35);border-radius:11px;background:linear-gradient(145deg,rgba(230,189,104,.16),rgba(230,189,104,.055));color:#F8F4E8;text-align:right}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-reward-pill>strong {color:#FFF7E4;font-size:14px;line-height:1.1;font-weight:950;white-space:nowrap;font-variant-numeric:tabular-nums}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-reward-pill>strong small {font-size:8px;letter-spacing:.55px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-reward-pill>span {color:#E8CB8A;font-size:9px;line-height:1.2;font-weight:850;white-space:nowrap}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-progress-summary {margin-top:14px;padding:10px;border:1px solid rgba(135,176,204,.13);border-radius:11px;background:rgba(3,14,24,.28)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-progress-summary>div:first-child {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-progress-summary strong {color:#EAF4FB;font-size:10px;font-weight:850}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-progress-summary>div:first-child span {color:#9EB6C7;font-size:9px;font-weight:750}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-progress--overall {height:7px;background:rgba(255,255,255,.09)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-progress--overall span {background:linear-gradient(90deg,#3298F0,#69D6B0);transition:width .25s ease}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objectives-heading {display:flex;justify-content:space-between;align-items:center;margin:13px 1px 7px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objectives-heading strong {color:#EAF4FB;font-size:11px;font-weight:850}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objectives-heading span {color:#8FAABD;font-size:9px;font-weight:750}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objectives {display:grid;gap:7px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objective {display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:start;gap:8px;margin:0;padding:10px;border:1px solid rgba(135,176,204,.13);border-radius:11px;background:rgba(4,16,27,.34)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objective-number {display:grid;place-items:center;width:23px;height:23px;border:1px solid rgba(117,200,255,.25);border-radius:8px;color:#9DD8FF;background:rgba(50,152,240,.12);font-size:9px;font-weight:900}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objective-content {min-width:0}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objective-line {display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objective-line strong {color:#EAF4FB;font-size:10px;line-height:1.35;font-weight:850}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objective-line>span {flex:0 0 auto;color:#A9D8FF;font-size:9px;font-weight:900;font-variant-numeric:tabular-nums}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objective-content>p {margin:3px 0 7px;color:#91A9BA;font-size:9px;line-height:1.35}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-progress--objective {height:4px;margin-top:7px;background:rgba(255,255,255,.08)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-progress--objective span {background:linear-gradient(90deg,#3298F0,#74D7B2)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objective.is-complete {border-color:rgba(51,193,135,.24);background:rgba(32,164,100,.075)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objective.is-complete .challenge-objective-number {border-color:rgba(51,193,135,.3);color:#79D9AA;background:rgba(32,164,100,.13)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-objective-done {align-self:center;color:#79D9AA;font-size:7px;font-weight:950;letter-spacing:.55px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-claim-button {width:100%;min-height:40px;margin-top:12px;border-radius:11px;font-size:11px;font-weight:900}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-claim-button:disabled {opacity:.55;filter:saturate(.65)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .challenge-claim-hint {margin:7px 0 0;color:#91A9BA;font-size:9px;line-height:1.4;text-align:center}
+@media(max-width:370px) {
+ .app-shell[data-active-tab="tasks"] #tasks-tab .challenge-card {padding:11px}
+ .app-shell[data-active-tab="tasks"] #tasks-tab .challenge-card-top {gap:6px}
+ .app-shell[data-active-tab="tasks"] #tasks-tab .challenge-reward-pill {max-width:125px;padding:7px}
+ .app-shell[data-active-tab="tasks"] #tasks-tab .challenge-reward-pill>strong {font-size:12px}
+ .app-shell[data-active-tab="tasks"] #tasks-tab .challenge-reward-pill>span {font-size:8px}
+ .app-shell[data-active-tab="tasks"] #tasks-tab .challenge-card-title h4 {font-size:14px}
+}
