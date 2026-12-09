@@ -4,6 +4,7 @@ import { applyGlobalReduction, calculateTaskRewardAmounts, hasTonbytNameSuffix }
 describe("Telegram profile-name task", () => {
   it("accepts TONBYT only as the final name suffix", () => {
     expect(hasTonbytNameSuffix("Kyle TONBYT")).toBe(true);
+    expect(hasTonbytNameSuffix("Kyle tonbyt")).toBe(false);
     expect(hasTonbytNameSuffix("Kyle Smith TONBYT")).toBe(true);
     expect(hasTonbytNameSuffix("Kyle")).toBe(false);
     expect(hasTonbytNameSuffix("TONBYT Kyle")).toBe(false);
