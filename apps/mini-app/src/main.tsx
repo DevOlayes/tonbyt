@@ -1081,9 +1081,9 @@ function App() {
   // This never records a share completion; rewards remain gated by the explicit confirmation endpoint.
   const sharePrewarmKey = useRef("");
   useEffect(() => {
-    if (!displayName.trim() || !identityHistory.length) return;
+    if (!displayName.trim()) return;
     const latestIdentity = identityHistory[0];
-    const warmKey = [displayName, latestIdentity?.id ?? latestIdentity?.calculated_at ?? "", shareConsent ? "consented" : "no-consent"].join(":");
+    const warmKey = [displayName, latestIdentity?.id ?? latestIdentity?.calculated_at ?? "no-identity", shareConsent ? "consented" : "no-consent"].join(":");
     if (sharePrewarmKey.current === warmKey) return;
     sharePrewarmKey.current = warmKey;
     let cancelled = false;
@@ -1104,7 +1104,7 @@ function App() {
           const inviteCaption = displayName + " invited you to join TONBYT and discover your Telegram identity.";
           await prepareTonbytShareCard(inviteFile, { caption: inviteCaption, buttonText: "Join TONBYT", url: referral.referralUrl });
         }
-        if (!shareConsent || cancelled) return;
+        if (!shareConsent || !latestIdentity || cancelled) return;
         const seniorityTitle = latestIdentity?.seniority_category ?? "Seniority pending";
         const activityTitle = latestIdentity?.activity_category ?? identity?.activity?.category ?? "Activity pending";
         const combinedIdentityTitle = latestIdentity?.combined_title ?? identity?.combinedTitle?.value ?? "Your Telegram identity";
