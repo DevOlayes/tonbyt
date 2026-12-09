@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import confetti from "canvas-confetti";
+import { PartyPopper, X, Gift } from "lucide-react";
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
@@ -19,6 +21,32 @@ declare global {
       };
     };
   }
+}
+
+
+type RewardCelebrationData = { id:string; title:string; value:string; secondary?:string; detail:string };
+function RewardCelebration({ data, onClose }: { data:RewardCelebrationData; onClose:()=>void }) {
+  useEffect(() => {
+    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      const colors=["#3298F0","#75C8FF","#F8F4E8","#20A464","#E6BD68"];
+      confetti({particleCount:42,spread:48,startVelocity:30,gravity:.92,ticks:105,origin:{x:.39,y:.49},angle:38,colors,scalar:.86});
+      window.setTimeout(()=>confetti({particleCount:24,spread:64,startVelocity:22,gravity:1,ticks:85,origin:{x:.43,y:.47},angle:42,colors,scalar:.72}),180);
+    }
+    const timer=window.setTimeout(onClose,4300);
+    return ()=>{window.clearTimeout(timer);confetti.reset();};
+  }, []);
+  return <div className="reward-celebration-backdrop" role="presentation" onClick={onClose}>
+    <section className="reward-celebration" role="dialog" aria-modal="true" aria-label={data.title+" reward"} onClick={event=>event.stopPropagation()}>
+      <button className="reward-celebration-close" type="button" aria-label="Close reward confirmation" onClick={onClose}><X size={17}/></button>
+      <span className="reward-celebration-kicker">TONBYT REWARD</span>
+      <h2>{data.title}</h2>
+      <div className="reward-celebration-value-row">
+        <span className="reward-celebration-popper" aria-hidden="true"><PartyPopper size={43} strokeWidth={1.55}/></span>
+        <span className="reward-celebration-amount"><strong>{data.value}</strong>{data.secondary&&<small>{data.secondary}</small>}</span>
+      </div>
+      <p>{data.detail}</p>
+    </section>
+  </div>;
 }
 
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
@@ -273,6 +301,10 @@ function App() {
   const [mysteryBoxes,setMysteryBoxes]=useState<any>(null);
   const [boxBusy,setBoxBusy]=useState(false);
   const [boxNotice,setBoxNotice]=useState("");
+  const [vaultPurchase,setVaultPurchase]=useState<{purchase:any;tier:any}|null>(null);
+  const [boxPurchaseRequestKey,setBoxPurchaseRequestKey]=useState<string|null>(null);
+  const [unwrapBusy,setUnwrapBusy]=useState(false);
+  const [celebration,setCelebration]=useState<RewardCelebrationData|null>(null);
   const [activeTab,setActiveTab]=useState("home");
   const [homeSection,setHomeSection]=useState<"core"|"boosters">("core");
   const [name, setName] = useState("");
@@ -460,7 +492,7 @@ function App() {
                 setActiveTab("founders");
               }
             }
-            try { setMysteryBoxes(await request("/api/mystery-boxes")); } catch { setMysteryBoxes(null); }
+            try { const boxes=await request("/api/mystery-boxes"); setMysteryBoxes(boxes); const sealed=(boxes.purchases??[]).find((purchase:any)=>purchase.status==="sealed"); if(sealed){const tier=(boxes.catalogue?.tiers??[]).find((item:any)=>item.tier_key===sealed.tier_key); if(tier)setVaultPurchase({purchase:sealed,tier});} } catch { setMysteryBoxes(null); }
           }).catch(() => { setReferralData(null); setFoundersData(null); }),
           Promise.all([request("/api/leaderboards/weekly-community"), request("/api/leaderboards/challenges")]).then(([community, challengeBoard]) => setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[]})).catch(() => setLeaderboards({community:[],challenges:[]})),
           request("/api/core/summary").then(result => setCore(result.core ?? null)).catch(() => setCore(null)),
@@ -552,7 +584,7 @@ function App() {
       const result=await request("/api/challenges/"+encodeURIComponent(challenge.id)+"/claim",{method:"POST"});
       setChallenges(await request("/api/challenges").then(r=>r.challenges??[]));
       setRewards(await request("/api/rewards/summary").then(r=>r.rewards??null));
-      setNotice(result.alreadyClaimed?"This challenge reward has already been claimed.":"Challenge completed: +"+(result.amounts?.TONBYT??0).toLocaleString()+" TONBYT and +"+(result.amounts?.BYT_POINTS??0).toLocaleString()+" BYT Points.");
+      if(!result.alreadyClaimed)setCelebration({id:crypto.randomUUID(),title:challenge.title,value:"+"+(result.amounts?.TONBYT??0).toLocaleString()+" TONBYT",secondary:(result.amounts?.BYT_POINTS??0)?"+"+result.amounts.BYT_POINTS.toLocaleString()+" BYT Points":undefined,detail:"Achievement unlocked. Congratulations!"});else setNotice("This challenge reward has already been claimed.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to claim challenge reward.");}
     finally{setChallengeBusy(null);}
   };
@@ -589,11 +621,42 @@ function App() {
       const totalPoints = result.checkin.bytPointsReward + result.checkin.milestoneBytPoints;
       setRewards(await request("/api/rewards/summary").then((r) => r.rewards ?? null));
       setCore(await request("/api/core/summary").then((r) => r.core ?? null));
-      setNotice("Day " + result.checkin.streakDay + " check-in complete: +" + totalTonbyt.toLocaleString() + " TONBYT" + (totalPoints ? " and +" + totalPoints.toLocaleString() + " BYT Points" : "") + (result.checkin.graceDayUsed ? ". Your grace day protected your streak." : "") + (result.checkin.graceDayEarned ? " You earned one grace day." : ""));
+      setCelebration({id:crypto.randomUUID(),title:"Daily check-in",value:"+"+totalTonbyt.toLocaleString()+" TONBYT",secondary:totalPoints?"+"+totalPoints.toLocaleString()+" BYT Points":undefined,detail:"Done for today. Come back tomorrow."});
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to complete your daily check-in.");
       try { const refreshed = await request("/api/checkins/calendar"); setCheckins(refreshed.checkins ?? null); } catch { /* Keep the last confirmed check-in state. */ }
     } finally { setCheckinBusy(false); }
+  };
+
+
+  const purchaseVaultBox = async (tier:any) => {
+    if(boxBusy)return;
+    setBoxBusy(true);setError("");
+    const idempotencyKey=boxPurchaseRequestKey??crypto.randomUUID();
+    setBoxPurchaseRequestKey(idempotencyKey);
+    try {
+      const result=await request("/api/mystery-boxes/purchase",{method:"POST",body:JSON.stringify({tierKey:tier.tier_key,idempotencyKey})});
+      if(!result.purchase)throw new Error("Purchase confirmation was missing.");
+      setMysteryBoxes((previous:any)=>({...previous,purchases:result.purchases??previous?.purchases,bytPoints:result.bytPoints??previous?.bytPoints}));
+      setBoxPurchaseRequestKey(null);
+      setVaultPurchase({purchase:result.purchase,tier});
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to purchase this Gift Box.");}
+    finally{setBoxBusy(false);}
+  };
+  const unwrapVaultBox = async () => {
+    if(!vaultPurchase||unwrapBusy)return;
+    setUnwrapBusy(true);setError("");
+    try {
+      const result=await request("/api/mystery-boxes/unwrap",{method:"POST",body:JSON.stringify({purchaseId:vaultPurchase.purchase.id})});
+      if(!result.opening)throw new Error("The Vault reveal could not be confirmed.");
+      const opening=result.opening,tier=vaultPurchase.tier;
+      setMysteryBoxes((previous:any)=>({...previous,history:result.history??previous?.history,purchases:result.purchases??previous?.purchases,bytPoints:result.bytPoints??previous?.bytPoints}));
+      const [rewardResult,coreResult]=await Promise.all([request("/api/rewards/summary"),request("/api/core/summary")]);
+      setRewards(rewardResult.rewards??null);setCore(coreResult.core??null);
+      setVaultPurchase(null);
+      setCelebration({id:crypto.randomUUID(),title:tier.display_name+" opened",value:opening.outcome_key==="boost"?"+"+opening.boost_percentage+"% Core boost":"+"+Number(opening.prize_tonbyt??0).toLocaleString()+" TONBYT",detail:"Congratulations! Your Vault reward is yours."});
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to unwrap this Gift Box.");}
+    finally{setUnwrapBusy(false);}
   };
 
   const activateCoreCycle = async () => {
@@ -636,7 +699,7 @@ function App() {
       setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
       const rewardResult = await request("/api/rewards/summary");
       setRewards(rewardResult.rewards ?? null);
-      setNotice("+" + Number(result.collection?.amount ?? 0).toLocaleString() + " TONBYT collected.");
+      setCelebration({id:crypto.randomUUID(),title:"TONBYT Core",value:"+"+Number(result.collection?.amount??0).toLocaleString()+" TONBYT",detail:"Cycle collected. Your next cycle is up next."});
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to collect your Core reward.");
       try { await refreshCore(); } catch { /* Keep the last confirmed Core state. */ }
@@ -857,7 +920,7 @@ function App() {
             <div className="mystery-box-panel">
               <div className="participation-card-heading"><div><p className="eyebrow">MYSTERY GIFT BOXES</p><h3 style={{margin:0}}>TONBYT Mystery Vault</h3></div><span className="participation-status">{(mysteryBoxes?.bytPoints??0).toLocaleString()} BYT POINTS</span></div>
               <p className="participation-disclaimer">Open a Vault with BYT Points. Check the odds first.</p><details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Reward terms</summary><p>Rewards are chance-based and are not guaranteed to return the opening price. Published odds apply to every opening. No guaranteed profit or BYT Points cashback is offered.</p></details>
-              {boxNotice&&<div className="vault-result-reveal" role="status"><span className="vault-result-reveal__icon"><TonbytIcon name="sparkles" size={19}/></span><div><span className="eyebrow">REWARD REVEALED</span><p>{boxNotice}</p></div></div>}
+              
               {(!mysteryBoxes?.catalogue?.tiers?.length)&&<p className="participation-disclaimer">The TONBYT Mystery Vault is currently unavailable.</p>}
               <div className="vault-tier-grid">
                 {(mysteryBoxes?.catalogue?.tiers??[]).map((tier:any)=><article className={`vault-tier-card vault-tier-${({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,string>)[tier.tier_key]??"spark"}`} key={tier.tier_key}>
@@ -865,7 +928,7 @@ function App() {
                   <strong className="vault-tier-name">{tier.display_name}</strong>
                   <p className="vault-tier-price">{tier.price_byt_points.toLocaleString()} <span>BYT Points</span></p>
                   <details className="vault-odds"><summary>Published reward odds</summary><p>Small {tier.outcomes.find((o:any)=>o.outcome_key==="small")?.probability_percent}% · Medium {tier.outcomes.find((o:any)=>o.outcome_key==="medium")?.probability_percent}% · Large {tier.outcomes.find((o:any)=>o.outcome_key==="large")?.probability_percent}% · Boost {tier.outcomes.find((o:any)=>o.outcome_key==="boost")?.probability_percent}% · Jackpot {tier.outcomes.find((o:any)=>o.outcome_key==="jackpot")?.probability_percent}%</p></details>
-                  <button className="primary-button vault-open-button" type="button" disabled={boxBusy||(mysteryBoxes?.bytPoints??0)<tier.price_byt_points} onClick={()=>void (async()=>{setBoxBusy(true);setBoxNotice("");try{const result=await request("/api/mystery-boxes/open",{method:"POST",body:JSON.stringify({tierKey:tier.tier_key,idempotencyKey:crypto.randomUUID()})}) as any;setMysteryBoxes((prev:any)=>({...prev,history:result.history,bytPoints:result.bytPoints}));const opening=result.opening;setBoxNotice(opening.outcome_key==="boost"?`You received a +${opening.boost_percentage}% Core boost for ${opening.boost_duration_hours} hour(s).`:`You received ${opening.prize_tonbyt.toLocaleString()} TONBYT from your ${tier.display_name} box.`);}catch(cause){setBoxNotice(cause instanceof Error?cause.message:"Unable to open Mystery Box.");}finally{setBoxBusy(false);}})()}>{boxBusy?<><span className="button-spinner" aria-hidden="true"/>Opening…</>:"Open "+tier.display_name}</button>
+                  <button className="primary-button vault-open-button" type="button" disabled={boxBusy||(mysteryBoxes?.bytPoints??0)<tier.price_byt_points} onClick={()=>void purchaseVaultBox(tier)}>{boxBusy?<><span className="button-spinner" aria-hidden="true"/>Purchasing…</>:"Purchase "+tier.display_name}</button>
                 </article>)}
               </div>
               <h4 className="vault-history-heading">Your recent openings</h4>
@@ -933,15 +996,14 @@ function App() {
                   const seconds = Math.floor((remaining % 60_000) / 1000);
                   const timerText = String(hours).padStart(2,"0") + ":" + String(minutes).padStart(2,"0") + ":" + String(seconds).padStart(2,"0");
                   return (
-                    <button className={"primary-button checkin-compact-button" + (bonus ? " checkin-compact-button--gold" : "") + (checkins.canClaim ? " is-claimable" : " is-counting")} type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()} aria-label={checkins.canClaim ? "Claim +" + nextDay.tonbyt + " TBYT daily check-in reward" : "Next check-in available in " + timerText}>
+                    <button className={"primary-button checkin-compact-button" + (bonus ? " checkin-compact-button--gold" : "") + (checkins.canClaim ? " is-claimable" : " is-counting")} type="button" disabled={checkinBusy || !checkins.canClaim} onClick={() => void claimCheckin()} aria-label={checkins.canClaim ? "Today's check-in reward: +" + nextDay.tonbyt + " TONBYT" : "Next check-in available in " + timerText}>
                       {!checkins.canClaim && <span className="checkin-liquid" style={{height: progress + "%"}} aria-hidden="true"><span className="checkin-liquid-wave checkin-liquid-wave--back"/><span className="checkin-liquid-wave checkin-liquid-wave--front"/></span>}
                       {checkins.canClaim ? (
                         <>
-                          <span className="checkin-button-copy"><strong>+{nextDay.tonbyt} TBYT{bonus ? " + " + nextDay.bytPoints + " BP" : ""}</strong><small>Daily check-in reward available · Tap to claim</small></span>
-                          <span className="checkin-button-action">{checkinBusy ? "…" : "CLAIM →"}</span>
+                          <span className="checkin-button-copy"><strong>+{nextDay.tonbyt} TBYT{bonus ? " + " + nextDay.bytPoints + " BP" : ""}</strong><small>+{nextDay.tonbyt} TONBYT{bonus ? " · +" + nextDay.bytPoints + " BYT Points" : ""}</small></span>
                         </>
                       ) : (
-                        <span className="checkin-button-copy checkin-button-copy--countdown"><strong>{timerText}</strong><small>Time to next check-in</small></span>
+                        <span className="checkin-button-copy checkin-button-copy--countdown"><strong>Completed today</strong><small>Next check-in in {timerText}</small></span>
                       )}
                     </button>
                   );
@@ -1197,6 +1259,17 @@ function App() {
         </section>
       )}
 
+      {vaultPurchase&&<div className="vault-purchase-backdrop" role="presentation">
+        <section className="vault-purchase-modal" role="dialog" aria-modal="true" aria-labelledby="vault-purchase-title">
+          <button className="reward-celebration-close" type="button" aria-label="Close purchase confirmation" onClick={()=>setVaultPurchase(null)}><X size={17}/></button>
+          <span className="reward-celebration-kicker">PURCHASE SUCCESSFUL</span>
+          <div className="vault-purchase-art"><TonbytFeatureArt variant="vault" tier={({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,"spark"|"pulse"|"orbit"|"nova">)[vaultPurchase.tier.tier_key]??"spark"}/></div>
+          <h2 id="vault-purchase-title">{vaultPurchase.tier.display_name}</h2>
+          <p>Your Gift Box is ready. Unwrap it to reveal your reward.</p>
+          <button className="primary-button vault-unwrap-button" type="button" disabled={unwrapBusy} onClick={()=>void unwrapVaultBox()}>{unwrapBusy?"Unwrapping…":<>Unwrap <Gift size={16}/></>}</button>
+        </section>
+      </div>}
+      {celebration&&<RewardCelebration key={celebration.id} data={celebration} onClose={()=>setCelebration(null)}/>}
       <footer className="app-footer">MADE FOR THE TON COMMUNITY <span>•</span> TONBYT</footer>
     </main>
   );
