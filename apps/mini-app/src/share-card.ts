@@ -7,6 +7,8 @@ export type TonbytShareCardData = {
   metricOneValue: string;
   metricTwoLabel: string;
   metricTwoValue: string;
+  metricOneDetail?: string;
+  metricTwoDetail?: string;
   footer: string;
 };
 
@@ -19,9 +21,11 @@ export async function createTonbytShareCard(data: TonbytShareCardData): Promise<
   const title = escapeXml(data.title.slice(0, 48));
   const subtitle = escapeXml(data.subtitle.slice(0, 100));
   const firstLabel = escapeXml(data.metricOneLabel.slice(0, 24));
-  const firstValue = escapeXml(data.metricOneValue.slice(0, 28));
+  const firstValue = escapeXml(data.metricOneValue.slice(0, 42));
   const secondLabel = escapeXml(data.metricTwoLabel.slice(0, 24));
-  const secondValue = escapeXml(data.metricTwoValue.slice(0, 28));
+  const secondValue = escapeXml(data.metricTwoValue.slice(0, 42));
+  const firstDetail = escapeXml((data.metricOneDetail ?? "").slice(0, 36));
+  const secondDetail = escapeXml((data.metricTwoDetail ?? "").slice(0, 36));
   const footer = escapeXml(data.footer.slice(0, 90));
   const isFounders = data.kind === "founders";
   const accent = isFounders ? "#79D7C5" : "#75C8FF";
@@ -46,9 +50,11 @@ export async function createTonbytShareCard(data: TonbytShareCardData): Promise<
     <rect x="82" y="444" width="492" height="102" rx="18" fill="#071827" fill-opacity=".56" stroke="#B8E4FF" stroke-opacity=".18"/>
     <rect x="596" y="444" width="522" height="102" rx="18" fill="#071827" fill-opacity=".56" stroke="#B8E4FF" stroke-opacity=".18"/>
     <text x="110" y="483" fill="#AFC8DB" font-family="Arial,sans-serif" font-size="18" letter-spacing="1">${firstLabel}</text>
-    <text x="110" y="524" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="30" font-weight="700">${firstValue}</text>
+    <text x="110" y="520" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="27" font-weight="700">${firstValue}</text>
+    <text x="110" y="550" fill="#AFC8DB" font-family="Arial,sans-serif" font-size="18">${firstDetail}</text>
     <text x="624" y="483" fill="#AFC8DB" font-family="Arial,sans-serif" font-size="18" letter-spacing="1">${secondLabel}</text>
-    <text x="624" y="524" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="30" font-weight="700">${secondValue}</text>
+    <text x="624" y="520" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="27" font-weight="700">${secondValue}</text>
+    <text x="624" y="550" fill="#AFC8DB" font-family="Arial,sans-serif" font-size="18">${secondDetail}</text>
     <rect x="82" y="570" width="180" height="5" rx="3" fill="url(#shine)"/>
     <text x="1118" y="578" text-anchor="end" fill="#BBD7EA" font-family="Arial,sans-serif" font-size="17">${footer}</text>
   </svg>`;
