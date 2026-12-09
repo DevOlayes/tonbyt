@@ -98,7 +98,9 @@ export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:
  if(!task)return {ok:false as const,reason:"task_not_available"};
  const date=occurredAt.toISOString().slice(0,10);
  const submissionId=crypto.randomUUID();
- const idem=task.frequency==="daily"?"automatic-task:"+userId+":"+taskKey+":"+date:"automatic-task:"+userId+":"+taskKey;
+ const retryGrant=task.frequency==="once"?await db.prepare("SELECT id FROM task_retry_grants WHERE user_id=? AND task_id=? AND status='pending' ORDER BY created_at LIMIT 1").bind(userId,task.id).first<{id:string}>():null;
+ const baseIdem=task.frequency==="daily"?"automatic-task:"+userId+":"+taskKey+":"+date:"automatic-task:"+userId+":"+taskKey;
+ const idem=retryGrant?baseIdem+":retry:"+retryGrant.id:baseIdem;
  const statements:D1PreparedStatement[]=[
   db.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at) VALUES(?,?,?,'reward_credited',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").bind(submissionId,userId,task.id,idem)
  ];
@@ -112,6 +114,7 @@ export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:
    db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?,?,? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(userId,currency,amount)
   );
  }
+ if(retryGrant) statements.push(db.prepare("UPDATE task_retry_grants SET status='used',used_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending' AND EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND idempotency_key=?)").bind(retryGrant.id,submissionId,idem));
  const result=await db.batch(statements);
  const inserted=(result[0].meta.changes??0)>0;
  if(inserted&&task.qualifying_for_core===1) {
