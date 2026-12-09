@@ -581,7 +581,7 @@ function App() {
       const copied=await clipboardWrite;
       await request("/api/tasks/"+encodeURIComponent(task.id)+"/start",{method:"POST"});
       setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
-      setNotice(copied?"Copied “"+requiredName+"”. In Telegram, open your profile, edit your name, add TONBYT at the end, and save. Then return here and tap Verify.":"Your required name is “"+requiredName+"”. Copy it from this task, then in Telegram open your profile, edit your name, add TONBYT at the end, and save. Return here and tap Verify.");
+      setNotice(copied?"Name copied. Add it in Telegram, save, then tap Verify.":"Add “"+requiredName+"” to your Telegram name, save, then tap Verify.");
     } catch(cause) {
       setError(cause instanceof Error?cause.message:"Unable to prepare your Telegram profile name. Copy the required name and update it manually.");
     } finally { setTaskBusy(null); }
@@ -984,7 +984,7 @@ function App() {
                   <div className="task-middle-column">
                     <strong>{({first_identity_share:"Share your identity card",first_referral_share:"Share your invite",add_tonbyt_to_telegram_name:"Add TONBYT to your name",social_telegram_group:"Join the TONBYT group",social_facebook:"Follow on Facebook",social_instagram:"Follow on Instagram",social_youtube:"Subscribe on YouTube",social_tiktok:"Follow on TikTok"} as Record<string,string>)[task.task_key]??task.title}</strong>
                     {task.task_key==="add_tonbyt_to_telegram_name"&&!completed&&<small className="task-inline-status">Required: {requiredTelegramName}</small>}
-                    {task.task_key==="add_tonbyt_to_telegram_name"&&!completed&&<small className="task-inline-status">TONBYT must come after your existing name.</small>}
+                    {task.task_key==="add_tonbyt_to_telegram_name"&&!completed&&<small className="task-inline-status">Add TONBYT after your name.</small>}
                     {completed&&<small className="task-inline-status is-achieved">Completed</small>}
                     {waiting&&!completed&&<small className="task-inline-status is-current">{task.status==="approved"?"Ready to claim":"In progress"}</small>}
                     {task.status==="rejected"&&task.review_reason&&<small className="task-inline-status is-rejected">{task.review_reason}</small>}
