@@ -14,7 +14,8 @@
     "react-dom": "^19.0.0",
     "@tonconnect/ui-react": "^3.0.2",
     "lucide-react": "^1.88.0",
-    "@phaen/cyma": "^0.1.1"
+    "@phaen/cyma": "^0.1.1",
+    "canvas-confetti": "^1.9.3"
   },
   "devDependencies": {
     "@types/react": "^19.0.10",
