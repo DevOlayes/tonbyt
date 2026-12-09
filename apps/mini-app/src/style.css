@@ -5703,8 +5703,7 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell[data-active-tab="tasks"] #tasks-tab .task-inline-status.is-current {color:#a8d7f5}
 .app-shell[data-active-tab="tasks"] #tasks-tab .task-inline-status.is-rejected {color:#e7c77e}
 .app-shell[data-active-tab="tasks"] #tasks-tab .task-action-column {display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:4px;min-width:0}
-.app-shell[data-active-tab="tasks"] #tasks-tab .task-action-column .primary-button {display:flex;align-items:center;justify-content:center;min-width:0;min-height:31px;margin:0;padding:6px 8px;border-radius:9px;font-size:10px;font-weight:850;white-space:nowrap}
-  text-decoration:none;
+.app-shell[data-active-tab="tasks"] #tasks-tab .task-action-column .primary-button {display:flex;align-items:center;justify-content:center;min-width:0;min-height:31px;margin:0;padding:6px 8px;border-radius:9px;font-size:10px;font-weight:850;white-space:nowrap;text-decoration:none}
 .app-shell[data-active-tab="tasks"] #tasks-tab .task-done-mark,.app-shell[data-active-tab="tasks"] #tasks-tab .task-waiting-label {display:flex;align-items:center;justify-content:center;gap:4px;min-height:29px;color:#78d9a8;font-size:9px;font-weight:850}
 .app-shell[data-active-tab="tasks"] #tasks-tab .task-waiting-label {color:#a8d7f5}
 .app-shell[data-active-tab="tasks"] #tasks-tab .task-share-consent,.app-shell[data-active-tab="tasks"] #tasks-tab .task-submission,.app-shell[data-active-tab="tasks"] #tasks-tab .identity-share-url {grid-column:1/-1;margin:0 0 0 0}
