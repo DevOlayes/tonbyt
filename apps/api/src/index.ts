@@ -1032,10 +1032,6 @@ app.post("/api/mystery-boxes/unwrap",async c=>{
  return c.json({opening:result.opening,replayed:result.replayed,history,purchases,bytPoints:bytPoints?.balance??0},result.replayed?200:201,{"Cache-Control":"no-store"});
 });
 app.post("/api/mystery-boxes/open",async c=>c.json({error:"Direct Vault opening is no longer supported. Purchase a sealed Gift Box, then unwrap it."},410));
- if(!result.ok)return c.json({error:result.reason},result.reason==="insufficient_byt_points"||result.reason==="tier_unavailable"?409:423);
- const [history,balance]=await Promise.all([getMysteryBoxHistory(c.env.DB,user.id),c.env.DB.prepare("SELECT balance FROM wallet_balances WHERE user_id=? AND currency='BYT_POINTS'").bind(user.id).first<{balance:number}>()]);
- return c.json({opening:result.opening,replayed:result.replayed,history,bytPoints:balance?.balance??0},result.replayed?200:201,{"Cache-Control":"no-store"});
-});
 app.get("/api/admin/mystery-boxes",async c=>{
  const admin=await getAdmin(c);if(!admin)return c.json({error:"Unauthorized"},401);if(!hasPermission(admin,"settings.manage"))return c.json({error:"Forbidden"},403);
  const [catalogue,totals]=await Promise.all([getMysteryBoxCatalogue(c.env.DB),c.env.DB.prepare("SELECT tier_key,COUNT(*) AS openings,COALESCE(SUM(price_byt_points),0) AS points_spent,COALESCE(SUM(prize_tonbyt),0) AS tonbyt_paid FROM mystery_box_openings GROUP BY tier_key").all()]);
