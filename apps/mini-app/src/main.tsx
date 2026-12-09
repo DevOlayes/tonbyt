@@ -945,35 +945,28 @@ function App() {
             {foundersData?.canRequestReview&&<button className="primary-button" type="button" disabled={foundersBusy} onClick={()=>void requestFoundersQualification()}>{foundersBusy?"Submitting…":"Request Founders qualification review"} <span>→</span></button>}
             {!foundersData?.campaign?.open&&<p className="participation-disclaimer">Founders campaign is not open yet.</p>}
           </section>
-          <section className="tasks-experience" id="tasks-tab" aria-labelledby="tasks-title">
-            <header className="tasks-experience-header">
-              <div className="tasks-experience-heading">
-                <span className="tasks-experience-mark"><TonbytIcon name="tasks" size={20}/></span>
-                <div><p className="eyebrow">TONBYT COMMUNITY</p><h2 id="tasks-title">Tasks & rewards</h2><p>Earn by taking part in the community.</p></div>
-              </div>
-              <span className="tasks-count-pill">{tasks.filter(task=>task.status!=="reward_credited").length} TO DO</span>
-            </header>
-            <nav className="tasks-view-switch" aria-label="Tasks and Gift Box">
+          <section className="tasks-page" id="tasks-tab" aria-labelledby="tasks-title">
+            <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>
+            <nav className="tonbyt-home-switch tasks-vault-switch" aria-label="Tasks and Gift Box">
               <button type="button" className={taskSection==="tasks"?"is-active":""} aria-pressed={taskSection==="tasks"} onClick={()=>setTaskSection("tasks")}><TonbytIcon name="tasks" size={15}/>Tasks <span>{tasks.length}</span></button>
               <button type="button" className={taskSection==="vault"?"is-active":""} aria-pressed={taskSection==="vault"} onClick={()=>setTaskSection("vault")}><TonbytIcon name="vault" size={15}/>Gift Box</button>
             </nav>
             {taskSection==="tasks"&&<div className="tasks-view-panel">
-              <div className="tasks-section-intro"><div><p className="eyebrow">YOUR OPPORTUNITIES</p><h3>Complete tasks. Earn rewards.</h3></div><span>{tasks.filter(task=>task.status==="reward_credited").length}/{tasks.length} DONE</span></div>
+              <p className="tasks-page-hint">Complete an activity and collect its reward.</p>
               {tasks.length===0?<div className="tasks-empty"><TonbytIcon name="sparkles" size={24}/><strong>New opportunities are on the way</strong><p>There are no available tasks right now. Check back soon.</p></div>:<div className="tasks-clean-list">{tasks.map(task=>{
                 const completed=task.status==="reward_credited"||task.status==="completed"||task.status==="approved"||task.status==="verified";
                 const waiting=["pending","under_review","submitted","started"].includes(task.status);
                 const rewardTonbyt=["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(task.task_key)?task.tonbyt_reward:Math.round(task.tonbyt_reward*.95);
                 const rewardPoints=["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(task.task_key)?task.byt_points_reward:Math.round(task.byt_points_reward*.95);
-                return <article className={"tasks-clean-card "+(completed?"is-complete":waiting?"is-pending":"is-ready")} key={task.id}>
-                  <div className="tasks-clean-card-top">
-                    <span className={"tasks-clean-icon "+(completed?"is-complete":"")}><TonbytIcon name={task.task_key==="first_identity_share"||task.task_key==="first_referral_share"?"share":task.category==="social"?"referrals":"tasks"} size={17}/></span>
-                    <div className="tasks-clean-copy"><strong>{task.title}</strong><p>{task.description}</p></div>
-                    <span className={"tasks-clean-state "+(completed?"is-complete":waiting?"is-pending":"")}>{completed?<><TonbytIcon name="check" size={12}/>Done</>:waiting?<><TonbytIcon name="clock" size={12}/>In review</>:"Available"}</span>
+                return <article className={"tonbyt-booster-level task-list-row "+(completed?"is-achieved":waiting?"is-current":"is-target")} key={task.id}>
+                  <div className="task-card-heading">
+                    <span className={"tonbyt-booster-state "+(completed?"is-achieved":"")}><TonbytIcon name={completed?"check":task.task_key==="first_identity_share"||task.task_key==="first_referral_share"?"share":task.category==="social"?"referrals":"tasks"} size={13}/></span>
+                    <div className="task-card-title"><strong>{task.title}</strong><p>{task.description}</p></div>
+                    <span className={"task-status "+(completed?"is-achieved":waiting?"is-current":"")}>{completed?"Done":waiting?"Pending":"Available"}</span>
                   </div>
-                  <div className="tasks-clean-reward"><span>REWARD</span><strong>{rewardTonbyt.toLocaleString()} TONBYT{rewardPoints>0?" + "+rewardPoints.toLocaleString()+" BYT Points":""}</strong><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Review required":"Automatic verification"}</small></div>
-                  <details className="tasks-clean-details"><summary>How to complete</summary><p>{task.instructions}</p></details>
+                  <div className="task-reward-line"><strong>{rewardTonbyt.toLocaleString()} TONBYT{rewardPoints>0?" + "+rewardPoints.toLocaleString()+" BYT Points":""}</strong></div>
                   {task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer task-review-note">Review note: {task.review_reason}</p>}
-                  {task.task_key==="add_tonbyt_to_telegram_name"&&task.status==="available"&&<><button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void verifyTelegramProfileName(task)}>{taskBusy===task.id?"Checking Telegram profile…":"Verify Telegram profile name →"}</button><p className="tasks-action-note">Add TONBYT to your Telegram display name. The bot verifies it automatically.</p></>}
+                  {task.task_key==="add_tonbyt_to_telegram_name"&&task.status==="available"&&<><button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void verifyTelegramProfileName(task)}>{taskBusy===task.id?"Checking Telegram profile…":"Verify Telegram profile name →"}</button></>}
                   {task.task_key==="first_identity_share"&&task.status==="available"&&!shareConsent&&<label className="consent-toggle task-share-consent"><input type="checkbox" checked={shareConsent} disabled={busy} onChange={event=>void updateShareConsent(event.target.checked)}/> I agree to share my identity card using a trackable link.</label>}
                   {task.task_key==="first_identity_share"&&task.status==="available"&&<button className="primary-button" type="button" disabled={busy||!shareConsent} onClick={()=>void createIdentityShare("full")}>{busy?"Creating tracked card…":shareConsent?"Create & share identity card →":"Agree to sharing above to continue"}</button>}
                   {task.task_key==="first_identity_share"&&shareUrl&&<div className="identity-share-url"><span>{shareUrl}</span><div><button type="button" onClick={()=>void navigator.clipboard?.writeText(shareUrl)}>Copy link</button><button type="button" onClick={()=>{if(navigator.share)void navigator.share({title:"My TONBYT Identity Card",url:shareUrl});else void navigator.clipboard?.writeText(shareUrl);}}>Share</button></div></div>}
@@ -981,18 +974,18 @@ function App() {
                   {task.task_key==="first_referral_share"&&referralShareUrl&&<div className="identity-share-url"><span>{referralShareUrl}</span><div><button type="button" onClick={()=>void navigator.clipboard?.writeText(referralShareUrl)}>Copy link</button><button type="button" onClick={()=>{if(navigator.share)void navigator.share({title:"Join TONBYT",text:"Join me on TONBYT.",url:referralShareUrl});else void navigator.clipboard?.writeText(referralShareUrl);}}>Share invitation</button><button type="button" onClick={()=>void Promise.all([request("/api/tasks").then(r=>setTasks(r.tasks??[])),request("/api/rewards/summary").then(r=>setRewards(r.rewards??null))])}>Refresh status</button></div></div>}
                   {task.category==="social"&&task.destination_url&&<a href={task.destination_url} target="_blank" rel="noreferrer" className="primary-button social-task-action" onClick={()=>{if(task.status==="available")void startTask(task);}}>{task.task_key==="social_telegram_group"?"Join Telegram":task.task_key==="social_facebook"?"Follow Facebook":task.task_key==="social_instagram"?"Follow Instagram":task.task_key==="social_youtube"?"Subscribe on YouTube":"Follow TikTok"} <span>↗</span></a>}
                   {task.category==="social"&&!task.destination_url&&<button className="primary-button social-task-action" type="button" disabled>Official link coming soon</button>}
-                  {task.category==="social"&&(task.status==="started"||task.status==="rejected")&&<><textarea aria-label={"Evidence for "+task.title} value={taskDrafts[task.id]??""} onChange={e=>setTaskDrafts(old=>({...old,[task.id]:e.target.value}))} placeholder="Add your public profile link or evidence for review."/><button className="primary-button" type="button" disabled={taskBusy===task.id||(taskDrafts[task.id]??"").trim().length<8} onClick={()=>void submitTask(task)}>Submit for review →</button></>}
+                  {task.category==="social"&&(task.status==="started"||task.status==="rejected")&&<><textarea aria-label={"Evidence for "+task.title} value={taskDrafts[task.id]??""} onChange={e=>setTaskDrafts(old=>({...old,[task.id]:e.target.value}))} placeholder="Paste your public profile link."/><button className="primary-button" type="button" disabled={taskBusy===task.id||(taskDrafts[task.id]??"").trim().length<8} onClick={()=>void submitTask(task)}>Submit for review →</button></>}
                 </article>;
               })}</div>}
             </div>}
             {taskSection==="vault"&&<div className="tasks-vault-view">
-              <div className="tasks-section-intro"><div><p className="eyebrow">MYSTERY GIFT BOXES</p><h3>TONBYT Mystery Vault</h3><p>Use your BYT Points to open a gift box.</p></div><span className="tasks-points-balance">{(mysteryBoxes?.bytPoints??0).toLocaleString()} BP</span></div>
+              <div className="tasks-section-intro"><div><p className="eyebrow">MYSTERY GIFT BOXES</p><h3>Gift Boxes</h3><p>Choose a box to see its rewards and odds.</p></div><span className="tasks-points-balance">{(mysteryBoxes?.bytPoints??0).toLocaleString()} BP</span></div>
               <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Reward terms and odds</summary><p>Check each box’s published odds before purchasing. Rewards are chance-based and are not guaranteed to return the opening price. No guaranteed profit or BYT Points cashback is offered.</p></details>
               {(!mysteryBoxes?.catalogue?.tiers?.length)&&<div className="tasks-empty"><TonbytIcon name="vault" size={24}/><strong>The Mystery Vault is being prepared</strong><p>Gift Boxes will appear here when available.</p></div>}
               <div className="vault-tier-grid">{(mysteryBoxes?.catalogue?.tiers??[]).map((tier:any)=><article className={`vault-tier-card vault-tier-${({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,string>)[tier.tier_key]??"spark"}`} key={tier.tier_key}>
                 <TonbytFeatureArt variant="vault" tier={({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,"spark"|"pulse"|"orbit"|"nova">)[tier.tier_key]??"spark"}/>
                 <strong className="vault-tier-name">{tier.display_name}</strong><p className="vault-tier-price">{tier.price_byt_points.toLocaleString()} <span>BYT Points</span></p>
-                <details className="vault-odds"><summary>Published reward odds</summary><p>Small {tier.outcomes.find((o:any)=>o.outcome_key==="small")?.probability_percent}% · Medium {tier.outcomes.find((o:any)=>o.outcome_key==="medium")?.probability_percent}% · Large {tier.outcomes.find((o:any)=>o.outcome_key==="large")?.probability_percent}% · Boost {tier.outcomes.find((o:any)=>o.outcome_key==="boost")?.probability_percent}% · Jackpot {tier.outcomes.find((o:any)=>o.outcome_key==="jackpot")?.probability_percent}%</p></details>
+                <details className="vault-odds"><summary>Published reward odds</summary><p>{tier.outcomes.map((o:any)=><span key={o.outcome_key}>{o.outcome_key==="boost"?"Core boost":o.outcome_key} {o.probability_percent}%{o.outcome_key==="boost"?" · +"+o.boost_percentage+"% for "+o.boost_duration_hours+"h":o.min_tonbyt!==null?" · "+o.min_tonbyt.toLocaleString()+"–"+o.max_tonbyt.toLocaleString()+" TONBYT":""}{o.outcome_key==="jackpot"?"":" · "}</span>)}</p></details>
                 <button className="primary-button vault-open-button" type="button" disabled={boxBusy||(mysteryBoxes?.bytPoints??0)<tier.price_byt_points} onClick={()=>void purchaseVaultBox(tier)}>{boxBusy?"Purchasing…":"Open "+tier.display_name}</button>
               </article>)}</div>
               {(mysteryBoxes?.purchases??[]).filter((purchase:any)=>purchase.status==="sealed").map((purchase:any)=><div className="vault-sealed-purchase" key={purchase.id}><span>{(mysteryBoxes?.catalogue?.tiers??[]).find((tier:any)=>tier.tier_key===purchase.tier_key)?.display_name??"Gift Box"} · Ready to unwrap</span><button type="button" onClick={()=>{const tier=(mysteryBoxes?.catalogue?.tiers??[]).find((item:any)=>item.tier_key===purchase.tier_key);if(tier)setVaultPurchase({purchase,tier});}}>Unwrap</button></div>)}
