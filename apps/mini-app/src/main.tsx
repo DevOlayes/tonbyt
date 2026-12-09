@@ -633,7 +633,7 @@ function App() {
   const purchaseVaultBox = async (tier:any) => {
     if(boxBusy)return;
     setBoxBusy(true);setError("");
-    const idempotencyKey=boxPurchaseRequestKey?.tierKey===tier.tier_key?boxPurchaseRequestKey.key:crypto.randomUUID();
+    const idempotencyKey=boxPurchaseRequestKey&&boxPurchaseRequestKey.tierKey===tier.tier_key?boxPurchaseRequestKey.key:crypto.randomUUID();
     setBoxPurchaseRequestKey({key:idempotencyKey,tierKey:tier.tier_key});
     try {
       const result=await request("/api/mystery-boxes/purchase",{method:"POST",body:JSON.stringify({tierKey:tier.tier_key,idempotencyKey})});
