@@ -425,10 +425,28 @@ app.post("/api/identity/shares",async c=>{
  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
  const share=await c.env.DB.prepare("INSERT INTO identity_share_links (user_id,identity_result_id,consent_id,card_type,token_hash) VALUES (?,?,?,?,?) RETURNING id,card_type,created_at").bind(user.id,identity.id,consent.id,body.cardType,tokenHash).first<{id:string;card_type:string;created_at:string}>();
  if(!share)return c.json({error:"Unable to create identity share link"},500);
- const taskReward=await completeAutomaticTask(c.env.DB,user.id,"first_identity_share");
  const base=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
  const shareUrl=new URL("/",base).toString()+"#share="+token;
- return c.json({share:{id:share.id,cardType:share.card_type,createdAt:share.created_at,url:shareUrl},rewardCredited:taskReward.ok,amounts:taskReward.ok?taskReward.amounts:undefined},201,{"Cache-Control":"no-store"});
+ return c.json({share:{id:share.id,cardType:share.card_type,createdAt:share.created_at,url:shareUrl},linkId:share.id},201,{"Cache-Control":"no-store"});
+});
+app.post("/api/tasks/share-complete",async c=>{
+ const telegramId=await getTelegramId(c);
+ if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const body=await c.req.json<{taskKey?:string;shareLinkId?:string;platform?:string}>().catch(()=>null);
+ const taskKey=body?.taskKey;
+ const shareLinkId=typeof body?.shareLinkId==="string"?body.shareLinkId:"";
+ const platform=body?.platform;
+ if((taskKey!=="first_identity_share"&&taskKey!=="first_referral_share")||!shareLinkId||!["telegram_story","telegram_chat","external"].includes(String(platform)))return c.json({error:"Invalid share completion details"},400);
+ const link=taskKey==="first_identity_share"
+  ?await c.env.DB.prepare("SELECT id FROM identity_share_links WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(shareLinkId,user.id).first<{id:string}>()
+  :await c.env.DB.prepare("SELECT id FROM referral_share_links WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(shareLinkId,user.id).first<{id:string}>();
+ if(!link)return c.json({error:"The share link is unavailable"},404);
+ const completion=await completeAutomaticTask(c.env.DB,user.id,taskKey);
+ if(!completion.ok)return c.json({error:"The share task is not available"},409);
+ await c.env.DB.prepare("INSERT OR IGNORE INTO task_share_events(user_id,task_key,share_link_id,platform) VALUES(?,?,?,?)").bind(user.id,taskKey,shareLinkId,platform).run();
+ return c.json({completed:true,amounts:completion.amounts??null,status:"reward_credited"});
 });
 app.delete("/api/identity/shares/:shareId",async c=>{
  const id=await getTelegramId(c);
