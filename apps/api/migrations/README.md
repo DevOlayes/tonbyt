@@ -24,3 +24,5 @@ Migration 0040 adds auditable administrator access reviews. Migration 0041 adds 
 Verified on 7 December 2026 against the exact `tonbyt-dev` D1 database: migrations 0039–0042 are recorded in `d1_migrations` (IDs 39–42); all seven Phase 8 platform controls are present with `platform_paused=0` and the six feature controls enabled. The new access-review, notification-campaign/delivery, and risk-signal tables are present. Production was not accessed or changed.
 
 Migration 0043 adds per-user session-version revocation. Incrementing a member's version invalidates all previously issued member tokens without deleting their profile, rewards, referrals, or activity records.
+
+Migration 0061 adds encrypted reusable referral and identity share tokens, one active referral link per user, one active link per identity-card variant, and an expiry-aware Telegram prepared-message cache. Identity links are revoked when a newer identity result is shared. CI applies and tests this migration locally before development deployment.
