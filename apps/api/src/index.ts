@@ -85,7 +85,6 @@ app.post("/api/telegram/webhook",async c=>{
     }catch{matches=false;}
    }
    if(matches){
-    const joinedUser=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(String(memberUpdate.new_chat_member.user.id)).first<{id:string}>();
     // Membership events are observed here, but rewards are never credited by the webhook. The member must verify and explicitly claim in the Mini App.
    }
   }
