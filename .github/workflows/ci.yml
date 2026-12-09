@@ -226,3 +226,42 @@ jobs:
           await check("/api/telegram/bot-info", 200, "Telegram bot public information");
           await check("/api/admin/telegram/webhook", 401, "Telegram webhook admin status authentication");
           NODE
+
+  tasks-ui-deployment-smoke:
+    name: Verify deployed Tasks and Gift Box interface
+    needs: phase1-smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify deployed Mini App shell and versioned frontend assets
+        env:
+          BASE_URL: https://tonbyt-api-dev.kyledicks2002.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.BASE_URL;
+          const response = await fetch(base + '/', { cache: 'no-store' });
+          if (!response.ok) throw new Error(`Mini App returned HTTP ${response.status}`);
+          const html = await response.text();
+          const scripts = [...html.matchAll(/<script[^>]+src=["']([^"']+\.js)["']/g)].map(m => m[1]);
+          const styles = [...html.matchAll(/<link[^>]+href=["']([^"']+\.css)["']/g)].map(m => m[1]);
+          if (!scripts.length) throw new Error('Deployed HTML has no built JavaScript bundle; refusing to accept an unbuilt/stale Mini App shell.');
+          if (!styles.length) throw new Error('Deployed HTML has no built CSS bundle.');
+          const jsBodies = await Promise.all(scripts.map(async path => {
+            const asset = await fetch(new URL(path, base), { cache: 'no-store' });
+            if (!asset.ok) throw new Error(`Frontend JS asset ${path} returned HTTP ${asset.status}`);
+            return asset.text();
+          }));
+          const js = jsBodies.join('\n');
+          for (const marker of ['tasks-vault-switch', 'Gift Box', 'Verify Telegram profile name']) {
+            if (!js.includes(marker)) throw new Error(`Deployed frontend bundle is missing expected Tasks implementation marker: ${marker}`);
+          }
+          const cssBodies = await Promise.all(styles.map(async path => {
+            const asset = await fetch(new URL(path, base), { cache: 'no-store' });
+            if (!asset.ok) throw new Error(`Frontend CSS asset ${path} returned HTTP ${asset.status}`);
+            return asset.text();
+          }));
+          if (!cssBodies.join('\n').includes('tasks-vault-switch')) {
+            throw new Error('Deployed stylesheet is missing Tasks/Gift Box layout rules.');
+          }
+          console.log('PASS deployed Mini App includes Tasks/Gift Box toggle, profile-name task, and matching CSS.');
+          console.log('Frontend assets:', JSON.stringify({ scripts, styles }));
+          NODE
