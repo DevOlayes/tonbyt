@@ -14,7 +14,7 @@ import { verifyTonProof, normalizeTonWalletAddress } from "./ton-proof";
 import { buildCsv } from "./admin-export";
 import { getRewardReconciliation, getMonthlyRewardBudgetStatus, setMonthlyRewardBudget } from "./reward-audit";
 import { createReferralAttribution, attachPendingReferral, evaluateReferralForUser, creditReferralCommission, getReferralDashboard, getFoundersStatus, requestFoundersReview, reviewFoundersQualification } from "./referrals";
-import { getMysteryBoxCatalogue, getMysteryBoxHistory, getMysteryBoxPurchases, purchaseMysteryBox, unwrapMysteryBox, openMysteryBox, configureMysteryBoxes, type MysteryBoxTierKey, type MysteryBoxOutcomeKey } from "./mystery-boxes";
+import { getMysteryBoxCatalogue, getMysteryBoxHistory, getMysteryBoxPurchases, purchaseMysteryBox, unwrapMysteryBox, configureMysteryBoxes, type MysteryBoxTierKey, type MysteryBoxOutcomeKey } from "./mystery-boxes";
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;MYSTERY_BOX_TEST_MODE?:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
@@ -1031,12 +1031,7 @@ app.post("/api/mystery-boxes/unwrap",async c=>{
  const [history,purchases,bytPoints]=await Promise.all([getMysteryBoxHistory(c.env.DB,user.id),getMysteryBoxPurchases(c.env.DB,user.id),c.env.DB.prepare("SELECT balance FROM wallet_balances WHERE user_id=? AND currency='BYT_POINTS'").bind(user.id).first<{balance:number}>()]);
  return c.json({opening:result.opening,replayed:result.replayed,history,purchases,bytPoints:bytPoints?.balance??0},result.replayed?200:201,{"Cache-Control":"no-store"});
 });
-app.post("/api/mystery-boxes/open",async c=>{
- const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
- const body=await c.req.json<{tierKey?:string;idempotencyKey?:string}>().catch(()=>null);
- if(!body||!["basic","plus","premium","elite"].includes(body.tierKey??"")||typeof body.idempotencyKey!=="string"||body.idempotencyKey.length<8||body.idempotencyKey.length>120)return c.json({error:"A supported tier and valid idempotencyKey are required"},400);
- const result=await openMysteryBox(c.env.DB,{userId:user.id,tierKey:body.tierKey as MysteryBoxTierKey,idempotencyKey:body.idempotencyKey,allowTestMode:c.env.MYSTERY_BOX_TEST_MODE==="true"});
+app.post("/api/mystery-boxes/open",async c=>c.json({error:"Direct Vault opening is no longer supported. Purchase a sealed Gift Box, then unwrap it."},410));
  if(!result.ok)return c.json({error:result.reason},result.reason==="insufficient_byt_points"||result.reason==="tier_unavailable"?409:423);
  const [history,balance]=await Promise.all([getMysteryBoxHistory(c.env.DB,user.id),c.env.DB.prepare("SELECT balance FROM wallet_balances WHERE user_id=? AND currency='BYT_POINTS'").bind(user.id).first<{balance:number}>()]);
  return c.json({opening:result.opening,replayed:result.replayed,history,bytPoints:balance?.balance??0},result.replayed?200:201,{"Cache-Control":"no-store"});
