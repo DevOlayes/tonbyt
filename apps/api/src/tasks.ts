@@ -26,21 +26,23 @@ export async function listTasks(db:D1Database,userId:string) {
  CASE t.task_key WHEN 'identity_discovery' THEN 24 ELSE t.byt_points_reward END AS byt_points_reward,
  t.frequency,t.verification_method,t.qualifying_for_core,t.destination_url,t.enabled,
  CASE
+  WHEN t.frequency='once' AND EXISTS(SELECT 1 FROM task_retry_grants g WHERE g.user_id=? AND g.task_id=t.id AND g.status='pending') THEN 'available'
   WHEN t.frequency='once' AND EXISTS(SELECT 1 FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status='reward_credited') THEN 'reward_credited'
   WHEN t.frequency='daily' AND EXISTS(SELECT 1 FROM task_daily_claims d WHERE d.user_id=? AND d.task_id=t.id AND d.claim_date=date('now')) THEN 'reward_credited'
   ELSE COALESCE((SELECT s.status FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status IN ('started','submitted','under_review','approved','rejected') ORDER BY s.created_at DESC LIMIT 1),'available')
  END AS status,
- (SELECT s.review_reason FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id ORDER BY s.created_at DESC LIMIT 1) AS review_reason
+ CASE WHEN EXISTS(SELECT 1 FROM task_retry_grants g WHERE g.user_id=? AND g.task_id=t.id AND g.status='pending') THEN NULL ELSE (SELECT s.review_reason FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id ORDER BY s.created_at DESC LIMIT 1) END AS review_reason
  FROM tasks t WHERE t.enabled=1 AND t.archived_at IS NULL AND (t.category IN ('sharing','social') OR t.task_key IN ('add_tonbyt_to_telegram_name')) AND (t.starts_at IS NULL OR datetime(t.starts_at)<=datetime('now')) AND (t.ends_at IS NULL OR datetime(t.ends_at)>=datetime('now')) AND (t.participant_limit IS NULL OR (SELECT COUNT(DISTINCT p.user_id) FROM task_submissions p WHERE p.task_id=t.id)<t.participant_limit)
  ORDER BY t.sort_order,t.title
- `).bind(userId,userId,userId,userId).all<TaskRow>();
+ `).bind(userId,userId,userId,userId,userId).all<TaskRow>();
  return result.results??[];
 }
 export async function startTask(db:D1Database,userId:string,taskId:string) {
  const task=await db.prepare("SELECT id,task_key,frequency,verification_method FROM tasks WHERE id=? AND enabled=1 AND archived_at IS NULL AND (starts_at IS NULL OR datetime(starts_at)<=datetime('now')) AND (ends_at IS NULL OR datetime(ends_at)>=datetime('now')) AND (participant_limit IS NULL OR (SELECT COUNT(DISTINCT p.user_id) FROM task_submissions p WHERE p.task_id=tasks.id)<participant_limit)").bind(taskId).first<{id:string;task_key:string;frequency:string;verification_method:string}>();
  if(!task)return {ok:false as const,reason:"task_not_available"};
  if(task.verification_method!=="manual"&&task.task_key!=="add_tonbyt_to_telegram_name")return {ok:false as const,reason:"task_is_completed_automatically"};
- const existing=await db.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_id=? AND status IN ('started','submitted','under_review','approved','reward_credited') ORDER BY created_at DESC LIMIT 1").bind(userId,taskId).first<{id:string;status:string}>();
+ const retryGrant=task.frequency==="once"?await db.prepare("SELECT id FROM task_retry_grants WHERE user_id=? AND task_id=? AND status='pending' ORDER BY created_at LIMIT 1").bind(userId,taskId).first<{id:string}>():null;
+ const existing=retryGrant?null:await db.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_id=? AND status IN ('started','submitted','under_review','approved','reward_credited') ORDER BY created_at DESC LIMIT 1").bind(userId,taskId).first<{id:string;status:string}>();
  if(existing && task.frequency==='once')return {ok:true as const,submission:existing};
  const id=crypto.randomUUID();
  await db.prepare("INSERT INTO task_submissions(id,user_id,task_id,status,idempotency_key) VALUES(?,?,?,'started',?)").bind(id,userId,taskId,"task-start:"+userId+":"+taskId+":"+id).run();
