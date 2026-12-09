@@ -575,9 +575,10 @@ function App() {
     const currentName=[user?.first_name,user?.last_name].filter(Boolean).join(" ").trim()||user?.display_name||"Telegram member";
     const requiredName=/\sTONBYT$/i.test(currentName)?currentName:currentName+" TONBYT";
     setTaskBusy(task.id);setError("");setNotice("");
+    const clipboardWrite=navigator.clipboard.writeText(requiredName);
     try { window.open("tg://settings","_blank"); } catch { /* Manual instructions remain available. */ }
     try {
-      await navigator.clipboard.writeText(requiredName);
+      await clipboardWrite;
       await request("/api/tasks/"+encodeURIComponent(task.id)+"/start",{method:"POST"});
       setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
       setNotice("Copied “"+requiredName+"”. In Telegram, open your profile, edit your name, add TONBYT at the end, and save. Then return here and tap Verify.");
