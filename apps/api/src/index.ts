@@ -86,7 +86,7 @@ app.post("/api/telegram/webhook",async c=>{
    }
    if(matches){
     const joinedUser=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(String(memberUpdate.new_chat_member.user.id)).first<{id:string}>();
-    if(joinedUser)await completeAutomaticTask(c.env.DB,joinedUser.id,"join_official_channel",memberUpdate.date?new Date(memberUpdate.date*1000):undefined);
+    // Membership events are observed here, but rewards are never credited by the webhook. The member must verify and explicitly claim in the Mini App.
    }
   }
  }
@@ -1181,9 +1181,41 @@ app.post("/api/tasks/telegram-channel/verify",async c=>{
  const status=payload.result?.status;
  const member=status==="creator"||status==="administrator"||status==="member"||(status==="restricted"&&payload.result?.is_member===true);
  if(!member)return c.json({error:"Join the official TONBYT Telegram channel first, then verify again.",member:false},403);
+ const claimed=await c.env.DB.prepare("SELECT id FROM task_submissions WHERE user_id=? AND task_id=? AND status='reward_credited' LIMIT 1").bind(user.id,task.id).first<{id:string}>();
+ if(claimed)return c.json({ok:true,member:true,verified:true,alreadyClaimed:true,rewardCredited:false},200,{"Cache-Control":"no-store"});
+ const pending=await c.env.DB.prepare("SELECT id FROM task_submissions WHERE user_id=? AND task_id=? AND status='approved' LIMIT 1").bind(user.id,task.id).first<{id:string}>();
+ if(!pending)await c.env.DB.prepare("INSERT INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at) VALUES(?,?,?,'approved',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").bind(crypto.randomUUID(),user.id,task.id,"telegram-channel-verified:"+user.id+":"+task.id).run();
+ return c.json({ok:true,member:true,verified:true,claimable:true,rewardCredited:false},200,{"Cache-Control":"no-store"});
+});
+
+
+app.post("/api/tasks/telegram-channel/claim",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id,telegram_id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string;telegram_id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const task=await c.env.DB.prepare("SELECT id,destination_url,enabled FROM tasks WHERE task_key='join_official_channel'").first<{id:string;destination_url:string|null;enabled:number}>();
+ if(!task||task.enabled!==1||!task.destination_url)return c.json({error:"The official Telegram channel is unavailable"},409);
+ const claimed=await c.env.DB.prepare("SELECT id FROM task_submissions WHERE user_id=? AND task_id=? AND status='reward_credited' LIMIT 1").bind(user.id,task.id).first<{id:string}>();
+ if(claimed)return c.json({ok:true,alreadyClaimed:true,rewardCredited:false},200,{"Cache-Control":"no-store"});
+ const verified=await c.env.DB.prepare("SELECT id FROM task_submissions WHERE user_id=? AND task_id=? AND status='approved' LIMIT 1").bind(user.id,task.id).first<{id:string}>();
+ if(!verified)return c.json({error:"Verify your channel membership before claiming this reward."},409);
+ if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram verification bot is not configured"},503);
+ let url:URL;try{url=new URL(task.destination_url);}catch{return c.json({error:"The configured Telegram channel link is invalid"},409);}
+ const slug=url.pathname.split("/").filter(Boolean)[0]??"";
+ if(!["t.me","www.t.me","telegram.me","www.telegram.me"].includes(url.hostname.toLowerCase())||! /^[A-Za-z0-9_]{5,64}$/.test(slug)||["joinchat","c"].includes(slug))return c.json({error:"The official channel link cannot be revalidated"},409);
+ const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getChatMember",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:"@"+slug,user_id:Number(user.telegram_id)})});
+ const payload=await response.json<{ok?:boolean;result?:{status?:string;is_member?:boolean}}>().catch(()=>null);
+ if(!response.ok||!payload?.ok)return c.json({error:"Unable to re-check your channel membership. Please try again."},502);
+ const status=payload.result?.status;
+ const member=status==="creator"||status==="administrator"||status==="member"||(status==="restricted"&&payload.result?.is_member===true);
+ if(!member)return c.json({error:"Your channel membership could not be confirmed. Join the channel and verify again.",member:false},403);
  const result=await completeAutomaticTask(c.env.DB,user.id,"join_official_channel");
- if(!result.ok){const existing=await c.env.DB.prepare("SELECT id FROM task_submissions WHERE user_id=? AND task_id=? AND status='reward_credited' LIMIT 1").bind(user.id,task.id).first<{id:string}>();return c.json({ok:true,member:true,rewardCredited:false,alreadyCredited:Boolean(existing)},200,{"Cache-Control":"no-store"});}
- return c.json({ok:true,member:true,rewardCredited:true,amounts:result.amounts},200,{"Cache-Control":"no-store"});
+ if(!result.ok){
+  const already=await c.env.DB.prepare("SELECT id FROM task_submissions WHERE user_id=? AND task_id=? AND status='reward_credited' LIMIT 1").bind(user.id,task.id).first<{id:string}>();
+  if(already)return c.json({ok:true,alreadyClaimed:true,rewardCredited:false},200,{"Cache-Control":"no-store"});
+  return c.json({error:"Your reward could not be claimed. Please try again."},409);
+ }
+ return c.json({ok:true,alreadyClaimed:false,rewardCredited:true,amounts:result.amounts},200,{"Cache-Control":"no-store"});
 });
 
 app.post("/api/ton-proof/payload",async c=>{
