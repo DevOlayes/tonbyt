@@ -40,7 +40,7 @@ export async function listTasks(db:D1Database,userId:string) {
 export async function startTask(db:D1Database,userId:string,taskId:string) {
  const task=await db.prepare("SELECT id,task_key,frequency,verification_method FROM tasks WHERE id=? AND enabled=1 AND archived_at IS NULL AND (starts_at IS NULL OR datetime(starts_at)<=datetime('now')) AND (ends_at IS NULL OR datetime(ends_at)>=datetime('now')) AND (participant_limit IS NULL OR (SELECT COUNT(DISTINCT p.user_id) FROM task_submissions p WHERE p.task_id=tasks.id)<participant_limit)").bind(taskId).first<{id:string;task_key:string;frequency:string;verification_method:string}>();
  if(!task)return {ok:false as const,reason:"task_not_available"};
- if(task.verification_method!=="manual"&&task.task_key!=="add_tonbyt_to_telegram_name")return {ok:false as const,reason:"task_is_completed_automatically"};
+ if(task.verification_method!=="manual"&&task.task_key!=="add_tonbyt_to_telegram_name"&&task.task_key!=="join_official_channel")return {ok:false as const,reason:"task_is_completed_automatically"};
  const retryGrant=task.frequency==="once"?await db.prepare("SELECT id FROM task_retry_grants WHERE user_id=? AND task_id=? AND status='pending' ORDER BY created_at LIMIT 1").bind(userId,taskId).first<{id:string}>():null;
  const existing=retryGrant?null:await db.prepare("SELECT id,status FROM task_submissions WHERE user_id=? AND task_id=? AND status IN ('started','submitted','under_review','approved','reward_credited') ORDER BY created_at DESC LIMIT 1").bind(userId,taskId).first<{id:string;status:string}>();
  if(existing && task.frequency==='once')return {ok:true as const,submission:existing};
