@@ -5196,3 +5196,48 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   100%{transform:rotate(-13deg) scale(1)}
 }
 @media(prefers-reduced-motion:reduce){.reward-celebration-popper{animation:none;}}
+
+
+/* TONBYT Core activation notice — a calm, premium confirmation in the
+   same visual language as the reward system, without implying a payout. */
+.core-activation-backdrop {
+  position:fixed;inset:0;z-index:1550;display:flex;align-items:center;justify-content:center;
+  padding:22px 18px calc(22px + env(safe-area-inset-bottom));
+  background:rgba(4,12,20,.76);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  animation:core-notice-fade .2s ease both;
+}
+.core-activation-modal {
+  position:relative;box-sizing:border-box;width:min(100%,360px);padding:25px 22px 20px;
+  border:1px solid rgba(115,184,232,.28);border-radius:23px;text-align:center;color:#F8F4E8;
+  background:radial-gradient(ellipse at 50% 0%,rgba(50,152,240,.22),transparent 55%),linear-gradient(155deg,#1B3042 0%,#142331 58%,#101D2A 100%);
+  box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.07);
+  animation:tonbyt-reward-pop .32s cubic-bezier(.2,.85,.25,1) both;
+}
+.core-activation-icon {
+  position:relative;display:grid;place-items:center;width:66px;height:66px;margin:0 auto 13px;
+  border:1px solid rgba(68,190,139,.34);border-radius:21px;color:#65D6A0;
+  background:linear-gradient(145deg,rgba(32,164,100,.20),rgba(50,152,240,.09));
+  box-shadow:0 9px 28px rgba(32,164,100,.12),inset 0 1px 0 rgba(255,255,255,.07);
+  animation:core-icon-settle .48s cubic-bezier(.2,.85,.25,1) both;
+}
+.core-activation-icon>span {position:absolute;inset:-5px;border:1px solid rgba(101,214,160,.15);border-radius:25px;pointer-events:none;}
+.core-activation-icon>span i {position:absolute;width:3px;height:3px;border-radius:50%;background:#8ADBB7;}
+.core-activation-icon>span i:nth-child(1){top:5px;right:9px;}
+.core-activation-icon>span i:nth-child(2){bottom:7px;left:4px;}
+.core-activation-icon>span i:nth-child(3){top:18px;left:-5px;}
+.core-activation-kicker {display:block;margin:0 0 7px;color:#83C6F6;font-size:9px;font-weight:850;letter-spacing:1.35px;}
+.core-activation-modal h2 {margin:0;color:#F8F4E8;font-size:20px;line-height:1.2;font-weight:850;letter-spacing:-.35px;}
+.core-activation-lead {margin:8px 0 15px;color:#C5D6E2;font-size:12px;line-height:1.4;}
+.core-activation-duration {
+  display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid rgba(106,170,216,.22);
+  border-radius:14px;text-align:left;background:rgba(50,152,240,.075);color:#8BCBFA;
+}
+.core-activation-duration>span {display:flex;flex:1;flex-direction:column;gap:2px;}
+.core-activation-duration strong {color:#F8F4E8;font-size:17px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:.5px;}
+.core-activation-duration small {color:#9FB6C8;font-size:10px;}
+.core-activation-duration>b {padding:5px 8px;border:1px solid rgba(68,190,139,.25);border-radius:20px;background:rgba(32,164,100,.12);color:#7DDBAD;font-size:8px;font-weight:850;letter-spacing:.8px;}
+.core-activation-detail {margin:13px 2px 0;color:#B9C9D5;font-size:11px;line-height:1.45;}
+.core-activation-confirm {display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;margin-top:17px;border-radius:12px;}
+@keyframes core-notice-fade {from{opacity:0}to{opacity:1}}
+@keyframes core-icon-settle {from{opacity:0;transform:translateY(5px) scale(.86)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.core-activation-backdrop,.core-activation-modal,.core-activation-icon{animation:none;}}
