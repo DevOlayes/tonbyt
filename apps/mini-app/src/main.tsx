@@ -610,7 +610,14 @@ function App() {
       const result=await request("/api/referrals/share-link",{method:"POST"});
       if(!result.referralUrl)throw new Error("Tracked referral link was not returned.");
       setReferralShareUrl(result.referralUrl);
-      setNotice("Your tracked invitation is ready. The first unique Telegram visit will complete this sharing task; your own clicks are excluded.");
+      setNotice("Your tracked invitation is ready. Share it with a new Telegram user; the first unique visit through your link completes this task. Your own clicks are excluded.");
+      if(typeof navigator.share==="function"){
+        try{await navigator.share({title:"Join TONBYT",text:"Join me on TONBYT and discover your Telegram identity.",url:result.referralUrl});}
+        catch(cause){if(!(cause instanceof DOMException&&cause.name==="AbortError"))setNotice("Your tracked invitation is ready below. Use Share invitation to send it.");}
+      }else{
+        try{await navigator.clipboard.writeText(result.referralUrl);setNotice("Tracked invitation copied. Send it to a new Telegram user to complete the task.");}
+        catch{setNotice("Your tracked invitation is ready below. Copy it to share.");}
+      }
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral invitation.");}
     finally{setTaskBusy(null);}
   };
@@ -965,9 +972,9 @@ function App() {
               <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>How to complete</summary><p>{task.instructions}</p></details>
               {task.task_key==="add_tonbyt_to_telegram_name"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void verifyTelegramProfileName(task)}>{taskBusy===task.id?"Checking Telegram profile…":"Verify Telegram profile name →"}</button>}
               {task.task_key==="first_identity_share"&&task.status==="available"&&<button className="primary-button" type="button" disabled={busy} onClick={()=>void createIdentityShare("full")}>{busy?"Creating tracked card…":"Create & share identity card →"}</button>}
-              {task.task_key==="first_identity_share"&&shareUrl&&<div className="identity-share-url"><span>{shareUrl}</span><button type="button" onClick={()=>void navigator.clipboard?.writeText(shareUrl)}>Copy link</button></div>}
+              {task.task_key==="first_identity_share"&&shareUrl&&<div className="identity-share-url"><span>{shareUrl}</span><div><button type="button" onClick={()=>void navigator.clipboard?.writeText(shareUrl)}>Copy link</button><button type="button" onClick={()=>{if(navigator.share)void navigator.share({title:"My TONBYT Identity Card",url:shareUrl});else void navigator.clipboard?.writeText(shareUrl);}}>Share</button></div></div>}
               {task.task_key==="first_referral_share"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void createReferralShareLink(task)}>Create tracked invitation <span>→</span></button>}
-              {task.task_key==="first_referral_share"&&referralShareUrl&&<div className="identity-share-url"><span>{referralShareUrl}</span><button type="button" onClick={()=>void navigator.clipboard?.writeText(referralShareUrl)}>Copy link</button></div>}
+              {task.task_key==="first_referral_share"&&referralShareUrl&&<div className="identity-share-url"><span>{referralShareUrl}</span><div><button type="button" onClick={()=>void navigator.clipboard?.writeText(referralShareUrl)}>Copy link</button><button type="button" onClick={()=>{if(navigator.share)void navigator.share({title:"Join TONBYT",text:"Join me on TONBYT.",url:referralShareUrl});else void navigator.clipboard?.writeText(referralShareUrl);}}>Share invitation</button><button type="button" onClick={()=>void Promise.all([request("/api/tasks").then(r=>setTasks(r.tasks??[])),request("/api/rewards/summary").then(r=>setRewards(r.rewards??null))])}>Refresh status</button></div></div>}
               {task.category==="social"&&task.destination_url&&<a href={task.destination_url} target="_blank" rel="noreferrer" className="primary-button social-task-action" onClick={()=>{if(task.status==="available")void startTask(task);}}>{task.task_key==="social_telegram_group"?"Join Telegram":task.task_key==="social_facebook"?"Follow Facebook":task.task_key==="social_instagram"?"Follow Instagram":task.task_key==="social_youtube"?"Subscribe on YouTube":"Follow TikTok"} <span>↗</span></a>}
               {task.category==="social"&&(task.status==="started"||task.status==="rejected")&&<><textarea aria-label={"Evidence for "+task.title} value={taskDrafts[task.id]??""} onChange={e=>setTaskDrafts(old=>({...old,[task.id]:e.target.value}))} placeholder="Add your public profile link or evidence for review."/><button className="primary-button" type="button" disabled={taskBusy===task.id||(taskDrafts[task.id]??"").trim().length<8} onClick={()=>void submitTask(task)}>Submit for review <span>→</span></button></>}
               {task.task_key==="add_tonbyt_to_telegram_name"&&task.status==="available"&&<p className="participation-disclaimer">The bot checks your Telegram display name automatically. No screenshot or manual review is required.</p>}
