@@ -201,6 +201,7 @@ type ActivityTimelineEvent = { event_type: string; source_type: string; occurred
 type TaskItem = {id:string;task_key:string;category:string;title:string;description:string;instructions:string;tonbyt_reward:number;byt_points_reward:number;frequency:string;verification_method:string;destination_url:string|null;status:string;review_reason?:string|null};
 type Challenge = {id:string;title:string;description:string;challenge_type:string;starts_at:string;ends_at:string;tonbyt_reward:number;byt_points_reward:number;featured:number;objectives:Array<{id:string;title:string;description:string;required_count:number;completed_count:number;complete:boolean}>;claimed:boolean;claimable:boolean};
 type SharePreview = { cardType: string; seniorityCategory: string | null; activityCategory: string | null; combinedTitle: string; percentiles: string };
+type ShareDialogState = { kind:"identity"|"invite"|"founders"; title:string; caption:string; text:string; url:string; buttonText:string; preparedMessageId:string; mediaUrl:string; file:File; taskKey?:"first_identity_share"|"first_referral_share"; shareLinkId:string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -291,6 +292,9 @@ function App() {
   const [identityHistory, setIdentityHistory] = useState<IdentityHistoryItem[]>([]);
   const [shareConsent, setShareConsent] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
+  const [shareDialog, setShareDialog] = useState<ShareDialogState | null>(null);
+  const [shareActionBusy, setShareActionBusy] = useState(false);
+  const [storyAwaitingConfirmation, setStoryAwaitingConfirmation] = useState(false);
   const [sharePreview, setSharePreview] = useState<SharePreview | null>(null);
   const [shareBotUrl, setShareBotUrl] = useState("");
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
@@ -356,37 +360,68 @@ function App() {
     return data;
   }, []);
 
-  const sharePreparedTonbytCard = async (file: File, details: { title: string; caption: string; text: string; url: string; buttonText: string }) => {
+  const prepareTonbytShareCard = async (file: File, details: { caption: string; buttonText: string; url: string }) => {
     const imageBase64 = await tonbytShareCardBase64(file);
     const prepared = await request("/api/share/prepare", {
       method: "POST",
-      body: JSON.stringify({
-        imageBase64,
-        caption: details.caption,
-        buttonText: details.buttonText,
-        buttonUrl: details.url,
-      }),
+      body: JSON.stringify({ imageBase64, caption: details.caption, buttonText: details.buttonText, buttonUrl: details.url }),
     });
     if (!prepared.preparedMessageId || !prepared.mediaUrl) throw new Error("Telegram could not prepare the personalised share card.");
-    const telegramShare = window.Telegram?.WebApp?.shareMessage;
-    if (telegramShare) {
-      const status = await new Promise<"shared" | "cancelled">((resolve) => {
-        try { telegramShare.call(window.Telegram?.WebApp, prepared.preparedMessageId, success => resolve(success ? "shared" : "cancelled")); }
-        catch { resolve("cancelled"); }
-      });
-      return { status, mediaUrl: prepared.mediaUrl as string };
-    }
-    const outcome = await shareTonbytCard(file, { title: details.title, text: details.text, url: details.url });
-    return { status: outcome === "shared" ? "shared" as const : "cancelled" as const, mediaUrl: prepared.mediaUrl as string };
+    return { preparedMessageId: prepared.preparedMessageId as string, mediaUrl: prepared.mediaUrl as string };
   };
 
-  const shareTonbytStory = (mediaUrl: string, invitationUrl: string, text: string) => {
-    const shareStory = window.Telegram?.WebApp?.shareToStory;
-    if (shareStory) {
-      shareStory.call(window.Telegram?.WebApp, mediaUrl, { text, widget_link: { url: invitationUrl, name: "TONBYT" } });
-      return;
-    }
-    window.open(mediaUrl, "_blank", "noopener,noreferrer");
+  const finishShareTask = async (platform: "telegram_story"|"telegram_chat"|"external") => {
+    if (!shareDialog?.taskKey) return;
+    const result = await request("/api/tasks/share-complete", {
+      method: "POST",
+      body: JSON.stringify({ taskKey: shareDialog.taskKey, shareLinkId: shareDialog.shareLinkId, platform }),
+    });
+    const [taskList,rewardSummary]=await Promise.all([
+      request("/api/tasks").then(r=>r.tasks??[]),
+      request("/api/rewards/summary").then(r=>r.rewards??null),
+    ]);
+    setTasks(taskList); setRewards(rewardSummary);
+    if (result.amounts?.TONBYT || result.amounts?.BYT_POINTS) {
+      setCelebration({id:crypto.randomUUID(),title:"Share task completed",value:"+"+Number(result.amounts.TONBYT??0).toLocaleString()+" TONBYT",secondary:result.amounts.BYT_POINTS? "+"+Number(result.amounts.BYT_POINTS).toLocaleString()+" BYT Points":undefined,detail:"Your share has been recorded. Thank you for helping TONBYT grow."});
+    } else setNotice("Your share has been recorded.");
+    setShareDialog(null); setStoryAwaitingConfirmation(false);
+  };
+
+  const chooseShareDestination = async (destination: "story"|"contacts"|"groups"|"external") => {
+    if (!shareDialog || shareActionBusy) return;
+    setShareActionBusy(true); setError("");
+    try {
+      if (destination === "story") {
+        const shareStory = window.Telegram?.WebApp?.shareToStory;
+        if (!shareStory) throw new Error("Telegram Story sharing is not available in this Telegram version.");
+        shareStory.call(window.Telegram?.WebApp, shareDialog.mediaUrl, { text: shareDialog.caption, widget_link: { url: shareDialog.url, name: "TONBYT" } });
+        setStoryAwaitingConfirmation(true);
+        setNotice("Publish your Story in Telegram, then return here and confirm.");
+      } else if (destination === "contacts" || destination === "groups") {
+        const telegramShare = window.Telegram?.WebApp?.shareMessage;
+        if (!telegramShare) throw new Error("Telegram's native chat sharing is not available. Choose Other social platforms instead.");
+        const success = await new Promise<boolean>((resolve, reject) => {
+          try { telegramShare.call(window.Telegram?.WebApp, shareDialog.preparedMessageId, resolve); }
+          catch (cause) { reject(cause); }
+        });
+        if (success) await finishShareTask("telegram_chat");
+        else setNotice("Sharing was cancelled. Your task is still available.");
+      } else {
+        if (typeof navigator.share !== "function") throw new Error("Sharing to other apps is not supported on this device.");
+        await navigator.share({ title: shareDialog.title, text: shareDialog.text, url: shareDialog.url, files: [shareDialog.file] });
+        await finishShareTask("external");
+      }
+    } catch (cause) {
+      if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Unable to share this TONBYT card.");
+    } finally { setShareActionBusy(false); }
+  };
+
+  const confirmStoryPublished = async () => {
+    if (!shareDialog || !storyAwaitingConfirmation || shareActionBusy) return;
+    setShareActionBusy(true);
+    try { await finishShareTask("telegram_story"); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to confirm your Story share."); }
+    finally { setShareActionBusy(false); }
   };
 
   useEffect(() => {
