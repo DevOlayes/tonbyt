@@ -399,7 +399,7 @@ function App() {
         });
         setTasks(await request("/api/tasks").then(r => r.tasks ?? []));
         setRewards(await request("/api/rewards/summary").then(r => r.rewards ?? null));
-        if (result.rewardCredited) setNotice("TON wallet ownership verified. Your wallet-task reward has been credited automatically.");
+        if (result.rewardCredited) setCelebration({id:crypto.randomUUID(),title:"TON wallet connected",value:"+"+(result.amounts?.TONBYT??0).toLocaleString()+" TONBYT",secondary:(result.amounts?.BYT_POINTS??0)>0?"+"+(result.amounts?.BYT_POINTS??0).toLocaleString()+" BYT Points":undefined,detail:"Your wallet achievement is complete. Congratulations!"});
       } catch (cause) {
         walletRewarded.current = null;
         setError(cause instanceof Error ? cause.message : "Unable to verify TON wallet ownership.");
@@ -572,7 +572,7 @@ function App() {
       const result=await request("/api/tasks/telegram-channel/verify",{method:"POST"});
       setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
       setRewards(await request("/api/rewards/summary").then(r=>r.rewards??null));
-      setNotice(result.rewardCredited?"Telegram channel membership verified. Your reward has been credited automatically.":"Your membership is verified; this one-time reward was already credited.");
+      if(result.rewardCredited)setCelebration({id:crypto.randomUUID(),title:"Official channel joined",value:"+"+(result.amounts?.TONBYT??0).toLocaleString()+" TONBYT",secondary:(result.amounts?.BYT_POINTS??0)>0?"+"+(result.amounts?.BYT_POINTS??0).toLocaleString()+" BYT Points":undefined,detail:"Your channel achievement is complete. Congratulations!"});else setNotice("Your membership is verified; this one-time reward was already credited.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to verify Telegram channel membership.");}
     finally{setTaskBusy(null);}
   };
