@@ -828,10 +828,10 @@ function App() {
         displayName: displayName,
         title: identity?.combinedTitle?.value ?? "Your Telegram identity",
         subtitle: "A personalised TONBYT Identity Discovery result.",
-        metricOneLabel: "SENIORITY",
-        metricOneValue: identity?.seniority?.estimate ? identity.seniority.estimate.estimatedAgeMonths + " months estimated" : identity?.seniority?.status ?? "Pending",
-        metricTwoLabel: "ACTIVITY",
-        metricTwoValue: identity?.activity ? identity.activity.category + " · " + identity.activity.score + "/100" : "Not available",
+        metricOneLabel: cardType === "full" ? "SENIORITY" : "IDENTITY",
+        metricOneValue: cardType === "full" ? (identity?.seniority?.estimate ? identity.seniority.estimate.estimatedAgeMonths + " months estimated" : identity?.seniority?.status ?? "Pending") : (identity?.combinedTitle?.value ?? "TONBYT Member"),
+        metricTwoLabel: cardType === "full" ? "ACTIVITY" : "DISCOVER",
+        metricTwoValue: cardType === "full" ? (identity?.activity ? identity.activity.category + " · " + identity.activity.score + "/100" : "Not available") : "Your own identity",
         footer: "Discover your identity · TONBYT",
       });
       const identityShareResult = await sharePreparedTonbytCard(identityCard, {
@@ -957,10 +957,10 @@ function App() {
           <div className="brand-orbit brand-orbit-logo"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT" /></div>
           <p className="eyebrow">TONBYT IDENTITY CARD</p>
           <h1>{sharePreview.combinedTitle}</h1>
-          <div className="share-preview-categories">
+          {sharePreview.cardType === "full" ? <div className="share-preview-categories">
             <div><span>SENIORITY</span><strong>{sharePreview.seniorityCategory ?? "Pending"}</strong></div>
             <div><span>ACTIVITY</span><strong>{sharePreview.activityCategory ?? "Pending"}</strong></div>
-          </div>
+          </div> : <p className="share-preview-private">A simplified identity card. Personal identity details remain private until each person completes their own discovery.</p>}
           <p className="participation-disclaimer">{sharePreview.cardType === "full" ? "This is a personalised preview. Percentile rankings are intentionally hidden until you discover your own identity." : "A simplified TONBYT identity preview. Discover your own Telegram identity to get your personal card."}</p>
           {shareBotUrl ? <a className="primary-button share-preview-cta" href={shareBotUrl}>Discover your identity <span>↗</span></a> : <p className="micro-copy">Open the TONBYT bot in Telegram to discover your identity.</p>}
           <p className="micro-copy">Powered by TONBYT · Identity discovery for Telegram users</p>
