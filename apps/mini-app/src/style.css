@@ -5297,3 +5297,11 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .task-card, .challenge-card { padding: 12px; border-radius: 15px; }
   .task-card-title strong { font-size: 13px; }
 }
+
+
+/* Task card sharing controls stay compact on narrow Telegram screens. */
+#tasks-tab .identity-share-url { align-items: stretch; flex-wrap: wrap; }
+#tasks-tab .identity-share-url > span { flex: 1 1 100%; }
+#tasks-tab .identity-share-url > div { display: flex; flex-wrap: wrap; gap: 7px; width: 100%; }
+#tasks-tab .identity-share-url button { flex: 1 1 auto; min-width: 0; font-size: 11px; }
+.task-card .social-task-action { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
