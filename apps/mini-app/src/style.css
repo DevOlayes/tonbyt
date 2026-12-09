@@ -5453,3 +5453,66 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .app-shell[data-active-tab="tasks"] #tasks-tab .task-card-title strong { font-size:11px; }
   .app-shell[data-active-tab="tasks"] #tasks-tab .task-list-row { padding:8px; }
 }
+
+
+/* Tasks page rebuild: independent page system, not legacy participation-card overrides. */
+.app-shell[data-active-tab="tasks"] #tasks-tab.tasks-experience {
+  display:flex; flex-direction:column; gap:13px; min-height:0; padding:15px;
+  border:1px solid rgba(111,170,211,.16); border-radius:20px;
+  background:radial-gradient(ellipse at 8% 0%,rgba(50,152,240,.13),transparent 42%),linear-gradient(155deg,#172B3D,#101D2A 72%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+.tasks-experience-header,.tasks-experience-heading,.tasks-section-intro,.tasks-clean-card-top,.tasks-clean-reward {
+  display:flex; align-items:center;
+}
+.tasks-experience-header { justify-content:space-between; gap:10px; }
+.tasks-experience-heading { gap:11px; min-width:0; }
+.tasks-experience-mark { display:grid; place-items:center; flex:0 0 40px; width:40px; height:40px; border:1px solid rgba(92,177,238,.28); border-radius:13px; color:#8BD2FF; background:linear-gradient(145deg,rgba(50,152,240,.22),rgba(50,152,240,.06)); }
+.tasks-experience-heading .eyebrow,.tasks-section-intro .eyebrow { margin:0 0 3px; color:#82BFEA; font-size:9px; font-weight:850; letter-spacing:1.1px; }
+.tasks-experience-heading h2 { margin:0; color:#F5F8FC; font-size:18px; line-height:1.15; letter-spacing:-.3px; }
+.tasks-experience-heading p:last-child { margin:4px 0 0; color:#A9BDCE; font-size:10px; }
+.tasks-count-pill,.tasks-section-intro>span { padding:6px 8px; border:1px solid rgba(106,170,216,.18); border-radius:20px; color:#A8D7FA; background:rgba(50,152,240,.08); font-size:8px; font-weight:850; letter-spacing:.55px; white-space:nowrap; }
+.tasks-view-switch { display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:4px; border:1px solid rgba(125,166,197,.13); border-radius:14px; background:rgba(5,16,26,.52); }
+.tasks-view-switch button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:39px; border:1px solid transparent; border-radius:10px; color:#A9BDCC; background:transparent; font-size:12px; font-weight:750; }
+.tasks-view-switch button span { display:grid; place-items:center; min-width:19px; height:19px; padding:0 5px; border-radius:20px; color:#B9DFFF; background:rgba(50,152,240,.16); font-size:9px; }
+.tasks-view-switch button.is-active { border-color:rgba(106,177,228,.3); color:#F1F8FF; background:linear-gradient(145deg,#28577B,#1A3A55); box-shadow:0 4px 12px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.07); }
+.tasks-view-panel,.tasks-vault-view { display:flex; flex-direction:column; gap:11px; min-width:0; }
+.tasks-section-intro { justify-content:space-between; gap:8px; }
+.tasks-section-intro h3 { margin:0; color:#EAF3FA; font-size:14px; font-weight:800; }
+.tasks-section-intro p:not(.eyebrow) { margin:4px 0 0; color:#A8BBCB; font-size:10px; }
+.tasks-points-balance { color:#F1D99A!important; border-color:rgba(230,189,104,.24)!important; background:rgba(230,189,104,.08)!important; }
+.tasks-clean-list { display:flex; flex-direction:column; gap:8px; }
+.tasks-clean-card { display:flex; flex-direction:column; gap:9px; min-width:0; padding:11px; border:1px solid rgba(110,160,194,.16); border-radius:14px; background:linear-gradient(145deg,rgba(27,44,59,.95),rgba(17,30,43,.98)); box-shadow:inset 0 1px 0 rgba(255,255,255,.025); }
+.tasks-clean-card.is-ready { border-left:3px solid #3298F0; }
+.tasks-clean-card.is-complete { border-left:3px solid #20A464; }
+.tasks-clean-card.is-pending { border-left:3px solid #D6AD5D; }
+.tasks-clean-card-top { align-items:flex-start; gap:9px; }
+.tasks-clean-icon { display:grid; place-items:center; flex:0 0 32px; width:32px; height:32px; border:1px solid rgba(93,172,227,.22); border-radius:10px; color:#8BCBFA; background:rgba(50,152,240,.11); }
+.tasks-clean-icon.is-complete { color:#6ED6A0; border-color:rgba(32,164,100,.25); background:rgba(32,164,100,.1); }
+.tasks-clean-copy { flex:1; min-width:0; }
+.tasks-clean-copy strong { display:block; color:#F0F6FA; font-size:12px; line-height:1.25; }
+.tasks-clean-copy p { margin:4px 0 0; color:#AFC0CD; font-size:10px; line-height:1.4; }
+.tasks-clean-state { display:inline-flex; align-items:center; gap:4px; flex:0 0 auto; padding:4px 6px; border:1px solid rgba(50,152,240,.2); border-radius:20px; color:#9BD1FA; background:rgba(50,152,240,.08); font-size:8px; font-weight:800; white-space:nowrap; }
+.tasks-clean-state.is-complete { color:#79DDAA; border-color:rgba(32,164,100,.2); background:rgba(32,164,100,.08); }
+.tasks-clean-state.is-pending { color:#E7C77E; border-color:rgba(214,173,93,.2); background:rgba(214,173,93,.08); }
+.tasks-clean-reward { flex-wrap:wrap; gap:5px 8px; padding:8px 9px; border-radius:9px; background:rgba(5,16,26,.32); }
+.tasks-clean-reward>span { color:#8EA7BA; font-size:8px; font-weight:850; letter-spacing:.8px; }
+.tasks-clean-reward strong { color:#D9EAF6; font-size:10px; font-weight:800; }
+.tasks-clean-reward small { flex-basis:100%; color:#8098AA; font-size:9px; }
+.tasks-clean-details summary { color:#9FC8E4; font-size:10px; cursor:pointer; }
+.tasks-clean-details p,.tasks-action-note { margin:6px 0 0; color:#AFC2D1; font-size:10px; line-height:1.45; }
+.tasks-clean-card .primary-button { min-height:36px; margin:0; border-radius:10px; font-size:11px; }
+.tasks-clean-card textarea { min-height:68px; padding:9px; border:1px solid rgba(115,170,207,.22); border-radius:10px; color:#EAF3FA; background:#0D1B28; font:inherit; font-size:11px; }
+.tasks-empty { display:flex; flex-direction:column; align-items:center; gap:7px; padding:24px 15px; border:1px dashed rgba(106,170,216,.22); border-radius:14px; color:#8BCBFA; background:rgba(8,20,31,.3); text-align:center; }
+.tasks-empty strong { color:#E5F1F8; font-size:12px; }
+.tasks-empty p { margin:0; color:#9FB4C4; font-size:10px; line-height:1.45; }
+.tasks-vault-view .mystery-box-panel { margin:0; }
+.tasks-vault-view .vault-tier-grid { margin-top:2px; }
+.tasks-vault-view .vault-open-button { min-height:36px; }
+@media(max-width:380px) {
+ .app-shell[data-active-tab="tasks"] #tasks-tab.tasks-experience { padding:11px; gap:10px; }
+ .tasks-experience-heading h2 { font-size:16px; }
+ .tasks-clean-card { padding:9px; }
+ .tasks-clean-copy strong { font-size:11px; }
+ .tasks-clean-state { font-size:7px; padding:4px 5px; }
+}
