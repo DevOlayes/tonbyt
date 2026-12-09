@@ -5186,3 +5186,13 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 @media(prefers-reduced-motion:reduce) {
   .reward-celebration,.vault-purchase-modal {animation:none;}
 }
+
+
+.reward-celebration-popper {animation:tonbyt-popper-kick .72s cubic-bezier(.2,.8,.2,1) both;}
+@keyframes tonbyt-popper-kick {
+  0%{transform:rotate(-13deg) scale(.78)}
+  42%{transform:rotate(-25deg) scale(1.08)}
+  68%{transform:rotate(-7deg) scale(.98)}
+  100%{transform:rotate(-13deg) scale(1)}
+}
+@media(prefers-reduced-motion:reduce){.reward-celebration-popper{animation:none;}}
