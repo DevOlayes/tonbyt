@@ -5137,3 +5137,52 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   background:rgba(19,29,40,.98);
   box-shadow:0 5px 14px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.065);
 }
+
+
+/* Central TONBYT reward moment: concise, brand-led and anchored to the prize. */
+.reward-celebration-backdrop,.vault-purchase-backdrop {
+  position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;
+  padding:22px 18px calc(22px + env(safe-area-inset-bottom));
+  background:rgba(4,12,20,.76);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+}
+.reward-celebration,.vault-purchase-modal {
+  position:relative;box-sizing:border-box;width:min(100%,360px);padding:25px 22px 22px;
+  border:1px solid rgba(115,184,232,.28);border-radius:23px;text-align:center;color:#F8F4E8;
+  background:radial-gradient(ellipse at 50% 0%,rgba(50,152,240,.22),transparent 54%),linear-gradient(155deg,#1B3042 0%,#142331 58%,#101D2A 100%);
+  box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.07);
+  animation:tonbyt-reward-pop .32s cubic-bezier(.2,.85,.25,1) both;
+}
+.reward-celebration-close {
+  position:absolute;top:11px;right:11px;width:30px;height:30px;display:grid;place-items:center;
+  padding:0;border:1px solid rgba(190,216,235,.15);border-radius:50%;background:rgba(5,16,26,.35);color:#C7D8E5;
+}
+.reward-celebration-kicker {display:block;margin:0 0 7px;color:#83C6F6;font-size:9px;font-weight:850;letter-spacing:1.35px;}
+.reward-celebration h2,.vault-purchase-modal h2 {margin:0;color:#F8F4E8;font-size:19px;line-height:1.2;font-weight:800;}
+.reward-celebration-value-row {display:flex;align-items:center;justify-content:center;gap:12px;min-height:82px;margin:12px auto 7px;}
+.reward-celebration-popper {
+  display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:17px;
+  color:#8BCBFA;background:linear-gradient(145deg,rgba(50,152,240,.22),rgba(50,152,240,.06));
+  transform:rotate(-13deg);filter:drop-shadow(0 5px 12px rgba(50,152,240,.20));
+}
+.reward-celebration-amount {display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;}
+.reward-celebration-amount strong {color:#F8F4E8;font-size:clamp(21px,6vw,27px);font-weight:850;line-height:1.08;letter-spacing:-.7px;font-variant-numeric:tabular-nums;}
+.reward-celebration-amount small {color:#AFC8D9;font-size:12px;font-weight:750;}
+.reward-celebration>p,.vault-purchase-modal>p {margin:7px 0 0;color:#B9C9D5;font-size:12px;line-height:1.4;}
+.vault-purchase-modal {padding-top:26px;}
+.vault-purchase-art {width:148px;height:128px;margin:8px auto 4px;display:grid;place-items:center;}
+.vault-purchase-art>* {max-width:100%;max-height:100%;}
+.vault-unwrap-button {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:18px;min-height:45px;}
+.vault-sealed-purchase {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:10px 12px;border:1px solid rgba(106,170,216,.22);border-radius:12px;background:rgba(50,152,240,.07);color:#DCEAF4;font-size:11px;}
+.vault-sealed-purchase button {border:0;border-radius:9px;padding:7px 11px;background:rgba(50,152,240,.2);color:#A9D8FF;font-size:11px;font-weight:800;}
+@keyframes tonbyt-reward-pop {from{opacity:0;transform:translateY(9px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.app-shell .checkin-compact-button {display:flex;align-items:center;justify-content:center;text-align:center;}
+.app-shell .checkin-button-copy {width:100%;align-items:center;justify-content:center;text-align:center;gap:3px;}
+.app-shell .checkin-button-copy strong {font-size:12px;font-weight:850;line-height:1.15;}
+.app-shell .checkin-button-copy small {font-size:10px;line-height:1.2;color:#C2D7E6;}
+.app-shell .checkin-button-copy--countdown {gap:3px;}
+.app-shell .checkin-button-copy--countdown strong {font-size:12px;}
+.app-shell .checkin-button-copy--countdown small {font-size:10px;}
+.app-shell .checkin-button-action {display:none;}
+@media(prefers-reduced-motion:reduce) {
+  .reward-celebration,.vault-purchase-modal {animation:none;}
+}
