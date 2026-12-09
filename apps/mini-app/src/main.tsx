@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { PartyPopper, X, Gift } from "lucide-react";
+import { PartyPopper, X, Gift, CheckCircle2, Clock3 } from "lucide-react";
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
@@ -306,6 +306,7 @@ function App() {
   const [boxPurchaseRequestKey,setBoxPurchaseRequestKey]=useState<{key:string;tierKey:string}|null>(null);
   const [unwrapBusy,setUnwrapBusy]=useState(false);
   const [celebration,setCelebration]=useState<RewardCelebrationData|null>(null);
+  const [coreActivationNotice,setCoreActivationNotice]=useState(false);
   const [activeTab,setActiveTab]=useState("home");
   const [homeSection,setHomeSection]=useState<"core"|"boosters">("core");
   const [name, setName] = useState("");
@@ -666,7 +667,7 @@ function App() {
       const result = await request("/api/core/activate", { method: "POST" });
       setCore(result.core ?? null);
       setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
-      setNotice("TONBYT Core is active. Your eight-hour cycle has started.");
+      setCoreActivationNotice(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to activate TONBYT Core.");
       try { await refreshCore(); } catch { /* Keep the last confirmed Core state. */ }
@@ -1272,6 +1273,18 @@ function App() {
         </section>
       </div>}
       {celebration&&<RewardCelebration key={celebration.id} data={celebration} onClose={()=>setCelebration(null)}/>}
+      {coreActivationNotice&&<div className="core-activation-backdrop" role="presentation" onClick={()=>setCoreActivationNotice(false)}>
+        <section className="core-activation-modal" role="dialog" aria-modal="true" aria-labelledby="core-activation-title" onClick={event=>event.stopPropagation()}>
+          <button className="reward-celebration-close" type="button" aria-label="Close cycle activation notice" onClick={()=>setCoreActivationNotice(false)}><X size={17}/></button>
+          <div className="core-activation-icon"><CheckCircle2 size={31} strokeWidth={1.8}/><span><i/><i/><i/></span></div>
+          <span className="core-activation-kicker">TONBYT CORE · CYCLE ACTIVE</span>
+          <h2 id="core-activation-title">Your Core cycle is live</h2>
+          <p className="core-activation-lead">Your 8-hour earning cycle has started successfully.</p>
+          <div className="core-activation-duration"><Clock3 size={17}/><span><strong>08:00:00</strong><small>Cycle duration</small></span><b>ACTIVE</b></div>
+          <p className="core-activation-detail">Your TONBYT reward is now accumulating. Come back when the cycle is complete to collect it.</p>
+          <button className="primary-button core-activation-confirm" type="button" onClick={()=>setCoreActivationNotice(false)}>Got it <span>→</span></button>
+        </section>
+      </div>}
       <footer className="app-footer">MADE FOR THE TON COMMUNITY <span>•</span> TONBYT</footer>
     </main>
   );
