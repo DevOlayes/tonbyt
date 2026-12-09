@@ -260,6 +260,15 @@ app.post("/api/referrals/share-link",async c=>{
  if(!link)return c.json({error:"Unable to create a tracked invitation"},500);
  return c.json({referralUrl:"https://t.me/"+username+"?start=ref_"+token,linkId:link.id,tracking:"unique Telegram opens; self-clicks excluded"},201,{"Cache-Control":"no-store"});
 });
+app.get("/api/share/media/:token",async c=>{
+ const token=c.req.param("token");
+ if(!/^[a-f0-9]{64}$/.test(token))return c.json({error:"Share image not found"},404);
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+ const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+ const media=await c.env.DB.prepare("SELECT media_blob,content_type FROM share_card_media WHERE token_hash=? AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first<{media_blob:ArrayBuffer;content_type:string}>();
+ if(!media)return c.json({error:"Share image has expired"},404);
+ return new Response(media.media_blob,{headers:{"Content-Type":media.content_type,"Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"}});
+});
 app.post("/api/share/prepare",async c=>{
  const telegramId=await getTelegramId(c);
  if(!telegramId)return c.json({error:"Unauthorized"},401);
@@ -272,10 +281,15 @@ app.post("/api/share/prepare",async c=>{
  let imageBytes:Uint8Array;
  try{const binary=atob(body.imageBase64);imageBytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)imageBytes[i]=binary.charCodeAt(i);}catch{return c.json({error:"The share-card image could not be decoded."},400);}
  if(imageBytes.length>4*1024*1024)return c.json({error:"The share-card image exceeds the 4 MB limit."},413);
+ const mediaTokenBytes=new Uint8Array(32);crypto.getRandomValues(mediaTokenBytes);
+ const mediaToken=Array.from(mediaTokenBytes,b=>b.toString(16).padStart(2,"0")).join("");
+ const mediaDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(mediaToken));
+ const mediaHash=Array.from(new Uint8Array(mediaDigest),b=>b.toString(16).padStart(2,"0")).join("");
+ await c.env.DB.prepare("INSERT INTO share_card_media(token_hash,media_blob,content_type,expires_at) VALUES(?,?,?,datetime('now','+1 day'))").bind(mediaHash,imageBytes,"image/jpeg").run();
  const bot="https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/";
  const form=new FormData();
  form.set("chat_id",telegramId);
- form.set("photo",new Blob([imageBytes],{type:"image/png"}),"tonbyt-share-card.png");
+ form.set("photo",new Blob([imageBytes],{type:"image/jpeg"}),"tonbyt-share-card.jpg");
  const upload=await fetch(bot+"sendPhoto",{method:"POST",body:form});
  const uploaded=await upload.json<{ok?:boolean;description?:string;result?:{message_id:number;photo?:Array<{file_id:string;file_size?:number}>}}>();
  const photo=[...(uploaded.result?.photo??[])].sort((a,b)=>(b.file_size??0)-(a.file_size??0))[0];
@@ -291,7 +305,9 @@ app.post("/api/share/prepare",async c=>{
  })});
  const preparedResult=await prepared.json<{ok?:boolean;description?:string;result?:{id:string;expiration_date?:number}}>();
  if(!prepared.ok||!preparedResult.ok||!preparedResult.result?.id)return c.json({error:"Telegram could not prepare the share message. Please use the image-sharing fallback."},502);
- return c.json({preparedMessageId:preparedResult.result.id,expiresAt:preparedResult.result.expiration_date??null},200,{"Cache-Control":"no-store"});
+ const mediaBase=c.env.MINI_APP_URL??new URL(c.req.url).origin;
+ const mediaUrl=new URL("/api/share/media/"+mediaToken,mediaBase).toString();
+ return c.json({preparedMessageId:preparedResult.result.id,expiresAt:preparedResult.result.expiration_date??null,mediaUrl},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/config",c=>c.json({features:{onboarding:c.env.FEATURE_ONBOARDING!=="false",admin:c.env.FEATURE_ADMIN!=="false"}}));
 app.post("/api/auth/telegram",async c=>{
