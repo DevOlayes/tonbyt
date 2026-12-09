@@ -450,6 +450,7 @@ app.post("/api/identity/shares",async c=>{
  if(!consent)return c.json({error:"Identity-card sharing consent is required"},403);
  const identity=await c.env.DB.prepare("SELECT id,combined_title FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<{id:string;combined_title:string}>();
  if(!identity)return c.json({error:"A completed identity result is required before creating a share link"},409);
+ await c.env.DB.prepare("UPDATE identity_share_links SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=? AND identity_result_id<>? AND revoked_at IS NULL").bind(user.id,identity.id).run();
  let share=await c.env.DB.prepare("SELECT id,card_type,created_at,token_ciphertext,token_iv FROM identity_share_links WHERE user_id=? AND identity_result_id=? AND card_type=? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(user.id,identity.id,body.cardType).first<{id:string;card_type:string;created_at:string;token_ciphertext:string|null;token_iv:string|null}>();
  let token="";
  if(share?.token_ciphertext&&share.token_iv){
