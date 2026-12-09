@@ -1171,11 +1171,11 @@ function App() {
           <section className="tasks-page" id="tasks-tab" aria-labelledby="tasks-title">
             <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>
             <nav className="tonbyt-home-switch tasks-vault-switch" aria-label="Tasks and Gift Box">
-              <button type="button" className={taskSection==="tasks"?"is-active":""} aria-pressed={taskSection==="tasks"} onClick={()=>setTaskSection("tasks")}><TonbytIcon name="tasks" size={15}/>Tasks <span>{tasks.length}</span></button>
+              <button type="button" className={taskSection==="tasks"?"is-active":""} aria-pressed={taskSection==="tasks"} onClick={()=>setTaskSection("tasks")}><TonbytIcon name="tasks" size={15}/>Tasks <span>{tasks.filter(task=>!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).length}</span></button>
               <button type="button" className={taskSection==="vault"?"is-active":""} aria-pressed={taskSection==="vault"} onClick={()=>setTaskSection("vault")}><TonbytIcon name="vault" size={15}/>Gift Box</button>
             </nav>
             {taskSection==="tasks"&&<div className="tasks-view-panel">
-              {tasks.length===0?<div className="tasks-empty"><TonbytIcon name="sparkles" size={24}/><strong>No tasks available right now</strong><p>New opportunities will appear here when they are active.</p></div>:<div className="tasks-clean-list">{tasks.filter(task=>task.category!=="special").map(task=>{
+              {tasks.filter(task=>!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).length===0?<div className="tasks-empty"><TonbytIcon name="sparkles" size={24}/><strong>No tasks available right now</strong><p>New opportunities will appear here when they are active.</p></div>:<div className="tasks-clean-list">{tasks.filter(task=>task.category!=="special"&&!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).map(task=>{
                 const completed=task.status==="reward_credited"||task.status==="completed"||task.status==="verified";
                 const waiting=["pending","under_review","submitted","started","approved"].includes(task.status);
                 const rewardTonbyt=["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(task.task_key)?task.tonbyt_reward:Math.round(task.tonbyt_reward*.95);
