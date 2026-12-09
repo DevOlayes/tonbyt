@@ -31,7 +31,14 @@ describe("Phase 5 task reward calculations", () => {
     });
   });
 
-  it("allows exceptional bug-report awards only within blueprint maximums", () => {
+
+  it("preserves the exact 550 TONBYT and 150 BYT Points profile-name reward", () => {
+    expect(calculateTaskRewardAmounts("add_tonbyt_to_telegram_name", 550, 150)).toEqual({
+      TONBYT: 550,
+      BYT_POINTS: 150,
+    });
+  });
+\n  it("allows exceptional bug-report awards only within blueprint maximums", () => {
     expect(calculateTaskRewardAmounts("reproduced_bug_report", 475, 71, {
       tonbyt: 475,
       bytPoints: 72,
