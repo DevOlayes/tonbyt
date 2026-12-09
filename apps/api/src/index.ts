@@ -1069,7 +1069,7 @@ app.post("/api/tasks/telegram-profile-name/verify",async c=>{
   return c.json({error:"Telegram could not refresh your private profile details. Open the TONBYT bot in Telegram, then try verification again.",verified:false},502);
  }
  const profileName=[profile.result.first_name,profile.result.last_name].filter(Boolean).join(" ").trim();
- if(!/(^|\\s)TONBYT($|\\s)/i.test(profileName)){
+ if(!/(^|[^A-Z0-9])TONBYT($|[^A-Z0-9])/i.test(profileName)){
   return c.json({error:"TONBYT was not found in your Telegram profile name. Add the exact word TONBYT to your first or last name, save the change, and verify again.",verified:false},200,{"Cache-Control":"no-store"});
  }
  const result=await completeAutomaticTask(c.env.DB,user.id,"add_tonbyt_to_telegram_name");
