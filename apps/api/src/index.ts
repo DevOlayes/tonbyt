@@ -704,7 +704,7 @@ app.get("/api/admin/platform-controls",async c=>{
 });
 app.put("/api/admin/platform-controls/:key",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
- const key=c.req.param("key"),allowed=["platform_paused","core_enabled","checkins_enabled","tasks_enabled","referrals_enabled","mystery_vaults_enabled","notifications_enabled"];
+ const key=c.req.param("key"),allowed=["platform_paused","core_enabled","checkins_enabled","tasks_enabled","referrals_enabled","mystery_vaults_enabled","notifications_enabled","telegram_profile_name_monitor_enabled"];
  if(!allowed.includes(key))return c.json({error:"Unknown platform control"},404);
  const body=await c.req.json<{enabled?:boolean;reason?:string}>();if(typeof body.enabled!=="boolean"||typeof body.reason!=="string"||body.reason.trim().length<5||body.reason.trim().length>500)return c.json({error:"Provide an enabled value and a reason between 5 and 500 characters"},400);
  const previous=await c.env.DB.prepare("SELECT enabled FROM admin_platform_controls WHERE control_key=?").bind(key).first<{enabled:number}>();
