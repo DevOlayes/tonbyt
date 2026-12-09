@@ -21,6 +21,22 @@ type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_act
 const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","users.export","admins.manage","settings.manage","audit.read","support.manage"],admin:["dashboard.read","users.read","users.export","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
 const hasPermission=(admin:AdminClaims,permission:string)=>permissions[admin.role]?.includes(permission)??false;
 const app=new Hono<{Bindings:Bindings}>();
+async function sealShareToken(secret:string,token:string):Promise<{ciphertext:string;iv:string}>{
+ const keyBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(secret));
+ const key=await crypto.subtle.importKey("raw",keyBytes,{name:"AES-GCM"},false,["encrypt"]);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(token));
+ const hex=(bytes:Uint8Array)=>Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+ return {ciphertext:hex(new Uint8Array(encrypted)),iv:hex(iv)};
+}
+async function openShareToken(secret:string,ciphertext:string,ivHex:string):Promise<string>{
+ const fromHex=(value:string)=>new Uint8Array(value.match(/.{2}/g)?.map(byte=>parseInt(byte,16))??[]);
+ const keyBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(secret));
+ const key=await crypto.subtle.importKey("raw",keyBytes,{name:"AES-GCM"},false,["decrypt"]);
+ const decrypted=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromHex(ivHex)},key,fromHex(ciphertext));
+ return new TextDecoder().decode(decrypted);
+}
+
 app.use("/api/*",async(c,next)=>{const origin=c.req.header("Origin");if(origin&&origin!==new URL(c.req.url).origin&&origin!=="http://localhost:5173"&&origin!=="http://localhost:5174")return c.json({error:"Origin not allowed"},403);await next();});
 app.use("*",async(c,next)=>{await next();const headers=new Headers(c.res.headers);headers.set("X-Content-Type-Options","nosniff");headers.set("Referrer-Policy","strict-origin-when-cross-origin");headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");headers.set("Cross-Origin-Resource-Policy","same-origin");if(new URL(c.req.url).protocol==="https:")headers.set("Strict-Transport-Security","max-age=31536000");c.res=new Response(c.res.body,{status:c.res.status,statusText:c.res.statusText,headers});});
 app.use("/api/*",async(c,next)=>{const start=Date.now();const requestId=crypto.randomUUID();await next();console.log(JSON.stringify({level:"info",event:"api_request",requestId,method:c.req.method,path:new URL(c.req.url).pathname,status:c.res.status,durationMs:Date.now()-start}));});
@@ -251,13 +267,22 @@ app.post("/api/referrals/share-link",async c=>{
  const botData=await botResponse.json<{ok?:boolean;result?:{username?:string}}>();
  const username=botData.result?.username;
  if(!botData.ok||!username)return c.json({error:"Telegram bot username is unavailable"},502);
- const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
- const token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
- const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
- const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
- const link=await c.env.DB.prepare("INSERT INTO referral_share_links(user_id,token_hash) VALUES(?,?) RETURNING id").bind(user.id,tokenHash).first<{id:string}>();
+ let link=await c.env.DB.prepare("SELECT id,token_ciphertext,token_iv FROM referral_share_links WHERE user_id=? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(user.id).first<{id:string;token_ciphertext:string|null;token_iv:string|null}>();
+ let token="";
+ if(link?.token_ciphertext&&link.token_iv){
+  try{token=await openShareToken(c.env.SESSION_SECRET,link.token_ciphertext,link.token_iv);}catch{token="";}
+ }
+ if(!link||!token){
+  if(link)await c.env.DB.prepare("UPDATE referral_share_links SET revoked_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(link.id,user.id).run();
+  const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+  token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(2).padStart(2,"0")).join("");
+  const sealed=await sealShareToken(c.env.SESSION_SECRET,token);
+  link=await c.env.DB.prepare("INSERT INTO referral_share_links(user_id,token_hash,token_ciphertext,token_iv) VALUES(?,?,?,?) RETURNING id").bind(user.id,tokenHash,sealed.ciphertext,sealed.iv).first<{id:string;token_ciphertext:string|null;token_iv:string|null}>();
+ }
  if(!link)return c.json({error:"Unable to create a tracked invitation"},500);
- return c.json({referralUrl:"https://t.me/"+username+"?start=ref_"+token,linkId:link.id,tracking:"unique Telegram opens; self-clicks excluded"},201,{"Cache-Control":"no-store"});
+ return c.json({referralUrl:"https://t.me/"+username+"?start=ref_"+token,linkId:link.id,tracking:"unique Telegram opens; self-clicks excluded"},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/share/media/:token",async c=>{
  const token=c.req.param("token");
@@ -284,6 +309,10 @@ app.post("/api/share/prepare",async c=>{
  let imageBytes:Uint8Array;
  try{const binary=atob(body.imageBase64);imageBytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)imageBytes[i]=binary.charCodeAt(i);}catch{return c.json({error:"The share-card image could not be decoded."},400);}
  if(imageBytes.length>1_500_000)return c.json({error:"The share-card image exceeds the 1.5 MB limit."},413);
+ const fingerprintBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(body.imageBase64+"\\n"+body.caption.trim()+"\\n"+body.buttonText.trim()+"\\n"+body.buttonUrl));
+ const fingerprint=Array.from(new Uint8Array(fingerprintBytes),b=>b.toString(16).padStart(2,"0")).join("");
+ const existing=await c.env.DB.prepare("SELECT prepared_message_id,media_url,expires_at FROM share_preparations WHERE user_id=? AND fingerprint=? AND expires_at>?").bind((await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>())?.id??"",fingerprint,Math.floor(Date.now()/1000)+60).first<{prepared_message_id:string;media_url:string;expires_at:number}>();
+ if(existing)return c.json({preparedMessageId:existing.prepared_message_id,mediaUrl:existing.media_url,expiresAt:existing.expires_at},200,{"Cache-Control":"no-store"});
  const mediaTokenBytes=new Uint8Array(32);crypto.getRandomValues(mediaTokenBytes);
  const mediaToken=Array.from(mediaTokenBytes,b=>b.toString(16).padStart(2,"0")).join("");
  const mediaDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(mediaToken));
@@ -293,6 +322,7 @@ app.post("/api/share/prepare",async c=>{
  const bot="https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/";
  const form=new FormData();
  form.set("chat_id",telegramId);
+ form.set("disable_notification","true");
  form.set("photo",new Blob([imageBytes.slice().buffer as ArrayBuffer],{type:"image/jpeg"}),"tonbyt-share-card.jpg");
  const upload=await fetch(bot+"sendPhoto",{method:"POST",body:form});
  const uploaded=await upload.json<{ok?:boolean;description?:string;result?:{message_id:number;photo?:Array<{file_id:string;file_size?:number}>}}>();
@@ -310,7 +340,10 @@ app.post("/api/share/prepare",async c=>{
  const preparedResult=await prepared.json<{ok?:boolean;description?:string;result?:{id:string;expiration_date?:number}}>();
  if(!prepared.ok||!preparedResult.ok||!preparedResult.result?.id)return c.json({error:"Telegram could not prepare the share message. Please use the image-sharing fallback."},502);
  const mediaUrl=new URL("/api/share/media/"+mediaToken,c.req.url).toString();
- return c.json({preparedMessageId:preparedResult.result.id,expiresAt:preparedResult.result.expiration_date??null,mediaUrl},200,{"Cache-Control":"no-store"});
+ const expiresAt=preparedResult.result.expiration_date??Math.floor(Date.now()/1000)+3600;
+ const owner=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
+ if(owner)await c.env.DB.prepare("INSERT INTO share_preparations(user_id,fingerprint,prepared_message_id,media_url,expires_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id,fingerprint) DO UPDATE SET prepared_message_id=excluded.prepared_message_id,media_url=excluded.media_url,expires_at=excluded.expires_at,created_at=CURRENT_TIMESTAMP").bind(owner.id,fingerprint,preparedResult.result.id,mediaUrl,expiresAt).run();
+ return c.json({preparedMessageId:preparedResult.result.id,expiresAt,mediaUrl},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/config",c=>c.json({features:{onboarding:c.env.FEATURE_ONBOARDING!=="false",admin:c.env.FEATURE_ADMIN!=="false"}}));
 app.post("/api/auth/telegram",async c=>{
@@ -417,16 +450,24 @@ app.post("/api/identity/shares",async c=>{
  if(!consent)return c.json({error:"Identity-card sharing consent is required"},403);
  const identity=await c.env.DB.prepare("SELECT id,combined_title FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<{id:string;combined_title:string}>();
  if(!identity)return c.json({error:"A completed identity result is required before creating a share link"},409);
- const bytes=new Uint8Array(32);
- crypto.getRandomValues(bytes);
- const token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
- const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
- const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
- const share=await c.env.DB.prepare("INSERT INTO identity_share_links (user_id,identity_result_id,consent_id,card_type,token_hash) VALUES (?,?,?,?,?) RETURNING id,card_type,created_at").bind(user.id,identity.id,consent.id,body.cardType,tokenHash).first<{id:string;card_type:string;created_at:string}>();
+ let share=await c.env.DB.prepare("SELECT id,card_type,created_at,token_ciphertext,token_iv FROM identity_share_links WHERE user_id=? AND identity_result_id=? AND card_type=? AND consent_id=? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(user.id,identity.id,body.cardType,consent.id).first<{id:string;card_type:string;created_at:string;token_ciphertext:string|null;token_iv:string|null}>();
+ let token="";
+ if(share?.token_ciphertext&&share.token_iv){
+  try{token=await openShareToken(c.env.SESSION_SECRET,share.token_ciphertext,share.token_iv);}catch{token="";}
+ }
+ if(!share||!token){
+  if(share)await c.env.DB.prepare("UPDATE identity_share_links SET revoked_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(share.id,user.id).run();
+  const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+  token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  const sealed=await sealShareToken(c.env.SESSION_SECRET,token);
+  share=await c.env.DB.prepare("INSERT INTO identity_share_links (user_id,identity_result_id,consent_id,card_type,token_hash,token_ciphertext,token_iv) VALUES (?,?,?,?,?,?,?) RETURNING id,card_type,created_at,token_ciphertext,token_iv").bind(user.id,identity.id,consent.id,body.cardType,tokenHash,sealed.ciphertext,sealed.iv).first<{id:string;card_type:string;created_at:string;token_ciphertext:string|null;token_iv:string|null}>();
+ }
  if(!share)return c.json({error:"Unable to create identity share link"},500);
  const base=c.env.MINI_APP_URL??"https://tonbyt-api-dev.kyledicks2002.workers.dev/";
  const shareUrl=new URL("/",base).toString()+"#share="+token;
- return c.json({share:{id:share.id,cardType:share.card_type,createdAt:share.created_at,url:shareUrl},linkId:share.id},201,{"Cache-Control":"no-store"});
+ return c.json({share:{id:share.id,cardType:share.card_type,createdAt:share.created_at,url:shareUrl},linkId:share.id},200,{"Cache-Control":"no-store"});
 });
 app.post("/api/tasks/share-complete",async c=>{
  const telegramId=await getTelegramId(c);
