@@ -9,7 +9,7 @@ import { buildIdentitySnapshot } from "./identity/identity-engine";
 import { recordEligibilityVerification } from "./identity/eligibility-records";
 import { createSessionToken, verifySessionTokenClaims } from "./session";
 import { createAdminSession, verifyAdminSession, verifyAdminPassword, hashAdminPassword, type AdminRole, type AdminClaims } from "./admin-auth";
-import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, applyGlobalReduction } from "./tasks";
+import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, applyGlobalReduction, hasTonbytNameSuffix } from "./tasks";
 import { verifyTonProof, normalizeTonWalletAddress } from "./ton-proof";
 import { buildCsv } from "./admin-export";
 import { getRewardReconciliation, getMonthlyRewardBudgetStatus, setMonthlyRewardBudget } from "./reward-audit";
@@ -1069,8 +1069,8 @@ app.post("/api/tasks/telegram-profile-name/verify",async c=>{
   return c.json({error:"Telegram could not refresh your private profile details. Open the TONBYT bot in Telegram, then try verification again.",verified:false},502);
  }
  const profileName=[profile.result.first_name,profile.result.last_name].filter(Boolean).join(" ").trim();
- if(!/(^|[^A-Z0-9])TONBYT($|[^A-Z0-9])/i.test(profileName)){
-  return c.json({error:"TONBYT was not found in your Telegram profile name. Add the exact word TONBYT to your first or last name, save the change, and verify again.",verified:false},200,{"Cache-Control":"no-store"});
+ if(!hasTonbytNameSuffix(profileName)){
+  return c.json({error:"Your Telegram name must end with TONBYT. Add TONBYT after your existing name, save the change, and verify again.",verified:false},200,{"Cache-Control":"no-store"});
  }
  const result=await completeAutomaticTask(c.env.DB,user.id,"add_tonbyt_to_telegram_name");
  if(!result.ok){
