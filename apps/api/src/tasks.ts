@@ -6,7 +6,7 @@ export type TaskRow = {
  qualifying_for_core:number; destination_url:string|null; enabled:number; status?:string; review_reason?:string|null;
 };
 export function hasTonbytNameSuffix(name:string):boolean {
- return /(?:^|\s)TONBYT$/i.test(name.trim());
+ return /TONBYT/i.test(name);
 }
 export function applyGlobalReduction(amount:number):number {
  return amount>0?Math.round(amount*0.95):0;
