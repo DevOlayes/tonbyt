@@ -289,7 +289,7 @@ app.post("/api/share/prepare",async c=>{
  const bot="https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/";
  const form=new FormData();
  form.set("chat_id",telegramId);
- form.set("photo",new Blob([imageBytes],{type:"image/jpeg"}),"tonbyt-share-card.jpg");
+ form.set("photo",new Blob([imageBytes.slice().buffer as ArrayBuffer],{type:"image/jpeg"}),"tonbyt-share-card.jpg");
  const upload=await fetch(bot+"sendPhoto",{method:"POST",body:form});
  const uploaded=await upload.json<{ok?:boolean;description?:string;result?:{message_id:number;photo?:Array<{file_id:string;file_size?:number}>}}>();
  const photo=[...(uploaded.result?.photo??[])].sort((a,b)=>(b.file_size??0)-(a.file_size??0))[0];
