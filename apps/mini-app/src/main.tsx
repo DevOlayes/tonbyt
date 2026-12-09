@@ -567,49 +567,6 @@ function App() {
   }, [wallet?.account.address, wallet?.device.appName, user?.id, tasks, request]);
 
 
-  // Warm the share-card renderer as soon as authenticated identity data is available.
-  // This is deliberately client-side only: creating tracked links or Telegram prepared
-  // messages remains tied to an explicit share action, so startup never creates shares.
-  useEffect(() => {
-    if (!shareConsent || !displayName.trim() || !identityHistory.length) return;
-    const latestIdentity = identityHistory[0];
-    const seniorityTitle = latestIdentity?.seniority_category ?? "Seniority pending";
-    const activityTitle = latestIdentity?.activity_category ?? identity?.activity?.category ?? "Activity pending";
-    const combinedIdentityTitle = latestIdentity?.combined_title ?? identity?.combinedTitle?.value ?? "Your Telegram identity";
-    const percentileLabel = (value: number | null | undefined) => {
-      if (value === null || value === undefined || !Number.isFinite(value)) return "Ranking pending";
-      const rounded = Math.round(value);
-      const suffix = rounded % 100 >= 11 && rounded % 100 <= 13 ? "th" : rounded % 10 === 1 ? "st" : rounded % 10 === 2 ? "nd" : rounded % 10 === 3 ? "rd" : "th";
-      return rounded + suffix + " percentile";
-    };
-    const variants = (["full", "simplified"] as const).map(cardType => ({
-      kind: "identity" as const, displayName, title: combinedIdentityTitle,
-      subtitle: "Your personalised Telegram Seniority + Activity identity.",
-      metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
-      metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
-      metricTwoLabel: "TELEGRAM ACTIVITY", metricTwoValue: activityTitle,
-      metricTwoDetail: cardType === "full" ? percentileLabel(latestIdentity?.activity_percentile) : undefined,
-      footer: cardType === "full" ? "Full Identity Card · TONBYT" : "Simplified Identity Card · TONBYT",
-    }));
-    const inviteCard = {
-      kind: "founders" as const, displayName, title: "Join TONBYT",
-      subtitle: "Discover your Telegram identity and become part of our growing community.",
-      metricOneLabel: "INVITED BY", metricOneValue: displayName,
-      metricTwoLabel: "YOUR INVITATION", metricTwoValue: "Your place in TONBYT",
-      footer: "Open TONBYT on Telegram · Your personal invitation",
-    };
-    void Promise.all([
-      preloadTonbytShareAssets(),
-      ...variants.flatMap(data => [
-        createTonbytShareCard(data).then(() => undefined),
-        createTonbytStoryCard(data).then(() => undefined),
-      ]),
-      createTonbytShareCard(inviteCard).then(() => undefined),
-    ]).catch(() => {
-      // A failed warm-up is non-fatal; the explicit share action retries generation.
-    });
-  }, [shareConsent, displayName, identityHistory, identity]);
-
   useEffect(() => {
     const start = async () => {
       const shareToken = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("share");
@@ -1119,6 +1076,49 @@ function App() {
   }, [screen]);
 
   const displayName = user?.display_name || user?.first_name || "TONBYT member";
+
+  // Warm the share-card renderer as soon as authenticated identity data is available.
+  // This is deliberately client-side only: creating tracked links or Telegram prepared
+  // messages remains tied to an explicit share action, so startup never creates shares.
+  useEffect(() => {
+    if (!shareConsent || !displayName.trim() || !identityHistory.length) return;
+    const latestIdentity = identityHistory[0];
+    const seniorityTitle = latestIdentity?.seniority_category ?? "Seniority pending";
+    const activityTitle = latestIdentity?.activity_category ?? identity?.activity?.category ?? "Activity pending";
+    const combinedIdentityTitle = latestIdentity?.combined_title ?? identity?.combinedTitle?.value ?? "Your Telegram identity";
+    const percentileLabel = (value: number | null | undefined) => {
+      if (value === null || value === undefined || !Number.isFinite(value)) return "Ranking pending";
+      const rounded = Math.round(value);
+      const suffix = rounded % 100 >= 11 && rounded % 100 <= 13 ? "th" : rounded % 10 === 1 ? "st" : rounded % 10 === 2 ? "nd" : rounded % 10 === 3 ? "rd" : "th";
+      return rounded + suffix + " percentile";
+    };
+    const variants = (["full", "simplified"] as const).map(cardType => ({
+      kind: "identity" as const, displayName, title: combinedIdentityTitle,
+      subtitle: "Your personalised Telegram Seniority + Activity identity.",
+      metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
+      metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
+      metricTwoLabel: "TELEGRAM ACTIVITY", metricTwoValue: activityTitle,
+      metricTwoDetail: cardType === "full" ? percentileLabel(latestIdentity?.activity_percentile) : undefined,
+      footer: cardType === "full" ? "Full Identity Card · TONBYT" : "Simplified Identity Card · TONBYT",
+    }));
+    const inviteCard = {
+      kind: "founders" as const, displayName, title: "Join TONBYT",
+      subtitle: "Discover your Telegram identity and become part of our growing community.",
+      metricOneLabel: "INVITED BY", metricOneValue: displayName,
+      metricTwoLabel: "YOUR INVITATION", metricTwoValue: "Your place in TONBYT",
+      footer: "Open TONBYT on Telegram · Your personal invitation",
+    };
+    void Promise.all([
+      preloadTonbytShareAssets(),
+      ...variants.flatMap(data => [
+        createTonbytShareCard(data).then(() => undefined),
+        createTonbytStoryCard(data).then(() => undefined),
+      ]),
+      createTonbytShareCard(inviteCard).then(() => undefined),
+    ]).catch(() => {
+      // A failed warm-up is non-fatal; the explicit share action retries generation.
+    });
+  }, [shareConsent, displayName, identityHistory, identity]);
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "T";
   const coreElapsedSeconds = core?.cycle ? Math.max(core.progressSeconds, Math.floor((clock - Date.parse(core.cycle.activated_at.replace(" ", "T") + "Z")) / 1000)) : 0;
   const coreProgressPercent = core?.cycle ? Math.min(100, coreElapsedSeconds / core.cycleDurationSeconds * 100) : 0;
