@@ -569,6 +569,19 @@ function App() {
     finally{setTaskBusy(null);}
   };
 
+  const verifyTelegramProfileName = async (task:TaskItem) => {
+    setTaskBusy(task.id);setError("");setNotice("");
+    try {
+      const result=await request("/api/tasks/telegram-profile-name/verify",{method:"POST"});
+      setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
+      setRewards(await request("/api/rewards/summary").then(r=>r.rewards??null));
+      if(result.rewardCredited)setCelebration({id:crypto.randomUUID(),title:"Telegram profile verified",value:"+"+(result.amounts?.TONBYT??550).toLocaleString()+" TONBYT",secondary:"+"+(result.amounts?.BYT_POINTS??150).toLocaleString()+" BYT Points",detail:"TONBYT is now part of your Telegram profile name. Your one-time reward has been credited."});
+      else if(result.alreadyCredited)setNotice("Your Telegram profile name is verified. This one-time reward has already been credited.");
+      else if(result.verified===false)setError(result.error??"TONBYT was not found in your Telegram profile name.");
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to verify your Telegram profile name.");}
+    finally{setTaskBusy(null);}
+  };
+
   const verifyTelegramChannel = async (task:TaskItem) => {
     setTaskBusy(task.id);setError("");setNotice("");
     try {
@@ -944,7 +957,7 @@ function App() {
               <div className="task-card-heading"><div className="task-card-title"><TonbytIcon name={task.task_key==="connect_ton_wallet"?"wallet":task.task_key==="first_referral_share"?"share":task.task_key==="join_official_channel"?"referrals":"tasks"} size={18}/><div><strong>{task.title}</strong><details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Task details</summary><p>{task.description}</p></details><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {task.task_key==="add_tonbyt_to_telegram_name"?task.tonbyt_reward:task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+(task.task_key==="add_tonbyt_to_telegram_name"?task.byt_points_reward:Math.round(task.byt_points_reward*.95))+" BYT Points":""}</small></div></div><span className={"participation-status task-status task-status-"+task.status}><TonbytIcon name={task.status==="completed"||task.status==="approved"||task.status==="verified"?"check":task.status==="rejected"||task.status==="failed"?"help":task.status==="pending"||task.status==="under_review"||task.status==="submitted"?"clock":"tasks"} size={12}/>{task.status.replaceAll("_"," ").toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer task-review-note">Review note: {task.review_reason}</p>}</div>
               <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>How to complete</summary><p>{task.instructions}</p></details>
               {task.destination_url&&<a href={task.destination_url} target="_blank" rel="noreferrer" className="text-button">Open official link ↗</a>}
-              {task.task_key==="join_official_channel"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void verifyTelegramChannel(task)}>{taskBusy===task.id?"Checking membership…":"I joined — verify membership →"}</button>}
+              {task.task_key==="add_tonbyt_to_telegram_name"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void verifyTelegramProfileName(task)}>{taskBusy===task.id?"Checking Telegram profile…":"Verify Telegram profile name →"}</button>}\n              {task.task_key==="join_official_channel"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void verifyTelegramChannel(task)}>{taskBusy===task.id?"Checking membership…":"I joined — verify membership →"}</button>}
               {task.task_key==="connect_ton_wallet"&&<div className="ton-connect-task"><TonConnectButton />{wallet&&<p className="participation-disclaimer">Connected with {wallet.device.appName}. Your wallet connection is being confirmed and the one-time reward is credited automatically.</p>}</div>}
               {task.task_key==="first_referral_share"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void createReferralShareLink(task)}>Create tracked invitation <span>→</span></button>}
               {task.task_key==="first_referral_share"&&referralShareUrl&&<div className="identity-share-url"><span>{referralShareUrl}</span><button type="button" onClick={()=>void navigator.clipboard?.writeText(referralShareUrl)}>Copy link</button></div>}
