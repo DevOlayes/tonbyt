@@ -1187,7 +1187,7 @@ function App() {
                 return <article className={"tonbyt-booster-level task-list-row "+(completed?"is-achieved":waiting?"is-current":"is-target")} key={task.id}>
                   <div className="task-reward-column" aria-label={"Reward: "+rewardLabel}><strong>{rewardTonbyt.toLocaleString()}</strong><span>TONBYT</span>{rewardPoints>0&&<small>+{rewardPoints.toLocaleString()} BP</small>}</div>
                   <div className="task-middle-column">
-                    <strong>{({first_identity_share:"Share your TONBYT identity with friends",first_referral_share:"Share your TONBYT referral with friends",add_tonbyt_to_telegram_name:"Add TONBYT to your name",social_telegram_group:"Join the TONBYT group",social_facebook:"Follow on Facebook",social_instagram:"Follow on Instagram",social_youtube:"Subscribe on YouTube",social_tiktok:"Follow on TikTok"} as Record<string,string>)[task.task_key]??task.title}</strong>
+                    <strong>{({first_identity_share:"Share your TONBYT identity with friends",first_referral_share:"Share your TONBYT referral with friends",add_tonbyt_to_telegram_name:"Add TONBYT to your name",join_official_channel:"Join the TONBYT official channel",social_telegram_group:"Join the TONBYT group",social_facebook:"Follow on Facebook",social_instagram:"Follow on Instagram",social_youtube:"Subscribe on YouTube",social_tiktok:"Follow on TikTok"} as Record<string,string>)[task.task_key]??task.title}</strong>
                     
                     {completed&&<small className="task-inline-status is-achieved">Completed</small>}
                     {waiting&&!completed&&<small className="task-inline-status is-current">{task.status==="approved"?"Ready to claim":"In progress"}</small>}
