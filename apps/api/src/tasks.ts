@@ -100,7 +100,8 @@ export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:
   db.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at) VALUES(?,?,?,'reward_credited',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").bind(submissionId,userId,task.id,idem)
  ];
  if(task.frequency==="daily") statements.push(db.prepare("INSERT OR IGNORE INTO task_daily_claims(user_id,task_id,claim_date,submission_id) SELECT ?,?,?,? WHERE changes()=1").bind(userId,task.id,date,submissionId));
- const exactReward=taskKey==="add_tonbyt_to_telegram_name";\n const tonbyt=exactReward?task.tonbyt_reward:applyGlobalReduction(task.tonbyt_reward),points=exactReward?task.byt_points_reward:applyGlobalReduction(task.byt_points_reward);
+ const exactReward=taskKey==="add_tonbyt_to_telegram_name";
+ const tonbyt=exactReward?task.tonbyt_reward:applyGlobalReduction(task.tonbyt_reward),points=exactReward?task.byt_points_reward:applyGlobalReduction(task.byt_points_reward);
  for(const [currency,amount] of [["TONBYT",tonbyt],["BYT_POINTS",points]] as const) {
   if(!amount)continue;
   statements.push(
