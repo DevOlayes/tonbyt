@@ -1261,7 +1261,7 @@ app.post("/api/admin/tasks/submissions/:submissionId/revoke",async c=>{
  if(reason.length<5)return c.json({error:"Provide a reason of at least 5 characters"},400);
  const submission=await c.env.DB.prepare("SELECT s.id,s.user_id,s.task_id,s.status,t.task_key FROM task_submissions s JOIN tasks t ON t.id=s.task_id WHERE s.id=?").bind(submissionId).first<{id:string;user_id:string;task_id:string;status:string;task_key:string}>();
  if(!submission)return c.json({error:"Task submission not found"},404);
- if(submission.task_key!=="add_tonbyt_to_telegram_name")return c.json({error:"Only the Telegram profile-name task can be reset through this action"},400);
+ if(!["add_tonbyt_to_telegram_name","first_identity_share"].includes(submission.task_key))return c.json({error:"This task cannot be reset through this action"},400);
  if(submission.status!=="reward_credited")return c.json({error:"This task reward is not currently credited or has already been revoked"},409);
  const ledger=await c.env.DB.prepare("SELECT currency,amount FROM task_reward_ledger WHERE submission_id=? ORDER BY currency").bind(submissionId).all<{currency:string;amount:number}>();
  if(!ledger.results?.length)return c.json({error:"No reward ledger entries were found for this submission"},409);
