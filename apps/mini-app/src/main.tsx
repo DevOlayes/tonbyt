@@ -823,16 +823,28 @@ function App() {
       const result = await request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) });
       if (!result.share?.url) throw new Error("The identity share link could not be created.");
       setShareUrl(result.share.url);
+      const latestIdentity = identityHistory[0];
+      const seniorityTitle = latestIdentity?.seniority_category ?? "Seniority pending";
+      const activityTitle = latestIdentity?.activity_category ?? identity?.activity?.category ?? "Activity pending";
+      const combinedIdentityTitle = latestIdentity?.combined_title ?? identity?.combinedTitle?.value ?? "Your Telegram identity";
+      const percentileLabel = (value: number | null | undefined) => {
+        if (value === null || value === undefined || !Number.isFinite(value)) return "Ranking pending";
+        const rounded = Math.round(value);
+        const suffix = rounded % 100 >= 11 && rounded % 100 <= 13 ? "th" : rounded % 10 === 1 ? "st" : rounded % 10 === 2 ? "nd" : rounded % 10 === 3 ? "rd" : "th";
+        return rounded + suffix + " percentile";
+      };
       const identityCard = await createTonbytShareCard({
         kind: "identity",
-        displayName: displayName,
-        title: identity?.combinedTitle?.value ?? "Your Telegram identity",
-        subtitle: "A personalised TONBYT Identity Discovery result.",
-        metricOneLabel: cardType === "full" ? "SENIORITY" : "IDENTITY",
-        metricOneValue: cardType === "full" ? (identity?.seniority?.estimate ? identity.seniority.estimate.estimatedAgeMonths + " months estimated" : identity?.seniority?.status ?? "Pending") : (identity?.combinedTitle?.value ?? "TONBYT Member"),
-        metricTwoLabel: cardType === "full" ? "ACTIVITY" : "DISCOVER",
-        metricTwoValue: cardType === "full" ? (identity?.activity ? identity.activity.category + " · " + identity.activity.score + "/100" : "Not available") : "Your own identity",
-        footer: "Discover your identity · TONBYT",
+        displayName,
+        title: combinedIdentityTitle,
+        subtitle: "Your personalised Telegram Seniority + Activity identity.",
+        metricOneLabel: "TELEGRAM SENIORITY",
+        metricOneValue: seniorityTitle,
+        metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
+        metricTwoLabel: "TELEGRAM ACTIVITY",
+        metricTwoValue: activityTitle,
+        metricTwoDetail: cardType === "full" ? percentileLabel(latestIdentity?.activity_percentile) : undefined,
+        footer: cardType === "full" ? "Full Identity Card · TONBYT" : "Simplified Identity Card · TONBYT",
       });
       const identityShareResult = await sharePreparedTonbytCard(identityCard, {
         title: "My TONBYT Identity",
