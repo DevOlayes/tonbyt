@@ -300,8 +300,7 @@ function App() {
   const [foundersBusy,setFoundersBusy]=useState(false);
   const [mysteryBoxes,setMysteryBoxes]=useState<any>(null);
   const [boxBusy,setBoxBusy]=useState(false);
-  const [boxNotice,setBoxNotice]=useState("");
-  const [vaultPurchase,setVaultPurchase]=useState<{purchase:any;tier:any}|null>(null);
+    const [vaultPurchase,setVaultPurchase]=useState<{purchase:any;tier:any}|null>(null);
   const [boxPurchaseRequestKey,setBoxPurchaseRequestKey]=useState<string|null>(null);
   const [unwrapBusy,setUnwrapBusy]=useState(false);
   const [celebration,setCelebration]=useState<RewardCelebrationData|null>(null);
@@ -931,6 +930,7 @@ function App() {
                   <button className="primary-button vault-open-button" type="button" disabled={boxBusy||(mysteryBoxes?.bytPoints??0)<tier.price_byt_points} onClick={()=>void purchaseVaultBox(tier)}>{boxBusy?<><span className="button-spinner" aria-hidden="true"/>Purchasing…</>:"Purchase "+tier.display_name}</button>
                 </article>)}
               </div>
+               {(mysteryBoxes?.purchases??[]).filter((purchase:any)=>purchase.status==="sealed").map((purchase:any)=><div className="vault-sealed-purchase" key={purchase.id}><span>{(mysteryBoxes?.catalogue?.tiers??[]).find((tier:any)=>tier.tier_key===purchase.tier_key)?.display_name??"Gift Box"} · Ready to unwrap</span><button type="button" onClick={()=>{const tier=(mysteryBoxes?.catalogue?.tiers??[]).find((item:any)=>item.tier_key===purchase.tier_key);if(tier)setVaultPurchase({purchase,tier});}}>Unwrap</button></div>)}
               <h4 className="vault-history-heading">Your recent openings</h4>
               {(mysteryBoxes?.history??[]).length>0
                 ? (mysteryBoxes?.history??[]).slice(0,5).map((opening:any)=><div className="participation-detail vault-history-row" key={opening.id}><span className="vault-history-label"><TonbytIcon name={opening.outcome_key==="boost"?"core":"vault"} size={16}/><span>{({basic:"Spark Vault",plus:"Pulse Vault",premium:"Orbit Vault",elite:"Nova Vault"} as Record<string,string>)[opening.tier_key]??opening.tier_key} · {opening.outcome_key.replaceAll("_"," ")}</span></span><strong>{opening.prize_tonbyt?opening.prize_tonbyt.toLocaleString()+" TONBYT":opening.boost_percentage+"% boost"}</strong></div>)
@@ -1000,7 +1000,7 @@ function App() {
                       {!checkins.canClaim && <span className="checkin-liquid" style={{height: progress + "%"}} aria-hidden="true"><span className="checkin-liquid-wave checkin-liquid-wave--back"/><span className="checkin-liquid-wave checkin-liquid-wave--front"/></span>}
                       {checkins.canClaim ? (
                         <>
-                          <span className="checkin-button-copy"><strong>+{nextDay.tonbyt} TBYT{bonus ? " + " + nextDay.bytPoints + " BP" : ""}</strong><small>+{nextDay.tonbyt} TONBYT{bonus ? " · +" + nextDay.bytPoints + " BYT Points" : ""}</small></span>
+                          <span className="checkin-button-copy"><strong>Today's check-in</strong><small>+{nextDay.tonbyt} TONBYT{bonus ? " · +" + nextDay.bytPoints + " BYT Points" : ""}</small></span>
                         </>
                       ) : (
                         <span className="checkin-button-copy checkin-button-copy--countdown"><strong>Completed today</strong><small>Next check-in in {timerText}</small></span>
