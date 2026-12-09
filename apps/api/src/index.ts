@@ -439,13 +439,14 @@ app.post("/api/tasks/share-complete",async c=>{
  const shareLinkId=typeof body?.shareLinkId==="string"?body.shareLinkId:"";
  const platform=body?.platform;
  if((taskKey!=="first_identity_share"&&taskKey!=="first_referral_share")||!shareLinkId||!["telegram_story","telegram_chat","external"].includes(String(platform)))return c.json({error:"Invalid share completion details"},400);
+ const sharePlatform=String(platform) as "telegram_story"|"telegram_chat"|"external";
  const link=taskKey==="first_identity_share"
   ?await c.env.DB.prepare("SELECT id FROM identity_share_links WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(shareLinkId,user.id).first<{id:string}>()
   :await c.env.DB.prepare("SELECT id FROM referral_share_links WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(shareLinkId,user.id).first<{id:string}>();
  if(!link)return c.json({error:"The share link is unavailable"},404);
  const completion=await completeAutomaticTask(c.env.DB,user.id,taskKey);
  if(!completion.ok)return c.json({error:"The share task is not available"},409);
- await c.env.DB.prepare("INSERT OR IGNORE INTO task_share_events(user_id,task_key,share_link_id,platform) VALUES(?,?,?,?)").bind(user.id,taskKey,shareLinkId,platform).run();
+ await c.env.DB.prepare("INSERT OR IGNORE INTO task_share_events(user_id,task_key,share_link_id,platform) VALUES(?,?,?,?)").bind(user.id,taskKey,shareLinkId,sharePlatform).run();
  return c.json({completed:true,amounts:completion.amounts??null,status:"reward_credited"});
 });
 app.delete("/api/identity/shares/:shareId",async c=>{
