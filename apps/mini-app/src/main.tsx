@@ -308,6 +308,8 @@ function App() {
   const [unwrapBusy,setUnwrapBusy]=useState(false);
   const [celebration,setCelebration]=useState<RewardCelebrationData|null>(null);
   const [coreActivationNotice,setCoreActivationNotice]=useState(false);
+  const [profileNameHelpOpen,setProfileNameHelpOpen]=useState(false);
+  const [profileNameCopyStatus,setProfileNameCopyStatus]=useState("");
   const [activeTab,setActiveTab]=useState("home");
   const [homeSection,setHomeSection]=useState<"core"|"boosters">("core");
   const [taskSection,setTaskSection]=useState<"tasks"|"vault">("tasks");
@@ -573,11 +575,11 @@ function App() {
 
   const addTonbytToTelegramName = async (task:TaskItem) => {
     setTaskBusy(task.id);setError("");setNotice("");
-    try { window.open("tg://settings","_blank"); } catch { /* The task can still be started manually. */ }
     try {
       await request("/api/tasks/"+encodeURIComponent(task.id)+"/start",{method:"POST"});
       setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
-      setNotice("Add TONBYT anywhere in your Telegram name, save, then tap Verify.");
+      setProfileNameCopyStatus("");
+      setProfileNameHelpOpen(true);
     } catch(cause) {
       setError(cause instanceof Error?cause.message:"Unable to start this task. Please try again.");
     } finally { setTaskBusy(null); }
@@ -591,9 +593,19 @@ function App() {
       setRewards(await request("/api/rewards/summary").then(r=>r.rewards??null));
       if(result.rewardCredited)setCelebration({id:crypto.randomUUID(),title:"Telegram profile verified",value:"+"+(result.amounts?.TONBYT??550).toLocaleString()+" TONBYT",secondary:"+"+(result.amounts?.BYT_POINTS??150).toLocaleString()+" BYT Points",detail:"Your Telegram profile name now ends with TONBYT. Your one-time reward has been credited."});
       else if(result.alreadyCredited)setNotice("Your Telegram profile name is verified. This one-time reward has already been credited.");
-      else if(result.verified===false)setError(result.error??"TONBYT was not found in your Telegram profile name.");
+      else if(result.verified===false){setProfileNameCopyStatus("");setProfileNameHelpOpen(true);}
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to verify your Telegram profile name.");}
     finally{setTaskBusy(null);}
+  };
+
+  const copyTelegramNameSuggestion = async () => {
+    const suggestion=[user?.first_name,user?.last_name,"TONBYT"].filter(Boolean).join(" ");
+    try {
+      await navigator.clipboard.writeText(suggestion);
+      setProfileNameCopyStatus("Copied");
+    } catch {
+      setProfileNameCopyStatus("Select the suggested name to copy it.");
+    }
   };
 
   const verifyTelegramChannel = async (task:TaskItem) => {
@@ -1332,6 +1344,19 @@ function App() {
         </section>
       </div>}
       {celebration&&<RewardCelebration key={celebration.id} data={celebration} onClose={()=>setCelebration(null)}/>}
+      {profileNameHelpOpen&&<div className="core-activation-backdrop" role="presentation" onClick={()=>setProfileNameHelpOpen(false)}>
+        <section className="core-activation-modal profile-name-help-modal" role="dialog" aria-modal="true" aria-labelledby="profile-name-help-title" onClick={event=>event.stopPropagation()}>
+          <button className="reward-celebration-close" type="button" aria-label="Close instructions" onClick={()=>setProfileNameHelpOpen(false)}><X size={17}/></button>
+          <span className="core-activation-kicker">TELEGRAM PROFILE NAME</span>
+          <h2 id="profile-name-help-title">Add TONBYT to your name</h2>
+          <p className="core-activation-lead">Edit your Telegram profile and add TONBYT to your first or last name. Save, return here, and tap Verify.</p>
+          <label className="profile-name-suggestion-label" htmlFor="profile-name-suggestion">Suggested name</label>
+          <input id="profile-name-suggestion" className="profile-name-suggestion" readOnly value={[user?.first_name,user?.last_name,"TONBYT"].filter(Boolean).join(" ")} onFocus={event=>event.currentTarget.select()} />
+          <button className="primary-button core-activation-confirm" type="button" onClick={()=>void copyTelegramNameSuggestion()}>{profileNameCopyStatus==="Copied"?"Copied":"Copy suggested name"}</button>
+          {profileNameCopyStatus&&profileNameCopyStatus!=="Copied"&&<p className="profile-name-copy-status" role="status">{profileNameCopyStatus}</p>}
+          <button className="text-button profile-name-help-done" type="button" onClick={()=>setProfileNameHelpOpen(false)}>I’ve updated it</button>
+        </section>
+      </div>}
       {coreActivationNotice&&<div className="core-activation-backdrop" role="presentation" onClick={()=>setCoreActivationNotice(false)}>
         <section className="core-activation-modal" role="dialog" aria-modal="true" aria-labelledby="core-activation-title" onClick={event=>event.stopPropagation()}>
           <button className="reward-celebration-close" type="button" aria-label="Close cycle activation notice" onClick={()=>setCoreActivationNotice(false)}><X size={17}/></button>
