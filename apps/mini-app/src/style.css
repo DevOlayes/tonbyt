@@ -5241,3 +5241,59 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 @keyframes core-notice-fade {from{opacity:0}to{opacity:1}}
 @keyframes core-icon-settle {from{opacity:0;transform:translateY(5px) scale(.86)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.core-activation-backdrop,.core-activation-modal,.core-activation-icon{animation:none;}}
+
+
+/* Phase 5 task catalogue: compact, collectible cards aligned with Booster styling. */
+.task-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px 15px;
+  border: 1px solid rgba(104, 173, 224, .22);
+  border-radius: 17px;
+  background: linear-gradient(145deg, rgba(25, 48, 69, .94), rgba(12, 27, 42, .96));
+  box-shadow: inset 0 1px 0 rgba(224, 244, 255, .045), 0 8px 20px rgba(0, 0, 0, .12);
+}
+.task-card-heading { align-items: flex-start; gap: 10px; }
+.task-card-title { min-width: 0; gap: 10px; }
+.task-card-title > .tonbyt-icon {
+  width: 36px; height: 36px; flex: 0 0 36px;
+  display: grid; place-items: center;
+  border: 1px solid rgba(94, 178, 238, .25);
+  border-radius: 11px;
+  color: #8BD2FF;
+  background: linear-gradient(145deg, rgba(50, 152, 240, .18), rgba(28, 77, 112, .22));
+}
+.task-card-title strong { color: #F3F8FC; font-size: 14px; line-height: 1.28; }
+.task-card-title small { color: #9CB4C8; font-size: 10px; line-height: 1.4; }
+.task-card .info-disclosure { margin-top: 2px; }
+.task-card .info-disclosure summary { color: #A9C5D9; font-size: 11px; }
+.task-card .info-disclosure p { color: #C4D4E1; font-size: 12px; line-height: 1.5; }
+.task-card .primary-button {
+  min-height: 39px; width: 100%; justify-content: center;
+  border-radius: 11px; font-size: 12px; font-weight: 700;
+}
+.task-card .text-button { min-height: 34px; }
+.challenge-card {
+  padding: 15px;
+  border: 1px solid rgba(104, 173, 224, .24);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(25, 48, 69, .96), rgba(11, 26, 41, .98));
+  box-shadow: inset 0 1px 0 rgba(224, 244, 255, .05), 0 9px 22px rgba(0,0,0,.14);
+}
+.challenge-objective {
+  padding: 11px 12px;
+  border: 1px solid rgba(122, 169, 204, .16);
+  border-radius: 12px;
+  background: rgba(6, 20, 33, .42);
+}
+.challenge-claim-button:disabled {
+  opacity: .48;
+  filter: saturate(.55);
+  cursor: not-allowed;
+}
+@media (max-width: 420px) {
+  .task-card, .challenge-card { padding: 12px; border-radius: 15px; }
+  .task-card-title strong { font-size: 13px; }
+}
