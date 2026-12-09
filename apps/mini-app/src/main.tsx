@@ -309,6 +309,7 @@ function App() {
   const [coreActivationNotice,setCoreActivationNotice]=useState(false);
   const [activeTab,setActiveTab]=useState("home");
   const [homeSection,setHomeSection]=useState<"core"|"boosters">("core");
+  const [taskSection,setTaskSection]=useState<"tasks"|"vault">("tasks");
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -946,6 +947,12 @@ function App() {
           </section>
           <section className="participation-card" id="tasks-tab" aria-labelledby="tasks-title">
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="tasks" size={19}/><div><p className="eyebrow">TASKS & COMMUNITY</p><h2 id="tasks-title">Earn through participation</h2></div></div><span className="participation-status">{tasks.length} AVAILABLE</span></div>
+            <nav className="tonbyt-home-switch tasks-vault-switch" aria-label="Tasks and Gift Box">
+              <button type="button" className={taskSection==="tasks"?"is-active":""} aria-pressed={taskSection==="tasks"} onClick={()=>setTaskSection("tasks")}>Tasks <span>{tasks.length}</span></button>
+              <button type="button" className={taskSection==="vault"?"is-active":""} aria-pressed={taskSection==="vault"} onClick={()=>setTaskSection("vault")}>Gift Box <span><TonbytIcon name="vault" size={13}/></span></button>
+            </nav>
+            {taskSection==="vault"&&(
+              <div className="task-vault-content">
             <div className="mystery-box-panel">
               <div className="participation-card-heading"><div><p className="eyebrow">MYSTERY GIFT BOXES</p><h3 style={{margin:0}}>TONBYT Mystery Vault</h3></div><span className="participation-status">{(mysteryBoxes?.bytPoints??0).toLocaleString()} BYT POINTS</span></div>
               <p className="participation-disclaimer">Open a Vault with BYT Points. Check the odds first.</p><details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Reward terms</summary><p>Rewards are chance-based and are not guaranteed to return the opening price. Published odds apply to every opening. No guaranteed profit or BYT Points cashback is offered.</p></details>
@@ -967,7 +974,11 @@ function App() {
                 : <div className="vault-history-empty"><TonbytIcon name="clock" size={18}/><span>Your Vault history will appear here.</span></div>}
               <p className="participation-disclaimer">{mysteryBoxes?.testMode?"Development testing mode is enabled. This does not constitute legal approval for a public launch.":"Chance-based rewards remain subject to the project’s legal and regulatory launch review."} No guaranteed profit or BYT Points cashback is offered.</p>
             </div>
-            {tasks.length===0?<div className="task-empty-state"><TonbytIcon name="tasks" size={23}/><p className="participation-disclaimer">No tasks available right now. Check back soon.</p></div>:tasks.map(task=><article className="participation-detail task-card" key={task.id}>
+              </div>
+            )}
+            {taskSection==="tasks"&&(
+              <div className="task-list-content">
+            {tasks.length===0?<div className="task-empty-state"><TonbytIcon name="tasks" size={23}/><p className="participation-disclaimer">No tasks available right now. Check back soon.</p></div>:tasks.map(task=><article className={"tonbyt-booster-level task-card task-list-row "+(task.status==="reward_credited"?"is-achieved":task.status==="available"?"is-current":"is-target")} key={task.id}>
               <div className="task-card-heading"><div className="task-card-title"><TonbytIcon name={task.task_key==="first_identity_share"||task.task_key==="first_referral_share"?"share":task.task_key==="add_tonbyt_to_telegram_name"?"tasks":"tasks"} size={18}/><div><strong>{task.title}</strong><details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Task details</summary><p>{task.description}</p></details><small>{task.frequency.replaceAll("_"," ")} · {task.verification_method==="manual"?"Manual review":"Server verification"} · {["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(task.task_key)?task.tonbyt_reward:task.tonbyt_reward?Math.round(task.tonbyt_reward*.95):0} TONBYT{task.byt_points_reward?" + "+(["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(task.task_key)?task.byt_points_reward:Math.round(task.byt_points_reward*.95))+" BYT Points":""}</small></div></div><span className={"participation-status task-status task-status-"+(task.status==="reward_credited"?"completed":task.status)}><TonbytIcon name={task.status==="completed"||task.status==="approved"||task.status==="verified"||task.status==="reward_credited"?"check":task.status==="rejected"||task.status==="failed"?"help":task.status==="pending"||task.status==="under_review"||task.status==="submitted"?"clock":"tasks"} size={12}/>{(task.status==="reward_credited"?"COMPLETED":task.status.replaceAll("_"," ")).toUpperCase()}</span>{task.status==="rejected"&&task.review_reason&&<p className="participation-disclaimer task-review-note">Review note: {task.review_reason}</p>}</div>
               <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>How to complete</summary><p>{task.instructions}</p></details>
               {task.task_key==="add_tonbyt_to_telegram_name"&&task.status==="available"&&<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void verifyTelegramProfileName(task)}>{taskBusy===task.id?"Checking Telegram profile…":"Verify Telegram profile name →"}</button>}
@@ -980,6 +991,8 @@ function App() {
               {task.category==="social"&&(task.status==="started"||task.status==="rejected")&&<><textarea aria-label={"Evidence for "+task.title} value={taskDrafts[task.id]??""} onChange={e=>setTaskDrafts(old=>({...old,[task.id]:e.target.value}))} placeholder="Add your public profile link or evidence for review."/><button className="primary-button" type="button" disabled={taskBusy===task.id||(taskDrafts[task.id]??"").trim().length<8} onClick={()=>void submitTask(task)}>Submit for review <span>→</span></button></>}
               {task.task_key==="add_tonbyt_to_telegram_name"&&task.status==="available"&&<p className="participation-disclaimer">The bot checks your Telegram display name automatically. No screenshot or manual review is required.</p>}
             </article>)}
+              </div>
+            )}
           </section>
           <section className="participation-card" id="challenges-tab" aria-labelledby="challenges-title">
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="leaderboard" size={19}/><div><p className="eyebrow">SPECIAL CAMPAIGNS</p><h2 id="challenges-title">Challenges</h2></div></div><span className="participation-status">{challenges.filter(challenge=>["weekly","monthly","seasonal"].includes(challenge.challenge_type)).length} ACTIVE</span></div>
