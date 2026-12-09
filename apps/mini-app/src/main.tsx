@@ -30,10 +30,12 @@ function RewardCelebration({ data, onClose }: { data:RewardCelebrationData; onCl
     if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       const colors=["#3298F0","#75C8FF","#F8F4E8","#20A464","#E6BD68"];
       confetti({particleCount:42,spread:48,startVelocity:30,gravity:.92,ticks:105,origin:{x:.39,y:.49},angle:38,colors,scalar:.86,zIndex:1600});
-      window.setTimeout(()=>confetti({particleCount:24,spread:64,startVelocity:22,gravity:1,ticks:85,origin:{x:.43,y:.47},angle:42,colors,scalar:.72,zIndex:1600}),180);
+      const burstTimer=window.setTimeout(()=>confetti({particleCount:24,spread:64,startVelocity:22,gravity:1,ticks:85,origin:{x:.43,y:.47},angle:42,colors,scalar:.72,zIndex:1600}),180);
+      const closeTimer=window.setTimeout(onClose,4300);
+      return ()=>{window.clearTimeout(burstTimer);window.clearTimeout(closeTimer);confetti.reset();};
     }
-    const timer=window.setTimeout(onClose,4300);
-    return ()=>{window.clearTimeout(timer);confetti.reset();};
+    const closeTimer=window.setTimeout(onClose,4300);
+    return ()=>window.clearTimeout(closeTimer);
   }, []);
   return <div className="reward-celebration-backdrop" role="presentation" onClick={onClose}>
     <section className="reward-celebration" role="dialog" aria-modal="true" aria-label={data.title+" reward"} onClick={event=>event.stopPropagation()}>
@@ -301,7 +303,7 @@ function App() {
   const [mysteryBoxes,setMysteryBoxes]=useState<any>(null);
   const [boxBusy,setBoxBusy]=useState(false);
     const [vaultPurchase,setVaultPurchase]=useState<{purchase:any;tier:any}|null>(null);
-  const [boxPurchaseRequestKey,setBoxPurchaseRequestKey]=useState<string|null>(null);
+  const [boxPurchaseRequestKey,setBoxPurchaseRequestKey]=useState<{key:string;tierKey:string}|null>(null);
   const [unwrapBusy,setUnwrapBusy]=useState(false);
   const [celebration,setCelebration]=useState<RewardCelebrationData|null>(null);
   const [activeTab,setActiveTab]=useState("home");
@@ -631,8 +633,8 @@ function App() {
   const purchaseVaultBox = async (tier:any) => {
     if(boxBusy)return;
     setBoxBusy(true);setError("");
-    const idempotencyKey=boxPurchaseRequestKey??crypto.randomUUID();
-    setBoxPurchaseRequestKey(idempotencyKey);
+    const idempotencyKey=boxPurchaseRequestKey?.tierKey===tier.tier_key?boxPurchaseRequestKey.key:crypto.randomUUID();
+    setBoxPurchaseRequestKey({key:idempotencyKey,tierKey:tier.tier_key});
     try {
       const result=await request("/api/mystery-boxes/purchase",{method:"POST",body:JSON.stringify({tierKey:tier.tier_key,idempotencyKey})});
       if(!result.purchase)throw new Error("Purchase confirmation was missing.");
@@ -1003,7 +1005,7 @@ function App() {
                           <span className="checkin-button-copy"><strong>Today's check-in</strong><small>+{nextDay.tonbyt} TONBYT{bonus ? " · +" + nextDay.bytPoints + " BYT Points" : ""}</small></span>
                         </>
                       ) : (
-                        <span className="checkin-button-copy checkin-button-copy--countdown"><strong>Completed today</strong><small>Next check-in in {timerText}</small></span>
+                        <span className="checkin-button-copy checkin-button-copy--countdown"><strong>{checkins.lastCheckinDate===checkins.today?"Completed today":"Next check-in"}</strong><small>Available in {timerText}</small></span>
                       )}
                     </button>
                   );
