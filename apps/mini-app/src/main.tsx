@@ -1139,7 +1139,7 @@ function App() {
               <div className="participation-detail"><span>Pending qualification</span><strong>{referralData?.summary?.pending ?? 0}</strong></div>
               <div className="participation-detail"><span>Collected-Core commission</span><strong>{(referralData?.summary?.commissionTonbyt ?? 0).toLocaleString()} TONBYT</strong></div>
             </div>
-            <button className="primary-button referral-invite-button" type="button" disabled={taskBusy==="referral-share"} onClick={()=>void createReferralShareLink()}><TonbytIcon name="share" size={17}/>Share your invite <span>→</span></button>
+            <button className="primary-button referral-invite-button" type="button" disabled={taskBusy==="referral-share"} onClick={()=>void createReferralShareLink()}><TonbytIcon name="share" size={17}/>Share your TONBYT referral with friends <span>→</span></button>
             <h3>Your direct referrals</h3>
             {(referralData?.referrals??[]).slice(0,10).map((row:any)=><div className="participation-detail referral-member-row" key={row.id}><span>{row.display_name|| (row.username?"@"+row.username:"TONBYT member")}</span><strong>{row.active_at?"Active":row.first_core_activated_at?"Activated":row.qualified_at?"Qualified":row.attribution_status==="attributed"?"Joined":"Pending"}</strong></div>)}
             {(referralData?.referrals??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="referrals" size={20}/><p className="participation-disclaimer">Your invited friends will appear here.</p></div>}
@@ -1187,7 +1187,7 @@ function App() {
                 return <article className={"tonbyt-booster-level task-list-row "+(completed?"is-achieved":waiting?"is-current":"is-target")} key={task.id}>
                   <div className="task-reward-column" aria-label={"Reward: "+rewardLabel}><strong>{rewardTonbyt.toLocaleString()}</strong><span>TONBYT</span>{rewardPoints>0&&<small>+{rewardPoints.toLocaleString()} BP</small>}</div>
                   <div className="task-middle-column">
-                    <strong>{({first_identity_share:"Share my identity",first_referral_share:"Share your invite",add_tonbyt_to_telegram_name:"Add TONBYT to your name",social_telegram_group:"Join the TONBYT group",social_facebook:"Follow on Facebook",social_instagram:"Follow on Instagram",social_youtube:"Subscribe on YouTube",social_tiktok:"Follow on TikTok"} as Record<string,string>)[task.task_key]??task.title}</strong>
+                    <strong>{({first_identity_share:"Share your TONBYT identity with friends",first_referral_share:"Share your TONBYT referral with friends",add_tonbyt_to_telegram_name:"Add TONBYT to your name",social_telegram_group:"Join the TONBYT group",social_facebook:"Follow on Facebook",social_instagram:"Follow on Instagram",social_youtube:"Subscribe on YouTube",social_tiktok:"Follow on TikTok"} as Record<string,string>)[task.task_key]??task.title}</strong>
                     
                     {completed&&<small className="task-inline-status is-achieved">Completed</small>}
                     {waiting&&!completed&&<small className="task-inline-status is-current">{task.status==="approved"?"Ready to claim":"In progress"}</small>}
@@ -1571,7 +1571,7 @@ function App() {
           <button className="reward-celebration-close" type="button" aria-label="Close sharing options" onClick={()=>{setShareDialog(null);setStoryAwaitingConfirmation(false);}}><X size={17}/></button>
           <div className="tonbyt-share-brand"><img src="/brand/tonbyt-logo-white.png" alt=""/><strong>TONBYT</strong></div>
           <span className="tonbyt-share-kicker">READY TO SHARE</span>
-          <h2 id="tonbyt-share-title">{shareDialog.kind==="identity"?"Share my identity":shareDialog.kind==="founders"?"Share Founders invitation":"Share your invite"}</h2>
+          <h2 id="tonbyt-share-title">{shareDialog.kind==="identity"?"Share your TONBYT identity with friends":shareDialog.kind==="founders"?"Share Founders invitation":"Share your TONBYT referral with friends"}</h2>
           <p>{shareDialog.kind==="identity"?"Show your Telegram identity and invite others to discover theirs.":"Invite friends to discover TONBYT and join your community."}</p>
           <div className="tonbyt-share-options">
             <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("story")}><span className="tonbyt-share-option-icon"><Camera size={21}/></span><span><strong>Telegram Story / Status</strong><small>Post your card to your Story</small></span><ChevronRight size={18}/></button>
