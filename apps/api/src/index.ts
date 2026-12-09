@@ -278,6 +278,10 @@ app.post("/api/share/prepare",async c=>{
  if(typeof body.caption!=="string"||!body.caption.trim()||body.caption.length>900)return c.json({error:"A share caption is required."},400);
  if(typeof body.buttonText!=="string"||!body.buttonText.trim()||body.buttonText.length>64)return c.json({error:"A valid share button label is required."},400);
  if(typeof body.buttonUrl!=="string"||!/^https:\/\//i.test(body.buttonUrl))return c.json({error:"A secure invitation URL is required."},400);
+ let buttonUrl:URL;
+ try{buttonUrl=new URL(body.buttonUrl);}catch{return c.json({error:"A valid invitation URL is required."},400);}
+ const miniAppOrigin=new URL(c.env.MINI_APP_URL??c.req.url).origin;
+ if(buttonUrl.protocol!=="https:"||(buttonUrl.hostname!=="t.me"&&buttonUrl.origin!==miniAppOrigin&&buttonUrl.origin!==new URL(c.req.url).origin))return c.json({error:"The invitation button must link to TONBYT or Telegram."},400);
  let imageBytes:Uint8Array;
  try{const binary=atob(body.imageBase64);imageBytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)imageBytes[i]=binary.charCodeAt(i);}catch{return c.json({error:"The share-card image could not be decoded."},400);}
  if(imageBytes.length>1_500_000)return c.json({error:"The share-card image exceeds the 1.5 MB limit."},413);
@@ -285,6 +289,7 @@ app.post("/api/share/prepare",async c=>{
  const mediaToken=Array.from(mediaTokenBytes,b=>b.toString(16).padStart(2,"0")).join("");
  const mediaDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(mediaToken));
  const mediaHash=Array.from(new Uint8Array(mediaDigest),b=>b.toString(16).padStart(2,"0")).join("");
+ await c.env.DB.prepare("DELETE FROM share_card_media WHERE expires_at<=CURRENT_TIMESTAMP").run();
  await c.env.DB.prepare("INSERT INTO share_card_media(token_hash,media_blob,content_type,expires_at) VALUES(?,?,?,datetime('now','+1 day'))").bind(mediaHash,imageBytes,"image/jpeg").run();
  const bot="https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/";
  const form=new FormData();
