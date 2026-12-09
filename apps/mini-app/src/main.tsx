@@ -1187,41 +1187,6 @@ function App() {
               <button type="button" className={taskSection==="vault"?"is-active":""} aria-pressed={taskSection==="vault"} onClick={()=>setTaskSection("vault")}><TonbytIcon name="vault" size={15}/>Gift Box</button>
             </nav>
             {taskSection==="tasks"&&<div className="tasks-view-panel">
-              {challenges.filter(challenge=>challenge.challenge_type==="weekly").slice(0,1).map(challenge=>{
-                const completedObjectives=challenge.objectives.filter(objective=>objective.complete).length;
-                const totalObjectives=challenge.objectives.length;
-                const progressPercent=totalObjectives?Math.round(completedObjectives/totalObjectives*100):0;
-                const rewardTonbyt=Math.round(challenge.tonbyt_reward*.95);
-                const rewardPoints=Math.round(challenge.byt_points_reward*.95);
-                const daysRemaining=Math.max(0,Math.ceil((parseCampaignTimestamp(challenge.ends_at)-Date.now())/86400000));
-                const challengeStatus=challenge.claimed?"REWARD CLAIMED":challenge.claimable?"READY TO CLAIM":"IN PROGRESS";
-                return <section className="challenge-section" aria-label="Weekly challenge" key={challenge.id}>
-                  <h3>Weekly challenge</h3>
-                  <article className="challenge-card">
-                    <div className="challenge-card-heading">
-                      <div><span>7-DAY CHALLENGE</span><strong>{challenge.title}</strong></div>
-                      <span className={"challenge-status "+(challenge.claimed?"is-complete":challenge.claimable?"is-ready":"is-progress")}>{challengeStatus}</span>
-                    </div>
-                    <p>{challenge.description} · {daysRemaining} {daysRemaining===1?"day":"days"} left</p>
-                    <div className="challenge-progress" role="progressbar" aria-label="Weekly challenge progress" aria-valuemin={0} aria-valuemax={totalObjectives} aria-valuenow={completedObjectives}>
-                      <span style={{width:progressPercent+"%"}}/>
-                    </div>
-                    <div className="challenge-objectives">
-                      {challenge.objectives.map(objective=><div className="challenge-objective" key={objective.id}>
-                        <div><strong>{objective.title}</strong><span>{objective.completed_count}/{objective.required_count}</span></div>
-                        {objective.description&&<p>{objective.description}</p>}
-                        <div className="challenge-progress" role="progressbar" aria-label={objective.title} aria-valuemin={0} aria-valuemax={objective.required_count} aria-valuenow={Math.min(objective.completed_count,objective.required_count)}>
-                          <span style={{width:Math.min(100,Math.round(objective.completed_count/objective.required_count*100))+"%"}}/>
-                        </div>
-                      </div>)}
-                    </div>
-                    <strong className="challenge-reward">Completion bonus: {rewardTonbyt.toLocaleString()} TONBYT + {rewardPoints.toLocaleString()} BYT Points</strong>
-                    <button className="primary-button" type="button" disabled={!challenge.claimable||challenge.claimed||challengeBusy===challenge.id} onClick={()=>void claimChallenge(challenge)}>
-                      {challengeBusy===challenge.id?"Claiming…":challenge.claimed?"Reward claimed":"Claim reward"}
-                    </button>
-                  </article>
-                </section>;
-              })}
               {tasks.filter(task=>!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).length===0?<div className="tasks-empty"><TonbytIcon name="sparkles" size={24}/><strong>No tasks available right now</strong><p>New opportunities will appear here when they are active.</p></div>:<div className="tasks-clean-list">{tasks.filter(task=>task.category!=="special"&&!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).map(task=>{
                 const completed=task.status==="reward_credited"||task.status==="completed"||task.status==="verified";
                 const waiting=["pending","under_review","submitted","started","approved"].includes(task.status);
@@ -1250,6 +1215,52 @@ function App() {
               })}</div>}
               
               
+              {challenges.filter(challenge=>challenge.challenge_type==="weekly").slice(0,1).map(challenge=>{
+                const completedObjectives=challenge.objectives.filter(objective=>objective.complete).length;
+                const totalObjectives=challenge.objectives.length;
+                const progressPercent=totalObjectives?Math.round(completedObjectives/totalObjectives*100):0;
+                const rewardTonbyt=Math.round(challenge.tonbyt_reward*.95);
+                const rewardPoints=Math.round(challenge.byt_points_reward*.95);
+                const daysRemaining=Math.max(0,Math.ceil((parseCampaignTimestamp(challenge.ends_at)-Date.now())/86400000));
+                return <section className="challenge-section" aria-label="Weekly challenge" key={challenge.id}>
+                  <div className="challenge-section-heading"><div><span className="challenge-section-kicker">EXTRA WAY TO EARN</span><h3>Weekly challenge</h3></div></div>
+                  <article className="challenge-card">
+                    <div className="challenge-card-top">
+                      <div className="challenge-card-title">
+                        <span className="challenge-period">7-DAY CHALLENGE <i/> {daysRemaining} {daysRemaining===1?"DAY":"DAYS"} LEFT</span>
+                        <h4>{challenge.title}</h4>
+                        <p>{challenge.description||"Complete the goals below during this weekly challenge to earn your reward."}</p>
+                      </div>
+                      <div className="challenge-reward-pill" aria-label={rewardTonbyt.toLocaleString()+" TONBYT plus "+rewardPoints.toLocaleString()+" BYT Points"}>
+                        <strong>{rewardTonbyt.toLocaleString()} <small>TONBYT</small></strong><span>+ {rewardPoints.toLocaleString()} BYT Points</span>
+                      </div>
+                    </div>
+                    <div className="challenge-progress-summary">
+                      <div><strong>Your progress</strong><span>{completedObjectives} of {totalObjectives} goals complete</span></div>
+                      <div className="challenge-progress challenge-progress--overall" role="progressbar" aria-label="Weekly challenge progress" aria-valuemin={0} aria-valuemax={totalObjectives} aria-valuenow={completedObjectives}><span style={{width:progressPercent+"%"}}/></div>
+                    </div>
+                    <div className="challenge-objectives-heading"><strong>What you need to do</strong><span>{totalObjectives} goals</span></div>
+                    <div className="challenge-objectives">
+                      {challenge.objectives.map((objective,index)=>{
+                        const objectiveProgress=Math.min(100,Math.round(objective.completed_count/objective.required_count*100));
+                        return <div className={"challenge-objective "+(objective.complete?"is-complete":"")} key={objective.id}>
+                          <span className="challenge-objective-number">{objective.complete?<CheckCircle2 size={16}/>:String(index+1).padStart(2,"0")}</span>
+                          <div className="challenge-objective-content">
+                            <div className="challenge-objective-line"><strong>{objective.title}</strong><span>{Math.min(objective.completed_count,objective.required_count)}/{objective.required_count}</span></div>
+                            {objective.description&&<p>{objective.description}</p>}
+                            <div className="challenge-progress challenge-progress--objective" role="progressbar" aria-label={objective.title} aria-valuemin={0} aria-valuemax={objective.required_count} aria-valuenow={Math.min(objective.completed_count,objective.required_count)}><span style={{width:objectiveProgress+"%"}}/></div>
+                          </div>
+                          {objective.complete&&<span className="challenge-objective-done">DONE</span>}
+                        </div>;
+                      })}
+                    </div>
+                    <button className="primary-button challenge-claim-button" type="button" disabled={!challenge.claimable||challenge.claimed||challengeBusy===challenge.id} onClick={()=>void claimChallenge(challenge)}>
+                      {challengeBusy===challenge.id?"Claiming…":challenge.claimed?"Reward claimed":challenge.claimable?"Claim your reward":"Complete all goals to claim"}
+                    </button>
+                    <p className="challenge-claim-hint">{challenge.claimed?"Your weekly reward has already been claimed.":challenge.claimable?"All goals complete — your reward is ready.":"Your reward unlocks automatically when every goal is complete."}</p>
+                  </article>
+                </section>;
+              })}
             </div>}
             {taskSection==="vault"&&<div className="tasks-vault-view">
               <div className="tasks-section-intro"><div><p className="eyebrow">MYSTERY GIFT BOXES</p><h3>Gift Boxes</h3><p>Choose a box to see its rewards and odds.</p></div><span className="tasks-points-balance">{(mysteryBoxes?.bytPoints??0).toLocaleString()} BP</span></div>
