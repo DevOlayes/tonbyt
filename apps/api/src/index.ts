@@ -1070,7 +1070,7 @@ app.post("/api/tasks/telegram-profile-name/verify",async c=>{
  }
  const profileName=[profile.result.first_name,profile.result.last_name].filter(Boolean).join(" ").trim();
  if(!hasTonbytNameSuffix(profileName)){
-  return c.json({error:"Your Telegram name must end with TONBYT. Add TONBYT after your existing name, save the change, and verify again.",verified:false},200,{"Cache-Control":"no-store"});
+  return c.json({error:"Add TONBYT anywhere in your Telegram first or last name, save the change, and verify again.",verified:false},200,{"Cache-Control":"no-store"});
  }
  const result=await completeAutomaticTask(c.env.DB,user.id,"add_tonbyt_to_telegram_name");
  if(!result.ok){
