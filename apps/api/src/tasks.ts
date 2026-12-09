@@ -12,7 +12,8 @@ export function calculateTaskRewardAmounts(taskKey:string,tonbytReward:number,by
  const {tonbyt,bytPoints}=bonus;
  if(!Number.isSafeInteger(tonbyt)||!Number.isSafeInteger(bytPoints)||tonbyt<0||bytPoints<0||
    ((tonbyt>0||bytPoints>0)&&taskKey!=="reproduced_bug_report")||
-   tonbytReward+tonbyt>950||bytPointsReward+bytPoints>143) return null;
+   tonbytReward+tonbyt>950||bytPointsReward+bytPoints>150) return null;
+ if(taskKey==="add_tonbyt_to_telegram_name") return {TONBYT:tonbytReward+tonbyt,BYT_POINTS:bytPointsReward+bytPoints};
  return {TONBYT:applyGlobalReduction(tonbytReward+tonbyt),BYT_POINTS:applyGlobalReduction(bytPointsReward+bytPoints)};
 }
 export async function listTasks(db:D1Database,userId:string) {
