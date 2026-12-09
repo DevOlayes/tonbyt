@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { PartyPopper, X, Gift, CheckCircle2, Clock3 } from "lucide-react";
+import { PartyPopper, X, Gift, CheckCircle2, Clock3, Instagram, ChevronRight, Send, Users, Share2 } from "lucide-react";
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
@@ -407,8 +407,8 @@ function App() {
         if (success) await finishShareTask("telegram_chat");
         else setNotice("Sharing was cancelled. Your task is still available.");
       } else {
-        if (typeof navigator.share !== "function") throw new Error("Sharing to other apps is not supported on this device.");
-        await navigator.share({ title: shareDialog.title, text: shareDialog.text, url: shareDialog.url, files: [shareDialog.file] });
+        const outcome=await shareTonbytCard(shareDialog.file,{title:shareDialog.title,text:shareDialog.text,url:shareDialog.url});
+        if(outcome==="unavailable")throw new Error("Sharing to other apps is not supported on this device.");
         await finishShareTask("external");
       }
     } catch (cause) {
