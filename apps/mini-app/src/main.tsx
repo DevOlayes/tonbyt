@@ -572,18 +572,14 @@ function App() {
   };
 
   const addTonbytToTelegramName = async (task:TaskItem) => {
-    const currentName=[user?.first_name,user?.last_name].filter(Boolean).join(" ").trim()||user?.display_name||"Telegram member";
-    const requiredName=/\sTONBYT$/i.test(currentName)?currentName:currentName+" TONBYT";
     setTaskBusy(task.id);setError("");setNotice("");
-    const clipboardWrite=navigator.clipboard?.writeText(requiredName).then(()=>true).catch(()=>false)??Promise.resolve(false);
-    try { window.open("tg://settings","_blank"); } catch { /* Manual instructions remain available. */ }
+    try { window.open("tg://settings","_blank"); } catch { /* The task can still be started manually. */ }
     try {
-      const copied=await clipboardWrite;
       await request("/api/tasks/"+encodeURIComponent(task.id)+"/start",{method:"POST"});
       setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
-      setNotice(copied?"Name copied. Add it in Telegram, save, then tap Verify.":"Add “"+requiredName+"” to your Telegram name, save, then tap Verify.");
+      setNotice("Add TONBYT anywhere in your Telegram name, save, then tap Verify.");
     } catch(cause) {
-      setError(cause instanceof Error?cause.message:"Unable to prepare your Telegram profile name. Copy the required name and update it manually.");
+      setError(cause instanceof Error?cause.message:"Unable to start this task. Please try again.");
     } finally { setTaskBusy(null); }
   };
 
@@ -976,15 +972,13 @@ function App() {
                 const rewardPoints=["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(task.task_key)?task.byt_points_reward:Math.round(task.byt_points_reward*.95);
                 const rewardLabel=rewardTonbyt.toLocaleString()+" TONBYT"+(rewardPoints>0?" + "+rewardPoints.toLocaleString()+" BYT Points":"");
                 const currentTelegramName=[user?.first_name,user?.last_name].filter(Boolean).join(" ").trim()||user?.display_name||"Your name";
-                const requiredTelegramName=/\sTONBYT$/i.test(currentTelegramName)?currentTelegramName:currentTelegramName+" TONBYT";
-                const hasRequiredTelegramSuffix=/\sTONBYT$/i.test(currentTelegramName);
+                const hasRequiredTelegramSuffix=/TONBYT/i.test(currentTelegramName);
                 const actionLabel=task.task_key==="add_tonbyt_to_telegram_name"?"Verify":task.task_key==="first_identity_share"?"Share":task.task_key==="first_referral_share"?"Share":task.task_key==="social_telegram_group"?"Join":task.task_key==="social_youtube"?"Subscribe":"Follow";
                 return <article className={"tonbyt-booster-level task-list-row "+(completed?"is-achieved":waiting?"is-current":"is-target")} key={task.id}>
                   <div className="task-reward-column" aria-label={"Reward: "+rewardLabel}><strong>{rewardTonbyt.toLocaleString()}</strong><span>TONBYT</span>{rewardPoints>0&&<small>+{rewardPoints.toLocaleString()} BP</small>}</div>
                   <div className="task-middle-column">
                     <strong>{({first_identity_share:"Share your identity card",first_referral_share:"Share your invite",add_tonbyt_to_telegram_name:"Add TONBYT to your name",social_telegram_group:"Join the TONBYT group",social_facebook:"Follow on Facebook",social_instagram:"Follow on Instagram",social_youtube:"Subscribe on YouTube",social_tiktok:"Follow on TikTok"} as Record<string,string>)[task.task_key]??task.title}</strong>
-                    {task.task_key==="add_tonbyt_to_telegram_name"&&!completed&&<small className="task-inline-status">Required: {requiredTelegramName}</small>}
-                    {task.task_key==="add_tonbyt_to_telegram_name"&&!completed&&<small className="task-inline-status">Add TONBYT after your name.</small>}
+                    
                     {completed&&<small className="task-inline-status is-achieved">Completed</small>}
                     {waiting&&!completed&&<small className="task-inline-status is-current">{task.status==="approved"?"Ready to claim":"In progress"}</small>}
                     {task.status==="rejected"&&task.review_reason&&<small className="task-inline-status is-rejected">{task.review_reason}</small>}
