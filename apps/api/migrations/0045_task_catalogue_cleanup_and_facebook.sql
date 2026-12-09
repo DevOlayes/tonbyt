@@ -3,7 +3,7 @@
 -- legacy community submissions are not offered as active Tasks.
 UPDATE tasks SET enabled=0,updated_at=CURRENT_TIMESTAMP
 WHERE task_key IN (
- 'complete_onboarding','identity_discovery','join_official_channel','connect_ton_wallet',
+ 'complete_onboarding','identity_discovery',
  'activate_core_daily','collect_core_daily','community_discussion','official_question_poll',
  'useful_feedback','community_challenge','reproduced_bug_report'
 );
