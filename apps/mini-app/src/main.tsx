@@ -796,7 +796,9 @@ function App() {
 
   const createReferralShareLink = async (task?:TaskItem) => {
     if(task)setTaskBusy(task.id);
-    setError("");setNotice("");setShareDialog(null);
+    setError("");setNotice("");setShareActionBusy(true);
+    const pendingFile = new File([], "tonbyt-invitation.png", {type:"image/png"});
+    setShareDialog({kind:"invite",title:"Join TONBYT",caption:"Preparing your invitation…",text:"Join me on TONBYT and discover your Telegram identity.",url:"",buttonText:"Join TONBYT",preparedMessageId:"",mediaUrl:"",file:pendingFile,taskKey:task?"first_referral_share":undefined,shareLinkId:""});
     try {
       const result=await request("/api/referrals/share-link",{method:"POST"});
       if(!result.referralUrl||!result.linkId)throw new Error("Tracked referral link was not returned.");
@@ -818,7 +820,7 @@ function App() {
       });
       setNotice("Your personalised TONBYT invitation is ready. Choose where to share it.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral invitation.");}
-    finally{if(task)setTaskBusy(null);}
+    finally{if(task)setTaskBusy(null);setShareActionBusy(false);}
   };
 
   const createFoundersShare = async () => {
@@ -966,7 +968,9 @@ function App() {
   };
 
   const createIdentityShare = async (cardType: "full" | "simplified") => {
-    setBusy(true); setError(""); setShareUrl(""); setShareDialog(null);
+    setBusy(true); setShareActionBusy(true); setError(""); setShareUrl("");
+    const pendingFile = new File([], "tonbyt-identity.png", {type:"image/png"});
+    setShareDialog({kind:"identity",title:"My TONBYT Identity",caption:"Preparing your identity card…",text:"Discover your Telegram identity with TONBYT.",url:"",buttonText:"Discover your identity",preparedMessageId:"",mediaUrl:"",file:pendingFile,taskKey:"first_identity_share",shareLinkId:""});
     try {
       const result = await request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) });
       if (!result.share?.url || !result.linkId) throw new Error("The identity share link could not be created.");
@@ -1013,7 +1017,7 @@ function App() {
       setNotice("Your identity card is ready. Choose where you want to share it.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create identity share link.");
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setShareActionBusy(false); }
   };
 
   const saveProfile = async (event: React.FormEvent) => {
@@ -1641,7 +1645,7 @@ function App() {
         <section className="tonbyt-share-modal" role="dialog" aria-modal="true" aria-labelledby="tonbyt-share-title" onClick={event=>event.stopPropagation()}>
           <button className="reward-celebration-close" type="button" aria-label="Close sharing options" onClick={()=>{setShareDialog(null);setStoryAwaitingConfirmation(false);setExternalSharePickerOpen(false);}}><X size={17}/></button>
           <div className="tonbyt-share-brand"><img src="/brand/tonbyt-logo-white.png" alt=""/><strong>TONBYT</strong></div>
-          <span className="tonbyt-share-kicker">READY TO SHARE</span>
+          <span className="tonbyt-share-kicker">{shareActionBusy?"GETTING YOUR SHARE READY":"READY TO SHARE"}</span>
           <h2 id="tonbyt-share-title">{shareDialog.kind==="identity"?<>Share your TONBYT<br/>identity with friends</>:shareDialog.kind==="founders"?"Share Founders invitation":<>Share your TONBYT<br/>referral with friends</>}</h2>
           <p>{shareDialog.kind==="identity"?"Show your Telegram identity and invite others to discover theirs.":"Invite friends to discover TONBYT and join your community."}</p>
           <div className="tonbyt-share-options">
@@ -1665,7 +1669,7 @@ function App() {
           </div>}
           {externalAwaitingConfirmation&&<div className="tonbyt-share-confirm"><p>After completing your share in the selected app, return here to confirm it.</p><button className="primary-button" type="button" disabled={shareActionBusy} onClick={()=>void confirmExternalShare()}>{shareActionBusy?"Confirming…":"I've shared my card"}</button></div>}
           {error&&<p className="tonbyt-share-error" role="alert">{error}</p>}
-          {shareActionBusy&&<p className="tonbyt-share-processing">Preparing your share…</p>}
+          {shareActionBusy&&<p className="tonbyt-share-processing">Preparing your personalised card and tracked link. Your sharing options will be ready in a moment…</p>}
         </section>
       </div>}
       <footer className="app-footer">MADE FOR THE TON COMMUNITY <span>•</span> TONBYT</footer>
