@@ -144,7 +144,7 @@ SELECT CASE WHEN (SELECT COUNT(*) FROM tasks WHERE enabled=1 AND (category!='soc
 
 -- Special challenge: blueprint weekly reward is reduced once and the claim is unique per user.
 INSERT INTO challenge_campaigns(id,challenge_key,title,description,challenge_type,starts_at,ends_at,tonbyt_reward,byt_points_reward,featured,enabled,created_by)
-VALUES('phase5-challenge','phase5-weekly','Phase 5 Weekly','Smoke test challenge','weekly',datetime('now','-1 day'),datetime('now','+6 days'),475,95,1,1,'phase5-test-admin');
+VALUES('phase5-challenge','phase5-weekly','Phase 5 Weekly','Smoke test challenge','weekly',datetime('now','-1 day'),datetime('now','+6 days'),475,95,0,1,'phase5-test-admin');
 INSERT INTO challenge_objectives(id,challenge_id,objective_key,title,description,event_type,required_count,sort_order)
 VALUES('phase5-objective-1','phase5-challenge','objective-1','Tasks','Complete verified tasks','task_completed',2,0);
 INSERT INTO challenge_claims(id,challenge_id,user_id,tonbyt_amount,byt_points_amount)
