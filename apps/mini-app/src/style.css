@@ -5807,3 +5807,16 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .tonbyt-share-confirm .primary-button { width:100%; }
 .tonbyt-share-processing { margin:14px 0 0 !important; color:#8FCBEB !important; text-align:center; font-size:12px !important; }
 @media (min-width:560px) { .tonbyt-share-backdrop { align-items:center; } .tonbyt-share-modal { border-radius:28px; padding:30px 26px 26px; } }
+
+
+/* App-specific external sharing destinations and actionable feedback */
+.tonbyt-social-picker { display:grid; gap:8px; margin-top:15px; padding:13px; border:1px solid rgba(113,194,245,.22); border-radius:18px; background:rgba(5,17,29,.42); }
+.tonbyt-social-picker-heading { display:flex; align-items:center; justify-content:space-between; padding:1px 2px 5px; color:#EAF6FF; font-size:14px; }
+.tonbyt-social-picker-heading button { display:grid; place-items:center; width:30px; height:30px; border:0; border-radius:50%; color:#B6D0E2; background:rgba(255,255,255,.08); }
+.tonbyt-social-picker>button { display:flex; align-items:center; gap:11px; width:100%; min-height:59px; padding:9px 10px; border:1px solid rgba(142,198,231,.13); border-radius:13px; color:#F8F8F8; background:rgba(35,69,94,.56); text-align:left; }
+.tonbyt-social-picker>button:disabled { opacity:.55; }
+.tonbyt-social-picker>button>span:nth-child(2) { flex:1; display:grid; gap:3px; }
+.tonbyt-social-picker strong { font-size:13px; }
+.tonbyt-social-picker small { color:#A9C0D2; font-size:11px; }
+.tonbyt-social-mark { display:grid; place-items:center; width:36px; height:36px; border-radius:11px; color:#8DDAFF; background:rgba(50,152,240,.19); font-size:16px; font-weight:800; }
+.tonbyt-share-error { margin:12px 0 0 !important; padding:11px 12px; border:1px solid rgba(255,132,132,.28); border-radius:12px; color:#FFD0D0 !important; background:rgba(180,54,54,.12); font-size:12px !important; line-height:1.45; }
