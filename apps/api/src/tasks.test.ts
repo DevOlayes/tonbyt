@@ -2,13 +2,15 @@ import { describe, expect, it } from "vitest";
 import { applyGlobalReduction, calculateTaskRewardAmounts, hasTonbytNameSuffix } from "./tasks";
 
 describe("Telegram profile-name task", () => {
-  it("accepts TONBYT only as the final name suffix", () => {
+  it("accepts TONBYT anywhere in the first or last name, including joined words", () => {
     expect(hasTonbytNameSuffix("Kyle TONBYT")).toBe(true);
-    expect(hasTonbytNameSuffix("Kyle tonbyt")).toBe(false);
+    expect(hasTonbytNameSuffix("TONBYT Kyle")).toBe(true);
+    expect(hasTonbytNameSuffix("KyleTONBYT")).toBe(true);
+    expect(hasTonbytNameSuffix("TONBYTKyle")).toBe(true);
     expect(hasTonbytNameSuffix("Kyle Smith TONBYT")).toBe(true);
+    expect(hasTonbytNameSuffix("Kyle tonbyt")).toBe(true);
     expect(hasTonbytNameSuffix("Kyle")).toBe(false);
-    expect(hasTonbytNameSuffix("TONBYT Kyle")).toBe(false);
-    expect(hasTonbytNameSuffix("Kyle TONBYT Smith")).toBe(false);
+    expect(hasTonbytNameSuffix("Kyle Smith")).toBe(false);
   });
 });
 
