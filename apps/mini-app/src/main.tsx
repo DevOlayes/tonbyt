@@ -705,34 +705,58 @@ function App() {
     finally{setChallengeBusy(null);}
   };
 
-  const createReferralShareLink = async (task:TaskItem) => {
-    setTaskBusy(task.id);setError("");setNotice("");
+  const createReferralShareLink = async (task?:TaskItem) => {
+    if(task)setTaskBusy(task.id);
+    setError("");setNotice("");setShareDialog(null);
     try {
       const result=await request("/api/referrals/share-link",{method:"POST"});
-      if(!result.referralUrl)throw new Error("Tracked referral link was not returned.");
+      if(!result.referralUrl||!result.linkId)throw new Error("Tracked referral link was not returned.");
       setReferralShareUrl(result.referralUrl);
       const inviteCard = await createTonbytShareCard({
-        kind: "founders",
-        displayName,
-        title: "Join TONBYT",
-        subtitle: "Discover your Telegram identity and become part of our growing community.",
-        metricOneLabel: "INVITED BY",
-        metricOneValue: displayName,
-        metricTwoLabel: "FOUNDING WHITELIST",
-        metricTwoValue: foundersData?.campaign?.open ? "Campaign open" : "Join the community",
-        footer: "Open TONBYT on Telegram · Your invitation link is attached",
+        kind:"founders",displayName,title:"Join TONBYT",
+        subtitle:"Discover your Telegram identity and become part of our growing community.",
+        metricOneLabel:"INVITED BY",metricOneValue:displayName,
+        metricTwoLabel:"YOUR INVITATION",metricTwoValue:"Your place in TONBYT",
+        footer:"Open TONBYT on Telegram · Your personal invitation",
       });
-      const inviteResult = await sharePreparedTonbytCard(inviteCard, {
-        title: "Join TONBYT",
-        caption: displayName + " invited you to join TONBYT and discover your Telegram identity.",
-        text: "Join me on TONBYT and discover your Telegram identity.",
-        url: result.referralUrl,
-        buttonText: "Join TONBYT",
+      const caption=displayName+" invited you to join TONBYT and discover your Telegram identity.";
+      const prepared=await prepareTonbytShareCard(inviteCard,{caption,buttonText:"Join TONBYT",url:result.referralUrl});
+      setTaskStoryMediaUrl(prepared.mediaUrl);
+      setShareDialog({
+        kind:"invite",title:"Join TONBYT",caption,text:"Join me on TONBYT and discover your Telegram identity.",
+        url:result.referralUrl,buttonText:"Join TONBYT",preparedMessageId:prepared.preparedMessageId,
+        mediaUrl:prepared.mediaUrl,file:inviteCard,taskKey:task?"first_referral_share":undefined,shareLinkId:result.linkId,
       });
-      setTaskStoryMediaUrl(inviteResult.mediaUrl);
-      setNotice(inviteResult.status === "shared" ? "Your personalised TONBYT invitation image is ready. You can also share it to your Story." : "Your tracked invitation is ready below. Send it to a chat or share it to your Story.");
+      setNotice("Your personalised TONBYT invitation is ready. Choose where to share it.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral invitation.");}
-    finally{setTaskBusy(null);}
+    finally{if(task)setTaskBusy(null);}
+  };
+
+  const createFoundersShare = async () => {
+    setFoundersBusy(true);setError("");setNotice("");setShareDialog(null);
+    try {
+      const result=await request("/api/referrals/share-link",{method:"POST"});
+      if(!result.referralUrl||!result.linkId)throw new Error("Founders invitation link was not returned.");
+      setFoundersShareUrl(result.referralUrl);
+      const card=await createTonbytShareCard({
+        kind:"founders",displayName,title:"TONBYT Founding Whitelist",
+        subtitle:"Discover your Telegram identity and join TONBYT's founding community.",
+        metricOneLabel:"INVITED BY",metricOneValue:displayName,
+        metricTwoLabel:"COMMUNITY",metricTwoValue:"Founding Whitelist",
+        footer:"Your invitation to the TONBYT Founding Whitelist",
+      });
+      const caption=displayName+" invites you to join the TONBYT Founding Whitelist. Discover your Telegram identity and join the community.";
+      const prepared=await prepareTonbytShareCard(card,{caption,buttonText:"Join the Founding Whitelist",url:result.referralUrl});
+      setFoundersStoryMediaUrl(prepared.mediaUrl);
+      setShareDialog({
+        kind:"founders",title:"TONBYT Founding Whitelist",caption,
+        text:"I'm inviting you to join the TONBYT Founding Whitelist. Discover your identity and join our community.",
+        url:result.referralUrl,buttonText:"Join the Founding Whitelist",preparedMessageId:prepared.preparedMessageId,
+        mediaUrl:prepared.mediaUrl,file:card,shareLinkId:result.linkId,
+      });
+      setNotice("Your Founders invitation is ready. Choose where to share it.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to create Founders invitation.");}
+    finally{setFoundersBusy(false);}
   };
 
   const requestFoundersQualification = async () => {
@@ -853,10 +877,10 @@ function App() {
   };
 
   const createIdentityShare = async (cardType: "full" | "simplified") => {
-    setBusy(true); setError(""); setShareUrl("");
+    setBusy(true); setError(""); setShareUrl(""); setShareDialog(null);
     try {
       const result = await request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) });
-      if (!result.share?.url) throw new Error("The identity share link could not be created.");
+      if (!result.share?.url || !result.linkId) throw new Error("The identity share link could not be created.");
       setShareUrl(result.share.url);
       const latestIdentity = identityHistory[0];
       const seniorityTitle = latestIdentity?.seniority_category ?? "Seniority pending";
@@ -869,34 +893,23 @@ function App() {
         return rounded + suffix + " percentile";
       };
       const identityCard = await createTonbytShareCard({
-        kind: "identity",
-        displayName,
-        title: combinedIdentityTitle,
+        kind: "identity", displayName, title: combinedIdentityTitle,
         subtitle: "Your personalised Telegram Seniority + Activity identity.",
-        metricOneLabel: "TELEGRAM SENIORITY",
-        metricOneValue: seniorityTitle,
+        metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
         metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
-        metricTwoLabel: "TELEGRAM ACTIVITY",
-        metricTwoValue: activityTitle,
+        metricTwoLabel: "TELEGRAM ACTIVITY", metricTwoValue: activityTitle,
         metricTwoDetail: cardType === "full" ? percentileLabel(latestIdentity?.activity_percentile) : undefined,
         footer: cardType === "full" ? "Full Identity Card · TONBYT" : "Simplified Identity Card · TONBYT",
       });
-      const identityShareResult = await sharePreparedTonbytCard(identityCard, {
-        title: "My TONBYT Identity",
-        caption: displayName + " · " + (identity?.combinedTitle?.value ?? "My TONBYT identity") + ". Discover your Telegram identity with TONBYT.",
-        text: "Discover your Telegram identity with TONBYT.",
-        url: result.share.url,
-        buttonText: "Discover your identity",
+      const caption = displayName + " · " + combinedIdentityTitle + ". Discover your Telegram identity with TONBYT.";
+      const prepared = await prepareTonbytShareCard(identityCard,{caption,buttonText:"Discover your identity",url:result.share.url});
+      setIdentityStoryMediaUrl(prepared.mediaUrl);
+      setShareDialog({
+        kind:"identity",title:"My TONBYT Identity",caption,text:"Discover your Telegram identity with TONBYT.",
+        url:result.share.url,buttonText:"Discover your identity",preparedMessageId:prepared.preparedMessageId,
+        mediaUrl:prepared.mediaUrl,file:identityCard,taskKey:"first_identity_share",shareLinkId:result.linkId,
       });
-      setIdentityStoryMediaUrl(identityShareResult.mediaUrl);
-      const [taskList,rewardSummary]=await Promise.all([
-        request("/api/tasks").then(r=>r.tasks??[]),
-        request("/api/rewards/summary").then(r=>r.rewards??null)
-      ]);
-      setTasks(taskList);
-      setRewards(rewardSummary);
-      if(result.rewardCredited)setCelebration({id:crypto.randomUUID(),title:"Identity card ready to share",value:"+"+(result.amounts?.TONBYT??48).toLocaleString()+" TONBYT",detail:"Your first tracked identity-card link is ready. Share it with your community."});
-      setNotice(identityShareResult.status === "shared" ? "Your personalised TONBYT identity card is ready to send. You can also share it to your Story." : "Your personalised identity card is ready. Choose Send to a chat or Share to Story.");
+      setNotice("Your identity card is ready. Choose where you want to share it.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create identity share link.");
     } finally { setBusy(false); }
