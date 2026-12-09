@@ -23,6 +23,14 @@ describe("Phase 5 task reward calculations", () => {
     });
   });
 
+
+  it("credits the Telegram profile-name task at its exact approved reward, without the global reduction", () => {
+    expect(calculateTaskRewardAmounts("add_tonbyt_to_telegram_name", 550, 150)).toEqual({
+      TONBYT: 550,
+      BYT_POINTS: 150,
+    });
+  });
+
   it("allows exceptional bug-report awards only within blueprint maximums", () => {
     expect(calculateTaskRewardAmounts("reproduced_bug_report", 475, 71, {
       tonbyt: 475,
