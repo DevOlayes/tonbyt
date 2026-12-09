@@ -10,3 +10,18 @@ CREATE TABLE IF NOT EXISTS task_share_events (
  FOREIGN KEY(user_id) REFERENCES users(id)
 );
 CREATE INDEX IF NOT EXISTS idx_task_share_events_created ON task_share_events(created_at DESC);
+
+-- Make the two sharing actions explicit and separate from identity discovery.
+UPDATE tasks
+SET title='Share my identity',
+    description='Share your personalised TONBYT identity card with your Telegram contacts, Story, groups or other social platforms.',
+    instructions='Generate your identity card, choose a sharing destination, and complete the share action.',
+    updated_at=CURRENT_TIMESTAMP
+WHERE task_key='first_identity_share';
+
+UPDATE tasks
+SET title='Share your invite',
+    description='Share your personal TONBYT invitation with friends and communities.',
+    instructions='Generate your personal invitation card, choose a sharing destination, and send it.',
+    updated_at=CURRENT_TIMESTAMP
+WHERE task_key='first_referral_share';
