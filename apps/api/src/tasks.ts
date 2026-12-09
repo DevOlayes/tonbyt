@@ -28,7 +28,7 @@ export async function listTasks(db:D1Database,userId:string) {
   ELSE COALESCE((SELECT s.status FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status IN ('started','submitted','under_review','approved','rejected') ORDER BY s.created_at DESC LIMIT 1),'available')
  END AS status,
  (SELECT s.review_reason FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id ORDER BY s.created_at DESC LIMIT 1) AS review_reason
- FROM tasks t WHERE t.enabled=1 AND t.archived_at IS NULL AND (t.category IN ('sharing','social') OR t.task_key='add_tonbyt_to_telegram_name') AND (t.starts_at IS NULL OR datetime(t.starts_at)<=datetime('now')) AND (t.ends_at IS NULL OR datetime(t.ends_at)>=datetime('now')) AND (t.participant_limit IS NULL OR (SELECT COUNT(DISTINCT p.user_id) FROM task_submissions p WHERE p.task_id=t.id)<t.participant_limit) AND (t.category!='social' OR (t.destination_url IS NOT NULL AND trim(t.destination_url)!=''))
+ FROM tasks t WHERE t.enabled=1 AND t.archived_at IS NULL AND (t.category IN ('sharing','social') OR t.task_key IN ('add_tonbyt_to_telegram_name')) AND (t.starts_at IS NULL OR datetime(t.starts_at)<=datetime('now')) AND (t.ends_at IS NULL OR datetime(t.ends_at)>=datetime('now')) AND (t.participant_limit IS NULL OR (SELECT COUNT(DISTINCT p.user_id) FROM task_submissions p WHERE p.task_id=t.id)<t.participant_limit) AND (t.category!='social' OR (t.destination_url IS NOT NULL AND trim(t.destination_url)!=''))
  ORDER BY t.sort_order,t.title
  `).bind(userId,userId,userId,userId).all<TaskRow>();
  return result.results??[];
