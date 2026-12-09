@@ -10,7 +10,7 @@ INSERT OR IGNORE INTO tasks(
  'community',
  'Add TONBYT to your Telegram profile name',
  'Add the exact word TONBYT to your Telegram display name so the community can identify your participation.',
- 'Update your Telegram profile name to include the exact text TONBYT. Then submit a clear screenshot showing your Telegram profile name. The TONBYT team will manually verify the screenshot. Your one-time reward is credited only after approval.',
+ 'Update your Telegram profile name to include the exact text TONBYT. Then return to TONBYT and tap Verify. The bot checks your current Telegram profile name automatically. Your one-time reward is credited only after approval.',
  550,150,'once','automatic',0,NULL,1,145
 );
 
@@ -18,7 +18,7 @@ UPDATE tasks SET
  category='community',
  title='Add TONBYT to your Telegram profile name',
  description='Add the exact word TONBYT to your Telegram display name so the community can identify your participation.',
- instructions='Update your Telegram profile name to include the exact text TONBYT. Then submit a clear screenshot showing your Telegram profile name. The TONBYT team will manually verify the screenshot. Your one-time reward is credited only after approval.',
+ instructions='Update your Telegram profile name to include the exact text TONBYT. Then return to TONBYT and tap Verify. The bot checks your current Telegram profile name automatically. Your one-time reward is credited only after approval.',
  tonbyt_reward=550,
  byt_points_reward=150,
  frequency='once',
