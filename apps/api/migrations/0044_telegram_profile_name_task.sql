@@ -11,7 +11,7 @@ INSERT OR IGNORE INTO tasks(
  'Add TONBYT to your Telegram profile name',
  'Add the exact word TONBYT to your Telegram display name so the community can identify your participation.',
  'Update your Telegram profile name to include the exact text TONBYT. Then submit a clear screenshot showing your Telegram profile name. The TONBYT team will manually verify the screenshot. Your one-time reward is credited only after approval.',
- 550,150,'once','manual',0,NULL,1,145
+ 550,150,'once','automatic',0,NULL,1,145
 );
 
 UPDATE tasks SET
@@ -22,7 +22,7 @@ UPDATE tasks SET
  tonbyt_reward=550,
  byt_points_reward=150,
  frequency='once',
- verification_method='manual',
+ verification_method='automatic',
  qualifying_for_core=0,
  enabled=1,
  sort_order=145,
