@@ -29,8 +29,8 @@ function RewardCelebration({ data, onClose }: { data:RewardCelebrationData; onCl
   useEffect(() => {
     if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       const colors=["#3298F0","#75C8FF","#F8F4E8","#20A464","#E6BD68"];
-      confetti({particleCount:42,spread:48,startVelocity:30,gravity:.92,ticks:105,origin:{x:.39,y:.49},angle:38,colors,scalar:.86});
-      window.setTimeout(()=>confetti({particleCount:24,spread:64,startVelocity:22,gravity:1,ticks:85,origin:{x:.43,y:.47},angle:42,colors,scalar:.72}),180);
+      confetti({particleCount:42,spread:48,startVelocity:30,gravity:.92,ticks:105,origin:{x:.39,y:.49},angle:38,colors,scalar:.86,zIndex:1600});
+      window.setTimeout(()=>confetti({particleCount:24,spread:64,startVelocity:22,gravity:1,ticks:85,origin:{x:.43,y:.47},angle:42,colors,scalar:.72,zIndex:1600}),180);
     }
     const timer=window.setTimeout(onClose,4300);
     return ()=>{window.clearTimeout(timer);confetti.reset();};
@@ -328,7 +328,7 @@ function App() {
       },
     });
     const data = await response.json().catch(() => ({})) as {
-      user?: User; caseId: string; cases?: Array<{id:string;category:string;subject:string;status:string;resolution:string|null;created_at:string}>; referrals?: any; founders?: any; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
+      [key:string]:any; user?: User; caseId: string; cases?: Array<{id:string;category:string;subject:string;status:string;resolution:string|null;created_at:string}>; referrals?: any; founders?: any; events?: ActivityTimelineEvent[]; participation?: ParticipationSummary;
       identity?: IdentitySummary; history?: IdentityHistoryItem[]; tasks?:TaskItem[]; challenges?:Challenge[]; submission?:{id:string;status:string}; core?: CoreSummary; checkins?: CheckinSummary; checkin?: {tonbytReward:number;bytPointsReward:number;milestoneTonbyt:number;milestoneBytPoints:number;streakDay:number;graceDayUsed:boolean;graceDayEarned:boolean}; collection?: { amount: number; currency: "TONBYT" };
       consent?: { active: boolean }; share?: { url: string }; rewards?: RewardSummary; leaderboard?: Array<{rank:number;displayName:string;activityCount?:number;achievements?:number}>; rewardCredited?: boolean; alreadyCredited?: boolean; alreadyClaimed?: boolean; amounts?: {TONBYT:number;BYT_POINTS:number}; pricing?: Array<{durationDays:number;bytPointsCost:number|null}>; active?: {duration_days:number;expires_at:string}|null; autoClaim?: {durationDays:number;bytPointsCost:number;startsAt:string;expiresAt:string}; error?: string; payload?:string; referralUrl?:string; linkId?:string;
     };
@@ -583,7 +583,7 @@ function App() {
       const result=await request("/api/challenges/"+encodeURIComponent(challenge.id)+"/claim",{method:"POST"});
       setChallenges(await request("/api/challenges").then(r=>r.challenges??[]));
       setRewards(await request("/api/rewards/summary").then(r=>r.rewards??null));
-      if(!result.alreadyClaimed)setCelebration({id:crypto.randomUUID(),title:challenge.title,value:"+"+(result.amounts?.TONBYT??0).toLocaleString()+" TONBYT",secondary:(result.amounts?.BYT_POINTS??0)?"+"+result.amounts.BYT_POINTS.toLocaleString()+" BYT Points":undefined,detail:"Achievement unlocked. Congratulations!"});else setNotice("This challenge reward has already been claimed.");
+      if(!result.alreadyClaimed)setCelebration({id:crypto.randomUUID(),title:challenge.title,value:"+"+(result.amounts?.TONBYT??0).toLocaleString()+" TONBYT",secondary:(result.amounts?.BYT_POINTS??0)>0?"+"+(result.amounts?.BYT_POINTS??0).toLocaleString()+" BYT Points":undefined,detail:"Achievement unlocked. Congratulations!"});else setNotice("This challenge reward has already been claimed.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to claim challenge reward.");}
     finally{setChallengeBusy(null);}
   };
