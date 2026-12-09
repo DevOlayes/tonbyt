@@ -371,7 +371,12 @@ function App() {
   };
 
   const finishShareTask = async (platform: "telegram_story"|"telegram_chat"|"external") => {
-    if (!shareDialog?.taskKey) return;
+    if (!shareDialog) return;
+    if (!shareDialog.taskKey) {
+      setNotice("Your TONBYT card has been shared.");
+      setShareDialog(null); setStoryAwaitingConfirmation(false);
+      return;
+    }
     const result = await request("/api/tasks/share-complete", {
       method: "POST",
       body: JSON.stringify({ taskKey: shareDialog.taskKey, shareLinkId: shareDialog.shareLinkId, platform }),
@@ -1120,7 +1125,7 @@ function App() {
                 return <article className={"tonbyt-booster-level task-list-row "+(completed?"is-achieved":waiting?"is-current":"is-target")} key={task.id}>
                   <div className="task-reward-column" aria-label={"Reward: "+rewardLabel}><strong>{rewardTonbyt.toLocaleString()}</strong><span>TONBYT</span>{rewardPoints>0&&<small>+{rewardPoints.toLocaleString()} BP</small>}</div>
                   <div className="task-middle-column">
-                    <strong>{({first_identity_share:"Share your identity card",first_referral_share:"Share your invite",add_tonbyt_to_telegram_name:"Add TONBYT to your name",social_telegram_group:"Join the TONBYT group",social_facebook:"Follow on Facebook",social_instagram:"Follow on Instagram",social_youtube:"Subscribe on YouTube",social_tiktok:"Follow on TikTok"} as Record<string,string>)[task.task_key]??task.title}</strong>
+                    <strong>{({first_identity_share:"Share my identity",first_referral_share:"Share your invite",add_tonbyt_to_telegram_name:"Add TONBYT to your name",social_telegram_group:"Join the TONBYT group",social_facebook:"Follow on Facebook",social_instagram:"Follow on Instagram",social_youtube:"Subscribe on YouTube",social_tiktok:"Follow on TikTok"} as Record<string,string>)[task.task_key]??task.title}</strong>
                     
                     {completed&&<small className="task-inline-status is-achieved">Completed</small>}
                     {waiting&&!completed&&<small className="task-inline-status is-current">{task.status==="approved"?"Ready to claim":"In progress"}</small>}
