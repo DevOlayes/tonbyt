@@ -260,6 +260,39 @@ app.post("/api/referrals/share-link",async c=>{
  if(!link)return c.json({error:"Unable to create a tracked invitation"},500);
  return c.json({referralUrl:"https://t.me/"+username+"?start=ref_"+token,linkId:link.id,tracking:"unique Telegram opens; self-clicks excluded"},201,{"Cache-Control":"no-store"});
 });
+app.post("/api/share/prepare",async c=>{
+ const telegramId=await getTelegramId(c);
+ if(!telegramId)return c.json({error:"Unauthorized"},401);
+ if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot is not configured"},503);
+ const body=await c.req.json<{imageBase64?:string;caption?:string;buttonText?:string;buttonUrl?:string}>().catch(()=>null);
+ if(!body||typeof body.imageBase64!=="string"||body.imageBase64.length<100||body.imageBase64.length>5_500_000)return c.json({error:"A valid share-card image is required (maximum 4 MB)."},400);
+ if(typeof body.caption!=="string"||!body.caption.trim()||body.caption.length>900)return c.json({error:"A share caption is required."},400);
+ if(typeof body.buttonText!=="string"||!body.buttonText.trim()||body.buttonText.length>64)return c.json({error:"A valid share button label is required."},400);
+ if(typeof body.buttonUrl!=="string"||!/^https:\/\//i.test(body.buttonUrl))return c.json({error:"A secure invitation URL is required."},400);
+ let imageBytes:Uint8Array;
+ try{const binary=atob(body.imageBase64);imageBytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)imageBytes[i]=binary.charCodeAt(i);}catch{return c.json({error:"The share-card image could not be decoded."},400);}
+ if(imageBytes.length>4*1024*1024)return c.json({error:"The share-card image exceeds the 4 MB limit."},413);
+ const bot="https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/";
+ const form=new FormData();
+ form.set("chat_id",telegramId);
+ form.set("photo",new Blob([imageBytes],{type:"image/png"}),"tonbyt-share-card.png");
+ const upload=await fetch(bot+"sendPhoto",{method:"POST",body:form});
+ const uploaded=await upload.json<{ok?:boolean;description?:string;result?:{message_id:number;photo?:Array<{file_id:string;file_size?:number}>}}>();
+ const photo=[...(uploaded.result?.photo??[])].sort((a,b)=>(b.file_size??0)-(a.file_size??0))[0];
+ if(!upload.ok||!uploaded.ok||!photo?.file_id)return c.json({error:"Telegram could not prepare the share image. Please try again."},502);
+ const messageId=uploaded.result?.message_id;
+ if(messageId!==undefined){
+  void fetch(bot+"deleteMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:telegramId,message_id:messageId})}).catch(()=>{});
+ }
+ const prepared=await fetch(bot+"savePreparedInlineMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+  user_id:Number(telegramId),
+  result:{type:"photo",id:crypto.randomUUID(),photo_file_id:photo.file_id,title:"TONBYT share card",caption:body.caption.trim(),reply_markup:{inline_keyboard:[[{text:body.buttonText.trim(),url:body.buttonUrl}]]}},
+  allow_user_chats:true,allow_group_chats:true,allow_channel_chats:true
+ })});
+ const preparedResult=await prepared.json<{ok?:boolean;description?:string;result?:{id:string;expiration_date?:number}}>();
+ if(!prepared.ok||!preparedResult.ok||!preparedResult.result?.id)return c.json({error:"Telegram could not prepare the share message. Please use the image-sharing fallback."},502);
+ return c.json({preparedMessageId:preparedResult.result.id,expiresAt:preparedResult.result.expiration_date??null},200,{"Cache-Control":"no-store"});
+});
 app.get("/api/config",c=>c.json({features:{onboarding:c.env.FEATURE_ONBOARDING!=="false",admin:c.env.FEATURE_ADMIN!=="false"}}));
 app.post("/api/auth/telegram",async c=>{
  if(!c.env.TELEGRAM_BOT_TOKEN||!c.env.SESSION_SECRET)return c.json({error:"Authentication is not configured"},503);
