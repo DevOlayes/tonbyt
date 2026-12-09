@@ -195,7 +195,7 @@ jobs:
           await check("/api/referrals/dashboard", 401, "Referral dashboard authentication");
           await check("/api/founders/status", 401, "Founders status authentication");
           await check("/api/mystery-boxes", 401, "Mystery Box catalogue authentication");
-          await check("/api/mystery-boxes/open", 401, "Mystery Box opening authentication", { method: "POST" });
+          await check("/api/mystery-boxes/open", 410, "Legacy direct Vault opening is retired", { method: "POST" });
           await check("/api/admin/mystery-boxes", 401, "Mystery Box admin configuration authentication");
           await check("/api/admin/mystery-boxes/openings", 401, "Mystery Box admin opening inspection authentication");
           await check("/api/founders/request-review", 401, "Founders qualification request authentication", { method: "POST" });
