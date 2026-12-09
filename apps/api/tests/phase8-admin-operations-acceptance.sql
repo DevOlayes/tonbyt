@@ -4,8 +4,8 @@ DELETE FROM phase8_assertions;
 INSERT OR IGNORE INTO admin_users(id,email,password_hash,role) VALUES('phase8-admin','phase8@example.test','test-hash','owner');
 INSERT OR IGNORE INTO users(id,telegram_id,first_name) VALUES('phase8-user','990000000081','Phase Eight Tester');
 
-INSERT INTO phase8_assertions SELECT CASE WHEN COUNT(*)=7 THEN 1 ELSE 0 END FROM admin_platform_controls;
-INSERT INTO phase8_assertions SELECT CASE WHEN (SELECT enabled FROM admin_platform_controls WHERE control_key='platform_paused')=0 AND (SELECT MIN(enabled) FROM admin_platform_controls WHERE control_key<>'platform_paused')=1 THEN 1 ELSE 0 END;
+INSERT INTO phase8_assertions SELECT CASE WHEN COUNT(*)=8 THEN 1 ELSE 0 END FROM admin_platform_controls;
+INSERT INTO phase8_assertions SELECT CASE WHEN (SELECT enabled FROM admin_platform_controls WHERE control_key='platform_paused')=0 AND (SELECT MIN(enabled) FROM admin_platform_controls WHERE control_key NOT IN ('platform_paused','telegram_profile_name_monitor_enabled'))=1 AND (SELECT enabled FROM admin_platform_controls WHERE control_key='telegram_profile_name_monitor_enabled')=0 THEN 1 ELSE 0 END;
 
 UPDATE admin_platform_controls SET enabled=1,updated_by='phase8-admin',updated_at=CURRENT_TIMESTAMP WHERE control_key='platform_paused';
 INSERT INTO admin_config_history(admin_id,config_key,previous_value,new_value,reason) VALUES('phase8-admin','platform_paused','0','1','Acceptance test emergency pause release');
