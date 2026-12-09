@@ -277,7 +277,7 @@ app.post("/api/referrals/share-link",async c=>{
   const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
   token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
-  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(2).padStart(2,"0")).join("");
+  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
   const sealed=await sealShareToken(c.env.SESSION_SECRET,token);
   link=await c.env.DB.prepare("INSERT INTO referral_share_links(user_id,token_hash,token_ciphertext,token_iv) VALUES(?,?,?,?) RETURNING id").bind(user.id,tokenHash,sealed.ciphertext,sealed.iv).first<{id:string;token_ciphertext:string|null;token_iv:string|null}>();
  }
@@ -450,7 +450,7 @@ app.post("/api/identity/shares",async c=>{
  if(!consent)return c.json({error:"Identity-card sharing consent is required"},403);
  const identity=await c.env.DB.prepare("SELECT id,combined_title FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<{id:string;combined_title:string}>();
  if(!identity)return c.json({error:"A completed identity result is required before creating a share link"},409);
- let share=await c.env.DB.prepare("SELECT id,card_type,created_at,token_ciphertext,token_iv FROM identity_share_links WHERE user_id=? AND identity_result_id=? AND card_type=? AND consent_id=? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(user.id,identity.id,body.cardType,consent.id).first<{id:string;card_type:string;created_at:string;token_ciphertext:string|null;token_iv:string|null}>();
+ let share=await c.env.DB.prepare("SELECT id,card_type,created_at,token_ciphertext,token_iv FROM identity_share_links WHERE user_id=? AND identity_result_id=? AND card_type=? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(user.id,identity.id,body.cardType).first<{id:string;card_type:string;created_at:string;token_ciphertext:string|null;token_iv:string|null}>();
  let token="";
  if(share?.token_ciphertext&&share.token_iv){
   try{token=await openShareToken(c.env.SESSION_SECRET,share.token_ciphertext,share.token_iv);}catch{token="";}
