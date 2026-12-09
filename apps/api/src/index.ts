@@ -1058,6 +1058,28 @@ app.get("/api/tasks",async c=>{
  if(!user)return c.json({error:"User not found"},404);
  return c.json({tasks:await listTasks(c.env.DB,user.id)},200,{"Cache-Control":"no-store"});
 });
+app.post("/api/tasks/telegram-profile-name/verify",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id,telegram_id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string;telegram_id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram verification bot is not configured"},503);
+ const profileResponse=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/getChat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:Number(user.telegram_id)})});
+ const profile=await profileResponse.json<{ok?:boolean;description?:string;result?:{id?:number;type?:string;first_name?:string;last_name?:string}}>().catch(()=>null);
+ if(!profileResponse.ok||!profile?.ok||profile.result?.type!=="private"||String(profile.result.id)!==String(user.telegram_id)){
+  return c.json({error:"Telegram could not refresh your private profile details. Open the TONBYT bot in Telegram, then try verification again.",verified:false},502);
+ }
+ const profileName=[profile.result.first_name,profile.result.last_name].filter(Boolean).join(" ").trim();
+ if(!/(^|\\s)TONBYT($|\\s)/i.test(profileName)){
+  return c.json({error:"TONBYT was not found in your Telegram profile name. Add the exact word TONBYT to your first or last name, save the change, and verify again.",verified:false},200,{"Cache-Control":"no-store"});
+ }
+ const result=await completeAutomaticTask(c.env.DB,user.id,"add_tonbyt_to_telegram_name");
+ if(!result.ok){
+  const existing=await c.env.DB.prepare("SELECT id FROM task_submissions s JOIN tasks t ON t.id=s.task_id WHERE s.user_id=? AND t.task_key=? AND s.status='reward_credited' LIMIT 1").bind(user.id,"add_tonbyt_to_telegram_name").first<{id:string}>();
+  return c.json({ok:true,verified:true,rewardCredited:false,alreadyCredited:Boolean(existing)},200,{"Cache-Control":"no-store"});
+ }
+ return c.json({ok:true,verified:true,rewardCredited:true,amounts:result.amounts},200,{"Cache-Control":"no-store"});
+});
+
 app.post("/api/tasks/telegram-channel/verify",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
  const user=await c.env.DB.prepare("SELECT id,telegram_id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string;telegram_id:string}>();
