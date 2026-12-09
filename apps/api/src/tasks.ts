@@ -13,7 +13,7 @@ export function calculateTaskRewardAmounts(taskKey:string,tonbytReward:number,by
  if(!Number.isSafeInteger(tonbyt)||!Number.isSafeInteger(bytPoints)||tonbyt<0||bytPoints<0||
    ((tonbyt>0||bytPoints>0)&&taskKey!=="reproduced_bug_report")||
    tonbytReward+tonbyt>950||bytPointsReward+bytPoints>150) return null;
- if(taskKey==="add_tonbyt_to_telegram_name") return {TONBYT:tonbytReward+tonbyt,BYT_POINTS:bytPointsReward+bytPoints};
+ if(["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(taskKey)) return {TONBYT:tonbytReward+tonbyt,BYT_POINTS:bytPointsReward+bytPoints};
  return {TONBYT:applyGlobalReduction(tonbytReward+tonbyt),BYT_POINTS:applyGlobalReduction(bytPointsReward+bytPoints)};
 }
 export async function listTasks(db:D1Database,userId:string) {
@@ -28,7 +28,7 @@ export async function listTasks(db:D1Database,userId:string) {
   ELSE COALESCE((SELECT s.status FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status IN ('started','submitted','under_review','approved','rejected') ORDER BY s.created_at DESC LIMIT 1),'available')
  END AS status,
  (SELECT s.review_reason FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id ORDER BY s.created_at DESC LIMIT 1) AS review_reason
- FROM tasks t WHERE t.enabled=1 AND t.archived_at IS NULL AND (t.starts_at IS NULL OR datetime(t.starts_at)<=datetime('now')) AND (t.ends_at IS NULL OR datetime(t.ends_at)>=datetime('now')) AND (t.participant_limit IS NULL OR (SELECT COUNT(DISTINCT p.user_id) FROM task_submissions p WHERE p.task_id=t.id)<t.participant_limit) AND (t.category!='social' OR (t.destination_url IS NOT NULL AND trim(t.destination_url)!=''))
+ FROM tasks t WHERE t.enabled=1 AND t.archived_at IS NULL AND (t.category IN ('sharing','social') OR t.task_key='add_tonbyt_to_telegram_name') AND (t.starts_at IS NULL OR datetime(t.starts_at)<=datetime('now')) AND (t.ends_at IS NULL OR datetime(t.ends_at)>=datetime('now')) AND (t.participant_limit IS NULL OR (SELECT COUNT(DISTINCT p.user_id) FROM task_submissions p WHERE p.task_id=t.id)<t.participant_limit) AND (t.category!='social' OR (t.destination_url IS NOT NULL AND trim(t.destination_url)!=''))
  ORDER BY t.sort_order,t.title
  `).bind(userId,userId,userId,userId).all<TaskRow>();
  return result.results??[];
@@ -100,7 +100,7 @@ export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:
   db.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at) VALUES(?,?,?,'reward_credited',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").bind(submissionId,userId,task.id,idem)
  ];
  if(task.frequency==="daily") statements.push(db.prepare("INSERT OR IGNORE INTO task_daily_claims(user_id,task_id,claim_date,submission_id) SELECT ?,?,?,? WHERE changes()=1").bind(userId,task.id,date,submissionId));
- const exactReward=taskKey==="add_tonbyt_to_telegram_name";
+ const exactReward=["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(taskKey);
  const tonbyt=exactReward?task.tonbyt_reward:applyGlobalReduction(task.tonbyt_reward),points=exactReward?task.byt_points_reward:applyGlobalReduction(task.byt_points_reward);
  for(const [currency,amount] of [["TONBYT",tonbyt],["BYT_POINTS",points]] as const) {
   if(!amount)continue;
