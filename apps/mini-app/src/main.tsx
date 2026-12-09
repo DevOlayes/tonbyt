@@ -17,6 +17,7 @@ declare global {
         expand: () => void;
         setHeaderColor?: (value: string) => void;
         setBackgroundColor?: (value: string) => void;
+        openLink?: (url: string) => void;
         BackButton?: { show: () => void; hide: () => void; onClick: (fn: () => void) => void; offClick: (fn: () => void) => void };
       };
     };
@@ -570,13 +571,28 @@ function App() {
     finally{setTaskBusy(null);}
   };
 
+  const addTonbytToTelegramName = async (task:TaskItem) => {
+    const currentName=[user?.first_name,user?.last_name].filter(Boolean).join(" ").trim()||user?.display_name||"Telegram member";
+    const requiredName=/\sTONBYT$/i.test(currentName)?currentName:currentName+" TONBYT";
+    setTaskBusy(task.id);setError("");setNotice("");
+    try { window.open("tg://settings","_blank"); } catch { /* Manual instructions remain available. */ }
+    try {
+      await navigator.clipboard.writeText(requiredName);
+      await request("/api/tasks/"+encodeURIComponent(task.id)+"/start",{method:"POST"});
+      setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
+      setNotice("Copied “"+requiredName+"”. In Telegram, open your profile, edit your name, add TONBYT at the end, and save. Then return here and tap Verify.");
+    } catch(cause) {
+      setError(cause instanceof Error?cause.message:"Unable to prepare your Telegram profile name. Copy the required name and update it manually.");
+    } finally { setTaskBusy(null); }
+  };
+
   const verifyTelegramProfileName = async (task:TaskItem) => {
     setTaskBusy(task.id);setError("");setNotice("");
     try {
       const result=await request("/api/tasks/telegram-profile-name/verify",{method:"POST"});
       setTasks(await request("/api/tasks").then(r=>r.tasks??[]));
       setRewards(await request("/api/rewards/summary").then(r=>r.rewards??null));
-      if(result.rewardCredited)setCelebration({id:crypto.randomUUID(),title:"Telegram profile verified",value:"+"+(result.amounts?.TONBYT??550).toLocaleString()+" TONBYT",secondary:"+"+(result.amounts?.BYT_POINTS??150).toLocaleString()+" BYT Points",detail:"TONBYT is now part of your Telegram profile name. Your one-time reward has been credited."});
+      if(result.rewardCredited)setCelebration({id:crypto.randomUUID(),title:"Telegram profile verified",value:"+"+(result.amounts?.TONBYT??550).toLocaleString()+" TONBYT",secondary:"+"+(result.amounts?.BYT_POINTS??150).toLocaleString()+" BYT Points",detail:"Your Telegram profile name now ends with TONBYT. Your one-time reward has been credited."});
       else if(result.alreadyCredited)setNotice("Your Telegram profile name is verified. This one-time reward has already been credited.");
       else if(result.verified===false)setError(result.error??"TONBYT was not found in your Telegram profile name.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to verify your Telegram profile name.");}
@@ -958,17 +974,22 @@ function App() {
                 const rewardTonbyt=["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(task.task_key)?task.tonbyt_reward:Math.round(task.tonbyt_reward*.95);
                 const rewardPoints=["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(task.task_key)?task.byt_points_reward:Math.round(task.byt_points_reward*.95);
                 const rewardLabel=rewardTonbyt.toLocaleString()+" TONBYT"+(rewardPoints>0?" + "+rewardPoints.toLocaleString()+" BYT Points":"");
+                const currentTelegramName=[user?.first_name,user?.last_name].filter(Boolean).join(" ").trim()||user?.display_name||"Your name";
+                const requiredTelegramName=/\sTONBYT$/i.test(currentTelegramName)?currentTelegramName:currentTelegramName+" TONBYT";
+                const hasRequiredTelegramSuffix=/\sTONBYT$/i.test(currentTelegramName);
                 const actionLabel=task.task_key==="add_tonbyt_to_telegram_name"?"Verify":task.task_key==="first_identity_share"?"Share":task.task_key==="first_referral_share"?"Share":task.task_key==="social_telegram_group"?"Join":task.task_key==="social_youtube"?"Subscribe":"Follow";
                 return <article className={"tonbyt-booster-level task-list-row "+(completed?"is-achieved":waiting?"is-current":"is-target")} key={task.id}>
                   <div className="task-reward-column" aria-label={"Reward: "+rewardLabel}><strong>{rewardTonbyt.toLocaleString()}</strong><span>TONBYT</span>{rewardPoints>0&&<small>+{rewardPoints.toLocaleString()} BP</small>}</div>
                   <div className="task-middle-column">
                     <strong>{({first_identity_share:"Share your identity card",first_referral_share:"Share your invite",add_tonbyt_to_telegram_name:"Add TONBYT to your name",social_telegram_group:"Join the TONBYT group",social_facebook:"Follow on Facebook",social_instagram:"Follow on Instagram",social_youtube:"Subscribe on YouTube",social_tiktok:"Follow on TikTok"} as Record<string,string>)[task.task_key]??task.title}</strong>
+                    {task.task_key==="add_tonbyt_to_telegram_name"&&!completed&&<small className="task-inline-status">Required: {requiredTelegramName}</small>}
+                    {task.task_key==="add_tonbyt_to_telegram_name"&&!completed&&<small className="task-inline-status">TONBYT must come after your existing name.</small>}
                     {completed&&<small className="task-inline-status is-achieved">Completed</small>}
                     {waiting&&!completed&&<small className="task-inline-status is-current">{task.status==="approved"?"Ready to claim":"In progress"}</small>}
                     {task.status==="rejected"&&task.review_reason&&<small className="task-inline-status is-rejected">{task.review_reason}</small>}
                   </div>
                   <div className="task-action-column">
-                    {completed?<span className="task-done-mark" aria-label="Completed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7.2 12.2 3.1 3.1 6.7-7" fill="none" stroke="#F8F4E8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>:task.status==="approved"?<span className="task-done-mark">Claimed</span>:task.task_key==="add_tonbyt_to_telegram_name"&&task.status==="available"?<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void verifyTelegramProfileName(task)}>{taskBusy===task.id?"Checking…":"Verify"}</button>:task.task_key==="first_identity_share"&&task.status==="available"?<button className="primary-button" type="button" disabled={busy||!shareConsent} onClick={()=>void createIdentityShare("full")}>{shareConsent?"Share":"Agree first"}</button>:task.task_key==="first_referral_share"&&task.status==="available"?<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void createReferralShareLink(task)}>Share</button>:task.category==="social"&&task.destination_url&&task.status==="available"?<a href={task.destination_url} target="_blank" rel="noreferrer" className="primary-button social-task-action" onClick={()=>void startTask(task)}>{actionLabel}</a>:task.category==="social"&&!task.destination_url?<button className="primary-button" type="button" disabled>Coming soon</button>:waiting?<span className="task-waiting-label">Pending</span>:<span className="task-waiting-label">Completed</span>}
+                    {completed?<span className="task-done-mark" aria-label="Completed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7.2 12.2 3.1 3.1 6.7-7" fill="none" stroke="#F8F4E8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>:task.status==="approved"?<span className="task-done-mark">Claimed</span>:task.task_key==="add_tonbyt_to_telegram_name"&&(task.status==="available"||task.status==="started")?<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void (task.status==="started"||hasRequiredTelegramSuffix?verifyTelegramProfileName(task):addTonbytToTelegramName(task))}>{taskBusy===task.id?"Please wait…":task.status==="started"||hasRequiredTelegramSuffix?"Verify":"Add"}</button>:task.task_key==="first_identity_share"&&task.status==="available"?<button className="primary-button" type="button" disabled={busy||!shareConsent} onClick={()=>void createIdentityShare("full")}>{shareConsent?"Share":"Agree first"}</button>:task.task_key==="first_referral_share"&&task.status==="available"?<button className="primary-button" type="button" disabled={taskBusy===task.id} onClick={()=>void createReferralShareLink(task)}>Share</button>:task.category==="social"&&task.destination_url&&task.status==="available"?<a href={task.destination_url} target="_blank" rel="noreferrer" className="primary-button social-task-action" onClick={()=>void startTask(task)}>{actionLabel}</a>:task.category==="social"&&!task.destination_url?<button className="primary-button" type="button" disabled>Coming soon</button>:waiting?<span className="task-waiting-label">Pending</span>:<span className="task-waiting-label">Completed</span>}
                   </div>
                   {task.task_key==="first_identity_share"&&task.status==="available"&&!shareConsent&&<label className="consent-toggle task-share-consent"><input type="checkbox" checked={shareConsent} disabled={busy} onChange={event=>void updateShareConsent(event.target.checked)}/> I agree to share my identity card using a trackable link.</label>}
                   {task.task_key==="first_identity_share"&&shareUrl&&<div className="identity-share-url"><span>{shareUrl}</span><div><button type="button" onClick={()=>void navigator.clipboard?.writeText(shareUrl)}>Copy link</button><button type="button" onClick={()=>{if(navigator.share)void navigator.share({title:"My TONBYT Identity Card",url:shareUrl});else void navigator.clipboard?.writeText(shareUrl);}}>Share</button></div></div>}
