@@ -31,6 +31,14 @@ declare global {
 
 
 type RewardCelebrationData = { id:string; title:string; value:string; secondary?:string; detail:string };
+type SocialPlatform = "whatsapp"|"facebook"|"instagram"|"x";
+function SocialBrandIcon({ platform }: { platform: SocialPlatform }) {
+  if (platform === "whatsapp") return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.52 3.48A11.8 11.8 0 0 0 12.12 0C5.55 0 .2 5.34.2 11.92c0 2.1.55 4.15 1.6 5.96L.1 24l6.28-1.64a11.9 11.9 0 0 0 5.73 1.46h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.52-8.42ZM12.12 21.8a9.9 9.9 0 0 1-5.05-1.38l-.36-.21-3.73.98.99-3.64-.24-.37a9.86 9.86 0 1 1 8.39 4.62Zm5.42-7.39c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.5 1.69.64.71.23 1.36.2 1.87.12.57-.08 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"/></svg>;
+  if (platform === "facebook") return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07c0 6.02 4.39 11.02 10.13 11.93v-8.44H7.08v-3.49h3.05V9.4c0-3.03 1.79-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.88v2.28h3.34l-.53 3.49h-2.81V24C19.61 23.09 24 18.09 24 12.07Z"/></svg>;
+  if (platform === "instagram") return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.8 0h8.4C20.5 0 24 3.5 24 7.8v8.4c0 4.3-3.5 7.8-7.8 7.8H7.8C3.5 24 0 20.5 0 16.2V7.8C0 3.5 3.5 0 7.8 0Zm-.2 2.4a5.2 5.2 0 0 0-5.2 5.2v8.8a5.2 5.2 0 0 0 5.2 5.2h8.8a5.2 5.2 0 0 0 5.2-5.2V7.6a5.2 5.2 0 0 0-5.2-5.2H7.6Zm4.4 3.4a6.2 6.2 0 1 1 0 12.4 6.2 6.2 0 0 1 0-12.4Zm0 2.4a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm6.5-3.8a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z"/></svg>;
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.9 1.2h3.7l-8.1 9.3L24 22.8h-7.4l-5.8-7.6-6.7 7.6H.4l8.7-10L0 1.2h7.6l5.2 6.9 6.1-6.9Zm-1.3 19.5h2L6.5 3.2H4.4l13.2 17.5Z"/></svg>;
+}
+
 function RewardCelebration({ data, onClose }: { data:RewardCelebrationData; onClose:()=>void }) {
   useEffect(() => {
     if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
@@ -203,7 +211,7 @@ type ActivityTimelineEvent = { event_type: string; source_type: string; occurred
 type TaskItem = {id:string;task_key:string;category:string;title:string;description:string;instructions:string;tonbyt_reward:number;byt_points_reward:number;frequency:string;verification_method:string;destination_url:string|null;status:string;review_reason?:string|null};
 type Challenge = {id:string;title:string;description:string;challenge_type:string;starts_at:string;ends_at:string;tonbyt_reward:number;byt_points_reward:number;featured:number;objectives:Array<{id:string;title:string;description:string;required_count:number;completed_count:number;complete:boolean}>;claimed:boolean;claimable:boolean};
 type SharePreview = { cardType: string; seniorityCategory: string | null; activityCategory: string | null; combinedTitle: string; percentiles: string };
-type ShareDialogState = { kind:"identity"|"invite"|"founders"; title:string; caption:string; text:string; url:string; buttonText:string; preparedMessageId:string; mediaUrl:string; file:File; taskKey?:"first_identity_share"|"first_referral_share"; shareLinkId:string };
+type ShareDialogState = { kind:"identity"|"invite"|"founders"; title:string; caption:string; text:string; url:string; buttonText:string; preparedMessageId:string; mediaUrl:string; storyMediaUrl?:string; file:File; taskKey?:"first_identity_share"|"first_referral_share"; shareLinkId:string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -410,10 +418,11 @@ function App() {
         const supported = webApp?.isVersionAtLeast ? webApp.isVersionAtLeast("7.8") : Boolean(shareStory);
         if (shareStory && supported) {
           // Call synchronously from the tap so Telegram retains the user gesture.
-          shareStory.call(webApp, new URL(shareDialog.mediaUrl, window.location.origin).toString(), {
-            text: shareDialog.caption,
-            widget_link: { url: shareDialog.url, name: "TONBYT" },
-          });
+          const storyUrl = shareDialog.storyMediaUrl;
+          if (!storyUrl || !/^https:\/\//i.test(storyUrl)) throw new Error("The vertical TONBYT Story image is not ready. Please close this window and try again.");
+          // Telegram Stories accept a public HTTPS media URL. Use a portrait 9:16 image
+          // and omit widget_link: Telegram only permits Story links for Premium users.
+          shareStory.call(webApp, storyUrl, { text: shareDialog.caption.slice(0, 200) });
           setStoryAwaitingConfirmation(true);
           setNotice("Telegram's Story editor should now be open. Publish your card, then return here to confirm.");
         } else {
@@ -981,12 +990,24 @@ function App() {
         footer: cardType === "full" ? "Full Identity Card · TONBYT" : "Simplified Identity Card · TONBYT",
       });
       const caption = displayName + " · " + combinedIdentityTitle + ". Discover your Telegram identity with TONBYT.";
-      const prepared = await prepareTonbytShareCard(identityCard,{caption,buttonText:"Discover your identity",url:result.share.url});
+      const storyCard = await createTonbytStoryCard({
+        kind:"identity", displayName, title:combinedIdentityTitle,
+        subtitle:"Your personalised Telegram Seniority + Activity identity.",
+        metricOneLabel:"TELEGRAM SENIORITY", metricOneValue:seniorityTitle,
+        metricOneDetail:cardType==="full"?percentileLabel(latestIdentity?.seniority_percentile):undefined,
+        metricTwoLabel:"TELEGRAM ACTIVITY", metricTwoValue:activityTitle,
+        metricTwoDetail:cardType==="full"?percentileLabel(latestIdentity?.activity_percentile):undefined,
+        footer:cardType==="full"?"Full Identity Card · TONBYT":"Simplified Identity Card · TONBYT",
+      });
+      const [prepared, storyPrepared] = await Promise.all([
+        prepareTonbytShareCard(identityCard,{caption,buttonText:"Discover your identity",url:result.share.url}),
+        prepareTonbytShareCard(storyCard,{caption,buttonText:"Discover your identity",url:result.share.url}),
+      ]);
       setIdentityStoryMediaUrl(prepared.mediaUrl);
       setShareDialog({
         kind:"identity",title:"My TONBYT Identity",caption,text:"Discover your Telegram identity with TONBYT.",
         url:result.share.url,buttonText:"Discover your identity",preparedMessageId:prepared.preparedMessageId,
-        mediaUrl:prepared.mediaUrl,file:identityCard,taskKey:"first_identity_share",shareLinkId:result.linkId,
+        mediaUrl:prepared.mediaUrl,storyMediaUrl:storyPrepared.mediaUrl,file:identityCard,taskKey:"first_identity_share",shareLinkId:result.linkId,
       });
       setNotice("Your identity card is ready. Choose where you want to share it.");
     } catch (cause) {
@@ -1617,7 +1638,7 @@ function App() {
       </div>}
       {shareDialog&&<div className="tonbyt-share-backdrop" role="presentation" onClick={()=>{if(!shareActionBusy){setShareDialog(null);setStoryAwaitingConfirmation(false);}}}>
         <section className="tonbyt-share-modal" role="dialog" aria-modal="true" aria-labelledby="tonbyt-share-title" onClick={event=>event.stopPropagation()}>
-          <button className="reward-celebration-close" type="button" aria-label="Close sharing options" onClick={()=>{setShareDialog(null);setStoryAwaitingConfirmation(false);}}><X size={17}/></button>
+          <button className="reward-celebration-close" type="button" aria-label="Close sharing options" onClick={()=>{setShareDialog(null);setStoryAwaitingConfirmation(false);setExternalSharePickerOpen(false);}}><X size={17}/></button>
           <div className="tonbyt-share-brand"><img src="/brand/tonbyt-logo-white.png" alt=""/><strong>TONBYT</strong></div>
           <span className="tonbyt-share-kicker">READY TO SHARE</span>
           <h2 id="tonbyt-share-title">{shareDialog.kind==="identity"?<>Share your TONBYT<br/>identity with friends</>:shareDialog.kind==="founders"?"Share Founders invitation":<>Share your TONBYT<br/>referral with friends</>}</h2>
@@ -1629,12 +1650,17 @@ function App() {
             <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("external")}><span className="tonbyt-share-option-icon"><Share2 size={21}/></span><span><strong>Other social platforms</strong><small>Share using apps on your device</small></span><ChevronRight size={18}/></button>
           </div>
           {storyAwaitingConfirmation&&<div className="tonbyt-share-confirm"><p>Once your Story is published, come back and confirm it.</p><button className="primary-button" type="button" disabled={shareActionBusy} onClick={()=>void confirmStoryPublished()}>{shareActionBusy?"Confirming…":"I've posted my Story"}</button></div>}
-          {externalSharePickerOpen&&<div className="tonbyt-social-picker">
-            <div className="tonbyt-social-picker-heading"><strong>Choose a platform</strong><button type="button" onClick={()=>setExternalSharePickerOpen(false)} aria-label="Back to sharing options"><X size={17}/></button></div>
-            <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("whatsapp")}><span className="tonbyt-social-mark">WA</span><span><strong>WhatsApp</strong><small>Share your TONBYT invitation</small></span><ChevronRight size={17}/></button>
-            <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("facebook")}><span className="tonbyt-social-mark">f</span><span><strong>Facebook</strong><small>Share your invitation link</small></span><ChevronRight size={17}/></button>
-            <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("instagram")}><span className="tonbyt-social-mark">◎</span><span><strong>Instagram</strong><small>Share the personalised card image</small></span><ChevronRight size={17}/></button>
-            <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("x")}><span className="tonbyt-social-mark">𝕏</span><span><strong>X</strong><small>Post your invitation</small></span><ChevronRight size={17}/></button>
+          {externalSharePickerOpen&&<div className="tonbyt-social-picker-backdrop" role="presentation" onClick={()=>setExternalSharePickerOpen(false)}>
+            <section className="tonbyt-social-picker-modal" role="dialog" aria-modal="true" aria-labelledby="tonbyt-social-picker-title" onClick={event=>event.stopPropagation()}>
+              <div className="tonbyt-social-picker-heading"><div><span>SHARE YOUR CARD</span><strong id="tonbyt-social-picker-title">Choose a platform</strong></div><button type="button" onClick={()=>setExternalSharePickerOpen(false)} aria-label="Close platform chooser"><X size={18}/></button></div>
+              <div className="tonbyt-social-picker-grid">
+                <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("whatsapp")}><span className="tonbyt-social-brand whatsapp"><SocialBrandIcon platform="whatsapp"/></span><strong>WhatsApp</strong></button>
+                <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("facebook")}><span className="tonbyt-social-brand facebook"><SocialBrandIcon platform="facebook"/></span><strong>Facebook</strong></button>
+                <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("instagram")}><span className="tonbyt-social-brand instagram"><SocialBrandIcon platform="instagram"/></span><strong>Instagram</strong></button>
+                <button type="button" disabled={shareActionBusy} onClick={()=>void shareToExternalPlatform("x")}><span className="tonbyt-social-brand x"><SocialBrandIcon platform="x"/></span><strong>X</strong></button>
+              </div>
+              <p>Select a platform to continue sharing your TONBYT identity card.</p>
+            </section>
           </div>}
           {externalAwaitingConfirmation&&<div className="tonbyt-share-confirm"><p>After completing your share in the selected app, return here to confirm it.</p><button className="primary-button" type="button" disabled={shareActionBusy} onClick={()=>void confirmExternalShare()}>{shareActionBusy?"Confirming…":"I've shared my card"}</button></div>}
           {error&&<p className="tonbyt-share-error" role="alert">{error}</p>}
