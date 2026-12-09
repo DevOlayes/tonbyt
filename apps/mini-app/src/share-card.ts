@@ -16,18 +16,34 @@ const escapeXml = (value: string) => value.replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;",
 }[char] ?? char));
 
+let brandLogoPromise: Promise<string> | null = null;
+const shareCardCache = new Map<string, Promise<File>>();
+const storyCardCache = new Map<string, Promise<File>>();
+
 async function loadBrandLogo(): Promise<string> {
-  const response = await fetch("/brand/tonbyt-logo-white.png", { cache: "force-cache" });
-  if (!response.ok) throw new Error("The TONBYT brand logo could not be loaded.");
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+  if (!brandLogoPromise) {
+    brandLogoPromise = (async () => {
+      const response = await fetch("/brand/tonbyt-logo-white.png", { cache: "force-cache" });
+      if (!response.ok) throw new Error("The TONBYT brand logo could not be loaded.");
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, Math.min(bytes.length, offset + 0x8000)));
+      }
+      return "data:image/png;base64," + btoa(binary);
+    })().catch(error => {
+      brandLogoPromise = null;
+      throw error;
+    });
   }
-  return "data:image/png;base64," + btoa(binary);
+  return brandLogoPromise;
 }
 
-export async function createTonbytShareCard(data: TonbytShareCardData): Promise<File> {
+export function preloadTonbytShareAssets(): Promise<string> {
+  return loadBrandLogo();
+}
+
+async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
   const [logo] = await Promise.all([loadBrandLogo()]);
   const name = escapeXml(data.displayName.trim().slice(0, 32) || "TONBYT Member");
   const title = escapeXml(data.title.slice(0, 48));
@@ -130,7 +146,7 @@ export async function tonbytShareCardBase64(file: File): Promise<string> {
 }
 
 
-export async function createTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
+async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
   const [logo] = await Promise.all([loadBrandLogo()]);
   const esc = (value: string, max: number) => escapeXml(value.slice(0,max));
   const name=esc(data.displayName.trim()||"TONBYT Member",32);
@@ -180,4 +196,25 @@ export async function createTonbytStoryCard(data: TonbytShareCardData): Promise<
     if(jpeg.size>1_450_000) throw new Error("The TONBYT Story image is too large to share. Please try again.");
     return new File([jpeg],"tonbyt-identity-story.jpg",{type:"image/jpeg"});
   } finally { URL.revokeObjectURL(objectUrl); }
+}
+
+function cachedFile(cache: Map<string, Promise<File>>, data: TonbytShareCardData, render: (value: TonbytShareCardData) => Promise<File>): Promise<File> {
+  const key = JSON.stringify(data);
+  let pending = cache.get(key);
+  if (!pending) {
+    pending = render(data).catch(error => {
+      cache.delete(key);
+      throw error;
+    });
+    cache.set(key, pending);
+  }
+  return pending;
+}
+
+export function createTonbytShareCard(data: TonbytShareCardData): Promise<File> {
+  return cachedFile(shareCardCache, data, renderTonbytShareCard);
+}
+
+export function createTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
+  return cachedFile(storyCardCache, data, renderTonbytStoryCard);
 }
