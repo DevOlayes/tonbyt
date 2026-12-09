@@ -7,7 +7,7 @@ INSERT OR IGNORE INTO tasks(
 ) VALUES (
  'task_telegram_profile_name',
  'add_tonbyt_to_telegram_name',
- 'social',
+ 'community',
  'Add TONBYT to your Telegram profile name',
  'Add the exact word TONBYT to your Telegram display name so the community can identify your participation.',
  'Update your Telegram profile name to include the exact text TONBYT. Then submit a clear screenshot showing your Telegram profile name. The TONBYT team will manually verify the screenshot. Your one-time reward is credited only after approval.',
@@ -15,7 +15,7 @@ INSERT OR IGNORE INTO tasks(
 );
 
 UPDATE tasks SET
- category='social',
+ category='community',
  title='Add TONBYT to your Telegram profile name',
  description='Add the exact word TONBYT to your Telegram display name so the community can identify your participation.',
  instructions='Update your Telegram profile name to include the exact text TONBYT. Then submit a clear screenshot showing your Telegram profile name. The TONBYT team will manually verify the screenshot. Your one-time reward is credited only after approval.',
