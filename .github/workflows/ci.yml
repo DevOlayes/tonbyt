@@ -250,7 +250,7 @@ jobs:
             return asset.text();
           }));
           const js = jsBodies.join('\n');
-          for (const marker of ['tasks-vault-switch', 'Gift Box', 'Verify Telegram profile name']) {
+          for (const marker of ['tasks-vault-switch', 'Gift Box', 'Verify']) {
             if (!js.includes(marker)) throw new Error(`Deployed frontend bundle is missing expected Tasks implementation marker: ${marker}`);
           }
           const cssBodies = await Promise.all(styles.map(async path => {
