@@ -128,3 +128,56 @@ export async function tonbytShareCardBase64(file: File): Promise<string> {
   }
   return btoa(binary);
 }
+
+
+export async function createTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
+  const [logo] = await Promise.all([loadBrandLogo()]);
+  const esc = (value: string, max: number) => escapeXml(value.slice(0,max));
+  const name=esc(data.displayName.trim()||"TONBYT Member",32);
+  const title=esc(data.title,42);
+  const subtitle=esc(data.subtitle,100);
+  const firstLabel=esc(data.metricOneLabel,26), firstValue=esc(data.metricOneValue,42);
+  const secondLabel=esc(data.metricTwoLabel,26), secondValue=esc(data.metricTwoValue,42);
+  const firstDetail=esc(data.metricOneDetail??"",42), secondDetail=esc(data.metricTwoDetail??"",42);
+  const footer=esc(data.footer,90);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102F49"/><stop offset=".52" stop-color="#101F32"/><stop offset="1" stop-color="#07121F"/></linearGradient>
+      <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#61C6FF"/><stop offset=".55" stop-color="#328FEA"/><stop offset="1" stop-color="#42D6B4"/></linearGradient>
+      <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#244B68"/><stop offset="1" stop-color="#142A40"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#37A9F4" stop-opacity=".42"/><stop offset="1" stop-color="#37A9F4" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1080" height="1920" fill="url(#bg)"/>
+    <circle cx="920" cy="260" r="460" fill="url(#glow)"/><circle cx="120" cy="1650" r="360" fill="#19B99B" opacity=".1"/>
+    <rect x="34" y="34" width="1012" height="1852" rx="54" fill="none" stroke="url(#edge)" stroke-width="3" stroke-opacity=".8"/>
+    <image x="94" y="118" width="94" height="94" preserveAspectRatio="xMidYMid meet" href="${logo}" xlink:href="${logo}"/>
+    <text x="218" y="183" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="56" font-weight="800" letter-spacing="7">TONBYT</text>
+    <text x="96" y="420" fill="#6FCBFF" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="6">TELEGRAM IDENTITY DISCOVERY</text>
+    <text x="96" y="540" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="4">PERSONALISED FOR</text>
+    <text x="96" y="625" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="62" font-weight="800">${name}</text>
+    <text x="96" y="830" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="70" font-weight="800">${title}</text>
+    <text x="100" y="900" fill="#BBD3E4" font-family="Arial,sans-serif" font-size="29">${subtitle}</text>
+    <rect x="96" y="1050" width="888" height="235" rx="34" fill="url(#tile)" stroke="#9DDCFF" stroke-opacity=".25" stroke-width="2"/>
+    <rect x="96" y="1320" width="888" height="235" rx="34" fill="url(#tile)" stroke="#9DDCFF" stroke-opacity=".25" stroke-width="2"/>
+    <rect x="96" y="1050" width="8" height="235" rx="4" fill="#62B8FF"/><rect x="96" y="1320" width="8" height="235" rx="4" fill="#42D6B4"/>
+    <text x="142" y="1120" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="3">${firstLabel}</text>
+    <text x="142" y="1200" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="45" font-weight="800">${firstValue}</text>
+    <text x="142" y="1245" fill="#8FB5CE" font-family="Arial,sans-serif" font-size="24">${firstDetail}</text>
+    <text x="142" y="1390" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="3">${secondLabel}</text>
+    <text x="142" y="1470" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="45" font-weight="800">${secondValue}</text>
+    <text x="142" y="1515" fill="#8FB5CE" font-family="Arial,sans-serif" font-size="24">${secondDetail}</text>
+    <rect x="96" y="1690" width="300" height="8" rx="4" fill="#62B8FF"/>
+    <text x="984" y="1780" text-anchor="end" fill="#9DBBD0" font-family="Arial,sans-serif" font-size="22">${footer}</text>
+    <text x="96" y="1815" fill="#7899B0" font-family="Arial,sans-serif" font-size="19">DISCOVER YOUR TELEGRAM IDENTITY WITH TONBYT</text>
+  </svg>`;
+  const objectUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
+  try {
+    const image=new Image(); image.decoding="async"; image.src=objectUrl; await image.decode();
+    const canvas=document.createElement("canvas"); canvas.width=1080; canvas.height=1920;
+    const context=canvas.getContext("2d"); if(!context) throw new Error("Image rendering is unavailable on this device.");
+    context.drawImage(image,0,0,1080,1920);
+    const jpeg=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Unable to export the TONBYT Story card.")),"image/jpeg",.9));
+    if(jpeg.size>1_450_000) throw new Error("The TONBYT Story image is too large to share. Please try again.");
+    return new File([jpeg],"tonbyt-identity-story.jpg",{type:"image/jpeg"});
+  } finally { URL.revokeObjectURL(objectUrl); }
+}
