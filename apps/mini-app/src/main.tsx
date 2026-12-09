@@ -599,7 +599,7 @@ function App() {
   };
 
   const copyTelegramNameSuggestion = async () => {
-    const suggestion=[user?.first_name,user?.last_name,"TONBYT"].filter(Boolean).join(" ");
+    const suggestion=[user?.first_name,"TONBYT"].filter(Boolean).join(" ");
     try {
       await navigator.clipboard.writeText(suggestion);
       setProfileNameCopyStatus("Copied");
@@ -1350,11 +1350,11 @@ function App() {
           <span className="core-activation-kicker">TELEGRAM PROFILE NAME</span>
           <h2 id="profile-name-help-title">Add TONBYT to your name</h2>
           <p className="core-activation-lead">Edit your Telegram profile and add TONBYT to your first or last name. Save, return here, and tap Verify.</p>
-          <label className="profile-name-suggestion-label" htmlFor="profile-name-suggestion">Suggested name</label>
-          <input id="profile-name-suggestion" className="profile-name-suggestion" readOnly value={[user?.first_name,user?.last_name,"TONBYT"].filter(Boolean).join(" ")} onFocus={event=>event.currentTarget.select()} />
+          <label className="profile-name-suggestion-label" htmlFor="profile-name-suggestion">Suggested first name</label>
+          <input id="profile-name-suggestion" className="profile-name-suggestion" readOnly value={[user?.first_name,"TONBYT"].filter(Boolean).join(" ")} onFocus={event=>event.currentTarget.select()} />
           <button className="primary-button core-activation-confirm" type="button" onClick={()=>void copyTelegramNameSuggestion()}>{profileNameCopyStatus==="Copied"?"Copied":"Copy suggested name"}</button>
           {profileNameCopyStatus&&profileNameCopyStatus!=="Copied"&&<p className="profile-name-copy-status" role="status">{profileNameCopyStatus}</p>}
-          <button className="text-button profile-name-help-done" type="button" onClick={()=>setProfileNameHelpOpen(false)}>I’ve updated it</button>
+          <button className="text-button profile-name-help-done" type="button" onClick={()=>setProfileNameHelpOpen(false)}>Close</button>
         </section>
       </div>}
       {coreActivationNotice&&<div className="core-activation-backdrop" role="presentation" onClick={()=>setCoreActivationNotice(false)}>
