@@ -4,7 +4,7 @@ import { PartyPopper, X, Gift, CheckCircle2, Clock3 } from "lucide-react";
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
-import { createTonbytShareCard, shareTonbytCard } from "./share-card";
+import { createTonbytShareCard, shareTonbytCard, tonbytShareCardBase64 } from "./share-card";
 import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
 import { TonbytIcon } from "./components/visual/TonbytIcon";
 
@@ -19,6 +19,7 @@ declare global {
         setHeaderColor?: (value: string) => void;
         setBackgroundColor?: (value: string) => void;
         openLink?: (url: string) => void;
+        shareMessage?: (messageId: string, callback?: (success: boolean) => void) => void;
         BackButton?: { show: () => void; hide: () => void; onClick: (fn: () => void) => void; offClick: (fn: () => void) => void };
       };
     };
@@ -351,6 +352,29 @@ function App() {
     return data;
   }, []);
 
+  const sharePreparedTonbytCard = async (file: File, details: { title: string; caption: string; text: string; url: string; buttonText: string }) => {
+    const telegramShare = window.Telegram?.WebApp?.shareMessage;
+    if (telegramShare) {
+      const imageBase64 = await tonbytShareCardBase64(file);
+      const prepared = await request("/api/share/prepare", {
+        method: "POST",
+        body: JSON.stringify({
+          imageBase64,
+          caption: details.caption,
+          buttonText: details.buttonText,
+          buttonUrl: details.url,
+        }),
+      });
+      if (!prepared.preparedMessageId) throw new Error("Telegram did not return a prepared share message.");
+      return await new Promise<"shared" | "cancelled">((resolve) => {
+        try { telegramShare.call(window.Telegram?.WebApp, prepared.preparedMessageId, success => resolve(success ? "shared" : "cancelled")); }
+        catch { resolve("cancelled"); }
+      });
+    }
+    const outcome = await shareTonbytCard(file, { title: details.title, text: details.text, url: details.url });
+    return outcome === "shared" ? "shared" : "cancelled";
+  };
+
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -649,10 +673,12 @@ function App() {
         metricTwoValue: foundersData?.campaign?.open ? "Campaign open" : "Join the community",
         footer: "Open TONBYT on Telegram · Your invitation link is attached",
       });
-      const inviteOutcome = await shareTonbytCard(inviteCard, {
+      const inviteOutcome = await sharePreparedTonbytCard(inviteCard, {
         title: "Join TONBYT",
+        caption: displayName + " invited you to join TONBYT and discover your Telegram identity.",
         text: "Join me on TONBYT and discover your Telegram identity.",
         url: result.referralUrl,
+        buttonText: "Join TONBYT",
       });
       setNotice(inviteOutcome === "shared" ? "Your personalised TONBYT invitation image is ready to share." : "Your tracked invitation is ready below. Share the image and link with a new Telegram user.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral invitation.");}
@@ -793,10 +819,12 @@ function App() {
         metricTwoValue: identity?.activity ? identity.activity.category + " · " + identity.activity.score + "/100" : "Not available",
         footer: "Discover your identity · TONBYT",
       });
-      const identityShareOutcome = await shareTonbytCard(identityCard, {
+      const identityShareOutcome = await sharePreparedTonbytCard(identityCard, {
         title: "My TONBYT Identity",
+        caption: displayName + " · " + (identity?.combinedTitle?.value ?? "My TONBYT identity") + ". Discover your Telegram identity with TONBYT.",
         text: "Discover your Telegram identity with TONBYT.",
         url: result.share.url,
+        buttonText: "Discover your identity",
       });
       const [taskList,rewardSummary]=await Promise.all([
         request("/api/tasks").then(r=>r.tasks??[]),
@@ -983,7 +1011,7 @@ function App() {
             <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="founders" size={19}/><div><p className="eyebrow">TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">Founders</h2></div></div><span className={"participation-status founders-campaign-status "+(foundersData?.campaign?.open?"is-open":"is-closed")}>{foundersData?.campaign?.open?"CAMPAIGN OPEN":"CAMPAIGN CLOSED"}</span></div>
             <TonbytFeatureArt variant="founders" className="founders-feature-art" />
             <p className="participation-disclaimer">{foundersData?.campaign?.name ?? "TONBYT Founding Whitelist"} · {foundersData?.qualifiedReferrals ?? 0} qualified direct referrals.</p>
-            {foundersData?.campaign?.open&&<button className="primary-button referral-invite-button" type="button" disabled={foundersBusy} onClick={()=>void (async()=>{setFoundersBusy(true);setError("");try{const result=await request("/api/referrals/share-link",{method:"POST"});if(!result.referralUrl)throw new Error("Founders invitation link was not returned.");setFoundersShareUrl(result.referralUrl);const card=await createTonbytShareCard({kind:"founders",displayName,title:"TONBYT Founding Whitelist",subtitle:"You are invited to discover your Telegram identity and join TONBYT's founding community.",metricOneLabel:"INVITED BY",metricOneValue:displayName,metricTwoLabel:"QUALIFIED REFERRALS",metricTwoValue:String(foundersData?.qualifiedReferrals??0),footer:"Join the TONBYT Founding Whitelist · Invitation link attached"});const outcome=await shareTonbytCard(card,{title:"TONBYT Founding Whitelist",text:"I'm inviting you to join the TONBYT Founding Whitelist. Discover your identity and join our community.",url:result.referralUrl});setNotice(outcome==="shared"?"Your personalised Founders invitation is ready to share.":"Your Founders invitation is ready below.");}catch(cause){setError(cause instanceof Error?cause.message:"Unable to create Founders invitation.");}finally{setFoundersBusy(false);}})()}><TonbytIcon name="share" size={17}/> Share Founders invitation <span>→</span></button>}
+            {foundersData?.campaign?.open&&<button className="primary-button referral-invite-button" type="button" disabled={foundersBusy} onClick={()=>void (async()=>{setFoundersBusy(true);setError("");try{const result=await request("/api/referrals/share-link",{method:"POST"});if(!result.referralUrl)throw new Error("Founders invitation link was not returned.");setFoundersShareUrl(result.referralUrl);const card=await createTonbytShareCard({kind:"founders",displayName,title:"TONBYT Founding Whitelist",subtitle:"You are invited to discover your Telegram identity and join TONBYT's founding community.",metricOneLabel:"INVITED BY",metricOneValue:displayName,metricTwoLabel:"QUALIFIED REFERRALS",metricTwoValue:String(foundersData?.qualifiedReferrals??0),footer:"Join the TONBYT Founding Whitelist · Invitation link attached"});const outcome=await sharePreparedTonbytCard(card,{title:"TONBYT Founding Whitelist",caption:displayName+" invites you to join the TONBYT Founding Whitelist. Discover your Telegram identity and join the community.",text:"I'm inviting you to join the TONBYT Founding Whitelist. Discover your identity and join our community.",url:result.referralUrl,buttonText:"Join the Founding Whitelist"});setNotice(outcome==="shared"?"Your personalised Founders invitation is ready to share.":"Your Founders invitation is ready below.");}catch(cause){setError(cause instanceof Error?cause.message:"Unable to create Founders invitation.");}finally{setFoundersBusy(false);}})()}><TonbytIcon name="share" size={17}/> Share Founders invitation <span>→</span></button>}
             {foundersShareUrl&&<div className="identity-share-url"><span>{foundersShareUrl}</span><button type="button" onClick={()=>void navigator.clipboard?.writeText(foundersShareUrl)}>Copy link</button></div>}
             <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>About Founders</summary><p>Wallet connection does not require a deposit. Benefits may include Founding Member status, an exclusive badge, early access to selected features, eligibility for any formally established founding allocation, higher-tier campaign access, selected event priority and recognition. Undefined financial benefits are not promised.</p></details>
             {foundersData?.review?.status==="approved"&&<div className="participation-detail founders-badge-row"><span><TonbytIcon name="founders" size={15}/>Founding Member badge</span><strong>{(foundersData.tiers??[]).find((tier:any)=>tier.tier_key===foundersData.review.tier_key)?.display_name??"Approved"}</strong></div>}
