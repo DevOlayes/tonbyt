@@ -1,6 +1,9 @@
 -- Seed the first live weekly challenge using the Phase 5 blueprint rules.
 -- Weekly challenges run for seven days, use 2–3 objectives and award the
 -- configured weekly completion bonus only after server-verified completion.
+-- Preserve the one-featured-challenge invariant by replacing any older feature.
+UPDATE challenge_campaigns SET featured=0,updated_at=CURRENT_TIMESTAMP WHERE featured=1;
+
 INSERT OR IGNORE INTO challenge_campaigns (
   id, challenge_key, title, description, challenge_type,
   starts_at, ends_at, tonbyt_reward, byt_points_reward,
