@@ -6152,3 +6152,62 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .rank-empty-state>.tonbyt-icon{flex:0 0 auto;color:#8BD2FF}
 @media(max-width:370px){.rank-personal-grid{gap:6px}.rank-personal-grid>div{padding:8px}.rank-personal-grid strong{font-size:20px}.rank-member-row{grid-template-columns:39px minmax(0,1fr) auto;gap:6px;padding:6px 7px}.rank-member-name{font-size:10px}}
 
+
+
+
+/* Founders page — compact standalone panels aligned with Home, Tasks, Friends and Rank. */
+.app-shell[data-active-tab="founders"] .founders-page{display:flex;flex-direction:column;gap:11px;width:100%;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.founders-page-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:1px 0 2px}
+.founders-page-heading .visual-section-heading{display:flex;align-items:center;gap:10px;min-width:0}
+.founders-page-heading .visual-section-heading>.tonbyt-icon{color:#8BD2FF}
+.founders-page-heading .visual-section-heading>div{display:grid;gap:3px}
+.founders-page-heading .eyebrow{margin:0;color:#75C8FF;font-size:9px;font-weight:900;letter-spacing:1.1px}
+.founders-page-heading h2{margin:0;color:#F2F7FC;font-size:19px;font-weight:900;letter-spacing:-.3px}
+.app-shell[data-active-tab="founders"] .founders-campaign-status{max-width:45%;padding:6px 8px;border-radius:8px;font-size:8px;font-weight:900;letter-spacing:.4px}
+.founders-hero-panel,.founders-requirements-panel,.founders-tiers-panel,.founders-award-panel,.founders-review-panel{width:100%;min-width:0;box-sizing:border-box;padding:12px;border:1px solid rgba(140,180,204,.15);border-radius:13px;background:linear-gradient(145deg,rgba(32,48,64,.94),rgba(18,31,44,.97))}
+.founders-hero-panel{border-color:rgba(117,200,255,.2);background:radial-gradient(ellipse at 50% 0%,rgba(50,152,240,.15),transparent 60%),linear-gradient(145deg,rgba(29,51,69,.97),rgba(17,31,44,.99))}
+.founders-hero-panel>.founders-feature-art{display:block;width:min(100%,220px);margin:0 auto 4px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.2))}
+.founders-hero-copy{display:grid;gap:4px;text-align:center;margin:0 0 10px}
+.founders-hero-copy strong{color:#F0D79E;font-size:14px;font-weight:900}
+.founders-hero-copy span{color:#AFC1CF;font-size:10px;font-weight:700}
+.founders-hero-panel .referral-invite-button{width:100%;min-height:42px;margin:2px 0 8px}
+.founders-hero-panel .info-disclosure{margin:7px 0 0;border-top:1px solid rgba(106,170,216,.12);padding-top:8px}
+.founders-hero-panel .info-disclosure summary{font-size:10px;font-weight:800;color:#A9D8FF}
+.founders-hero-panel .info-disclosure p{font-size:10px;line-height:1.55;color:#AFC1CF}
+.founders-award-panel{border-color:rgba(226,181,103,.25);background:linear-gradient(120deg,rgba(145,105,42,.14),rgba(18,31,44,.97))}
+.founders-award-panel .founders-badge-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:0;border:0;background:transparent}
+.founders-award-panel .founders-badge-row>span{display:flex;align-items:center;gap:8px;color:#E8D5AE;font-size:11px;font-weight:850}
+.founders-award-panel .founders-badge-row>span .tonbyt-icon{color:#E8C98D}
+.founders-award-panel .founders-badge-row>strong{color:#F0D79E;font-size:11px;font-weight:900;text-align:right}
+.founders-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:8px}
+.founders-section-heading>div{display:grid;gap:4px}
+.founders-section-heading>div>span,.founders-review-panel>span{color:#75C8FF;font-size:8px;font-weight:950;letter-spacing:1px}
+.founders-section-heading h3{margin:0;color:#F2F7FC;font-size:14px;font-weight:900}
+.founders-section-heading>strong{color:#D9EAF7;font-size:10px;font-weight:900}
+.founders-requirement-list{display:grid;gap:5px}
+.founders-requirement{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:38px;margin:0;padding:7px 9px;border:1px solid rgba(106,170,216,.11);border-radius:9px;background:rgba(5,17,29,.27)}
+.founders-requirement>span{display:flex;align-items:center;gap:7px;min-width:0;color:#DCEAF4;font-size:10px;font-weight:750}
+.founders-requirement>span .tonbyt-icon{flex:0 0 auto;color:#8FCFFF}
+.founders-requirement-status{flex:0 0 auto;font-size:9px;font-weight:900}
+.founders-requirement-status.is-complete{color:#8CE0BD}
+.founders-requirement-status.is-required{color:#E8C98D}
+.founders-campaign-dates{display:grid;gap:4px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(106,170,216,.11)}
+.founders-campaign-dates span,.founders-countdown{margin:0;color:#91A9BA;font-size:9px;line-height:1.4}
+.founders-countdown{margin-top:6px;color:#E8C98D;font-weight:800}
+.founders-tiers-panel{display:grid;gap:6px}
+.founders-tiers-panel .founders-section-heading{margin-bottom:2px}
+.founders-tier-row{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0;margin:0;padding:9px;border:1px solid rgba(106,170,216,.12);border-radius:10px;background:rgba(5,17,29,.27)}
+.founders-tier-row>span{display:flex;align-items:center;gap:7px;min-width:0;color:#E5EFF7}
+.founders-tier-row>span>.tonbyt-icon{flex:0 0 auto;color:#E8C98D}
+.founders-tier-row>span>span{display:grid;gap:3px;min-width:0}
+.founders-tier-row>span strong{color:#EAF4FB;font-size:10px;font-weight:850}
+.founders-tier-row>span small{color:#91A9BA;font-size:8px}
+.founders-tier-row>.founders-tier-reward{flex:0 0 auto;color:#F0D79E;font-size:10px;font-weight:950;text-align:right;white-space:nowrap}
+.founders-tier-reward small{display:block;margin-top:3px;color:#AFC1CF;font-size:8px;font-weight:700}
+.founders-review-panel{display:grid;gap:5px}
+.founders-review-panel>strong{color:#E8C98D;font-size:12px;font-weight:900;text-transform:capitalize}
+.founders-review-panel>p{margin:0;color:#AFC1CF;font-size:10px;line-height:1.45}
+.founders-review-button{width:100%;min-height:42px}
+.founders-closed-note{margin:0;padding:9px 11px;border:1px solid rgba(226,181,103,.16);border-radius:10px;background:rgba(145,105,42,.08);color:#C8B58F;font-size:10px;line-height:1.4;text-align:center}
+@media(max-width:370px){.founders-page-heading h2{font-size:18px}.founders-tier-row{padding:8px 7px;gap:6px}.founders-tier-row>span strong{font-size:9px}.founders-tier-row>.founders-tier-reward{font-size:9px}.founders-requirement{padding:7px}.founders-requirement>span{font-size:9px}}
+
