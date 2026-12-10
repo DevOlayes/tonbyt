@@ -16,7 +16,7 @@ async function avatarImage(url?: string): Promise<HTMLImageElement | null> {
     const image = new Image();
     // The authenticated avatar endpoint returns a data URL. Setting crossOrigin
     // on data: URLs can make otherwise valid Telegram profile images fail to decode.
-    if (/^https?:\\/\\//i.test(url)) {
+    if (/^https?:\/\//i.test(url)) {
       image.crossOrigin = "anonymous";
       image.referrerPolicy = "no-referrer";
     }
