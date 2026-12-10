@@ -6279,3 +6279,16 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .founders-review-button{width:100%;min-height:40px;font-size:10px}
 .founders-closed-note{margin:0;padding:9px 11px;border:1px solid rgba(226,181,103,.16);border-radius:10px;background:rgba(145,105,42,.08);color:#C8B58F;font-size:9px;line-height:1.4;text-align:center}
 @media(max-width:370px){.founders-masthead-copy h2{font-size:19px}.founders-masthead{grid-template-columns:36px minmax(0,1fr) auto;gap:7px}.founders-masthead-mark{width:35px;height:35px}.founders-action-row{grid-template-columns:28px minmax(0,1fr) auto;gap:6px;padding:7px}.founders-action-icon{width:27px;height:27px}.founders-action-copy strong{font-size:9px}.founders-action-button{min-width:47px;padding:0 7px;font-size:8px}.founders-tier-reward{font-size:9px}}
+
+/* TONBYT Founder Whitelist Pass — classic digital countdown clock */
+.founders-countdown-panel{width:100%;box-sizing:border-box;padding:12px 13px 10px;border:1px solid rgba(230,189,104,.3);border-radius:13px;background:linear-gradient(180deg,#111820 0%,#080d12 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 8px 20px rgba(0,0,0,.16)}
+.founders-countdown-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.founders-countdown-heading>span{color:#E6BD68;font-size:9px;font-weight:950;letter-spacing:1.25px}
+.founders-countdown-heading>small{color:#8FA2B1;font-size:8px;font-weight:850;letter-spacing:.8px}
+.founders-digital-clock{display:flex;align-items:center;justify-content:center;gap:clamp(3px,1.8vw,9px);padding:10px 7px 8px;border:1px solid rgba(230,189,104,.17);border-radius:9px;background:linear-gradient(180deg,#05090d,#101820);box-shadow:inset 0 2px 9px rgba(0,0,0,.7)}
+.founders-clock-unit{display:grid;justify-items:center;gap:5px;min-width:0;flex:1}
+.founders-clock-unit strong{display:block;width:100%;padding:6px 1px 5px;border:1px solid rgba(230,189,104,.16);border-radius:5px;background:linear-gradient(180deg,#17212a,#0b1117);color:#F4D58C;text-align:center;font-family:"Courier New",monospace;font-size:clamp(25px,7.4vw,36px);font-weight:900;line-height:1;letter-spacing:1px;text-shadow:0 0 7px rgba(230,189,104,.55),0 0 17px rgba(230,189,104,.2);font-variant-numeric:tabular-nums}
+.founders-clock-unit small{color:#8495A3;font-size:7px;font-weight:900;letter-spacing:1px}
+.founders-clock-separator{align-self:flex-start;margin-top:10px;color:#C89C50;font-family:"Courier New",monospace;font-size:24px;font-weight:900;text-shadow:0 0 8px rgba(230,189,104,.35)}
+.founders-countdown-panel>p{margin:8px 0 0;color:#8799A7;font-size:8px;line-height:1.4;text-align:center}
+@media(max-width:370px){.founders-countdown-panel{padding:10px}.founders-clock-unit strong{font-size:24px}.founders-clock-separator{font-size:20px}}
