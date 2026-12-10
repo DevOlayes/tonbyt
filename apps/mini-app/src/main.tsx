@@ -984,7 +984,7 @@ function App() {
   const createIdentityShare = async (cardType: "full" | "simplified") => {
     setBusy(true); setShareActionBusy(true); setError(""); setShareUrl("");
     const pendingFile = new File([], "tonbyt-identity.png", {type:"image/png"});
-    setShareDialog({kind:"identity",title:"My TONBYT Identity",caption:"Preparing your identity card…",text:"Discover your Telegram identity with TONBYT.",url:"",buttonText:"Discover your identity",preparedMessageId:"",mediaUrl:"",file:pendingFile,taskKey:"first_identity_share",shareLinkId:""});
+    setShareDialog({kind:"identity",title:"My TONBYT Identity",caption:"Preparing your identity card…",text:"THIS IS MY IDENTITY. Discover yours on TONBYT.",url:"",buttonText:"Discover your identity",preparedMessageId:"",mediaUrl:"",file:pendingFile,taskKey:"first_identity_share",shareLinkId:""});
     try {
       const result = await request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) });
       if (!result.share?.url || !result.linkId) throw new Error("The identity share record could not be created.");
@@ -1015,7 +1015,7 @@ function App() {
         metricTwoDetail: cardType === "full" ? percentileLabel(latestIdentity?.activity_percentile) : undefined,
         footer: cardType === "full" ? "Full Identity Card · TONBYT" : "Simplified Identity Card · TONBYT",
       });
-      const caption = displayName + " · " + combinedIdentityTitle + ". Discover your Telegram identity with TONBYT.";
+      const caption = "THIS IS MY IDENTITY. " + displayName + " has discovered their place in TONBYT. Discover yours.";
       const storyCard = await createTonbytStoryCard({
         kind:"identity", displayName, title:combinedIdentityTitle,
         subtitle:"Your personalised Telegram Seniority + Activity identity.",
@@ -1026,13 +1026,13 @@ function App() {
         footer:cardType==="full"?"Full Identity Card · TONBYT":"Simplified Identity Card · TONBYT",
       });
       const [prepared, storyPrepared] = await Promise.all([
-        prepareTonbytShareCard(identityCard,{caption,buttonText:"Open TONBYT on Telegram",url:outboundUrl}),
-        prepareTonbytShareCard(storyCard,{caption,buttonText:"Open TONBYT on Telegram",url:outboundUrl}),
+        prepareTonbytShareCard(identityCard,{caption,buttonText:"Discover your identity",url:outboundUrl}),
+        prepareTonbytShareCard(storyCard,{caption,buttonText:"Discover your identity",url:outboundUrl}),
       ]);
       setIdentityStoryMediaUrl(prepared.mediaUrl);
       setShareDialog({
-        kind:"identity",title:"My TONBYT Identity",caption,text:"Discover your Telegram identity with TONBYT.",
-        url:outboundUrl,buttonText:"Open TONBYT on Telegram",preparedMessageId:prepared.preparedMessageId,
+        kind:"identity",title:"My TONBYT Identity",caption,text:"THIS IS MY IDENTITY. Discover yours on TONBYT.",
+        url:outboundUrl,buttonText:"Discover your identity",preparedMessageId:prepared.preparedMessageId,
         mediaUrl:prepared.mediaUrl,storyMediaUrl:storyPrepared.mediaUrl,file:identityCard,taskKey:"first_identity_share",shareLinkId:result.linkId,
       });
       setNotice("Your identity card is ready. Choose where you want to share it.");
@@ -1152,7 +1152,7 @@ function App() {
             createTonbytShareCard(cardData),
             createTonbytStoryCard(cardData),
           ]);
-          const caption = displayName + " · " + combinedIdentityTitle + ". Discover your Telegram identity with TONBYT.";
+          const caption = "THIS IS MY IDENTITY. " + displayName + " has discovered their place in TONBYT. Discover yours.";
           await prepareTonbytShareCard(card, { caption, buttonText: "Discover your identity", url: link.share.url });
           await prepareTonbytShareCard(storyCard, { caption, buttonText: "Discover your identity", url: link.share.url });
         }
