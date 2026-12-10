@@ -289,10 +289,24 @@ app.on(["GET","HEAD"],"/api/share/media/:token",async c=>{
  if(!/^[a-f0-9]{64}$/.test(token))return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
- const media=await c.env.DB.prepare("SELECT media_blob,content_type FROM share_card_media WHERE token_hash=? AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first<{media_blob:ArrayBuffer;content_type:string}>();
+ const media=await c.env.DB.prepare("SELECT media_blob,content_type FROM share_card_media WHERE token_hash=? AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first<{media_blob:ArrayBuffer|Uint8Array;content_type:string}>();
  if(!media)return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
- const headers={"Content-Type":media.content_type,"Content-Length":String(media.media_blob.byteLength),"Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"};
- return new Response(c.req.method==="HEAD"?null:media.media_blob,{headers});
+ // D1 BLOB values may be surfaced as either ArrayBuffer or Uint8Array.
+ // Normalize to an exact standalone ArrayBuffer before constructing the
+ // Response; passing a typed-array view directly can produce inconsistent
+ // BodyInit handling across runtimes.
+ const stored=media.media_blob;
+ const mediaBytes=stored instanceof ArrayBuffer
+  ? new Uint8Array(stored)
+  : ArrayBuffer.isView(stored)
+   ? new Uint8Array(stored.buffer,stored.byteOffset,stored.byteLength)
+   : null;
+ if(!mediaBytes||mediaBytes.byteLength<3||mediaBytes[0]!==0xff||mediaBytes[1]!==0xd8||mediaBytes[2]!==0xff){
+  return new Response("Stored Story image is not a valid JPEG.",{status:500,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"}});
+ }
+ const responseBytes=mediaBytes.slice();
+ const headers={"Content-Type":"image/jpeg","Content-Length":String(responseBytes.byteLength),"Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"};
+ return new Response(c.req.method==="HEAD"?null:responseBytes.buffer,{headers});
 });
 app.post("/api/share/story-media",async c=>{
  const telegramId=await getTelegramId(c);
