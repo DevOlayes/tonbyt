@@ -28,8 +28,8 @@ async function avatarImage(url?: string): Promise<HTMLImageElement | null> {
     return null;
   }
 }
-function fit(ctx: CanvasRenderingContext2D, value: string, width: number, size: number, min = 18, weight = 700) {
-  for (let n = size; n >= min; n -= 2) { ctx.font = `${weight} ${n}px Arial,sans-serif`; if (ctx.measureText(value).width <= width) break; }
+function fit(ctx: CanvasRenderingContext2D, value: string, width: number, size: number, min = 18, weight = 700, family = "Arial,sans-serif") {
+  for (let n = size; n >= min; n -= 2) { ctx.font = `${weight} ${n}px ${family}`; if (ctx.measureText(value).width <= width) break; }
 }
 async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement> {
   const [master, avatar] = await Promise.all([masterImage(), avatarImage(data.telegramPhotoUrl)]);
@@ -53,8 +53,7 @@ async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement>
   ctx.save();
   // Keep the complete identity title above the artwork's fixed subtitle.
   // Condensed bold typography lets the all-caps title remain prominent on one line.
-  ctx.font = "900 96px 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif";
-  fit(ctx, headline, 1320, 96, 68, 900);
+  fit(ctx, headline, 1320, 96, 68, 900, "'Arial Narrow', 'Roboto Condensed', Arial, sans-serif");
   const headlineWidth = ctx.measureText(headline).width;
   const headlineGradient = ctx.createLinearGradient(768 - headlineWidth / 2, 0, 768 + headlineWidth / 2, 0);
   headlineGradient.addColorStop(0, "#F7FBFF");
