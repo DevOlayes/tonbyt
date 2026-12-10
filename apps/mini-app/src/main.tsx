@@ -67,19 +67,6 @@ function RewardCelebration({ data, onClose }: { data:RewardCelebrationData; onCl
   </div>;
 }
 
-function TonbytNotification({ kicker = "TONBYT UPDATE", title, message, onClose }: { kicker?: string; title: string; message: string; onClose: () => void }) {
-  return <div className="core-activation-backdrop tonbyt-notification-backdrop" role="presentation" onClick={onClose}>
-    <section className="core-activation-modal tonbyt-universal-notification" role="dialog" aria-modal="true" aria-labelledby="tonbyt-notification-title" onClick={event => event.stopPropagation()}>
-      <button className="reward-celebration-close" type="button" aria-label="Dismiss notification" onClick={onClose}><X size={17}/></button>
-      <div className="core-activation-icon"><CheckCircle2 size={31} strokeWidth={1.8}/><span><i/><i/><i/></span></div>
-      <span className="core-activation-kicker">{kicker}</span>
-      <h2 id="tonbyt-notification-title">{title}</h2>
-      <p className="core-activation-lead">{message}</p>
-      <button className="primary-button core-activation-confirm" type="button" onClick={onClose}>Got it <span>→</span></button>
-    </section>
-  </div>;
-}
-
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
   const y = 514 - fill * 4.9;
@@ -311,7 +298,6 @@ function App() {
       storyLaunchPendingRef.current = false;
       storyWentBackgroundRef.current = false;
       setStoryAwaitingConfirmation(true);
-      setStoryNotification({ title: "Welcome back", message: "If you published your TONBYT Story in Telegram, you can now confirm your share." });
     };
     const onVisibilityChange = () => {
       if (!storyLaunchPendingRef.current) return;
@@ -360,7 +346,6 @@ function App() {
   const [shareActionBusy, setShareActionBusy] = useState(false);
   const [shareProgress, setShareProgress] = useState("CONNECTING");
   const [storyAwaitingConfirmation, setStoryAwaitingConfirmation] = useState(false);
-  const [storyNotification, setStoryNotification] = useState<{title:string;message:string}|null>(null);
   const [shareTaskProgress,setShareTaskProgress]=useState<{completed:number;required:number;methods:string[]}>({completed:0,required:0,methods:[]});
   const storyLaunchPendingRef = useRef(false);
   const storyWentBackgroundRef = useRef(false);
@@ -499,7 +484,6 @@ function App() {
       setShareDialog(null); setStoryAwaitingConfirmation(false); setExternalAwaitingConfirmation(false); setExternalSharePickerOpen(false);
     } else {
       const completed=Number(result.progress?.completed??0),required=Number(result.progress?.required??(shareDialog.taskKey==="first_identity_share"?4:3));
-      setStoryNotification({title:"Share recorded",message:completed+" of "+required+" sharing methods completed. "+(required-completed)+" more "+(required-completed===1?"share":"shares")+" to go before you can claim your TONBYT reward."});
       setStoryAwaitingConfirmation(false); setExternalAwaitingConfirmation(false); setExternalSharePickerOpen(false);
     }
   };
@@ -546,7 +530,6 @@ function App() {
           if (storyLaunchPendingRef.current && !storyWentBackgroundRef.current) {
             storyLaunchPendingRef.current = false;
             reportTonbytClientDiagnostic({ kind: "story_share_no_handoff", message: "Telegram did not background the Mini App after the native Story request." });
-            setStoryNotification({ title: "Story editor launch not confirmed", message: "TONBYT did not detect Telegram opening the Story editor, so no share has been recorded. Check that you are using the latest Telegram app, then try again." });
           }
         }, 10000);
       } else {
@@ -568,7 +551,6 @@ function App() {
           storyLaunchTimeoutRef.current = null;
         }
         reportTonbytClientDiagnostic({ kind: "story_share_launch_error", message: cause instanceof Error ? cause.message : String(cause), stack: cause instanceof Error ? cause.stack : "" });
-        setStoryNotification({ title: "Story sharing unavailable", message: cause instanceof Error ? cause.message : "Telegram could not open the Story editor. Please try again." });
       }
       if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Unable to share this TONBYT card.");
     } finally { setShareActionBusy(false); }
@@ -593,7 +575,6 @@ function App() {
         window.setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
         window.Telegram?.WebApp?.openLink?.("https://www.instagram.com/");
         setExternalAwaitingConfirmation(true);
-        setStoryNotification({title:"Your card is ready",message:"Your TONBYT card has been saved. Open Instagram, publish it as a Story or post, then return here to confirm this sharing method."});
       } else {
         const target = platform === "whatsapp"
           ? "https://wa.me/?text=" + encodeURIComponent(shareText)
@@ -604,7 +585,6 @@ function App() {
         if (webApp?.openLink) webApp.openLink(target);
         else window.open(target,"_blank","noopener,noreferrer");
         setExternalAwaitingConfirmation(true);
-        setStoryNotification({title:"Complete your share",message:"Finish sharing in the selected app, then return to TONBYT and confirm this sharing method."});
       }
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === "AbortError") {
@@ -958,7 +938,6 @@ function App() {
         mediaUrl:prepared.mediaUrl,storyMediaUrl:storyPrepared.mediaUrl,file:inviteCard,taskKey:task?"first_referral_share":undefined,shareLinkId:result.linkId,
       });
       setShareTaskProgress({completed:task?.share_completed??0,required:task?.share_required??3,methods:(task?.share_methods??"").split(",").filter(Boolean)});
-      setStoryNotification({title:"Your invitation is ready",message:"Complete all three sharing methods — Telegram contacts, Telegram groups or channels, and other social media — to unlock your 95 TONBYT reward."});
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral invitation.");}
     finally{if(task)setTaskBusy(null);setShareActionBusy(false);setShareProgress("READY");}
   };
@@ -1181,7 +1160,6 @@ function App() {
       });
       const shareTask=tasks.find(item=>item.task_key==="first_identity_share");
       setShareTaskProgress({completed:shareTask?.share_completed??0,required:shareTask?.share_required??4,methods:(shareTask?.share_methods??"").split(",").filter(Boolean)});
-      setStoryNotification({title:"Your identity card is ready",message:"Complete all four sharing methods — Telegram Story/Status, Telegram contacts, Telegram groups or channels, and other social media — to unlock your 125 TONBYT reward."});
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create identity share link.");
     } finally { setBusy(false); setShareActionBusy(false); setShareProgress("READY"); }
@@ -1877,7 +1855,6 @@ function App() {
           <button className="primary-button core-activation-confirm" type="button" onClick={()=>setCoreActivationNotice(false)}>Got it <span>→</span></button>
         </section>
       </div>}
-      {storyNotification&&<TonbytNotification kicker="TELEGRAM STORY" title={storyNotification.title} message={storyNotification.message} onClose={()=>setStoryNotification(null)}/>}
       {shareDialog&&<div className="tonbyt-share-backdrop" role="presentation" onClick={()=>{if(!shareActionBusy){setShareDialog(null);setStoryAwaitingConfirmation(false);}}}>
         <section className="tonbyt-share-modal" role="dialog" aria-modal="true" aria-labelledby="tonbyt-share-title" onClick={event=>event.stopPropagation()}>
           <button className="reward-celebration-close" type="button" aria-label="Close sharing options" onClick={()=>{setShareDialog(null);setStoryAwaitingConfirmation(false);setExternalSharePickerOpen(false);}}><X size={17}/></button>
