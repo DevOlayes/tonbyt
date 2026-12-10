@@ -104,7 +104,7 @@ async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
       <rect x="78" y="552" width="220" height="5" rx="3" fill="url(#accent)"/>
       <text x="1120" y="563" text-anchor="end" fill="#9DBBD0" font-family="Arial,sans-serif" font-size="15">${footer}</text>
     </g>
-  </svg>`; })() : (() => { return \`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="1024" viewBox="0 0 1536 1024">
+  </svg>`; })() : (() => { return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1536" height="1024" viewBox="0 0 1536 1024">
 <defs>
  <linearGradient id="cardBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#031B46"/><stop offset=".48" stop-color="#031333"/><stop offset="1" stop-color="#061D4B"/></linearGradient>
  <linearGradient id="cardRim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00D7FF"/><stop offset=".45" stop-color="#087BFF"/><stop offset=".78" stop-color="#24C8FF"/><stop offset="1" stop-color="#FFE09A"/></linearGradient>
@@ -158,7 +158,7 @@ async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
  <path d="M280 930h250M1006 930h250" stroke="url(#electric)" stroke-width="5" stroke-linecap="round"/>
  <text x="768" y="949" text-anchor="middle" fill="#EAF8FF" font-family="Arial,sans-serif" font-size="39" font-weight="800" letter-spacing="13">DISCOVER YOURS</text>
  <path d="M1108 925l26 24-26 24M1120 949h-52" fill="none" stroke="#1ABFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-</g></svg>\`; })()
+</g></svg>`; })()
   const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const objectUrl = URL.createObjectURL(svgBlob);
   try {
