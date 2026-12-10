@@ -103,7 +103,7 @@ async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
       <rect x="78" y="552" width="220" height="5" rx="3" fill="url(#accent)"/>
       <text x="1120" y="563" text-anchor="end" fill="#9DBBD0" font-family="Arial,sans-serif" font-size="15">${footer}</text>
     </g>
-  </svg>`; })() : (() => { return \`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  </svg>`; })() : (() => { return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
 <defs>
  <linearGradient id="accessBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#061B3B"/><stop offset=".52" stop-color="#03132C"/><stop offset="1" stop-color="#071D3D"/></linearGradient>
  <linearGradient id="accessEdge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#18C5FF"/><stop offset=".48" stop-color="#087BEA"/><stop offset="1" stop-color="#70DFFF"/></linearGradient>
@@ -149,7 +149,7 @@ async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
  <text x="755" y="548" fill="#F5FAFF" font-family="Arial,sans-serif" font-size="29" font-weight="800">\${secondValue}</text>
  <path d="M80 586h1040" stroke="#168DE5" stroke-opacity=".55"/>
  <text x="600" y="582" text-anchor="middle" fill="#B9E9FF" font-family="Arial,sans-serif" font-size="13" letter-spacing="3">\${footer}</text>
-</g></svg>\`; })()
+</g></svg>`; })()
   const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const objectUrl = URL.createObjectURL(svgBlob);
   try {
@@ -209,7 +209,7 @@ async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
   const secondLabel=esc(data.metricTwoLabel,26), secondValue=esc(data.metricTwoValue,42);
   const firstDetail=esc(data.metricOneDetail??"",42), secondDetail=esc(data.metricTwoDetail??"",42);
   const footer=esc(data.footer,90);
-  const svg = \`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1920" viewBox="0 0 1080 1920">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1920" viewBox="0 0 1080 1920">
 <defs>
  <linearGradient id="portraitBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#061B3B"/><stop offset=".52" stop-color="#03132C"/><stop offset="1" stop-color="#071D3D"/></linearGradient>
  <linearGradient id="portraitEdge"><stop stop-color="#18C5FF"/><stop offset=".5" stop-color="#087BEA"/><stop offset="1" stop-color="#70DFFF"/></linearGradient>
@@ -256,7 +256,7 @@ async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
  <rect x="88" y="1680" width="904" height="112" rx="56" fill="#087FEA" stroke="#36C6FF" stroke-width="2"/>
  <text x="540" y="1750" text-anchor="middle" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="29" font-weight="800" letter-spacing="4">DISCOVER YOURS  →</text>
  <text x="540" y="1828" text-anchor="middle" fill="#9CCCEB" font-family="Arial,sans-serif" font-size="20" letter-spacing="2">\${footer}</text>
-</g></svg>\`;  const objectUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
+</g></svg>`;  const objectUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
   try {
     const image=new Image(); image.decoding="async"; image.src=objectUrl; await image.decode();
     const canvas=document.createElement("canvas"); canvas.width=1080; canvas.height=1920;
