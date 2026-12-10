@@ -185,7 +185,7 @@ jobs:
           await check("/api/telegram/webhook", 401, "Telegram webhook secret enforcement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ update_id: 1 }) });
           await check("/api/identity/history", 401, "Identity history authentication");
           await check("/api/identity/share-consent", 401, "Identity sharing consent authentication");
-          await check("HEAD", "/api/share/media/" + "a".repeat(64), 404, "Public Telegram Story media HEAD route");
+          await check("/api/share/media/" + "a".repeat(64), 404, "Public Telegram Story media HEAD route", { method: "HEAD" });
 
           // Phase 5 task, referral-sharing, and admin review routes must be deployed and protected.
           await check("/api/tasks", 401, "Task catalogue authentication");
