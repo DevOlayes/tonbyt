@@ -42,9 +42,8 @@ async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement>
   ctx.fillStyle = titleGradient; ctx.shadowColor = "rgba(25,154,255,.32)"; ctx.shadowBlur = 18;
   ctx.fillText(title, 768, 635); ctx.shadowBlur = 0;
   ctx.textAlign = "left";
-  const firstLabel = data.metricOneLabel.toUpperCase().slice(0, 24), secondLabel = data.metricTwoLabel.toUpperCase().slice(0, 24);
-  ctx.fillStyle = "#C8E8FF"; ctx.font = "700 25px Arial,sans-serif";
-  ctx.fillText(firstLabel, 505, 825); ctx.fillText(secondLabel, 1030, 825);
+  // The approved master artwork already contains the metric labels. Keep them untouched;
+  // only render the personalised values beneath those fixed labels.
   ctx.fillStyle = "#FFFFFF";
   const first = data.metricOneValue.slice(0, 32), second = data.metricTwoValue.slice(0, 32);
   fit(ctx, first, 345, 40, 23, 800); ctx.fillText(first, 505, 878);
