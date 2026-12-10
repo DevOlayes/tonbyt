@@ -109,18 +109,13 @@ async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
       <circle cx="120" cy="640" r="260" fill="#042F35" opacity=".2"/>
       <image x="72" y="54" width="68" height="68" preserveAspectRatio="xMidYMid meet" href="${logo}" xlink:href="${logo}"/>
       <text x="158" y="100" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="36" font-weight="800" letter-spacing="2">TONBYT</text>
-      <text x="1128" y="94" text-anchor="end" fill="#E0FFF7" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="3">YOUR TELEGRAM IDENTITY</text>
-      <text x="78" y="205" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="4">TONBYT IDENTITY CARD</text>
-      <text x="72" y="300" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="66" font-weight="800" letter-spacing="-1.5">THIS IS MY IDENTITY.</text>
-      <text x="80" y="345" fill="#C1F3E8" font-family="Arial,sans-serif" font-size="22">${subtitle || "I've discovered my place in TONBYT."}</text>
-      <text x="80" y="405" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="30" font-weight="800">${title}</text>
-      <rect x="80" y="430" width="1040" height="2" rx="1" fill="url(#rule)"/>
-      <text x="80" y="478" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="2">${firstLabel}</text>
-      <text x="80" y="518" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="25" font-weight="700">${firstValue}</text>
-      <text x="620" y="478" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="2">${secondLabel}</text>
-      <text x="620" y="518" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="25" font-weight="700">${secondValue}</text>
-      <text x="80" y="578" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="27" font-weight="800" letter-spacing="2">DISCOVER YOURS.</text>
-      <text x="1120" y="578" text-anchor="end" fill="#C1F3E8" font-family="Arial,sans-serif" font-size="17">DISCOVER YOUR IDENTITY →</text>
+      <text x="80" y="245" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="54" font-weight="800" textLength="1040" lengthAdjust="spacingAndGlyphs">${title}</text>
+      <rect x="80" y="286" width="1040" height="2" rx="1" fill="url(#rule)"/>
+      <text x="80" y="348" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="2">${firstLabel}</text>
+      <text x="80" y="394" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="28" font-weight="700">${firstValue}</text>
+      <text x="620" y="348" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="2">${secondLabel}</text>
+      <text x="620" y="394" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="28" font-weight="700">${secondValue}</text>
+      <text x="80" y="530" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="48" font-weight="800" textLength="1040" lengthAdjust="spacingAndGlyphs">What's your Telegram identity?</text>
     </svg>`; })();
   const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const objectUrl = URL.createObjectURL(svgBlob);
@@ -194,18 +189,13 @@ async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
     <rect width="1080" height="1920" fill="url(#bg)"/><circle cx="900" cy="260" r="520" fill="url(#light)"/><circle cx="80" cy="1700" r="340" fill="#042F35" opacity=".2"/>
     <rect x="34" y="34" width="1012" height="1852" rx="54" fill="none" stroke="#D5FFF5" stroke-opacity=".48" stroke-width="3"/>
     <image x="94" y="118" width="94" height="94" preserveAspectRatio="xMidYMid meet" href="${logo}"/><text x="218" y="183" fill="#fff" font-family="Arial,sans-serif" font-size="56" font-weight="800" letter-spacing="5">TONBYT</text>
-    <text x="96" y="500" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="6">TONBYT IDENTITY CARD</text>
-    <text x="78" y="735" fill="#fff" font-family="Arial,sans-serif" font-size="73" font-weight="800" textLength="920" lengthAdjust="spacingAndGlyphs">THIS IS MY IDENTITY.</text>
-    <text x="96" y="815" fill="#C1F3E8" font-family="Arial,sans-serif" font-size="27">${subtitle || "I've discovered my place in TONBYT."}</text>
-    <text x="96" y="1015" fill="#fff" font-family="Arial,sans-serif" font-size="49" font-weight="800">${title}</text>
-    <rect x="96" y="1090" width="888" height="2" fill="#D5FFF5" opacity=".6"/>
-    <text x="96" y="1190" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="23" font-weight="700">${firstLabel}</text>
-    <text x="96" y="1250" fill="#F0FFFA" font-family="Arial,sans-serif" font-size="34" font-weight="600">${firstValue}</text>
-    <text x="96" y="1360" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="23" font-weight="700">${secondLabel}</text>
-    <text x="96" y="1420" fill="#F0FFFA" font-family="Arial,sans-serif" font-size="34" font-weight="600">${secondValue}</text>
-    <text x="96" y="1510" fill="#C1F3E8" font-family="Arial,sans-serif" font-size="25">${firstDetail || secondDetail || "A profile shaped by your Telegram journey."}</text>
-    <text x="96" y="1770" fill="#fff" font-family="Arial,sans-serif" font-size="40" font-weight="800" letter-spacing="3">DISCOVER YOURS.</text>
-    <text x="96" y="1830" fill="#C1F3E8" font-family="Arial,sans-serif" font-size="25" font-weight="700">DISCOVER YOUR IDENTITY →</text>
+    <text x="96" y="650" fill="#fff" font-family="Arial,sans-serif" font-size="62" font-weight="800" textLength="888" lengthAdjust="spacingAndGlyphs">${title}</text>
+    <rect x="96" y="730" width="888" height="2" fill="#D5FFF5" opacity=".6"/>
+    <text x="96" y="850" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="23" font-weight="700">${firstLabel}</text>
+    <text x="96" y="915" fill="#F0FFFA" font-family="Arial,sans-serif" font-size="38" font-weight="600">${firstValue}</text>
+    <text x="96" y="1050" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="23" font-weight="700">${secondLabel}</text>
+    <text x="96" y="1115" fill="#F0FFFA" font-family="Arial,sans-serif" font-size="38" font-weight="600">${secondValue}</text>
+    <text x="96" y="1510" fill="#fff" font-family="Arial,sans-serif" font-size="55" font-weight="800" textLength="888" lengthAdjust="spacingAndGlyphs">What's your Telegram identity?</text>
   </svg>`;
   const objectUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
   try {
