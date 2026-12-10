@@ -1036,7 +1036,7 @@ function App() {
         prepareTonbytShareCard(identityCard,{caption,buttonText:"Discover your identity",url:outboundUrl}),
         prepareTonbytShareCard(storyCard,{caption,buttonText:"Discover your identity",url:outboundUrl}),
       ]);
-      setIdentityStoryMediaUrl(prepared.mediaUrl);
+      setIdentityStoryMediaUrl(storyPrepared.mediaUrl);
       setShareDialog({
         kind:"identity",title:"My TONBYT Identity",caption,text:"What’s your Telegram identity? Find out on TONBYT.",
         url:outboundUrl,buttonText:"Discover your identity",preparedMessageId:prepared.preparedMessageId,
