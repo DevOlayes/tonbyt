@@ -259,6 +259,21 @@ function App() {
     }catch(cause){setError(cause instanceof Error?cause.message:"Unable to save Founders campaign.");}
     finally{setCoreBusy(false);}
   };
+  const restartFoundersWhitelistTimer = async () => {
+    if(!window.confirm("Restart the TONBYT whitelist for a fresh 14-day period from now? This will open the campaign and replace its current start and end dates."))return;
+    const start=new Date();const end=new Date(start.getTime()+14*24*60*60*1000);
+    const localValue=(date:Date)=>{const pad=(n:number)=>String(n).padStart(2,"0");return date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())+"T"+pad(date.getHours())+":"+pad(date.getMinutes());};
+    setFoundersCampaign((old:any)=>({...old,enabled:1,starts_at:localValue(start),ends_at:localValue(end)}));
+    setCoreBusy(true);setError("");setNotice("");
+    try {
+      const payload={enabled:true,startsAt:start.toISOString(),endsAt:end.toISOString(),tiers:foundersTiers.map(t=>({key:t.tier_key,required:Number(t.qualified_referrals_required),tonbytReward:Number(t.tonbyt_reward),bytPointsReward:Number(t.byt_points_reward),enabled:Boolean(t.enabled)}))};
+      const response=await fetch(API+"/api/admin/founders/campaign",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
+      const data=await response.json() as {error?:string;campaign?:any;tiers?:any[]};
+      if(!response.ok)throw new Error(data.error??"Unable to restart the whitelist timer.");
+      setFoundersCampaign(data.campaign);setFoundersTiers(data.tiers??[]);setNotice("TONBYT whitelist restarted for 14 days. The change was recorded.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to restart the whitelist timer.");}
+    finally{setCoreBusy(false);}
+  };
   const reviewFounder = async (item:any,decision:"approve"|"reject") => {
     setReviewBusy(item.id);setError("");setNotice("");
     try {
@@ -530,6 +545,7 @@ function App() {
                 <label>BYT Points reward<input type="number" min="0" value={tier.byt_points_reward} onChange={e=>setFoundersTiers(old=>old.map(x=>x.tier_key===tier.tier_key?{...x,byt_points_reward:Number(e.target.value)}:x))}/></label>
                 <label><input type="checkbox" checked={Boolean(tier.enabled)} onChange={e=>setFoundersTiers(old=>old.map(x=>x.tier_key===tier.tier_key?{...x,enabled:e.target.checked}:x))}/> Tier enabled</label>
               </section>)}
+              <button className="integration-action" disabled={coreBusy} onClick={()=>void restartFoundersWhitelistTimer()}>{coreBusy?"Working…":"Restart 14-day whitelist timer"}</button>
               <button className="integration-action" disabled={coreBusy} onClick={()=>void saveFoundersCampaign()}>{coreBusy?"Saving…":"Save Founders campaign settings"}</button>
             </div>}
             <h3>Founders qualification reviews</h3>
