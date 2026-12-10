@@ -383,6 +383,18 @@ function App() {
     return { preparedMessageId: prepared.preparedMessageId as string, mediaUrl: prepared.mediaUrl as string };
   };
 
+  const prepareTonbytStoryMedia = async (file: File) => {
+    const imageBase64 = await tonbytShareCardBase64(file);
+    const prepared = await request("/api/share/story-media", {
+      method: "POST",
+      body: JSON.stringify({ imageBase64 }),
+    });
+    if (!prepared.mediaUrl || !/^https:\/\//i.test(prepared.mediaUrl)) {
+      throw new Error("Telegram Story media could not be prepared. Please try again.");
+    }
+    return { mediaUrl: prepared.mediaUrl as string };
+  };
+
   const finishShareTask = async (platform: "telegram_story"|"telegram_chat"|"external") => {
     if (!shareDialog) return;
     if (!shareDialog.taskKey) {
@@ -822,7 +834,7 @@ function App() {
       const caption=displayName+" invited you to join TONBYT and discover your Telegram identity.";
       const [prepared, storyPrepared]=await Promise.all([
         prepareTonbytShareCard(inviteCard,{caption,buttonText:"Join TONBYT",url:result.referralUrl}),
-        prepareTonbytShareCard(inviteStoryCard,{caption,buttonText:"Join TONBYT",url:result.referralUrl}),
+        prepareTonbytStoryMedia(inviteStoryCard),
       ]);
       setTaskStoryMediaUrl(storyPrepared.mediaUrl);
       setShareDialog({
@@ -856,7 +868,7 @@ function App() {
       const caption=displayName+" invites you to join the TONBYT Founding Whitelist. Discover your Telegram identity and join the community.";
       const [prepared, storyPrepared]=await Promise.all([
         prepareTonbytShareCard(card,{caption,buttonText:"Join the Founding Whitelist",url:result.referralUrl}),
-        prepareTonbytShareCard(storyCard,{caption,buttonText:"Join the Founding Whitelist",url:result.referralUrl}),
+        prepareTonbytStoryMedia(storyCard),
       ]);
       setFoundersStoryMediaUrl(storyPrepared.mediaUrl);
       setShareDialog({
@@ -1034,7 +1046,7 @@ function App() {
       });
       const [prepared, storyPrepared] = await Promise.all([
         prepareTonbytShareCard(identityCard,{caption,buttonText:"Discover your identity",url:outboundUrl}),
-        prepareTonbytShareCard(storyCard,{caption,buttonText:"Discover your identity",url:outboundUrl}),
+        prepareTonbytStoryMedia(storyCard),
       ]);
       setIdentityStoryMediaUrl(storyPrepared.mediaUrl);
       setShareDialog({
@@ -1161,7 +1173,7 @@ function App() {
           ]);
           const caption = "What’s your Telegram identity? Find out on TONBYT.";
           await prepareTonbytShareCard(card, { caption, buttonText: "Discover your identity", url: link.share.url });
-          await prepareTonbytShareCard(storyCard, { caption, buttonText: "Discover your identity", url: link.share.url });
+          await prepareTonbytStoryMedia(storyCard);
         }
       } catch {
         // Background preparation is best-effort. The explicit share action retries missing/expired resources.
