@@ -49,7 +49,7 @@ async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement>
   ctx.font = "600 36px Arial,sans-serif"; ctx.fillStyle = "#48BFFF"; ctx.fillText(handle, 394, 370);
   // The master artwork intentionally leaves a clear headline slot beneath the crown.
   // Recreate the approved premium headline there; never write into either metric panel.
-  const headline = "THE TELEGRAM LEGENDARY ELITE";
+  const headline = (data.title?.trim() || "THE TELEGRAM LEGENDARY ELITE").toLocaleUpperCase("en-US");
   ctx.save();
   // Keep the complete identity title above the artwork's fixed subtitle.
   // Condensed bold typography lets the all-caps title remain prominent on one line.
