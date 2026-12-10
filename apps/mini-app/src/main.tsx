@@ -5,6 +5,7 @@ import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI }
 import ReactDOM from "react-dom/client";
 import "./style.css";
 import { createTonbytShareCard, createTonbytStoryCard, preloadTonbytShareAssets, tonbytShareCardBase64 } from "./share-card";
+import type { TonbytShareCardData } from "./share-card";
 import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
 import { TonbytIcon } from "./components/visual/TonbytIcon";
 
@@ -1136,7 +1137,7 @@ function App() {
         return rounded + suffix + " percentile";
       };
       setShareProgress("RENDERING");
-      const identityCardData = {
+      const identityCardData: TonbytShareCardData = {
         kind: "identity", displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl, title: combinedIdentityTitle,
         subtitle: "A snapshot of your Telegram seniority and activity.",
         metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
@@ -1146,7 +1147,7 @@ function App() {
         footer: cardType === "full" ? "Full Identity Card · TONBYT" : "Simplified Identity Card · TONBYT",
       };
       const caption = "What’s your Telegram identity? Find out on TONBYT.";
-      const storyCardData = {
+      const storyCardData: TonbytShareCardData = {
         kind: "identity", displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl, title:combinedIdentityTitle,
         subtitle:"A snapshot of your Telegram seniority and activity.",
         metricOneLabel:"TELEGRAM SENIORITY", metricOneValue:seniorityTitle,
