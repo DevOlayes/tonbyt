@@ -1255,7 +1255,8 @@ function App() {
         };
 
         const warmIdentity = async () => {
-          if (!shareConsent || !latestIdentity) return;
+          const identityReferralUrl = referral.referralUrl;
+          if (!shareConsent || !latestIdentity || !identityReferralUrl) return;
           const links = await Promise.all((["full", "simplified"] as const).map(cardType =>
             request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) })
           ));
@@ -1293,7 +1294,7 @@ function App() {
             ]);
             const caption = "What’s your Telegram identity? Find out on TONBYT.";
             await Promise.all([
-              prepareTonbytShareCard(landscape, { caption, buttonText: "Discover your identity", url: referral.referralUrl }),
+              prepareTonbytShareCard(landscape, { caption, buttonText: "Discover your identity", url: identityReferralUrl }),
               prepareTonbytStoryMedia(story),
             ]);
           }));
