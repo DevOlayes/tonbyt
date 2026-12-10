@@ -216,6 +216,7 @@ type SharePreview = { cardType: string; seniorityCategory: string | null; activi
 type ShareDialogState = { kind:"identity"|"invite"|"founders"; title:string; caption:string; text:string; url:string; buttonText:string; preparedMessageId:string; mediaUrl:string; storyMediaUrl?:string; file:File; taskKey?:"first_identity_share"|"first_referral_share"; shareLinkId:string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
+let tonbytTelegramSdkInitialized = false;
 
 type TonbytClientDiagnostic = { kind: string; message: string; stack?: string; componentStack?: string; stage: string; timestamp: string; userAgent: string };
 let tonbytStartupStage = "module_loaded";
@@ -430,7 +431,10 @@ function App() {
         // The Telegram Mini Apps SDK must be initialized before its native bridge
         // methods are called. Calling the legacy WebApp method without this setup can
         // leave Telegram on its loading indicator instead of opening the Story editor.
-        initTelegramSdk();
+        if (!tonbytTelegramSdkInitialized) {
+          initTelegramSdk();
+          tonbytTelegramSdkInitialized = true;
+        }
         if (!telegramShareStory.isAvailable()) {
           throw new Error("Telegram Story sharing is not supported in this Telegram version. Please update Telegram and reopen TONBYT.");
         }
