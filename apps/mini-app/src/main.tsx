@@ -357,7 +357,8 @@ function App() {
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
   const [tasks,setTasks]=useState<TaskItem[]>([]);
   const [challenges,setChallenges]=useState<Challenge[]>([]);
-  const [leaderboards,setLeaderboards]=useState<{community:Array<any>;challenges:Array<any>}>({community:[],challenges:[]});
+  const [leaderboards,setLeaderboards]=useState<{community:Array<any>;challenges:Array<any>;communityCurrent:any;challengeCurrent:any;communityTotal:number;challengeTotal:number}>({community:[],challenges:[],communityCurrent:null,challengeCurrent:null,communityTotal:0,challengeTotal:0});
+   const [leaderboardPages,setLeaderboardPages]=useState({community:1,challenges:1});
   const [challengeBusy,setChallengeBusy]=useState<string|null>(null);
   const [taskDrafts,setTaskDrafts]=useState<Record<string,string>>({});
   const [taskBusy,setTaskBusy]=useState<string|null>(null);
@@ -750,7 +751,7 @@ function App() {
             }
             try { const boxes=await request("/api/mystery-boxes"); setMysteryBoxes(boxes); const sealed=(boxes.purchases??[]).find((purchase:any)=>purchase.status==="sealed"); if(sealed){const tier=(boxes.catalogue?.tiers??[]).find((item:any)=>item.tier_key===sealed.tier_key); if(tier)setVaultPurchase({purchase:sealed,tier});} } catch { setMysteryBoxes(null); }
           }).catch(() => { setReferralData(null); setFoundersData(null); }),
-          Promise.all([request("/api/leaderboards/weekly-community"), request("/api/leaderboards/challenges")]).then(([community, challengeBoard]) => setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[]})).catch(() => setLeaderboards({community:[],challenges:[]})),
+          Promise.all([request("/api/leaderboards/weekly-community"), request("/api/leaderboards/challenges")]).then(([community, challengeBoard]) => { setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[],communityCurrent:community.currentUser??null,challengeCurrent:challengeBoard.currentUser??null,communityTotal:community.totalParticipants??0,challengeTotal:challengeBoard.totalParticipants??0}); setLeaderboardPages({community:1,challenges:1}); }).catch(() => setLeaderboards({community:[],challenges:[],communityCurrent:null,challengeCurrent:null,communityTotal:0,challengeTotal:0})),
           request("/api/core/summary").then(result => setCore(result.core ?? null)).catch(() => setCore(null)),
           request("/api/checkins/calendar").then(result => setCheckins(result.checkins ?? null)).catch(() => setCheckins(null)),
           request("/api/core/auto-claim/pricing").then(result => { setAutoClaimPricing(result.pricing ?? []); setAutoClaimActive(result.active ?? null); }).catch(() => { setAutoClaimPricing([]); setAutoClaimActive(null); }),
@@ -1585,14 +1586,34 @@ function App() {
               <p className="participation-disclaimer">{mysteryBoxes?.testMode?"Development testing mode is enabled. This does not constitute legal approval for a public launch.":"Chance-based rewards remain subject to the project’s legal and regulatory launch review."}</p>
             </div>}
           </section>
-                    <section className="participation-card" id="leaderboard-tab" aria-labelledby="leaderboard-title">
-            <div className="participation-card-heading"><div className="visual-section-heading"><TonbytIcon name="leaderboard" size={19}/><div><p className="eyebrow">COMMUNITY RANKINGS</p><h2 id="leaderboard-title">Rank</h2></div></div></div>
-            <h3>Weekly community engagement</h3>
-            {leaderboards.community.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.activityCount} verified activities</span></div>)}
-            {leaderboards.community.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="referrals" size={21}/><p className="participation-disclaimer">Ranks appear as verified activity is recorded.</p></div>}
-            <h3>Special challenge achievements</h3>
-            {leaderboards.challenges.slice(0,10).map((row:any)=><div className={"participation-detail leaderboard-row "+(row.rank<=3?"leaderboard-top-rank":"")} key={row.rank}><strong><span className="leaderboard-rank">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span>{row.displayName}</strong><span>{row.achievements} achievements</span></div>)}
-            {leaderboards.challenges.length===0&&<div className="leaderboard-empty-state"><TonbytIcon name="leaderboard" size={21}/><p className="participation-disclaimer">Challenge ranks appear as members complete campaigns.</p></div>}
+                    <section className="rank-page" id="leaderboard-tab" aria-labelledby="leaderboard-title">
+            <div className="rank-page-heading">
+              <div className="visual-section-heading"><TonbytIcon name="leaderboard" size={19}/><div><p className="eyebrow">TONBYT COMMUNITY</p><h2 id="leaderboard-title">Rank</h2></div></div>
+              <p>See how the community is moving. Your position is always shown below.</p>
+            </div>
+            <section className="rank-personal-panel" aria-label="Your ranking positions">
+              <div className="rank-personal-heading"><TonbytIcon name="profile" size={16}/><strong>Your position</strong><span>JUST FOR YOU</span></div>
+              <div className="rank-personal-grid">
+                <div><small>WEEKLY ACTIVITY</small><strong>{leaderboards.communityCurrent?.rank ? "#"+leaderboards.communityCurrent.rank : "—"}</strong><span>{leaderboards.communityCurrent ? leaderboards.communityCurrent.activityCount+" verified activities" : "No weekly rank yet"}</span></div>
+                <div><small>CHALLENGE ACHIEVEMENTS</small><strong>{leaderboards.challengeCurrent?.rank ? "#"+leaderboards.challengeCurrent.rank : "—"}</strong><span>{leaderboards.challengeCurrent ? leaderboards.challengeCurrent.achievements+" achievements" : "No challenge rank yet"}</span></div>
+              </div>
+            </section>
+            <section className="rank-board-panel" aria-labelledby="weekly-rank-title">
+              <div className="rank-board-heading"><div><span>LAST 7 DAYS</span><h3 id="weekly-rank-title">Weekly activity</h3></div><strong>{leaderboards.communityTotal.toLocaleString()} <small>members</small></strong></div>
+              <div className="rank-board-list">
+                {leaderboards.community.slice(0,leaderboardPages.community*10).map((row:any)=><div className={"rank-member-row "+(row.rank<=3?"is-podium rank-podium-"+row.rank:"")} key={row.rank}><span className="rank-member-position">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span><span className="rank-member-name">{row.displayName}</span><strong>{row.activityCount.toLocaleString()} <small>activities</small></strong></div>)}
+                {leaderboards.community.length===0&&<div className="rank-empty-state"><TonbytIcon name="leaderboard" size={20}/><span>Ranks appear as members complete verified activities.</span></div>}
+              </div>
+              {leaderboards.community.length>10&&<div className="rank-pagination"><span>Showing {Math.min(leaderboards.community.length,leaderboardPages.community*10)} of {Math.min(50,leaderboards.communityTotal)}</span>{leaderboardPages.community<5&&leaderboards.community.length>leaderboardPages.community*10&&<button type="button" onClick={()=>setLeaderboardPages(p=>({...p,community:Math.min(5,p.community+1)}))}>Show next 10 <ChevronRight size={15}/></button>}{leaderboardPages.community>=5&&<span className="rank-limit-note">Top 50 reached</span>}</div>}
+            </section>
+            <section className="rank-board-panel" aria-labelledby="challenge-rank-title">
+              <div className="rank-board-heading"><div><span>ALL-TIME</span><h3 id="challenge-rank-title">Challenge achievements</h3></div><strong>{leaderboards.challengeTotal.toLocaleString()} <small>members</small></strong></div>
+              <div className="rank-board-list">
+                {leaderboards.challenges.slice(0,leaderboardPages.challenges*10).map((row:any)=><div className={"rank-member-row "+(row.rank<=3?"is-podium rank-podium-"+row.rank:"")} key={row.rank}><span className="rank-member-position">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span><span className="rank-member-name">{row.displayName}</span><strong>{row.achievements.toLocaleString()} <small>achievements</small></strong></div>)}
+                {leaderboards.challenges.length===0&&<div className="rank-empty-state"><TonbytIcon name="leaderboard" size={20}/><span>Challenge ranks appear as members complete campaigns.</span></div>}
+              </div>
+              {leaderboards.challenges.length>10&&<div className="rank-pagination"><span>Showing {Math.min(leaderboards.challenges.length,leaderboardPages.challenges*10)} of {Math.min(50,leaderboards.challengeTotal)}</span>{leaderboardPages.challenges<5&&leaderboards.challenges.length>leaderboardPages.challenges*10&&<button type="button" onClick={()=>setLeaderboardPages(p=>({...p,challenges:Math.min(5,p.challenges+1)}))}>Show next 10 <ChevronRight size={15}/></button>}{leaderboardPages.challenges>=5&&<span className="rank-limit-note">Top 50 reached</span>}</div>}
+            </section>
           </section>
           {activeTab === "home" && homeSection === "core" && checkins && (
             <section className="participation-card checkin-card checkin-card--compact" id="checkin-tab" aria-labelledby="checkin-title">
