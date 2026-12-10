@@ -40,9 +40,9 @@ async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement>
   const handle = data.telegramUsername?.trim() ? "@" + data.telegramUsername.trim().replace(/^@/, "").slice(0, 30) : "TELEGRAM MEMBER";
   // Replace only the portrait placeholder in the approved artwork; retain its frame.
   if (avatar) {
-    ctx.save(); ctx.beginPath(); ctx.arc(222, 326, 70, 0, Math.PI * 2); ctx.clip();
-    const scale = Math.max(140 / avatar.naturalWidth, 140 / avatar.naturalHeight), sw = 140 / scale, sh = 140 / scale;
-    ctx.drawImage(avatar, (avatar.naturalWidth-sw)/2, (avatar.naturalHeight-sh)/2, sw, sh, 152, 256, 140, 140); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.arc(222, 326, 78, 0, Math.PI * 2); ctx.clip();
+    const scale = Math.max(156 / avatar.naturalWidth, 156 / avatar.naturalHeight), sw = 156 / scale, sh = 156 / scale;
+    ctx.drawImage(avatar, (avatar.naturalWidth-sw)/2, (avatar.naturalHeight-sh)/2, sw, sh, 144, 248, 156, 156); ctx.restore();
   }
   ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#F4FAFF";
   fit(ctx, name, 590, 58, 30); ctx.fillText(name, 394, 310);
@@ -64,7 +64,7 @@ async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement>
   ctx.shadowColor = "rgba(0,174,255,.62)";
   ctx.shadowBlur = 22;
   ctx.fillStyle = headlineGradient;
-  ctx.fillText(headline, 768, 635);
+  ctx.fillText(headline, 768, 590);
   ctx.restore();
   // Account Tenure and Telegram Activity remain untouched artwork: icon + label only.
   return canvas;
