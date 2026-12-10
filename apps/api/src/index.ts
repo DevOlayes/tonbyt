@@ -294,7 +294,7 @@ app.on(["GET","HEAD"],"/api/share/media/:token",async c=>{
  const media=await c.env.DB.prepare("SELECT hex(media_blob) AS media_hex,content_type FROM share_card_media WHERE token_hash=? AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first<{media_hex:string;content_type:string}>();
  if(!media)return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
  const mediaHex=media.media_hex,allowedType=media.content_type==="image/jpeg"||media.content_type==="video/mp4";
- if(typeof mediaHex!=="string"||mediaHex.length<12||mediaHex.length%2!==0||mediaHex.length>3_000_000||!allowedType||!/^[0-9a-f]+$/i.test(mediaHex))return new Response("Stored Story media is invalid.",{status:500,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"}});
+ if(typeof mediaHex!=="string"||mediaHex.length<6||mediaHex.length%2!==0||mediaHex.length>3_000_000||!allowedType||!/^[0-9a-f]+$/i.test(mediaHex))return new Response("Stored Story media is invalid.",{status:500,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"}});
  const mediaBytes=new Uint8Array(mediaHex.length/2);for(let i=0;i<mediaBytes.length;i++)mediaBytes[i]=Number.parseInt(mediaHex.slice(i*2,i*2+2),16);
  const isJpeg=media.content_type==="image/jpeg"&&mediaBytes[0]===0xff&&mediaBytes[1]===0xd8&&mediaBytes[2]===0xff,isMp4=media.content_type==="video/mp4"&&String.fromCharCode(...mediaBytes.slice(4,8))==="ftyp";
  if(!isJpeg&&!isMp4)return new Response("Stored Story media signature is invalid.",{status:500,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"}});

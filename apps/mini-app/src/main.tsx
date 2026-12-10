@@ -440,17 +440,29 @@ function App() {
   };
 
   const prepareTonbytStoryMedia = async (file: File) => {
-    const contentType=file.type==="video/mp4"?"video/mp4":"image/jpeg";
-    const mediaBase64=await tonbytShareCardBase64(file);
-    const prepared=await request("/api/share/story-media",{method:"POST",body:JSON.stringify({mediaBase64,contentType})});
-    if(!prepared.mediaUrl||!/^https:\/\//i.test(prepared.mediaUrl))throw new Error("Telegram Story media could not be prepared. Please try again.");
-    const mediaUrl=new URL(prepared.mediaUrl);if(mediaUrl.protocol!=="https:")throw new Error("Telegram Story media must use a secure HTTPS address.");
-    const mediaCheck=await fetch(mediaUrl.toString(),{method:"GET",cache:"no-store",redirect:"error",credentials:"omit"});
-    const returnedType=(mediaCheck.headers.get("content-type")??"").split(";")[0].trim().toLowerCase();
-    if(!mediaCheck.ok||returnedType!==contentType)throw new Error("TONBYT could not retrieve the public Story media (HTTP "+mediaCheck.status+", "+(returnedType||"unknown content type")+"). Please try preparing your card again.");
-    const verified=new Uint8Array(await mediaCheck.arrayBuffer()),validJpeg=contentType==="image/jpeg"&&verified.length>=3&&verified[0]===0xff&&verified[1]===0xd8&&verified[2]===0xff,validMp4=contentType==="video/mp4"&&verified.length>=12&&String.fromCharCode(...verified.slice(4,8))==="ftyp";
-    if(!verified.length||verified.length>1500000||(!validJpeg&&!validMp4))throw new Error("TONBYT retrieved the Story media, but its data was invalid or exceeded the 1.5 MB limit. Please try preparing your card again.");
-    return {mediaUrl:mediaUrl.toString(),contentType};
+    const imageBase64 = await tonbytShareCardBase64(file);
+    const prepared = await request("/api/share/story-media", {
+      method: "POST",
+      body: JSON.stringify({ imageBase64 }),
+    });
+    if (!prepared.mediaUrl || !/^https:\/\//i.test(prepared.mediaUrl)) {
+      throw new Error("Telegram Story media could not be prepared. Please try again.");
+    }
+    const mediaUrl = new URL(prepared.mediaUrl);
+    if (mediaUrl.protocol !== "https:") throw new Error("Telegram Story media must use a secure HTTPS address.");
+    // Fetch the same public resource Telegram will fetch. A HEAD request can
+    // omit Content-Length on edge/CDN responses even when the image is valid,
+    // so verify the actual JPEG bytes with an unauthenticated GET instead.
+    const mediaCheck = await fetch(mediaUrl.toString(), { method: "GET", cache: "no-store", redirect: "error", credentials: "omit" });
+    const contentType = (mediaCheck.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    if (!mediaCheck.ok || contentType !== "image/jpeg") {
+      throw new Error("TONBYT could not retrieve the public Story image (HTTP " + mediaCheck.status + ", " + (contentType || "unknown content type") + "). Please try preparing your card again.");
+    }
+    const verifiedImage = new Uint8Array(await mediaCheck.arrayBuffer());
+    if (verifiedImage.length < 3 || verifiedImage.length > 1_500_000 || verifiedImage[0] !== 0xff || verifiedImage[1] !== 0xd8 || verifiedImage[2] !== 0xff) {
+      throw new Error("TONBYT retrieved the Story image, but its JPEG data was invalid or exceeded the 1.5 MB limit. Please try preparing your card again.");
+    }
+    return { mediaUrl: mediaUrl.toString() };
   };
 
   const finishShareTask = async (platform: "telegram_story"|"telegram_chat"|"external") => {
@@ -1108,8 +1120,8 @@ function App() {
         return rounded + suffix + " percentile";
       };
       const identityCard = await createTonbytShareCard({
-        kind: "identity", displayName, telegramUsername: user.username ?? "", title: combinedIdentityTitle,
-        subtitle: "A snapshot of your Telegram seniority and activity.",
+        kind: "identity", displayName, title: combinedIdentityTitle,
+        subtitle: "Your personalised Telegram Seniority + Activity identity.",
         metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
         metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
         metricTwoLabel: "TELEGRAM ACTIVITY", metricTwoValue: activityTitle,
@@ -1118,8 +1130,8 @@ function App() {
       });
       const caption = "What’s your Telegram identity? Find out on TONBYT.";
       const storyCard = await createTonbytStoryCard({
-        kind:"identity", displayName, telegramUsername: user.username ?? "", title:combinedIdentityTitle,
-        subtitle:"A snapshot of your Telegram seniority and activity.",
+        kind:"identity", displayName, title:combinedIdentityTitle,
+        subtitle:"Your personalised Telegram Seniority + Activity identity.",
         metricOneLabel:"TELEGRAM SENIORITY", metricOneValue:seniorityTitle,
         metricOneDetail:cardType==="full"?percentileLabel(latestIdentity?.seniority_percentile):undefined,
         metricTwoLabel:"TELEGRAM ACTIVITY", metricTwoValue:activityTitle,
@@ -1242,8 +1254,8 @@ function App() {
           const link = await request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) });
           if (!link.share?.url || !link.linkId) continue;
           const cardData = {
-            kind: "identity" as const, displayName, telegramUsername: user.username ?? "", title: combinedIdentityTitle,
-            subtitle: "A snapshot of your Telegram seniority and activity.",
+            kind: "identity" as const, displayName, title: combinedIdentityTitle,
+            subtitle: "Your personalised Telegram Seniority + Activity identity.",
             metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
             metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
             metricTwoLabel: "TELEGRAM ACTIVITY", metricTwoValue: activityTitle,
