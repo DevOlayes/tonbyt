@@ -58,7 +58,7 @@ async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
   const isFounders = data.kind === "founders";
   const eyebrow = isFounders ? "FOUNDING WHITELIST" : "TELEGRAM IDENTITY DISCOVERY";
   const accent = isFounders ? "#63E6C2" : "#62B8FF";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  const svg = data.kind === "founders" ? ( () => { return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
     <defs>
       <linearGradient id="background" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102F49"/><stop offset=".48" stop-color="#101F32"/><stop offset="1" stop-color="#07121F"/></linearGradient>
       <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#61C6FF"/><stop offset=".55" stop-color="#328FEA"/><stop offset="1" stop-color="#42D6B4"/></linearGradient>
@@ -98,7 +98,26 @@ async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
       <rect x="78" y="552" width="220" height="5" rx="3" fill="url(#accent)"/>
       <text x="1120" y="563" text-anchor="end" fill="#9DBBD0" font-family="Arial,sans-serif" font-size="15">${footer}</text>
     </g>
-  </svg>`;
+  </svg>`; })() : ( () => {     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#37BFAF"/><stop offset=".48" stop-color="#087F78"/><stop offset="1" stop-color="#063E43"/></linearGradient>
+        <radialGradient id="light"><stop offset="0" stop-color="#D5FFF5" stop-opacity=".23"/><stop offset="1" stop-color="#D5FFF5" stop-opacity="0"/></radialGradient>
+        <linearGradient id="rule" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D5FFF5" stop-opacity=".65"/><stop offset="1" stop-color="#D5FFF5" stop-opacity="0"/></linearGradient>
+      </defs>
+      <rect width="1200" height="630" rx="36" fill="url(#bg)"/>
+      <circle cx="1030" cy="40" r="390" fill="url(#light)"/>
+      <circle cx="120" cy="640" r="260" fill="#042F35" opacity=".2"/>
+      <image x="72" y="54" width="68" height="68" preserveAspectRatio="xMidYMid meet" href="${logo}" xlink:href="${logo}"/>
+      <text x="158" y="100" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="36" font-weight="800" letter-spacing="2">TONBYT</text>
+      <text x="1128" y="94" text-anchor="end" fill="#E0FFF7" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="3">YOUR TELEGRAM IDENTITY</text>
+      <text x="78" y="214" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="5">DISCOVERED FOR ${name.toUpperCase()}</text>
+      <text x="72" y="365" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="82" font-weight="800" letter-spacing="-2" textLength="1045" lengthAdjust="spacingAndGlyphs">${title}</text>
+      <rect x="80" y="405" width="1040" height="2" rx="1" fill="url(#rule)"/>
+      <text x="80" y="466" fill="#F0FFFA" font-family="Arial,sans-serif" font-size="27" font-weight="600">${firstValue}  ·  ${secondValue}</text>
+      <text x="80" y="510" fill="#C1F3E8" font-family="Arial,sans-serif" font-size="20">${firstDetail || secondDetail || "A profile shaped by your Telegram journey."}</text>
+      <text x="80" y="574" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="2">DISCOVER YOURS ON TONBYT</text>
+      <text x="1120" y="574" text-anchor="end" fill="#C1F3E8" font-family="Arial,sans-serif" font-size="17">TONBYT · TELEGRAM IDENTITY</text>
+    </svg>`; })();
   const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const objectUrl = URL.createObjectURL(svgBlob);
   try {
@@ -156,35 +175,29 @@ async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
   const secondLabel=esc(data.metricTwoLabel,26), secondValue=esc(data.metricTwoValue,42);
   const firstDetail=esc(data.metricOneDetail??"",42), secondDetail=esc(data.metricTwoDetail??"",42);
   const footer=esc(data.footer,90);
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1920" viewBox="0 0 1080 1920">
-    <defs>
-      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102F49"/><stop offset=".52" stop-color="#101F32"/><stop offset="1" stop-color="#07121F"/></linearGradient>
-      <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#61C6FF"/><stop offset=".55" stop-color="#328FEA"/><stop offset="1" stop-color="#42D6B4"/></linearGradient>
-      <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#244B68"/><stop offset="1" stop-color="#142A40"/></linearGradient>
-      <radialGradient id="glow"><stop offset="0" stop-color="#37A9F4" stop-opacity=".42"/><stop offset="1" stop-color="#37A9F4" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="1080" height="1920" fill="url(#bg)"/>
-    <circle cx="920" cy="260" r="460" fill="url(#glow)"/><circle cx="120" cy="1650" r="360" fill="#19B99B" opacity=".1"/>
-    <rect x="34" y="34" width="1012" height="1852" rx="54" fill="none" stroke="url(#edge)" stroke-width="3" stroke-opacity=".8"/>
-    <image x="94" y="118" width="94" height="94" preserveAspectRatio="xMidYMid meet" href="${logo}" xlink:href="${logo}"/>
-    <text x="218" y="183" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="56" font-weight="800" letter-spacing="7">TONBYT</text>
-    <text x="96" y="420" fill="#6FCBFF" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="6">TELEGRAM IDENTITY DISCOVERY</text>
-    <text x="96" y="540" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="4">PERSONALISED FOR</text>
-    <text x="96" y="625" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="62" font-weight="800">${name}</text>
-    <text x="96" y="830" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="70" font-weight="800">${title}</text>
+  const svg = data.kind === "founders" ? `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102F49"/><stop offset="1" stop-color="#07121F"/></linearGradient><linearGradient id="edge"><stop stop-color="#61C6FF"/><stop offset="1" stop-color="#42D6B4"/></linearGradient></defs>
+    <rect width="1080" height="1920" fill="url(#bg)"/><rect x="34" y="34" width="1012" height="1852" rx="54" fill="none" stroke="url(#edge)" stroke-width="3"/>
+    <image x="94" y="118" width="94" height="94" preserveAspectRatio="xMidYMid meet" href="${logo}"/><text x="218" y="183" fill="#fff" font-family="Arial,sans-serif" font-size="56" font-weight="800">TONBYT</text>
+    <text x="96" y="420" fill="#6FCBFF" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="6">FOUNDING WHITELIST</text>
+    <text x="96" y="625" fill="#fff" font-family="Arial,sans-serif" font-size="62" font-weight="800">${name}</text><text x="96" y="830" fill="#fff" font-family="Arial,sans-serif" font-size="70" font-weight="800">${title}</text>
     <text x="100" y="900" fill="#BBD3E4" font-family="Arial,sans-serif" font-size="29">${subtitle}</text>
-    <rect x="96" y="1050" width="888" height="235" rx="34" fill="url(#tile)" stroke="#9DDCFF" stroke-opacity=".25" stroke-width="2"/>
-    <rect x="96" y="1320" width="888" height="235" rx="34" fill="url(#tile)" stroke="#9DDCFF" stroke-opacity=".25" stroke-width="2"/>
-    <rect x="96" y="1050" width="8" height="235" rx="4" fill="#62B8FF"/><rect x="96" y="1320" width="8" height="235" rx="4" fill="#42D6B4"/>
-    <text x="142" y="1120" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="3">${firstLabel}</text>
-    <text x="142" y="1200" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="45" font-weight="800">${firstValue}</text>
-    <text x="142" y="1245" fill="#8FB5CE" font-family="Arial,sans-serif" font-size="24">${firstDetail}</text>
-    <text x="142" y="1390" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="3">${secondLabel}</text>
-    <text x="142" y="1470" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="45" font-weight="800">${secondValue}</text>
-    <text x="142" y="1515" fill="#8FB5CE" font-family="Arial,sans-serif" font-size="24">${secondDetail}</text>
-    <rect x="96" y="1690" width="300" height="8" rx="4" fill="#62B8FF"/>
-    <text x="984" y="1780" text-anchor="end" fill="#9DBBD0" font-family="Arial,sans-serif" font-size="22">${footer}</text>
-    <text x="96" y="1815" fill="#7899B0" font-family="Arial,sans-serif" font-size="19">DISCOVER YOUR TELEGRAM IDENTITY WITH TONBYT</text>
+    <text x="96" y="1100" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="24">${firstLabel}</text><text x="96" y="1190" fill="#fff" font-family="Arial,sans-serif" font-size="48" font-weight="800">${firstValue}</text>
+    <text x="96" y="1350" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="24">${secondLabel}</text><text x="96" y="1440" fill="#fff" font-family="Arial,sans-serif" font-size="48" font-weight="800">${secondValue}</text>
+    <text x="96" y="1780" fill="#9DBBD0" font-family="Arial,sans-serif" font-size="22">${footer}</text>
+  </svg>` : `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#37BFAF"/><stop offset=".48" stop-color="#087F78"/><stop offset="1" stop-color="#063E43"/></linearGradient><radialGradient id="light"><stop stop-color="#D5FFF5" stop-opacity=".24"/><stop offset="1" stop-color="#D5FFF5" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1080" height="1920" fill="url(#bg)"/><circle cx="900" cy="260" r="520" fill="url(#light)"/><circle cx="80" cy="1700" r="340" fill="#042F35" opacity=".2"/>
+    <rect x="34" y="34" width="1012" height="1852" rx="54" fill="none" stroke="#D5FFF5" stroke-opacity=".48" stroke-width="3"/>
+    <image x="94" y="118" width="94" height="94" preserveAspectRatio="xMidYMid meet" href="${logo}"/><text x="218" y="183" fill="#fff" font-family="Arial,sans-serif" font-size="56" font-weight="800" letter-spacing="5">TONBYT</text>
+    <text x="96" y="500" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="6">YOUR TELEGRAM IDENTITY</text>
+    <text x="96" y="650" fill="#E8FFF9" font-family="Arial,sans-serif" font-size="30" font-weight="600">DISCOVERED FOR</text><text x="96" y="755" fill="#fff" font-family="Arial,sans-serif" font-size="64" font-weight="800">${name}</text>
+    <text x="82" y="1050" fill="#fff" font-family="Arial,sans-serif" font-size="78" font-weight="800" textLength="900" lengthAdjust="spacingAndGlyphs">${title}</text>
+    <rect x="96" y="1130" width="888" height="2" fill="#D5FFF5" opacity=".6"/>
+    <text x="96" y="1260" fill="#F0FFFA" font-family="Arial,sans-serif" font-size="34" font-weight="600">${firstValue}</text><text x="96" y="1330" fill="#F0FFFA" font-family="Arial,sans-serif" font-size="34" font-weight="600">${secondValue}</text>
+    <text x="96" y="1450" fill="#C1F3E8" font-family="Arial,sans-serif" font-size="25">${firstDetail || secondDetail || "A profile shaped by your Telegram journey."}</text>
+    <text x="96" y="1770" fill="#fff" font-family="Arial,sans-serif" font-size="26" font-weight="700" letter-spacing="3">DISCOVER YOURS ON TONBYT</text>
+    <text x="96" y="1820" fill="#C1F3E8" font-family="Arial,sans-serif" font-size="22">TONBYT · TELEGRAM IDENTITY</text>
   </svg>`;
   const objectUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
   try {
