@@ -565,24 +565,26 @@ app.post("/api/identity/shares",async c=>{
  return c.json({share:{id:share.id,cardType:share.card_type,createdAt:share.created_at,url:shareUrl},linkId:share.id},200,{"Cache-Control":"no-store"});
 });
 app.post("/api/tasks/share-complete",async c=>{
- const telegramId=await getTelegramId(c);
- if(!telegramId)return c.json({error:"Unauthorized"},401);
- const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
- if(!user)return c.json({error:"User not found"},404);
- const body=await c.req.json<{taskKey?:string;shareLinkId?:string;platform?:string}>().catch(()=>null);
- const taskKey=body?.taskKey;
- const shareLinkId=typeof body?.shareLinkId==="string"?body.shareLinkId:"";
- const platform=body?.platform;
- if((taskKey!=="first_identity_share"&&taskKey!=="first_referral_share")||!shareLinkId||!["telegram_story","telegram_chat","external"].includes(String(platform)))return c.json({error:"Invalid share completion details"},400);
- const sharePlatform=String(platform) as "telegram_story"|"telegram_chat"|"external";
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const body=await c.req.json<{taskKey?:string;shareLinkId?:string;platform?:string;method?:string}>().catch(()=>null);
+ const taskKey=body?.taskKey,shareLinkId=typeof body?.shareLinkId==="string"?body.shareLinkId:"",platform=body?.platform,method=body?.method;
+ const allowedMethods=taskKey==="first_identity_share"?["status","contacts","groups","external"]:taskKey==="first_referral_share"?["contacts","groups","external"]:[];
+ if((taskKey!=="first_identity_share"&&taskKey!=="first_referral_share")||!shareLinkId||!["telegram_story","telegram_chat","external"].includes(String(platform))||!allowedMethods.includes(String(method)))return c.json({error:"Invalid share completion details"},400);
  const link=taskKey==="first_identity_share"
   ?await c.env.DB.prepare("SELECT id FROM identity_share_links WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(shareLinkId,user.id).first<{id:string}>()
   :await c.env.DB.prepare("SELECT id FROM referral_share_links WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(shareLinkId,user.id).first<{id:string}>();
  if(!link)return c.json({error:"The share link is unavailable"},404);
+ const task=await c.env.DB.prepare("SELECT id FROM tasks WHERE task_key=? AND enabled=1 AND archived_at IS NULL AND verification_method='automatic'").bind(taskKey).first<{id:string}>();
+ if(!task)return c.json({error:"The share task is not available"},409);
+ await c.env.DB.prepare("INSERT OR IGNORE INTO task_share_progress(user_id,task_key,share_method,share_link_id) VALUES(?,?,?,?)").bind(user.id,taskKey,method,shareLinkId).run();
+ const required=taskKey==="first_identity_share"?4:3;
+ const progress=await c.env.DB.prepare("SELECT COUNT(*) AS completed,GROUP_CONCAT(share_method,',') AS methods FROM task_share_progress WHERE user_id=? AND task_key=?").bind(user.id,taskKey).first<{completed:number;methods:string|null}>();
+ const completed=Math.min(required,progress?.completed??0),methods=(progress?.methods??"").split(",").filter(Boolean);
+ if(completed<required)return c.json({completed:false,progress:{completed,required,method,methods},amounts:null,status:"started"});
  const completion=await completeAutomaticTask(c.env.DB,user.id,taskKey);
- if(!completion.ok)return c.json({error:"The share task is not available"},409);
- await c.env.DB.prepare("INSERT OR IGNORE INTO task_share_events(user_id,task_key,share_link_id,platform) VALUES(?,?,?,?)").bind(user.id,taskKey,shareLinkId,sharePlatform).run();
- return c.json({completed:true,amounts:completion.amounts??null,status:"reward_credited"});
+ if(!completion.ok){const already=await c.env.DB.prepare("SELECT status FROM task_submissions WHERE user_id=? AND task_id=? AND status='reward_credited' ORDER BY created_at DESC LIMIT 1").bind(user.id,task.id).first<{status:string}>();if(!already)return c.json({error:"The share task reward could not be completed"},409);}
+ return c.json({completed:true,progress:{completed:required,required,method,methods},amounts:completion.amounts??null,status:"reward_credited"});
 });
 app.delete("/api/identity/shares/:shareId",async c=>{
  const id=await getTelegramId(c);
