@@ -15,8 +15,8 @@ async function avatarImage(url?: string): Promise<HTMLImageElement | null> {
   try { const image = new Image(); image.crossOrigin = "anonymous"; image.referrerPolicy = "no-referrer"; image.src = url; await image.decode(); return image; }
   catch { return null; }
 }
-function fit(ctx: CanvasRenderingContext2D, value: string, width: number, size: number, min = 18) {
-  for (let n = size; n >= min; n -= 2) { ctx.font = `700 ${n}px Arial,sans-serif`; if (ctx.measureText(value).width <= width) break; }
+function fit(ctx: CanvasRenderingContext2D, value: string, width: number, size: number, min = 18, weight = 700) {
+  for (let n = size; n >= min; n -= 2) { ctx.font = `${weight} ${n}px Arial,sans-serif`; if (ctx.measureText(value).width <= width) break; }
 }
 async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement> {
   const [master, avatar] = await Promise.all([masterImage(), avatarImage(data.telegramPhotoUrl)]);
@@ -27,24 +27,31 @@ async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement>
   const handle = data.telegramUsername?.trim() ? "@" + data.telegramUsername.trim().replace(/^@/, "").slice(0, 30) : "TELEGRAM MEMBER";
   // Replace only the portrait placeholder in the approved artwork; retain its frame.
   if (avatar) {
-    ctx.save(); ctx.beginPath(); ctx.arc(216, 320, 68, 0, Math.PI * 2); ctx.clip();
-    const scale = Math.max(136 / avatar.naturalWidth, 136 / avatar.naturalHeight), sw = 136 / scale, sh = 136 / scale;
-    ctx.drawImage(avatar, (avatar.naturalWidth-sw)/2, (avatar.naturalHeight-sh)/2, sw, sh, 148, 252, 136, 136); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.arc(222, 326, 70, 0, Math.PI * 2); ctx.clip();
+    const scale = Math.max(140 / avatar.naturalWidth, 140 / avatar.naturalHeight), sw = 140 / scale, sh = 140 / scale;
+    ctx.drawImage(avatar, (avatar.naturalWidth-sw)/2, (avatar.naturalHeight-sh)/2, sw, sh, 152, 256, 140, 140); ctx.restore();
   }
   ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#F4FAFF";
   fit(ctx, name, 590, 58, 30); ctx.fillText(name, 394, 310);
   ctx.font = "600 36px Arial,sans-serif"; ctx.fillStyle = "#48BFFF"; ctx.fillText(handle, 394, 370);
   const title = (data.title.trim() || "Your Telegram Identity").slice(0, 42);
-  ctx.textAlign = "center"; ctx.fillStyle = "#F5FAFF"; fit(ctx, title, 1130, 76, 34); ctx.fillText(title, 768, 565);
-  ctx.textAlign = "left"; ctx.fillStyle = "#D7ECFF"; ctx.font = "700 23px Arial,sans-serif";
-  ctx.fillText(data.metricOneLabel.toUpperCase().slice(0, 24), 340, 748);
-  ctx.fillText(data.metricTwoLabel.toUpperCase().slice(0, 24), 1008, 748);
+  ctx.textAlign = "center";
+  fit(ctx, title, 1130, 82, 38, 900);
+  const titleGradient = ctx.createLinearGradient(210, 0, 1320, 0);
+  titleGradient.addColorStop(0, "#F7FBFF"); titleGradient.addColorStop(.52, "#DCEEFF"); titleGradient.addColorStop(1, "#42C9FF");
+  ctx.fillStyle = titleGradient; ctx.shadowColor = "rgba(25,154,255,.32)"; ctx.shadowBlur = 18;
+  ctx.fillText(title, 768, 635); ctx.shadowBlur = 0;
+  ctx.textAlign = "left";
+  const firstLabel = data.metricOneLabel.toUpperCase().slice(0, 24), secondLabel = data.metricTwoLabel.toUpperCase().slice(0, 24);
+  ctx.fillStyle = "#C8E8FF"; ctx.font = "700 25px Arial,sans-serif";
+  ctx.fillText(firstLabel, 505, 825); ctx.fillText(secondLabel, 1030, 825);
   ctx.fillStyle = "#FFFFFF";
   const first = data.metricOneValue.slice(0, 32), second = data.metricTwoValue.slice(0, 32);
-  fit(ctx, first, 360, 31, 19); ctx.fillText(first, 340, 790);
-  fit(ctx, second, 360, 31, 19); ctx.fillText(second, 1008, 790);
-  if (data.metricOneDetail) { ctx.font = "18px Arial,sans-serif"; ctx.fillStyle = "#8FCBF0"; ctx.fillText(data.metricOneDetail.slice(0, 34), 340, 813); }
-  if (data.metricTwoDetail) { ctx.font = "18px Arial,sans-serif"; ctx.fillStyle = "#8FCBF0"; ctx.fillText(data.metricTwoDetail.slice(0, 34), 1008, 813); }
+  fit(ctx, first, 345, 40, 23, 800); ctx.fillText(first, 505, 878);
+  fit(ctx, second, 345, 40, 23, 800); ctx.fillText(second, 1030, 878);
+  ctx.fillStyle = "#8FCBF0"; ctx.font = "18px Arial,sans-serif";
+  if (data.metricOneDetail) ctx.fillText(data.metricOneDetail.slice(0, 34), 505, 905);
+  if (data.metricTwoDetail) ctx.fillText(data.metricTwoDetail.slice(0, 34), 1030, 905);
   return canvas;
 }
 async function jpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {

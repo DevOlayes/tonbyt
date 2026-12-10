@@ -384,6 +384,36 @@ function constantTimeEqual(a:string,b:string):boolean{const x=new TextEncoder().
 async function getTelegramId(c:any):Promise<string|null>{const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");if(!m||!c.env.SESSION_SECRET)return null;const claims=await verifySessionTokenClaims(m[1],c.env.SESSION_SECRET);if(!claims)return null;const user=await c.env.DB.prepare("SELECT session_version FROM users WHERE telegram_id=?").bind(claims.sub).first() as {session_version:number}|null;return user&&(user.session_version??0)===claims.ver?claims.sub:null;}
 async function getAdmin(c:any):Promise<AdminClaims|null>{if(c.env.FEATURE_ADMIN==="false"||!c.env.SESSION_SECRET)return null;const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");if(!m)return null;const a=await verifyAdminSession(m[1],c.env.SESSION_SECRET);if(!a)return null;const row=await c.env.DB.prepare("SELECT is_active,role,email FROM admin_users WHERE id=?").bind(a.sub).first() as {is_active:number;role:AdminRole;email:string}|null;return row?.is_active===1?{...a,role:row.role,email:row.email}:null;}
 app.get("/api/me",async c=>{const id=await getTelegramId(c);if(!id)return c.json({error:"Unauthorized"},401);const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at FROM users WHERE telegram_id=?").bind(id).first<UserRow>();return user?c.json({user},200,{"Cache-Control":"no-store"}):c.json({error:"User not found"},404);});
+app.get("/api/me/avatar",async c=>{
+ const telegramId=await getTelegramId(c);
+ if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const token=c.env.TELEGRAM_BOT_TOKEN;
+ if(!token)return c.json({error:"Telegram photo service is unavailable"},503);
+ try{
+  const profileResponse=await fetch("https://api.telegram.org/bot"+token+"/getUserProfilePhotos?user_id="+encodeURIComponent(telegramId)+"&limit=1");
+  if(!profileResponse.ok)return c.json({error:"Unable to retrieve Telegram profile photo"},502);
+  const profile=await profileResponse.json() as {ok:boolean;result?:{photos?:Array<Array<{file_id:string;file_size?:number}>>}};
+  const sizes=profile.ok?profile.result?.photos?.[0]??[]:[];
+  if(!sizes.length)return c.json({error:"No Telegram profile photo is available"},404);
+  const photo=sizes.reduce((best,item)=>(item.file_size??0)>(best.file_size??0)?item:best);
+  const fileResponse=await fetch("https://api.telegram.org/bot"+token+"/getFile?file_id="+encodeURIComponent(photo.file_id));
+  if(!fileResponse.ok)return c.json({error:"Unable to locate Telegram profile photo"},502);
+  const fileResult=await fileResponse.json() as {ok:boolean;result?:{file_path?:string}};
+  const filePath=fileResult.ok?fileResult.result?.file_path:undefined;
+  if(!filePath||filePath.includes(".."))return c.json({error:"Telegram profile photo is unavailable"},404);
+  const imageResponse=await fetch("https://api.telegram.org/file/bot"+token+"/"+filePath);
+  if(!imageResponse.ok)return c.json({error:"Unable to download Telegram profile photo"},502);
+  const contentType=(imageResponse.headers.get("content-type")??"").split(";")[0].toLowerCase();
+  if(!["image/jpeg","image/png","image/webp"].includes(contentType))return c.json({error:"Telegram returned an unsupported profile image"},502);
+  const bytes=new Uint8Array(await imageResponse.arrayBuffer());
+  if(!bytes.length||bytes.length>1_500_000)return c.json({error:"Telegram profile image is too large"},413);
+  let binary="";
+  for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(bytes.length,offset+0x8000)));
+  return c.json({dataUrl:"data:"+contentType+";base64,"+btoa(binary)},200,{"Cache-Control":"private, max-age=300"});
+ }catch{
+  return c.json({error:"Unable to retrieve Telegram profile photo"},502);
+ }
+});
 app.post("/api/support/cases",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);

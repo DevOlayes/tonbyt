@@ -429,6 +429,15 @@ function App() {
     return data;
   }, []);
 
+  const loadTelegramPhotoDataUrl = useCallback(async (): Promise<string | undefined> => {
+    try {
+      const result = await request("/api/me/avatar");
+      return typeof result.dataUrl === "string" && result.dataUrl.startsWith("data:image/") ? result.dataUrl : undefined;
+    } catch {
+      return undefined;
+    }
+  }, [request]);
+
   const prepareTonbytShareCard = async (file: File, details: { caption: string; buttonText: string; url: string }) => {
     const imageBase64 = await tonbytShareCardBase64(file);
     const prepared = await request("/api/share/prepare", {
@@ -1119,8 +1128,9 @@ function App() {
         const suffix = rounded % 100 >= 11 && rounded % 100 <= 13 ? "th" : rounded % 10 === 1 ? "st" : rounded % 10 === 2 ? "nd" : rounded % 10 === 3 ? "rd" : "th";
         return rounded + suffix + " percentile";
       };
+      const telegramPhotoUrl = await loadTelegramPhotoDataUrl();
       const identityCard = await createTonbytShareCard({
-        kind: "identity", displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl: user?.photo_url ?? undefined, title: combinedIdentityTitle,
+        kind: "identity", displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl, title: combinedIdentityTitle,
         subtitle: "A snapshot of your Telegram seniority and activity.",
         metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
         metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
@@ -1130,7 +1140,7 @@ function App() {
       });
       const caption = "What’s your Telegram identity? Find out on TONBYT.";
       const storyCard = await createTonbytStoryCard({
-        kind: "identity", displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl: user?.photo_url ?? undefined, title:combinedIdentityTitle,
+        kind: "identity", displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl, title:combinedIdentityTitle,
         subtitle:"A snapshot of your Telegram seniority and activity.",
         metricOneLabel:"TELEGRAM SENIORITY", metricOneValue:seniorityTitle,
         metricOneDetail:cardType==="full"?percentileLabel(latestIdentity?.seniority_percentile):undefined,
@@ -1249,12 +1259,13 @@ function App() {
           const suffix = rounded % 100 >= 11 && rounded % 100 <= 13 ? "th" : rounded % 10 === 1 ? "st" : rounded % 10 === 2 ? "nd" : rounded % 10 === 3 ? "rd" : "th";
           return rounded + suffix + " percentile";
         };
+        const telegramPhotoUrl = await loadTelegramPhotoDataUrl();
         for (const cardType of ["full", "simplified"] as const) {
           if (cancelled) return;
           const link = await request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) });
           if (!link.share?.url || !link.linkId) continue;
           const cardData = {
-            kind: "identity" as const, displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl: user?.photo_url ?? undefined, title: combinedIdentityTitle,
+            kind: "identity" as const, displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl, title: combinedIdentityTitle,
             subtitle: "A snapshot of your Telegram seniority and activity.",
             metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
             metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
@@ -1277,7 +1288,7 @@ function App() {
     };
     void run();
     return () => { cancelled = true; };
-  }, [shareConsent, displayName, identityHistory, identity, request]);
+  }, [shareConsent, displayName, identityHistory, identity, request, loadTelegramPhotoDataUrl]);
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "T";
   const coreElapsedSeconds = core?.cycle ? Math.max(core.progressSeconds, Math.floor((clock - Date.parse(core.cycle.activated_at.replace(" ", "T") + "Z")) / 1000)) : 0;
   const coreProgressPercent = core?.cycle ? Math.min(100, coreElapsedSeconds / core.cycleDurationSeconds * 100) : 0;
