@@ -298,19 +298,37 @@ if (typeof window !== "undefined") {
 function App() {
   const wallet = useTonWallet();
   useEffect(() => {
+    const clearStoryLaunchTimeout = () => {
+      if (storyLaunchTimeoutRef.current !== null) {
+        window.clearTimeout(storyLaunchTimeoutRef.current);
+        storyLaunchTimeoutRef.current = null;
+      }
+    };
     const onVisibilityChange = () => {
       if (!storyLaunchPendingRef.current) return;
       if (document.visibilityState === "hidden") {
         storyWentBackgroundRef.current = true;
+        clearStoryLaunchTimeout();
       } else if (storyWentBackgroundRef.current) {
+        clearStoryLaunchTimeout();
         storyLaunchPendingRef.current = false;
         storyWentBackgroundRef.current = false;
         setStoryAwaitingConfirmation(true);
         setStoryNotification({ title: "Welcome back", message: "If you published your TONBYT Story in Telegram, you can now confirm your share." });
       }
     };
+    const onPageHide = () => {
+      if (!storyLaunchPendingRef.current) return;
+      storyWentBackgroundRef.current = true;
+      clearStoryLaunchTimeout();
+    };
     document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", onPageHide);
+      clearStoryLaunchTimeout();
+    };
   }, []);
   const [tonConnectUI] = useTonConnectUI();
   const [screen, setScreen] = useState<Screen>("loading");
@@ -337,6 +355,7 @@ function App() {
   const [storyNotification, setStoryNotification] = useState<{title:string;message:string}|null>(null);
   const storyLaunchPendingRef = useRef(false);
   const storyWentBackgroundRef = useRef(false);
+  const storyLaunchTimeoutRef = useRef<number | null>(null);
   const [externalAwaitingConfirmation, setExternalAwaitingConfirmation] = useState(false);
   const [externalSharePickerOpen, setExternalSharePickerOpen] = useState(false);
   const [sharePreview, setSharePreview] = useState<SharePreview | null>(null);
@@ -423,7 +442,17 @@ function App() {
     if (!prepared.mediaUrl || !/^https:\/\//i.test(prepared.mediaUrl)) {
       throw new Error("Telegram Story media could not be prepared. Please try again.");
     }
-    return { mediaUrl: prepared.mediaUrl as string };
+    const mediaUrl = new URL(prepared.mediaUrl);
+    if (mediaUrl.protocol !== "https:") throw new Error("Telegram Story media must use a secure HTTPS address.");
+    // Verify the exact public URL Telegram will fetch, without requiring a user
+    // session. A successful upload alone does not prove the media endpoint works.
+    const mediaCheck = await fetch(mediaUrl.toString(), { method: "HEAD", cache: "no-store", redirect: "error", credentials: "omit" });
+    const contentType = (mediaCheck.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    const contentLength = Number(mediaCheck.headers.get("content-length") ?? 0);
+    if (!mediaCheck.ok || contentType !== "image/jpeg" || !Number.isSafeInteger(contentLength) || contentLength < 4 || contentLength > 1_500_000) {
+      throw new Error("TONBYT could not verify the public Story image. Please try preparing your card again.");
+    }
+    return { mediaUrl: mediaUrl.toString() };
   };
 
   const finishShareTask = async (platform: "telegram_story"|"telegram_chat"|"external") => {
@@ -477,8 +506,22 @@ function App() {
         const storyCaption = (shareDialog.caption.slice(0, Math.max(0, 190 - referralUrl.length)) + "\n" + referralUrl).slice(0, 200);
         storyLaunchPendingRef.current = true;
         storyWentBackgroundRef.current = false;
+        if (storyLaunchTimeoutRef.current !== null) window.clearTimeout(storyLaunchTimeoutRef.current);
+        // This native bridge call must remain synchronous in the original tap
+        // handler. Do not await network work or UI state before invoking it.
         shareToStory.call(webApp, storyUrl, { text: storyCaption });
-        reportTonbytClientDiagnostic({ kind: "story_share_requested", message: JSON.stringify({ telegramVersion: webApp.version ?? "unknown", platform: webApp.platform ?? "unknown", mediaProtocol: new URL(storyUrl).protocol, mediaUrlPath: new URL(storyUrl).pathname, captionLength: storyCaption.length }) });
+        reportTonbytClientDiagnostic({ kind: "story_share_requested", message: JSON.stringify({ telegramVersion: webApp.version ?? "unknown", platform: webApp.platform ?? "unknown", methodAvailable: typeof shareToStory === "function", mediaProtocol: new URL(storyUrl).protocol, mediaEndpoint: "/api/share/media/[token]", captionLength: storyCaption.length }) });
+        // Telegram's method has no success callback. If the Mini App never
+        // leaves the foreground, report that the handoff was not observable;
+        // never treat the method call itself as a successful share.
+        storyLaunchTimeoutRef.current = window.setTimeout(() => {
+          storyLaunchTimeoutRef.current = null;
+          if (storyLaunchPendingRef.current && !storyWentBackgroundRef.current) {
+            storyLaunchPendingRef.current = false;
+            reportTonbytClientDiagnostic({ kind: "story_share_no_handoff", message: "Telegram did not background the Mini App after the native Story request." });
+            setStoryNotification({ title: "Telegram Story editor did not open", message: "TONBYT did not detect Telegram opening the Story editor. Please check that you are using the latest Telegram app, then try again." });
+          }
+        }, 10000);
       } else {
         const telegramShare = window.Telegram?.WebApp?.shareMessage;
         if (!telegramShare) throw new Error("Telegram's native chat sharing is not available in this Telegram version.");
@@ -493,6 +536,10 @@ function App() {
       if (destination === "story") {
         storyLaunchPendingRef.current = false;
         storyWentBackgroundRef.current = false;
+        if (storyLaunchTimeoutRef.current !== null) {
+          window.clearTimeout(storyLaunchTimeoutRef.current);
+          storyLaunchTimeoutRef.current = null;
+        }
         reportTonbytClientDiagnostic({ kind: "story_share_launch_error", message: cause instanceof Error ? cause.message : String(cause), stack: cause instanceof Error ? cause.stack : "" });
         setStoryNotification({ title: "Story sharing unavailable", message: cause instanceof Error ? cause.message : "Telegram could not open the Story editor. Please try again." });
       }
