@@ -450,13 +450,17 @@ function App() {
     }
     const mediaUrl = new URL(prepared.mediaUrl);
     if (mediaUrl.protocol !== "https:") throw new Error("Telegram Story media must use a secure HTTPS address.");
-    // Verify the exact public URL Telegram will fetch, without requiring a user
-    // session. A successful upload alone does not prove the media endpoint works.
-    const mediaCheck = await fetch(mediaUrl.toString(), { method: "HEAD", cache: "no-store", redirect: "error", credentials: "omit" });
+    // Fetch the same public resource Telegram will fetch. A HEAD request can
+    // omit Content-Length on edge/CDN responses even when the image is valid,
+    // so verify the actual JPEG bytes with an unauthenticated GET instead.
+    const mediaCheck = await fetch(mediaUrl.toString(), { method: "GET", cache: "no-store", redirect: "error", credentials: "omit" });
     const contentType = (mediaCheck.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-    const contentLength = Number(mediaCheck.headers.get("content-length") ?? 0);
-    if (!mediaCheck.ok || contentType !== "image/jpeg" || !Number.isSafeInteger(contentLength) || contentLength < 4 || contentLength > 1_500_000) {
-      throw new Error("TONBYT could not verify the public Story image. Please try preparing your card again.");
+    if (!mediaCheck.ok || contentType !== "image/jpeg") {
+      throw new Error("TONBYT could not retrieve the public Story image (HTTP " + mediaCheck.status + ", " + (contentType || "unknown content type") + "). Please try preparing your card again.");
+    }
+    const verifiedImage = new Uint8Array(await mediaCheck.arrayBuffer());
+    if (verifiedImage.length < 3 || verifiedImage.length > 1_500_000 || verifiedImage[0] !== 0xff || verifiedImage[1] !== 0xd8 || verifiedImage[2] !== 0xff) {
+      throw new Error("TONBYT retrieved the Story image, but its JPEG data was invalid or exceeded the 1.5 MB limit. Please try preparing your card again.");
     }
     return { mediaUrl: mediaUrl.toString() };
   };
