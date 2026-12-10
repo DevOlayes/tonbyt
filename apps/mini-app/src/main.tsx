@@ -1437,9 +1437,9 @@ function App() {
                 <div><strong>{((referralData?.stages?.qualified?.bytPoints ?? 0)+(referralData?.stages?.first_activation?.bytPoints ?? 0)+(referralData?.stages?.active_referral?.bytPoints ?? 0)).toLocaleString()}</strong><span>BYT POINTS</span></div>
               </div>
               <div className="friends-earnings-steps">
-                <div><b>01</b><span>Joins &amp; discovers their identity</span></div>
-                <div><b>02</b><span>Activates TONBYT Core</span></div>
-                <div><b>03</b><span>Returns and completes an activity within 7 days</span></div>
+                <div><b><TonbytIcon name="identity" size={16}/></b><span>Joins &amp; discovers their identity</span></div>
+                <div><b><TonbytIcon name="core" size={16}/></b><span>Activates TONBYT Core</span></div>
+                <div><b><TonbytIcon name="clock" size={16}/></b><span>Returns and completes an activity within 7 days</span></div>
               </div>
             </section>
 
