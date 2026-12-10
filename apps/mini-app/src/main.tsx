@@ -495,12 +495,13 @@ function App() {
     setTasks(taskList); setRewards(rewardSummary);
     if(result.progress){setShareTaskProgress({completed:result.progress.completed,required:result.progress.required,methods:Array.isArray(result.progress.methods)?result.progress.methods:[]});}
     if (result.amounts?.TONBYT || result.amounts?.BYT_POINTS) {
-      setCelebration({id:crypto.randomUUID(),title:"Share task completed",value:"+"+Number(result.amounts.TONBYT??0).toLocaleString()+" TONBYT",secondary:result.amounts.BYT_POINTS? "+"+Number(result.amounts.BYT_POINTS).toLocaleString()+" BYT Points":undefined,detail:"Your share has been recorded. Thank you for helping TONBYT grow."});
+      setCelebration({id:crypto.randomUUID(),title:"Share task completed",value:"+"+Number(result.amounts.TONBYT??0).toLocaleString()+" TONBYT",secondary:result.amounts.BYT_POINTS? "+"+Number(result.amounts.BYT_POINTS).toLocaleString()+" BYT Points":undefined,detail:"You completed every required sharing method. Your TONBYT reward has been credited."});
+      setShareDialog(null); setStoryAwaitingConfirmation(false); setExternalAwaitingConfirmation(false); setExternalSharePickerOpen(false);
     } else {
       const completed=Number(result.progress?.completed??0),required=Number(result.progress?.required??(shareDialog.taskKey==="first_identity_share"?4:3));
-      setStoryNotification({title:"Share recorded",message:`${completed} of ${required} sharing methods completed. ${required-completed} more ${required-completed===1?"share":"shares"} to go before you can claim your TONBYT reward.`});
+      setStoryNotification({title:"Share recorded",message:completed+" of "+required+" sharing methods completed. "+(required-completed)+" more "+(required-completed===1?"share":"shares")+" to go before you can claim your TONBYT reward."});
+      setStoryAwaitingConfirmation(false); setExternalAwaitingConfirmation(false); setExternalSharePickerOpen(false);
     }
-    setShareDialog(null); setStoryAwaitingConfirmation(false);
   };
 
   const chooseShareDestination = async (destination: "story"|"contacts"|"groups"|"external") => {
@@ -1461,6 +1462,7 @@ function App() {
                   <div className="task-middle-column">
                     <strong>{({first_identity_share:"Share your TONBYT identity with friends",first_referral_share:"Share your TONBYT referral with friends",add_tonbyt_to_telegram_name:"Add TONBYT to your name",social_telegram_group:"Join the TONBYT community",join_official_channel:"Join the TONBYT official channel",social_facebook:"Follow on Facebook",social_instagram:"Follow on Instagram",social_youtube:"Subscribe on YouTube",social_tiktok:"Follow on TikTok"} as Record<string,string>)[task.task_key]??task.title}</strong>
                     
+                    {["first_identity_share","first_referral_share"].includes(task.task_key)&&!completed&&<small className="task-inline-status is-current">{task.share_completed??0} of {task.share_required??(task.task_key==="first_identity_share"?4:3)} shares completed</small>}
                     {completed&&<small className="task-inline-status is-achieved">Completed</small>}
                     {waiting&&!completed&&<small className="task-inline-status is-current">{task.status==="approved"?"Ready to claim":"In progress"}</small>}
                     {task.status==="rejected"&&task.review_reason&&<small className="task-inline-status is-rejected">{task.review_reason}</small>}
