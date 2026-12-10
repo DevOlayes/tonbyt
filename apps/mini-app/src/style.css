@@ -6211,3 +6211,71 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .founders-closed-note{margin:0;padding:9px 11px;border:1px solid rgba(226,181,103,.16);border-radius:10px;background:rgba(145,105,42,.08);color:#C8B58F;font-size:10px;line-height:1.4;text-align:center}
 @media(max-width:370px){.founders-page-heading h2{font-size:18px}.founders-tier-row{padding:8px 7px;gap:6px}.founders-tier-row>span strong{font-size:9px}.founders-tier-row>.founders-tier-reward{font-size:9px}.founders-requirement{padding:7px}.founders-requirement>span{font-size:9px}}
 
+
+
+/* Founders whitelist journey — connected actions, live referral progress and a gold identity. */
+.app-shell[data-active-tab="founders"] .founders-page{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;margin:0;padding:0;background:transparent;border:0;box-shadow:none}
+.founders-masthead{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;padding:3px 1px 8px}
+.founders-masthead-mark{display:grid;place-items:center;width:40px;height:40px;border:1px solid rgba(230,189,104,.35);border-radius:12px;background:linear-gradient(145deg,rgba(230,189,104,.17),rgba(145,105,42,.07))}
+.founders-masthead-mark svg{width:29px;height:26px;filter:drop-shadow(0 2px 5px rgba(230,189,104,.18))}
+.founders-masthead-copy{display:grid;gap:3px;min-width:0}
+.founders-masthead-copy>p{margin:0;color:#E6BD68;font-size:8px;font-weight:950;letter-spacing:1.15px}
+.founders-masthead-copy h2{margin:0;color:#F8F4E8;font-size:22px;line-height:1.05;font-weight:950;letter-spacing:-.7px}
+.founders-masthead-copy>span{color:#9EB3C2;font-size:9px;line-height:1.35}
+.founders-page .founders-campaign-status{padding:5px 7px;border-radius:7px;font-size:7px;font-weight:950;letter-spacing:.45px;white-space:nowrap}
+.founders-journey-panel,.founders-checklist-panel,.founders-tiers-panel,.founders-review-panel{width:100%;box-sizing:border-box;padding:12px;border:1px solid rgba(140,180,204,.15);border-radius:13px;background:linear-gradient(145deg,rgba(32,48,64,.94),rgba(18,31,44,.97))}
+.founders-journey-panel{border-color:rgba(230,189,104,.27);background:radial-gradient(ellipse at 100% 0%,rgba(230,189,104,.13),transparent 54%),linear-gradient(145deg,rgba(35,47,57,.98),rgba(17,30,42,.99))}
+.founders-journey-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.founders-journey-top>div{display:grid;gap:4px}
+.founders-overline{color:#E6BD68;font-size:8px;font-weight:950;letter-spacing:1px}
+.founders-journey-top>div>strong{color:#F8F4E8;font-size:20px;line-height:1;font-weight:950;font-variant-numeric:tabular-nums}
+.founders-journey-top>div>strong small{color:#AFC1CF;font-size:9px;font-weight:700}
+.founders-tier-current{max-width:45%;padding:5px 7px;border:1px solid rgba(230,189,104,.25);border-radius:7px;color:#F0D79E;background:rgba(230,189,104,.08);font-size:8px;font-weight:850;text-align:right}
+.founders-progress-wrap{margin-top:12px}
+.founders-progress-track{height:8px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.1)}
+.founders-progress-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#B77D2F,#E6BD68,#FFF0B8);box-shadow:0 0 10px rgba(230,189,104,.24);transition:width .25s ease}
+.founders-progress-meta{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:#91A9BA;font-size:8px;line-height:1.35}
+.founders-progress-meta strong{color:#E8C98D;text-align:right}
+.founders-hero-benefit{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px;border:1px solid rgba(230,189,104,.13);border-radius:10px;background:rgba(5,17,29,.25)}
+.founders-hero-benefit .founders-feature-art{flex:0 0 76px;width:76px;max-height:66px;object-fit:contain}
+.founders-hero-benefit>div{display:grid;gap:4px;min-width:0}
+.founders-hero-benefit>div strong{color:#F0D79E;font-size:11px;font-weight:900}
+.founders-hero-benefit>div span{color:#AFC1CF;font-size:9px;line-height:1.4}
+.founders-invite-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:39px;margin-top:9px;font-size:10px}
+.founders-journey-panel .info-disclosure{margin-top:8px;padding-top:7px;border-top:1px solid rgba(106,170,216,.12)}
+.founders-journey-panel .info-disclosure summary{color:#D8C18D;font-size:9px;font-weight:800}
+.founders-journey-panel .info-disclosure p{color:#AFC1CF;font-size:9px;line-height:1.5}
+.founders-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:8px}
+.founders-section-heading>div{display:grid;gap:3px}
+.founders-section-heading>div>span{color:#E6BD68;font-size:8px;font-weight:950;letter-spacing:1px}
+.founders-section-heading h3{margin:0;color:#F2F7FC;font-size:14px;font-weight:900}
+.founders-section-heading>strong{color:#D9EAF7;font-size:9px;font-weight:900}
+.founders-action-list{display:grid;gap:6px}
+.founders-action-row{display:grid;grid-template-columns:31px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0;min-height:54px;padding:8px;border:1px solid rgba(106,170,216,.13);border-radius:10px;background:rgba(5,17,29,.27)}
+.founders-action-row.is-complete{border-color:rgba(32,164,100,.22);background:rgba(32,164,100,.045)}
+.founders-action-icon{display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(117,200,255,.17);border-radius:9px;color:#9DD8FF;background:rgba(50,152,240,.12)}
+.founders-action-row.is-complete .founders-action-icon{border-color:rgba(32,164,100,.2);color:#8CE0BD;background:rgba(32,164,100,.1)}
+.founders-action-copy{display:grid;gap:3px;min-width:0}
+.founders-action-copy strong{color:#EAF4FB;font-size:10px;line-height:1.25;font-weight:850}
+.founders-action-copy small{color:#91A9BA;font-size:8px;line-height:1.35}
+.founders-action-button{display:inline-flex;align-items:center;justify-content:center;min-width:53px;min-height:30px;padding:0 9px;border:1px solid rgba(117,200,255,.24);border-radius:8px;color:#A9D8FF;background:rgba(50,152,240,.13);font-family:inherit;font-size:9px;font-weight:900;text-decoration:none;white-space:nowrap}
+.founders-action-done{display:flex;align-items:center;gap:3px;color:#8CE0BD;font-size:8px;font-weight:900;white-space:nowrap}
+.founders-wallet-connect{max-width:116px;overflow:hidden}
+.founders-wallet-connect .ton-connect-button{max-width:116px}
+.founders-wallet-connect button{min-height:31px!important;height:31px!important;padding:0 9px!important;border-radius:8px!important;font-size:9px!important}
+.founders-tier-row{display:grid;grid-template-columns:29px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0;margin-top:6px;padding:9px;border:1px solid rgba(106,170,216,.12);border-radius:10px;background:rgba(5,17,29,.27)}
+.founders-tier-row.is-unlocked{border-color:rgba(230,189,104,.32);background:linear-gradient(100deg,rgba(230,189,104,.1),rgba(5,17,29,.25))}
+.founders-tier-crown{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;color:#E6BD68;background:rgba(230,189,104,.1)}
+.founders-tier-crown svg{width:18px;height:17px;filter:drop-shadow(0 1px 3px rgba(230,189,104,.2))}
+.founders-tier-copy{display:grid;gap:3px;min-width:0}
+.founders-tier-copy strong{color:#EAF4FB;font-size:10px;font-weight:850}
+.founders-tier-copy small{color:#91A9BA;font-size:8px}
+.founders-tier-reward{color:#F0D79E;font-size:10px;font-weight:950;text-align:right;white-space:nowrap}
+.founders-tier-reward small{display:block;margin-top:3px;color:#AFC1CF;font-size:8px;font-weight:700}
+.founders-review-panel{display:grid;gap:5px}
+.founders-review-panel>span{color:#E6BD68;font-size:8px;font-weight:950;letter-spacing:1px}
+.founders-review-panel>strong{color:#E8C98D;font-size:12px;font-weight:900;text-transform:capitalize}
+.founders-review-panel>p{margin:0;color:#AFC1CF;font-size:10px;line-height:1.45}
+.founders-review-button{width:100%;min-height:40px;font-size:10px}
+.founders-closed-note{margin:0;padding:9px 11px;border:1px solid rgba(226,181,103,.16);border-radius:10px;background:rgba(145,105,42,.08);color:#C8B58F;font-size:9px;line-height:1.4;text-align:center}
+@media(max-width:370px){.founders-masthead-copy h2{font-size:19px}.founders-masthead{grid-template-columns:36px minmax(0,1fr) auto;gap:7px}.founders-masthead-mark{width:35px;height:35px}.founders-action-row{grid-template-columns:28px minmax(0,1fr) auto;gap:6px;padding:7px}.founders-action-icon{width:27px;height:27px}.founders-action-copy strong{font-size:9px}.founders-action-button{min-width:47px;padding:0 7px;font-size:8px}.founders-tier-reward{font-size:9px}}
