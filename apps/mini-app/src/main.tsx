@@ -1429,19 +1429,25 @@ function App() {
               <div><span>Pending</span><strong>{referralData?.summary?.pending ?? 0}</strong></div>
             </div>
 
-            <div className="friends-section-heading"><div><span>INVITATION REWARDS</span><h3>Earn at every stage</h3></div></div>
-            <div className="friends-stage-list">
-              <div className="friends-stage-row"><span className="friends-stage-number">01</span><div className="friends-stage-copy"><strong>Joins &amp; discovers identity</strong></div><div className="friends-stage-reward"><strong>+{(referralData?.stages?.qualified?.tonbyt ?? 0).toLocaleString()}</strong><small>TONBYT</small><strong>+{(referralData?.stages?.qualified?.bytPoints ?? 0).toLocaleString()}</strong><small>BYT Points</small></div></div>
-              <div className="friends-stage-row"><span className="friends-stage-number">02</span><div className="friends-stage-copy"><strong>Activates TONBYT Core</strong></div><div className="friends-stage-reward"><strong>+{(referralData?.stages?.first_activation?.tonbyt ?? 0).toLocaleString()}</strong><small>TONBYT</small><strong>+{(referralData?.stages?.first_activation?.bytPoints ?? 0).toLocaleString()}</strong><small>BYT Points</small></div></div>
-              <div className="friends-stage-row"><span className="friends-stage-number">03</span><div className="friends-stage-copy"><strong>Stays active within 7 days</strong></div><div className="friends-stage-reward"><strong>+{(referralData?.stages?.active_referral?.tonbyt ?? 0).toLocaleString()}</strong><small>TONBYT</small><strong>+{(referralData?.stages?.active_referral?.bytPoints ?? 0).toLocaleString()}</strong><small>BYT Points</small></div></div>
-            </div>
-            <p className="friends-total-reward">Per fully qualified friend: <strong>{((referralData?.stages?.qualified?.tonbyt ?? 0)+(referralData?.stages?.first_activation?.tonbyt ?? 0)+(referralData?.stages?.active_referral?.tonbyt ?? 0)).toLocaleString()} TONBYT</strong> + <strong>{((referralData?.stages?.qualified?.bytPoints ?? 0)+(referralData?.stages?.first_activation?.bytPoints ?? 0)+(referralData?.stages?.active_referral?.bytPoints ?? 0)).toLocaleString()} BYT Points</strong>.</p>
+            <section className="friends-earnings-panel" aria-label="Referral earnings">
+              <div className="friends-earnings-heading"><span>INVITATION REWARDS</span><small>PER FULLY QUALIFIED FRIEND</small></div>
+              <div className="friends-earnings-total">
+                <div><strong>{((referralData?.stages?.qualified?.tonbyt ?? 0)+(referralData?.stages?.first_activation?.tonbyt ?? 0)+(referralData?.stages?.active_referral?.tonbyt ?? 0)).toLocaleString()}</strong><span>TONBYT</span></div>
+                <i>+</i>
+                <div><strong>{((referralData?.stages?.qualified?.bytPoints ?? 0)+(referralData?.stages?.first_activation?.bytPoints ?? 0)+(referralData?.stages?.active_referral?.bytPoints ?? 0)).toLocaleString()}</strong><span>BYT POINTS</span></div>
+              </div>
+              <div className="friends-earnings-steps">
+                <div><b>01</b><span>Joins &amp; discovers their identity</span></div>
+                <div><b>02</b><span>Activates TONBYT Core</span></div>
+                <div><b>03</b><span>Returns and completes an activity within 7 days</span></div>
+              </div>
+            </section>
 
             <section className="friends-commission-panel" aria-label="Ongoing referral commission">
-              <div><span className="friends-panel-icon"><TonbytIcon name="core" size={17}/></span><div><strong>Earn 8% from friends’ Core rewards</strong></div></div>
-              <strong className="friends-commission-rate">{((referralData?.commissionRate ?? 0.08)*100).toLocaleString()}%</strong>
-              <p>On eligible TONBYT Core rewards collected by your direct referrals.</p>
-              <div className="friends-commission-earned"><span>Total Core commission earned</span><strong>{(referralData?.summary?.commissionTonbyt ?? 0).toLocaleString()} TONBYT</strong></div>
+              <div className="friends-commission-topline"><span className="friends-panel-icon"><TonbytIcon name="core" size={17}/></span><span>KEEP YOUR COMMUNITY ACTIVE</span></div>
+              <div className="friends-commission-hero"><strong>{((referralData?.commissionRate ?? 0.08)*100).toLocaleString()}%</strong><span>ONGOING CORE COMMISSION</span></div>
+              <p>Earn 8% of eligible TONBYT Core rewards collected by each direct friend you invite.</p>
+              <div className="friends-commission-earned"><span>Your total Core commission</span><strong>{(referralData?.summary?.commissionTonbyt ?? 0).toLocaleString()} TONBYT</strong></div>
             </section>
 
             <details className="friends-disclosure">
