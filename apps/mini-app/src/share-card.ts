@@ -46,7 +46,7 @@ export function preloadTonbytShareAssets(): Promise<string> {
 
 async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
   const [logo] = await Promise.all([loadBrandLogo()]);
-  const name = escapeXml(data.displayName.trim().slice(0, 32) || "TONBYT Member");
+  const name = escapeXml((data.telegramName?.trim() || data.displayName.trim()).slice(0, 32) || "TONBYT Member");
   const rawUsername = data.telegramUsername?.trim().replace(/^@/, "").slice(0, 32) || "";
   const ownerHandle = escapeXml(rawUsername ? "@" + rawUsername : "TELEGRAM MEMBER");
   const title = escapeXml(data.title.slice(0, 48));
@@ -162,7 +162,7 @@ async function renderAnimatedStory(svg:string):Promise<File|null>{
 async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
   const [logo] = await Promise.all([loadBrandLogo()]);
   const esc = (value: string, max: number) => escapeXml(value.slice(0,max));
-  const name=esc(data.displayName.trim()||"TONBYT Member",32);
+  const name=esc((data.telegramName?.trim()||data.displayName.trim())||"TONBYT Member",32);
   const rawUsername=data.telegramUsername?.trim().replace(/^@/,"").slice(0,32)||"";
   const ownerHandle=escapeXml(rawUsername?"@"+rawUsername:"TELEGRAM MEMBER");
   const title=esc(data.title,42);
