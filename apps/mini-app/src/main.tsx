@@ -1471,7 +1471,7 @@ function App() {
           <section className="founders-page" id="founders-tab" aria-labelledby="founders-title">
             <header className="founders-masthead">
               <div className="founders-masthead-mark" aria-hidden="true"><svg viewBox="0 0 48 42"><path d="M5 9.5 14.5 18 23.8 4l9.7 14L43 9.5l-4.2 24H9.2L5 9.5Z" fill="url(#foundersGold)" stroke="#F5D98E" strokeWidth="1.8" strokeLinejoin="round"/><path d="M10 37h28" stroke="#F5D98E" strokeWidth="2.4" strokeLinecap="round"/><defs><linearGradient id="foundersGold" x1="7" y1="4" x2="42" y2="35" gradientUnits="userSpaceOnUse"><stop stopColor="#FFF0B8"/><stop offset=".48" stopColor="#E6BD68"/><stop offset="1" stopColor="#A9772E"/></linearGradient></defs></svg></div>
-              <div className="founders-masthead-copy"><p>THE TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">Founder Whitelist Pass</h2><span>Complete the milestones. Earn your place in TONBYT history.</span></div>
+              <div className="founders-masthead-copy"><p>THE TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">TONBYT Founder Whitelist Pass</h2><span>Complete the milestones. Earn your place in TONBYT history.</span></div>
               <span className={"participation-status founders-campaign-status "+(foundersData?.campaign?.open?"is-open":"is-closed")}>{foundersData?.campaign?.open?"OPEN":"CLOSED"}</span>
             </header>
             <section className="founders-journey-panel">
