@@ -52,6 +52,7 @@ function createDatabase() {
           return { meta: { changes: 1 } };
         },
         async first() {
+          if (sql.includes("SELECT hex(media_blob) AS media_hex")) return {media_hex:"FFD8FFE000",content_type:"image/jpeg"};
           if (sql.includes("SELECT id FROM admin_users WHERE email=?")) return null;
           if (sql.includes("SELECT id FROM users WHERE telegram_id=?")) return {id:values[0]==="654321"?"user-2":"user-1"};
           if (sql.includes("SELECT is_active,role,email FROM admin_users")) return { ...admin };
@@ -274,4 +275,12 @@ describe("authenticated profile endpoints", () => {
     }), env as never);
     expect(response.status).toBe(400);
   });
+  it("serves Story media from the stable D1 hex representation as JPEG bytes", async () => {
+    const token = "a".repeat(64);
+    const response = await app.fetch(new Request(`https://tonbyt.test/api/share/media/${token}`), env as never);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("image/jpeg");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([0xff,0xd8,0xff,0xe0,0x00]));
+  });
+
 });
