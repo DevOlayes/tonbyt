@@ -10,6 +10,7 @@ export type TonbytShareCardData = {
   metricOneDetail?: string;
   metricTwoDetail?: string;
   footer: string;
+  referralUrl?: string;
 };
 
 const escapeXml = (value: string) => value.replace(/[&<>"']/g, char => ({
@@ -174,6 +175,7 @@ async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
   const secondLabel=esc(data.metricTwoLabel,26), secondValue=esc(data.metricTwoValue,42);
   const firstDetail=esc(data.metricOneDetail??"",42), secondDetail=esc(data.metricTwoDetail??"",42);
   const footer=esc(data.footer,90);
+  const referralUrl=esc(data.referralUrl??"",100);
   const svg = data.kind === "founders" ? `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
     <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102F49"/><stop offset="1" stop-color="#07121F"/></linearGradient><linearGradient id="edge"><stop stop-color="#61C6FF"/><stop offset="1" stop-color="#42D6B4"/></linearGradient></defs>
     <rect width="1080" height="1920" fill="url(#bg)"/><rect x="34" y="34" width="1012" height="1852" rx="54" fill="none" stroke="url(#edge)" stroke-width="3"/>
@@ -183,7 +185,7 @@ async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
     <text x="100" y="900" fill="#BBD3E4" font-family="Arial,sans-serif" font-size="29">${subtitle}</text>
     <text x="96" y="1100" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="24">${firstLabel}</text><text x="96" y="1190" fill="#fff" font-family="Arial,sans-serif" font-size="48" font-weight="800">${firstValue}</text>
     <text x="96" y="1350" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="24">${secondLabel}</text><text x="96" y="1440" fill="#fff" font-family="Arial,sans-serif" font-size="48" font-weight="800">${secondValue}</text>
-    <text x="96" y="1780" fill="#9DBBD0" font-family="Arial,sans-serif" font-size="22">${footer}</text>
+    <text x="96" y="1680" fill="#9DBBD0" font-family="Arial,sans-serif" font-size="22">${footer}</text><text x="96" y="1760" fill="#D5F3FF" font-family="Arial,sans-serif" font-size="21" font-weight="700">YOUR TONBYT INVITATION</text><text x="96" y="1810" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="20">${referralUrl}</text>
   </svg>` : `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
     <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#37BFAF"/><stop offset=".48" stop-color="#087F78"/><stop offset="1" stop-color="#063E43"/></linearGradient><radialGradient id="light"><stop stop-color="#D5FFF5" stop-opacity=".24"/><stop offset="1" stop-color="#D5FFF5" stop-opacity="0"/></radialGradient></defs>
     <rect width="1080" height="1920" fill="url(#bg)"/><circle cx="900" cy="260" r="520" fill="url(#light)"/><circle cx="80" cy="1700" r="340" fill="#042F35" opacity=".2"/>
@@ -195,7 +197,7 @@ async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
     <text x="96" y="915" fill="#F0FFFA" font-family="Arial,sans-serif" font-size="38" font-weight="600">${firstValue}</text>
     <text x="96" y="1050" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="23" font-weight="700">${secondLabel}</text>
     <text x="96" y="1115" fill="#F0FFFA" font-family="Arial,sans-serif" font-size="38" font-weight="600">${secondValue}</text>
-    <text x="96" y="1510" fill="#fff" font-family="Arial,sans-serif" font-size="55" font-weight="800" textLength="888" lengthAdjust="spacingAndGlyphs">What's your Telegram identity?</text>
+    <text x="96" y="1450" fill="#fff" font-family="Arial,sans-serif" font-size="55" font-weight="800" textLength="888" lengthAdjust="spacingAndGlyphs">What's your Telegram identity?</text><text x="96" y="1640" fill="#D4FFF5" font-family="Arial,sans-serif" font-size="22" font-weight="700">YOUR TONBYT INVITATION</text><text x="96" y="1700" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="19">${referralUrl}</text>
   </svg>`;
   const objectUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
   try {
