@@ -5989,3 +5989,50 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 #referrals-tab .friends-ranking-disclosure{margin-top:1px}
 @media(max-width:370px){#referrals-tab .friends-stage-row{grid-template-columns:22px minmax(0,1fr) 72px;gap:6px;padding:8px}#referrals-tab .friends-stage-copy strong{font-size:9px}#referrals-tab .friends-overview{gap:4px}#referrals-tab .friends-overview>div{padding:8px 4px}}
 @media(prefers-reduced-motion:reduce){#referrals-tab .friends-milestone-progress span{transition:none}}
+
+
+/* Friends hierarchy refinement — remove the enclosing shell and foreground the milestone. */
+.app-shell[data-active-tab="referrals"] #referrals-tab.friends-page{
+  display:flex;flex-direction:column;gap:0;width:100%;padding:16px 15px 22px;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;overflow:visible;
+}
+.app-shell[data-active-tab="referrals"] #referrals-tab.friends-page::before,
+.app-shell[data-active-tab="referrals"] #referrals-tab.friends-page::after{display:none!important;content:none!important}
+#referrals-tab .friends-intro{margin:2px 0 12px}
+#referrals-tab .friends-next-milestone{
+  order:0;margin:0 0 14px;padding:15px 14px 13px;
+  border:1px solid rgba(117,200,255,.34);
+  border-radius:15px;
+  background:radial-gradient(ellipse at 100% 0%,rgba(50,152,240,.2),transparent 54%),linear-gradient(145deg,rgba(31,57,77,.96),rgba(14,30,44,.98));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 22px rgba(0,0,0,.12);
+}
+#referrals-tab .friends-milestone-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#referrals-tab .friends-milestone-top>div{display:grid;gap:5px;min-width:0}
+#referrals-tab .friends-milestone-top>div>span{color:#75C8FF;font-size:8px;font-weight:950;letter-spacing:1.2px}
+#referrals-tab .friends-milestone-top>div>strong{color:#F5FAFF;font-size:15px;font-weight:900;letter-spacing:-.25px}
+#referrals-tab .friends-milestone-top>b{flex:0 0 auto;color:#F0D79E;font-size:15px;font-weight:950;text-align:right}
+#referrals-tab .friends-milestone-progress{height:8px;background:rgba(255,255,255,.12)}
+#referrals-tab .friends-milestone-progress span{background:linear-gradient(90deg,#3298F0,#6DD8B0);box-shadow:0 0 10px rgba(80,190,220,.24)}
+#referrals-tab .friends-next-milestone>small{margin-top:8px;color:#B7CADA;font-size:9px;font-weight:700}
+#referrals-tab .friends-invite-panel,
+#referrals-tab .friends-commission-panel{
+  width:100%;margin:0 0 13px;border-radius:14px;
+}
+#referrals-tab .friends-invite-panel{padding:13px}
+#referrals-tab .friends-panel-heading{margin-bottom:9px}
+#referrals-tab .friends-panel-heading strong{font-size:13px}
+#referrals-tab .friends-overview{width:100%;margin:0 0 18px}
+#referrals-tab .friends-section-heading{margin:0 0 9px}
+#referrals-tab .friends-stage-list{width:100%;margin-bottom:2px}
+#referrals-tab .friends-stage-row{width:100%;grid-template-columns:24px minmax(0,1fr) 82px}
+#referrals-tab .friends-stage-copy small{display:none}
+#referrals-tab .friends-total-reward{margin:8px 1px 16px}
+#referrals-tab .friends-commission-panel{padding:13px}
+#referrals-tab .friends-commission-panel>p{max-width:100%;padding-right:58px}
+#referrals-tab .friends-disclosure,
+#referrals-tab .friends-list-section{width:100%}
+@media(max-width:370px){
+  #referrals-tab .friends-milestone-top>div>strong{font-size:13px}
+  #referrals-tab .friends-milestone-top>b{font-size:13px}
+}
