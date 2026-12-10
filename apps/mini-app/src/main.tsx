@@ -304,17 +304,21 @@ function App() {
         storyLaunchTimeoutRef.current = null;
       }
     };
+    const markStoryReturned = () => {
+      if (!storyLaunchPendingRef.current || !storyWentBackgroundRef.current) return;
+      clearStoryLaunchTimeout();
+      storyLaunchPendingRef.current = false;
+      storyWentBackgroundRef.current = false;
+      setStoryAwaitingConfirmation(true);
+      setStoryNotification({ title: "Welcome back", message: "If you published your TONBYT Story in Telegram, you can now confirm your share." });
+    };
     const onVisibilityChange = () => {
       if (!storyLaunchPendingRef.current) return;
       if (document.visibilityState === "hidden") {
         storyWentBackgroundRef.current = true;
         clearStoryLaunchTimeout();
-      } else if (storyWentBackgroundRef.current) {
-        clearStoryLaunchTimeout();
-        storyLaunchPendingRef.current = false;
-        storyWentBackgroundRef.current = false;
-        setStoryAwaitingConfirmation(true);
-        setStoryNotification({ title: "Welcome back", message: "If you published your TONBYT Story in Telegram, you can now confirm your share." });
+      } else {
+        markStoryReturned();
       }
     };
     const onPageHide = () => {
@@ -324,9 +328,11 @@ function App() {
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", markStoryReturned);
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", markStoryReturned);
       clearStoryLaunchTimeout();
     };
   }, []);
@@ -519,7 +525,7 @@ function App() {
           if (storyLaunchPendingRef.current && !storyWentBackgroundRef.current) {
             storyLaunchPendingRef.current = false;
             reportTonbytClientDiagnostic({ kind: "story_share_no_handoff", message: "Telegram did not background the Mini App after the native Story request." });
-            setStoryNotification({ title: "Telegram Story editor did not open", message: "TONBYT did not detect Telegram opening the Story editor. Please check that you are using the latest Telegram app, then try again." });
+            setStoryNotification({ title: "Story editor launch not confirmed", message: "TONBYT did not detect Telegram opening the Story editor, so no share has been recorded. Check that you are using the latest Telegram app, then try again." });
           }
         }, 10000);
       } else {
