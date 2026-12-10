@@ -5897,11 +5897,12 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 @media(max-width:380px) { .tonbyt-social-picker-modal { padding:17px; } .tonbyt-social-picker-grid>button { min-height:102px; } }
 
 
-/* Share preparation: keep every destination visible beneath the familiar TONBYT logo loader. */
-.tonbyt-share-options-wrap{position:relative}
+/* Share preparation: centre the familiar TONBYT loader over the entire share popup. */
+.tonbyt-share-modal{position:relative}
+.tonbyt-share-options-wrap{position:static}
 .tonbyt-share-options{transition:opacity .18s ease}
 .tonbyt-share-options[aria-busy="true"]>button{cursor:wait}
-.tonbyt-share-loading{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:100%;padding:18px 12px;border-radius:17px;background:rgba(7,19,31,.70);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:auto}
+.tonbyt-share-loading{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 12px;border-radius:inherit;background:rgba(7,19,31,.76);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);pointer-events:auto}
 .tonbyt-share-loading img{display:block;width:76px;height:76px;object-fit:contain;animation:tonbyt-logo-breathe 1.65s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(50,152,240,.24))}
 .tonbyt-share-loading strong{color:#DCEEFF;font-size:11px;font-weight:800;letter-spacing:.08em;text-align:center}
 @media(prefers-reduced-motion:reduce){.tonbyt-share-loading img{animation:none}}
