@@ -12,8 +12,21 @@ async function masterImage(): Promise<HTMLImageElement> {
 }
 async function avatarImage(url?: string): Promise<HTMLImageElement | null> {
   if (!url) return null;
-  try { const image = new Image(); image.crossOrigin = "anonymous"; image.referrerPolicy = "no-referrer"; image.src = url; await image.decode(); return image; }
-  catch { return null; }
+  try {
+    const image = new Image();
+    // The authenticated avatar endpoint returns a data URL. Setting crossOrigin
+    // on data: URLs can make otherwise valid Telegram profile images fail to decode.
+    if (/^https?:\\/\\//i.test(url)) {
+      image.crossOrigin = "anonymous";
+      image.referrerPolicy = "no-referrer";
+    }
+    image.decoding = "async";
+    image.src = url;
+    await image.decode();
+    return image;
+  } catch {
+    return null;
+  }
 }
 function fit(ctx: CanvasRenderingContext2D, value: string, width: number, size: number, min = 18, weight = 700) {
   for (let n = size; n >= min; n -= 2) { ctx.font = `${weight} ${n}px Arial,sans-serif`; if (ctx.measureText(value).width <= width) break; }
@@ -34,23 +47,9 @@ async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement>
   ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#F4FAFF";
   fit(ctx, name, 590, 58, 30); ctx.fillText(name, 394, 310);
   ctx.font = "600 36px Arial,sans-serif"; ctx.fillStyle = "#48BFFF"; ctx.fillText(handle, 394, 370);
-  const title = (data.title.trim() || "Your Telegram Identity").slice(0, 42);
-  ctx.textAlign = "center";
-  fit(ctx, title, 1130, 82, 38, 900);
-  const titleGradient = ctx.createLinearGradient(210, 0, 1320, 0);
-  titleGradient.addColorStop(0, "#F7FBFF"); titleGradient.addColorStop(.52, "#DCEEFF"); titleGradient.addColorStop(1, "#42C9FF");
-  ctx.fillStyle = titleGradient; ctx.shadowColor = "rgba(25,154,255,.32)"; ctx.shadowBlur = 18;
-  ctx.fillText(title, 768, 635); ctx.shadowBlur = 0;
-  ctx.textAlign = "left";
-  // The approved master artwork already contains the metric labels. Keep them untouched;
-  // only render the personalised values beneath those fixed labels.
-  ctx.fillStyle = "#FFFFFF";
-  const first = data.metricOneValue.slice(0, 32), second = data.metricTwoValue.slice(0, 32);
-  fit(ctx, first, 345, 40, 23, 800); ctx.fillText(first, 505, 878);
-  fit(ctx, second, 345, 40, 23, 800); ctx.fillText(second, 1030, 878);
-  ctx.fillStyle = "#8FCBF0"; ctx.font = "18px Arial,sans-serif";
-  if (data.metricOneDetail) ctx.fillText(data.metricOneDetail.slice(0, 34), 505, 905);
-  if (data.metricTwoDetail) ctx.fillText(data.metricTwoDetail.slice(0, 34), 1030, 905);
+  // The approved master artwork already contains the exact identity headline,
+  // typography, gradient, metric labels, icons and decorative treatment.
+  // Do not paint a second title or metric values over those fixed elements.
   return canvas;
 }
 async function jpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
