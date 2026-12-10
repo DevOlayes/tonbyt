@@ -1410,7 +1410,11 @@ function App() {
             </div>
             <p className="friends-intro">Invite friends. Earn more together.</p>
 
-}
+            {referralData?.nextMilestone&&<section className="friends-next-milestone" aria-label="Next referral milestone">
+              <div className="friends-milestone-top"><div><span>NEXT MILESTONE</span><strong>{referralData.nextMilestone.count.toLocaleString()} qualified friends</strong></div><b>{referralData.nextMilestone.tonbyt.toLocaleString()} TONBYT</b></div>
+              <div className="friends-milestone-progress"><span style={{width:Math.min(100,((referralData?.summary?.qualified??0)/referralData.nextMilestone.count)*100)+"%"}}/></div>
+              <small>{referralData?.summary?.qualified??0} of {referralData.nextMilestone.count.toLocaleString()} friends · +{referralData.nextMilestone.bytPoints.toLocaleString()} BYT Points</small>
+            </section>}
 
             <section className="friends-invite-panel" aria-label="Invite friends">
               <div className="friends-panel-heading"><span className="friends-panel-icon"><TonbytIcon name="share" size={17}/></span><div><strong>Bring friends to TONBYT</strong></div></div>
@@ -1439,12 +1443,6 @@ function App() {
               <p>On eligible TONBYT Core rewards collected by your direct referrals.</p>
               <div className="friends-commission-earned"><span>Total Core commission earned</span><strong>{(referralData?.summary?.commissionTonbyt ?? 0).toLocaleString()} TONBYT</strong></div>
             </section>
-
-            {referralData?.nextMilestone&&<section className="friends-next-milestone" aria-label="Next referral milestone">
-              <div><span>NEXT MILESTONE</span><strong>{referralData.nextMilestone.count.toLocaleString()} qualified friends</strong></div>
-              <div className="friends-milestone-progress"><span style={{width:Math.min(100,((referralData?.summary?.qualified??0)/referralData.nextMilestone.count)*100)+"%"}}/></div>
-              <small>{referralData?.summary?.qualified??0} / {referralData.nextMilestone.count.toLocaleString()} qualified · Reward: {referralData.nextMilestone.tonbyt.toLocaleString()} TONBYT + {referralData.nextMilestone.bytPoints.toLocaleString()} BYT Points</small>
-            </section>}
 
             <details className="friends-disclosure">
               <summary><span>Referral milestones</span><small>{referralData?.milestones?.filter((m:any)=>m.claimed).length??0} achieved</small></summary>
