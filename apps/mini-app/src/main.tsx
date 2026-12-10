@@ -1222,73 +1222,103 @@ function App() {
 
   const displayName = user?.display_name || user?.first_name || "TONBYT member";
 
-  // Prepare reusable links and Telegram share resources in the background after startup data is ready.
-  // This never records a share completion; rewards remain gated by the explicit confirmation endpoint.
+  // Warm every share format in the background as soon as authenticated startup data is ready.
+  // This is best-effort only: it never blocks the app screen or records task completion.
   const sharePrewarmKey = useRef("");
   useEffect(() => {
-    if (!displayName.trim()) return;
+    if (!user?.id || !displayName.trim()) return;
     const latestIdentity = identityHistory[0];
-    const warmKey = [displayName, latestIdentity?.id ?? latestIdentity?.calculated_at ?? "no-identity", shareConsent ? "consented" : "no-consent"].join(":");
+    const warmKey = [user.id, displayName, latestIdentity?.id ?? latestIdentity?.calculated_at ?? "no-identity", shareConsent ? "consented" : "no-consent"].join(":");
     if (sharePrewarmKey.current === warmKey) return;
     sharePrewarmKey.current = warmKey;
     let cancelled = false;
     const run = async () => {
       try {
-        await preloadTonbytShareAssets();
-        const inviteCard = {
+        // Start static asset loading immediately, alongside user-specific requests.
+        const [referral, telegramPhotoUrl] = await Promise.all([
+          request("/api/referrals/share-link", { method: "POST" }),
+          shareConsent && latestIdentity ? loadTelegramPhotoDataUrl() : Promise.resolve(undefined),
+          preloadTonbytShareAssets(),
+        ]).then(([link, photo]) => [link, photo] as const);
+        if (cancelled) return;
+
+        const inviteData = {
           kind: "founders" as const, displayName, title: "Join TONBYT",
           subtitle: "Discover your Telegram identity and become part of our growing community.",
           metricOneLabel: "INVITED BY", metricOneValue: displayName,
           metricTwoLabel: "YOUR INVITATION", metricTwoValue: "Your place in TONBYT",
           footer: "Open TONBYT on Telegram · Your personal invitation",
+          referralUrl: referral.referralUrl,
         };
-        const referral = await request("/api/referrals/share-link", { method: "POST" });
-        if (cancelled) return;
-        if (referral.referralUrl && referral.linkId) {
-          const inviteFile = await createTonbytShareCard(inviteCard);
-          const inviteCaption = displayName + " invited you to join TONBYT and discover your Telegram identity.";
-          await prepareTonbytShareCard(inviteFile, { caption: inviteCaption, buttonText: "Join TONBYT", url: referral.referralUrl });
-        }
-        if (!shareConsent || !latestIdentity || cancelled) return;
-        const seniorityTitle = latestIdentity?.seniority_category ?? "Seniority pending";
-        const activityTitle = latestIdentity?.activity_category ?? identity?.activity?.category ?? "Activity pending";
-        const combinedIdentityTitle = latestIdentity?.combined_title ?? identity?.combinedTitle?.value ?? "Your Telegram identity";
-        const percentileLabel = (value: number | null | undefined) => {
-          if (value === null || value === undefined || !Number.isFinite(value)) return "Ranking pending";
-          const rounded = Math.round(value);
-          const suffix = rounded % 100 >= 11 && rounded % 100 <= 13 ? "th" : rounded % 10 === 1 ? "st" : rounded % 10 === 2 ? "nd" : rounded % 10 === 3 ? "rd" : "th";
-          return rounded + suffix + " percentile";
+
+        const warmReferral = async () => {
+          if (!referral.referralUrl || !referral.linkId) return;
+          const [landscape, story] = await Promise.all([
+            createTonbytShareCard(inviteData),
+            createTonbytStoryCard(inviteData),
+          ]);
+          const caption = displayName + " invited you to join TONBYT and discover your Telegram identity.";
+          await Promise.all([
+            prepareTonbytShareCard(landscape, { caption, buttonText: "Join TONBYT", url: referral.referralUrl }),
+            prepareTonbytStoryMedia(story),
+          ]);
         };
-        const telegramPhotoUrl = await loadTelegramPhotoDataUrl();
-        for (const cardType of ["full", "simplified"] as const) {
+
+        const warmIdentity = async () => {
+          if (!shareConsent || !latestIdentity) return;
+          const links = await Promise.all((["full", "simplified"] as const).map(cardType =>
+            request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) })
+          ));
           if (cancelled) return;
-          const link = await request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) });
-          if (!link.share?.url || !link.linkId) continue;
-          const cardData = {
-            kind: "identity" as const, displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl, title: combinedIdentityTitle,
+          const seniorityTitle = latestIdentity.seniority_category ?? "Seniority pending";
+          const activityTitle = latestIdentity.activity_category ?? identity?.activity?.category ?? "Activity pending";
+          const combinedIdentityTitle = latestIdentity.combined_title ?? identity?.combinedTitle?.value ?? "Your Telegram identity";
+          const percentileLabel = (value: number | null | undefined) => {
+            if (value === null || value === undefined || !Number.isFinite(value)) return "Ranking pending";
+            const rounded = Math.round(value);
+            const suffix = rounded % 100 >= 11 && rounded % 100 <= 13 ? "th" : rounded % 10 === 1 ? "st" : rounded % 10 === 2 ? "nd" : rounded % 10 === 3 ? "rd" : "th";
+            return rounded + suffix + " percentile";
+          };
+          const base = {
+            kind: "identity" as const, displayName, telegramUsername: user.username ?? "",
+            telegramName: [user.first_name, user.last_name].filter(Boolean).join(" ") || displayName,
+            telegramPhotoUrl, title: combinedIdentityTitle,
             subtitle: "A snapshot of your Telegram seniority and activity.",
             metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
-            metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
             metricTwoLabel: "TELEGRAM ACTIVITY", metricTwoValue: activityTitle,
-            metricTwoDetail: cardType === "full" ? percentileLabel(latestIdentity?.activity_percentile) : undefined,
-            footer: cardType === "full" ? "Full Identity Card · TONBYT" : "Simplified Identity Card · TONBYT",
           };
-          const [card, storyCard] = await Promise.all([
-            createTonbytShareCard(cardData),
-            createTonbytStoryCard(cardData),
-          ]);
-          const caption = "What’s your Telegram identity? Find out on TONBYT.";
-          await prepareTonbytShareCard(card, { caption, buttonText: "Discover your identity", url: link.share.url });
-          await prepareTonbytStoryMedia(storyCard);
-        }
+          await Promise.all((["full", "simplified"] as const).map(async (cardType, index) => {
+            const link = links[index];
+            if (cancelled || !link.share?.url || !link.linkId) return;
+            const cardData = {
+              ...base,
+              metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity.seniority_percentile) : undefined,
+              metricTwoDetail: cardType === "full" ? percentileLabel(latestIdentity.activity_percentile) : undefined,
+              footer: cardType === "full" ? "Full Identity Card · TONBYT" : "Simplified Identity Card · TONBYT",
+              referralUrl: referral.referralUrl,
+            };
+            const [landscape, story] = await Promise.all([
+              createTonbytShareCard(cardData),
+              createTonbytStoryCard(cardData),
+            ]);
+            const caption = "What’s your Telegram identity? Find out on TONBYT.";
+            await Promise.all([
+              prepareTonbytShareCard(landscape, { caption, buttonText: "Discover your identity", url: referral.referralUrl }),
+              prepareTonbytStoryMedia(story),
+            ]);
+          }));
+        };
+
+        // Both task types warm independently; one failure must not prevent the other.
+        await Promise.allSettled([warmReferral(), warmIdentity()]);
       } catch {
-        // Background preparation is best-effort. The explicit share action retries missing/expired resources.
+        // Background preparation is best-effort. The explicit share action retries missing resources.
         sharePrewarmKey.current = "";
       }
     };
     void run();
     return () => { cancelled = true; };
-  }, [shareConsent, displayName, identityHistory, identity, request, loadTelegramPhotoDataUrl]);
+  }, [user?.id, user?.username, user?.first_name, user?.last_name, displayName, identityHistory, identity, shareConsent, request, loadTelegramPhotoDataUrl]);
   const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "T";
   const coreElapsedSeconds = core?.cycle ? Math.max(core.progressSeconds, Math.floor((clock - Date.parse(core.cycle.activated_at.replace(" ", "T") + "Z")) / 1000)) : 0;
   const coreProgressPercent = core?.cycle ? Math.min(100, coreElapsedSeconds / core.cycleDurationSeconds * 100) : 0;
