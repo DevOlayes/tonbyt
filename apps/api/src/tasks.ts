@@ -3,7 +3,7 @@ import { evaluateReferralForUser } from "./referrals";
 export type TaskRow = {
  id:string; task_key:string; category:string; title:string; description:string; instructions:string;
  tonbyt_reward:number; byt_points_reward:number; frequency:string; verification_method:string;
- qualifying_for_core:number; destination_url:string|null; enabled:number; status?:string; review_reason?:string|null;
+ qualifying_for_core:number; destination_url:string|null; enabled:number; status?:string; review_reason?:string|null; share_completed?:number; share_required?:number; share_methods?:string|null;
 };
 export function hasTonbytNameSuffix(name:string):boolean {
  return /TONBYT/i.test(name);
@@ -25,6 +25,9 @@ export async function listTasks(db:D1Database,userId:string) {
  CASE t.task_key WHEN 'complete_onboarding' THEN 48 WHEN 'identity_discovery' THEN 238 ELSE t.tonbyt_reward END AS tonbyt_reward,
  CASE t.task_key WHEN 'identity_discovery' THEN 24 ELSE t.byt_points_reward END AS byt_points_reward,
  t.frequency,t.verification_method,t.qualifying_for_core,t.destination_url,t.enabled,
+ (SELECT COUNT(*) FROM task_share_progress p WHERE p.user_id=? AND p.task_key=t.task_key) AS share_completed,
+ CASE t.task_key WHEN 'first_identity_share' THEN 4 WHEN 'first_referral_share' THEN 3 ELSE 0 END AS share_required,
+ (SELECT GROUP_CONCAT(p.share_method,',') FROM task_share_progress p WHERE p.user_id=? AND p.task_key=t.task_key) AS share_methods,
  CASE
   WHEN t.frequency='once' AND EXISTS(SELECT 1 FROM task_retry_grants g WHERE g.user_id=? AND g.task_id=t.id AND g.status='pending') THEN 'available'
   WHEN t.frequency='once' AND EXISTS(SELECT 1 FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id AND s.status='reward_credited') THEN 'reward_credited'
@@ -34,7 +37,7 @@ export async function listTasks(db:D1Database,userId:string) {
  CASE WHEN EXISTS(SELECT 1 FROM task_retry_grants g WHERE g.user_id=? AND g.task_id=t.id AND g.status='pending') THEN NULL ELSE (SELECT s.review_reason FROM task_submissions s WHERE s.user_id=? AND s.task_id=t.id ORDER BY s.created_at DESC LIMIT 1) END AS review_reason
  FROM tasks t WHERE t.enabled=1 AND t.archived_at IS NULL AND (t.category IN ('sharing','social') OR t.task_key IN ('add_tonbyt_to_telegram_name','join_official_channel')) AND (t.starts_at IS NULL OR datetime(t.starts_at)<=datetime('now')) AND (t.ends_at IS NULL OR datetime(t.ends_at)>=datetime('now')) AND (t.participant_limit IS NULL OR (SELECT COUNT(DISTINCT p.user_id) FROM task_submissions p WHERE p.task_id=t.id)<t.participant_limit)
  ORDER BY t.sort_order,t.title
- `).bind(userId,userId,userId,userId,userId,userId).all<TaskRow>();
+ `).bind(userId,userId,userId,userId,userId,userId,userId,userId).all<TaskRow>();
  return result.results??[];
 }
 export async function startTask(db:D1Database,userId:string,taskId:string) {
