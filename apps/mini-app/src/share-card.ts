@@ -197,16 +197,6 @@ export async function tonbytShareCardBase64(file: File): Promise<string> {
 }
 
 
-async function renderAnimatedStory(svg:string):Promise<File|null>{
- if(typeof MediaRecorder==="undefined"||typeof HTMLCanvasElement.prototype.captureStream!=="function"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return null;
- const mimeType=["video/mp4;codecs=avc1.42E01E","video/mp4"].find(type=>MediaRecorder.isTypeSupported(type));if(!mimeType)return null;
- const objectUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));let stream:MediaStream|null=null,raf=0;
- try{const image=new Image();image.decoding="async";image.src=objectUrl;await image.decode();const canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;const ctx=canvas.getContext("2d");if(!ctx)return null;ctx.drawImage(image,0,0,720,1280);stream=canvas.captureStream(24);const recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:620000});
- const result=new Promise<File|null>(resolve=>{const chunks:BlobPart[]=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.onerror=()=>resolve(null);recorder.onstop=async()=>{try{const blob=new Blob(chunks,{type:"video/mp4"});if(!blob.size||blob.size>1450000){resolve(null);return;}const sig=new Uint8Array(await blob.slice(0,12).arrayBuffer());if(sig.length<8||String.fromCharCode(...sig.slice(4,8))!=="ftyp"){resolve(null);return;}resolve(new File([blob],"tonbyt-identity-story.mp4",{type:"video/mp4"}));}catch{resolve(null);}};});
- const started=performance.now(),duration=3600;recorder.start(200);const draw=(now:number)=>{const elapsed=now-started,p=Math.min(1,elapsed/duration);ctx.clearRect(0,0,720,1280);ctx.drawImage(image,0,0,720,1280);const x=-396+p*1512,g=ctx.createLinearGradient(x-100,0,x+100,1280);g.addColorStop(0,"rgba(50,152,240,0)");g.addColorStop(.5,"rgba(106,170,216,.17)");g.addColorStop(1,"rgba(50,152,240,0)");ctx.fillStyle=g;ctx.fillRect(0,0,720,1280);const pulse=.55+.35*Math.sin(p*Math.PI*2);ctx.globalAlpha=pulse;ctx.strokeStyle="rgba(143,200,242,.62)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(619,269,13+pulse*4,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;if(elapsed>=duration){if(recorder.state!=="inactive")recorder.stop();return;}raf=requestAnimationFrame(draw);};raf=requestAnimationFrame(draw);return await result;
- }catch{return null;}finally{if(raf)cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());URL.revokeObjectURL(objectUrl);}
-}
-
 async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
   const [logo] = await Promise.all([loadBrandLogo()]);
   const esc = (value: string, max: number) => escapeXml(value.slice(0,max));
