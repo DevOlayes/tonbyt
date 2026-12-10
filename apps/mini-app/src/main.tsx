@@ -1411,7 +1411,7 @@ function App() {
 
             <section className="friends-invite-panel" aria-label="Invite friends">
               <div className="friends-panel-heading"><span className="friends-panel-icon"><TonbytIcon name="share" size={17}/></span><div><strong>Invite friends</strong><small>Share your personal TONBYT invitation.</small></div></div>
-              {referralShareUrl&&<div className="friends-link-preview"><span>{referralShareUrl}</span><button type="button" onClick={()=>void copyText(referralShareUrl)} aria-label="Copy referral link"><TonbytIcon name="copy" size={15}/></button></div>}
+              {referralShareUrl&&<div className="friends-link-preview"><span>{referralShareUrl}</span><button type="button" onClick={()=>{void navigator.clipboard.writeText(referralShareUrl);}} aria-label="Copy referral link"><TonbytIcon name="share" size={15}/></button></div>}
               <button className="primary-button referral-invite-button" type="button" disabled={taskBusy==="referral-share"} onClick={()=>void createReferralShareLink()}><TonbytIcon name="share" size={17}/>Invite friends <span>→</span></button>
             </section>
 
@@ -1431,7 +1431,7 @@ function App() {
             <p className="friends-total-reward">Full referral journey: <strong>{((referralData?.stages?.qualified?.tonbyt ?? 0)+(referralData?.stages?.first_activation?.tonbyt ?? 0)+(referralData?.stages?.active_referral?.tonbyt ?? 0)).toLocaleString()} TONBYT</strong> + <strong>{((referralData?.stages?.qualified?.bytPoints ?? 0)+(referralData?.stages?.first_activation?.bytPoints ?? 0)+(referralData?.stages?.active_referral?.bytPoints ?? 0)).toLocaleString()} BYT Points</strong>.</p>
 
             <section className="friends-commission-panel" aria-label="Ongoing referral commission">
-              <div><span className="friends-panel-icon"><TonbytIcon name="trending-up" size={17}/></span><div><strong>Ongoing Core commission</strong><small>Keep earning after your friend activates Core.</small></div></div>
+              <div><span className="friends-panel-icon"><TonbytIcon name="core" size={17}/></span><div><strong>Ongoing Core commission</strong><small>Keep earning after your friend activates Core.</small></div></div>
               <strong className="friends-commission-rate">{((referralData?.commissionRate ?? 0.08)*100).toLocaleString()}%</strong>
               <p>Earn a share of eligible TONBYT Core rewards your directly invited friends actually collect. This applies to direct referrals only, not BYT Points or referral bonuses.</p>
               <div className="friends-commission-earned"><span>Total Core commission earned</span><strong>{(referralData?.summary?.commissionTonbyt ?? 0).toLocaleString()} TONBYT</strong></div>
@@ -1445,12 +1445,12 @@ function App() {
 
             <details className="friends-disclosure">
               <summary><span>Referral milestones</span><small>{referralData?.milestones?.filter((m:any)=>m.claimed).length??0} achieved</small></summary>
-              {(referralData?.milestones??[]).map((m:any)=><div className={"friends-milestone-row "+(m.claimed?"is-achieved":"")} key={m.count}><span><TonbytIcon name={m.claimed?"check":"lock"} size={14}/>{m.count.toLocaleString()} qualified friends</span><strong>{m.tonbyt.toLocaleString()} TONBYT · {m.bytPoints.toLocaleString()} BYT Points</strong></div>)}
+              {(referralData?.milestones??[]).map((m:any)=><div className={"friends-milestone-row "+(m.claimed?"is-achieved":"")} key={m.count}><span><TonbytIcon name={m.claimed?"check":"referrals"} size={14}/>{m.count.toLocaleString()} qualified friends</span><strong>{m.tonbyt.toLocaleString()} TONBYT · {m.bytPoints.toLocaleString()} BYT Points</strong></div>)}
             </details>
 
             <section className="friends-list-section">
               <div className="friends-section-heading"><div><span>YOUR NETWORK</span><h3>My friends</h3></div><strong>{referralData?.summary?.joined??0}</strong></div>
-              {(referralData?.referrals??[]).slice(0,10).map((row:any)=><div className="friends-member-row" key={row.id}><span className="friends-member-avatar"><TonbytIcon name="user" size={15}/></span><span className="friends-member-name">{row.display_name||(row.username?"@"+row.username:"TONBYT member")}<small>{row.qualified_at?"Identity discovered":row.attribution_status==="attributed"?"Joined TONBYT":"Invitation pending"}</small></span><strong className={"friends-member-status "+(row.active_at?"is-active":"")}>{row.active_at?"Active":row.first_core_activated_at?"Activated":row.qualified_at?"Qualified":row.attribution_status==="attributed"?"Joined":"Pending"}</strong></div>)}
+              {(referralData?.referrals??[]).slice(0,10).map((row:any)=><div className="friends-member-row" key={row.id}><span className="friends-member-avatar"><TonbytIcon name="profile" size={15}/></span><span className="friends-member-name">{row.display_name||(row.username?"@"+row.username:"TONBYT member")}<small>{row.qualified_at?"Identity discovered":row.attribution_status==="attributed"?"Joined TONBYT":"Invitation pending"}</small></span><strong className={"friends-member-status "+(row.active_at?"is-active":"")}>{row.active_at?"Active":row.first_core_activated_at?"Activated":row.qualified_at?"Qualified":row.attribution_status==="attributed"?"Joined":"Pending"}</strong></div>)}
               {(referralData?.referrals??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="referrals" size={20}/><p className="participation-disclaimer">Your invited friends will appear here.</p></div>}
             </section>
 
