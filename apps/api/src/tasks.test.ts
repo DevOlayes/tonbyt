@@ -44,15 +44,9 @@ describe("Phase 5 task reward calculations", () => {
     });
   });
 
-  it("credits both first-share tasks at their exact 48 TONBYT blueprint reward", () => {
-    expect(calculateTaskRewardAmounts("first_identity_share", 48, 0)).toEqual({
-      TONBYT: 48,
-      BYT_POINTS: 0,
-    });
-    expect(calculateTaskRewardAmounts("first_referral_share", 48, 0)).toEqual({
-      TONBYT: 48,
-      BYT_POINTS: 0,
-    });
+  it("credits identity and referral share tasks at their exact updated rewards", () => {
+    expect(calculateTaskRewardAmounts("first_identity_share", 125, 0)).toEqual({ TONBYT: 125, BYT_POINTS: 0 });
+    expect(calculateTaskRewardAmounts("first_referral_share", 95, 0)).toEqual({ TONBYT: 95, BYT_POINTS: 0 });
   });
 
 
