@@ -5906,3 +5906,16 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .tonbyt-share-loading img{display:block;width:76px;height:76px;object-fit:contain;animation:tonbyt-logo-breathe 1.65s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(50,152,240,.24))}
 .tonbyt-share-loading strong{color:#DCEEFF;font-size:11px;font-weight:800;letter-spacing:.08em;text-align:center}
 @media(prefers-reduced-motion:reduce){.tonbyt-share-loading img{animation:none}}
+
+
+/* Multi-destination share task progress and universal feedback. */
+.tonbyt-share-task-progress{display:grid;gap:8px;margin:0 0 16px;padding:12px 13px;border:1px solid rgba(113,194,245,.24);border-radius:14px;background:rgba(5,17,29,.42)}
+.tonbyt-share-task-progress>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tonbyt-share-task-progress strong{color:#EAF6FF;font-size:11px;font-weight:850}
+.tonbyt-share-task-progress>div:first-child span{color:#E6BD68;font-size:10px;font-weight:900;white-space:nowrap}
+.tonbyt-share-progress-track{height:6px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.09)}
+.tonbyt-share-progress-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3298F0,#39C69B);transition:width .25s ease}
+.tonbyt-share-task-progress>small{color:#9EB4C6;font-size:10px;line-height:1.4}
+.tonbyt-share-options>button:disabled{opacity:.48;cursor:default}
+.tonbyt-notification-backdrop{z-index:1900}
+@media(prefers-reduced-motion:reduce){.tonbyt-share-progress-track span{transition:none}}
