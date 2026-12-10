@@ -810,6 +810,7 @@ function App() {
         metricOneLabel:"INVITED BY",metricOneValue:displayName,
         metricTwoLabel:"YOUR INVITATION",metricTwoValue:"Your place in TONBYT",
         footer:"Open TONBYT on Telegram · Your personal invitation",
+        referralUrl:result.referralUrl,
       };
       const [inviteCard, inviteStoryCard] = await Promise.all([
         createTonbytShareCard(inviteData),
@@ -843,6 +844,7 @@ function App() {
         metricOneLabel:"INVITED BY",metricOneValue:displayName,
         metricTwoLabel:"COMMUNITY",metricTwoValue:"Founding Whitelist",
         footer:"Your invitation to the TONBYT Founding Whitelist",
+        referralUrl:result.referralUrl,
       };
       const [card, storyCard] = await Promise.all([
         createTonbytShareCard(foundersCardData),
@@ -1025,6 +1027,7 @@ function App() {
         metricTwoLabel:"TELEGRAM ACTIVITY", metricTwoValue:activityTitle,
         metricTwoDetail:cardType==="full"?percentileLabel(latestIdentity?.activity_percentile):undefined,
         footer:cardType==="full"?"Full Identity Card · TONBYT":"Simplified Identity Card · TONBYT",
+        referralUrl:outboundUrl,
       });
       const [prepared, storyPrepared] = await Promise.all([
         prepareTonbytShareCard(identityCard,{caption,buttonText:"Discover your identity",url:outboundUrl}),
