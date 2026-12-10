@@ -1149,13 +1149,15 @@ app.post("/api/challenges/:challengeId/claim",async c=>{
 });
 app.get("/api/leaderboards/weekly-community",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const rows=await c.env.DB.prepare("SELECT u.id,u.display_name,u.first_name,COUNT(e.id) AS activity_count FROM activity_events e JOIN users u ON u.id=e.user_id WHERE e.event_type IN ('checkin_completed','task_completed','core_cycle_collected') AND datetime(e.occurred_at)>=datetime('now','-7 days') GROUP BY u.id ORDER BY activity_count DESC,u.id ASC LIMIT 50").all();
- return c.json({period:"last_7_days",leaderboard:(rows.results??[]).map((r:any,i:number)=>({rank:i+1,displayName:r.display_name||r.first_name,activityCount:r.activity_count}))},200,{"Cache-Control":"no-store"});
+ const rows=await c.env.DB.prepare("WITH scores AS (SELECT u.id,u.display_name,u.first_name,COUNT(e.id) AS score FROM activity_events e JOIN users u ON u.id=e.user_id WHERE e.event_type IN ('checkin_completed','task_completed','core_cycle_collected') AND datetime(e.occurred_at)>=datetime('now','-7 days') GROUP BY u.id), ranked AS (SELECT id,display_name,first_name,score,ROW_NUMBER() OVER (ORDER BY score DESC,id ASC) AS rank,COUNT(*) OVER () AS participant_count FROM scores) SELECT id,display_name,first_name,score,rank,participant_count FROM ranked WHERE rank<=50 OR id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1) ORDER BY rank LIMIT 51").bind(telegramId).all<any>();
+ const results=rows.results??[],user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>(),self=results.find((r:any)=>r.id===user?.id)??null,ranked=results.filter((r:any)=>r.rank<=50);
+ return c.json({period:"last_7_days",totalParticipants:ranked[0]?.participant_count??self?.participant_count??0,currentUser:self?{rank:self.rank,activityCount:self.score}:null,leaderboard:ranked.map((r:any)=>({rank:r.rank,displayName:r.display_name||r.first_name,activityCount:r.score}))},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/leaderboards/challenges",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const rows=await c.env.DB.prepare("SELECT u.id,u.display_name,u.first_name,COUNT(cc.id) AS achievements FROM challenge_claims cc JOIN users u ON u.id=cc.user_id GROUP BY u.id ORDER BY achievements DESC,u.id ASC LIMIT 50").all();
- return c.json({period:"lifetime",leaderboard:(rows.results??[]).map((r:any,i:number)=>({rank:i+1,displayName:r.display_name||r.first_name,achievements:r.achievements}))},200,{"Cache-Control":"no-store"});
+ const rows=await c.env.DB.prepare("WITH scores AS (SELECT u.id,u.display_name,u.first_name,COUNT(cc.id) AS score FROM challenge_claims cc JOIN users u ON u.id=cc.user_id GROUP BY u.id), ranked AS (SELECT id,display_name,first_name,score,ROW_NUMBER() OVER (ORDER BY score DESC,id ASC) AS rank,COUNT(*) OVER () AS participant_count FROM scores) SELECT id,display_name,first_name,score,rank,participant_count FROM ranked WHERE rank<=50 OR id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1) ORDER BY rank LIMIT 51").bind(telegramId).all<any>();
+ const results=rows.results??[],user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>(),self=results.find((r:any)=>r.id===user?.id)??null,ranked=results.filter((r:any)=>r.rank<=50);
+ return c.json({period:"lifetime",totalParticipants:ranked[0]?.participant_count??self?.participant_count??0,currentUser:self?{rank:self.rank,achievements:self.score}:null,leaderboard:ranked.map((r:any)=>({rank:r.rank,displayName:r.display_name||r.first_name,achievements:r.score}))},200,{"Cache-Control":"no-store"});
 });
 
 app.post("/api/admin/challenges/:challengeId/duplicate",async c=>{
