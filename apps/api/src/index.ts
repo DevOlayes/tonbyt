@@ -284,14 +284,15 @@ app.post("/api/referrals/share-link",async c=>{
  if(!link)return c.json({error:"Unable to create a tracked invitation"},500);
  return c.json({referralUrl:"https://t.me/"+username+"?start=ref_"+token,linkId:link.id,tracking:"unique Telegram opens; self-clicks excluded"},200,{"Cache-Control":"no-store"});
 });
-app.get("/api/share/media/:token",async c=>{
+app.on(["GET","HEAD"],"/api/share/media/:token",async c=>{
  const token=c.req.param("token");
- if(!/^[a-f0-9]{64}$/.test(token))return c.json({error:"Share image not found"},404);
+ if(!/^[a-f0-9]{64}$/.test(token))return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
  const media=await c.env.DB.prepare("SELECT media_blob,content_type FROM share_card_media WHERE token_hash=? AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first<{media_blob:ArrayBuffer;content_type:string}>();
- if(!media)return c.json({error:"Share image has expired"},404);
- return new Response(media.media_blob,{headers:{"Content-Type":media.content_type,"Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"}});
+ if(!media)return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
+ const headers={"Content-Type":media.content_type,"Content-Length":String(media.media_blob.byteLength),"Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"};
+ return new Response(c.req.method==="HEAD"?null:media.media_blob,{headers});
 });
 app.post("/api/share/story-media",async c=>{
  const telegramId=await getTelegramId(c);
