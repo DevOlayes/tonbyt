@@ -289,19 +289,17 @@ app.on(["GET","HEAD"],"/api/share/media/:token",async c=>{
  if(!/^[a-f0-9]{64}$/.test(token))return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
- const media=await c.env.DB.prepare("SELECT media_blob,content_type FROM share_card_media WHERE token_hash=? AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first<{media_blob:ArrayBuffer|Uint8Array;content_type:string}>();
+ // Read the BLOB as hex text. D1's HTTP and Worker bindings can expose BLOB
+ // values differently; SQLite hex() gives us a stable, byte-exact value.
+ const media=await c.env.DB.prepare("SELECT hex(media_blob) AS media_hex,content_type FROM share_card_media WHERE token_hash=? AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first<{media_hex:string;content_type:string}>();
  if(!media)return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
- // D1 BLOB values may be surfaced as either ArrayBuffer or Uint8Array.
- // Normalize to an exact standalone ArrayBuffer before constructing the
- // Response; passing a typed-array view directly can produce inconsistent
- // BodyInit handling across runtimes.
- const stored=media.media_blob;
- const mediaBytes=stored instanceof ArrayBuffer
-  ? new Uint8Array(stored)
-  : ArrayBuffer.isView(stored)
-   ? new Uint8Array(stored.buffer,stored.byteOffset,stored.byteLength)
-   : null;
- if(!mediaBytes||mediaBytes.byteLength<3||mediaBytes[0]!==0xff||mediaBytes[1]!==0xd8||mediaBytes[2]!==0xff){
+ const mediaHex=media.media_hex;
+ if(typeof mediaHex!=="string"||mediaHex.length<6||mediaHex.length%2!==0||mediaHex.length>3_000_000||media.content_type!=="image/jpeg"||!/^[0-9a-f]+$/i.test(mediaHex)){
+  return new Response("Stored Story image is not a valid JPEG.",{status:500,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"}});
+ }
+ const mediaBytes=new Uint8Array(mediaHex.length/2);
+ for(let i=0;i<mediaBytes.length;i++)mediaBytes[i]=Number.parseInt(mediaHex.slice(i*2,i*2+2),16);
+ if(mediaBytes[0]!==0xff||mediaBytes[1]!==0xd8||mediaBytes[2]!==0xff){
   return new Response("Stored Story image is not a valid JPEG.",{status:500,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"}});
  }
  const responseBytes=mediaBytes.slice();
