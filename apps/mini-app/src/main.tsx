@@ -429,6 +429,7 @@ function App() {
         const storyCaption = (shareDialog.caption.slice(0, Math.max(0, 190 - referralUrl.length)) + "\n" + referralUrl).slice(0, 200);
         const isPremium = webApp.initDataUnsafe?.user?.is_premium === true;
         const storyParams = isPremium ? { text: storyCaption, widget_link: { url: referralUrl, name: "Join TONBYT" } } : { text: storyCaption };
+        reportTonbytClientDiagnostic({ kind: "story_share_requested", message: JSON.stringify({ telegramVersion: webApp.version ?? "unknown", platform: webApp.platform ?? "unknown", methodAvailable: typeof shareStory === "function", premium: isPremium, mediaProtocol: new URL(storyUrl).protocol }) });
         shareStory.call(webApp, storyUrl, storyParams);
         setStoryAwaitingConfirmation(true);
         setNotice("Telegram has received your Story-sharing request. Publish your Story, then return here to confirm.");
@@ -443,6 +444,7 @@ function App() {
         else setNotice("Sharing was cancelled. Your task is still available.");
       }
     } catch (cause) {
+      if (destination === "story") reportTonbytClientDiagnostic({ kind: "story_share_launch_error", message: cause instanceof Error ? cause.message : String(cause), stack: cause instanceof Error ? cause.stack : "" });
       if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Unable to share this TONBYT card.");
     } finally { setShareActionBusy(false); }
   };
