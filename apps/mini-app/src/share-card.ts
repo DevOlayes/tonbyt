@@ -149,11 +149,11 @@ async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
  <rect x="796" y="754" width="470" height="158" rx="38" fill="url(#tileBg)" stroke="#087FE8" stroke-width="4"/>
  <g transform="translate(330 786)" fill="none" stroke="#20BFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><rect x="0" y="8" width="88" height="88" rx="13"/><path d="M22 0v24M66 0v24M0 37h88M61 72a21 21 0 1 0 42 0a21 21 0 1 0-42 0M82 72l0-14M82 72l12 8"/></g>
  <path d="M465 780v106" stroke="#63D9FF" stroke-width="4"/>
- <text x="505" y="825" fill="#C8E8FF" font-family="Arial,sans-serif" font-size="28" font-weight="700" letter-spacing="3">${firstLabel}</text>
+ <text x="505" y="825" fill="#C8E8FF" font-family="Arial,sans-serif" font-size="28" font-weight="700" letter-spacing="3">ACCOUNT TENURE</text>
  <text x="505" y="878" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="40" font-weight="800">${firstValue}</text>
  <g transform="translate(842 820)" fill="none" stroke="#20BFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M0 32h30l22-48 31 96 26-48h47"/></g>
  <path d="M1010 780v106" stroke="#63D9FF" stroke-width="4"/>
- <text x="1050" y="825" fill="#C8E8FF" font-family="Arial,sans-serif" font-size="28" font-weight="700" letter-spacing="3">${secondLabel}</text>
+ <text x="1050" y="825" fill="#C8E8FF" font-family="Arial,sans-serif" font-size="28" font-weight="700" letter-spacing="3">TELEGRAM ACTIVITY</text>
  <text x="1050" y="878" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="40" font-weight="800">${secondValue}</text>
  <path d="M280 930h250M1006 930h250" stroke="url(#electric)" stroke-width="5" stroke-linecap="round"/>
  <text x="768" y="949" text-anchor="middle" fill="#EAF8FF" font-family="Arial,sans-serif" font-size="39" font-weight="800" letter-spacing="13">DISCOVER YOURS</text>
@@ -252,12 +252,12 @@ async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
  <text x="540" y="858" text-anchor="middle" fill="#9CCCEB" font-family="Arial,sans-serif" font-size="27">${subtitle}</text>
  <rect x="88" y="960" width="904" height="230" rx="32" fill="url(#portraitTile)" stroke="#078CEB" stroke-width="3"/>
  <g transform="translate(150 1030)" fill="none" stroke="#22BFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="0" y="12" width="76" height="76" rx="11"/><path d="M19 0v22M57 0v22M0 35h76M51 63l12 10 20-25"/></g>
- <text x="280" y="1040" fill="#9CCCEB" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="3">${firstLabel}</text>
+ <text x="280" y="1040" fill="#9CCCEB" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="3">ACCOUNT TENURE</text>
  <text x="280" y="1105" fill="#F5FAFF" font-family="Arial,sans-serif" font-size="46" font-weight="800">${firstValue}</text>
  <text x="280" y="1150" fill="#8ACAF0" font-family="Arial,sans-serif" font-size="23">${firstDetail}</text>
  <rect x="88" y="1220" width="904" height="230" rx="32" fill="url(#portraitTile)" stroke="#078CEB" stroke-width="3"/>
  <g transform="translate(150 1300)" fill="none" stroke="#22BFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M0 38h20l16-36 22 72 19-36h34"/></g>
- <text x="280" y="1300" fill="#9CCCEB" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="3">${secondLabel}</text>
+ <text x="280" y="1300" fill="#9CCCEB" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="3">TELEGRAM ACTIVITY</text>
  <text x="280" y="1365" fill="#F5FAFF" font-family="Arial,sans-serif" font-size="46" font-weight="800">${secondValue}</text>
  <text x="280" y="1410" fill="#8ACAF0" font-family="Arial,sans-serif" font-size="23">${secondDetail}</text>
  <path d="M90 1515h900" stroke="#168DE5" stroke-opacity=".5" stroke-width="2"/>
