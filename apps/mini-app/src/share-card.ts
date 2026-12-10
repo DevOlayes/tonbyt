@@ -95,10 +95,10 @@ async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
       <rect x="598" y="411" width="524" height="112" rx="20" fill="url(#tile)" stroke="#9DDCFF" stroke-opacity=".22"/>
       <rect x="78" y="411" width="5" height="112" rx="3" fill="#62B8FF"/>
       <rect x="598" y="411" width="5" height="112" rx="3" fill="#42D6B4"/>
-      <text x="108" y="448" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">${firstLabel}</text>
+      <text x="108" y="448" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">ACCOUNT TENURE</text>
       <text x="108" y="486" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="29" font-weight="800">${firstValue}</text>
       <text x="108" y="509" fill="#8FB5CE" font-family="Arial,sans-serif" font-size="16">${firstDetail}</text>
-      <text x="628" y="448" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">${secondLabel}</text>
+      <text x="628" y="448" fill="#A7C6DC" font-family="Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="2">TELEGRAM ACTIVITY</text>
       <text x="628" y="486" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="29" font-weight="800">${secondValue}</text>
       <text x="628" y="509" fill="#8FB5CE" font-family="Arial,sans-serif" font-size="16">${secondDetail}</text>
       <rect x="78" y="552" width="220" height="5" rx="3" fill="url(#accent)"/>
@@ -212,7 +212,7 @@ async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
   const name=esc((data.telegramName?.trim()||data.displayName.trim())||"TONBYT Member",32);
   const rawUsername=data.telegramUsername?.trim().replace(/^@/,"").slice(0,32)||"";
   const ownerHandle=escapeXml(rawUsername?"@"+rawUsername:"TELEGRAM MEMBER");
-  const title=esc(data.title,42);
+  const title=esc(data.kind==="identity"?data.title.replace(/^Telegram\s+/i,""):data.title,42);
   const subtitle=esc(data.subtitle,100);
   const firstLabel=esc(data.metricOneLabel,26), firstValue=esc(data.metricOneValue,42);
   const secondLabel=esc(data.metricTwoLabel,26), secondValue=esc(data.metricTwoValue,42);
