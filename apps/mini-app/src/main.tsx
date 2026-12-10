@@ -67,6 +67,19 @@ function RewardCelebration({ data, onClose }: { data:RewardCelebrationData; onCl
   </div>;
 }
 
+function TonbytNotification({ kicker = "TONBYT UPDATE", title, message, onClose }: { kicker?: string; title: string; message: string; onClose: () => void }) {
+  return <div className="core-activation-backdrop" role="presentation" onClick={onClose}>
+    <section className="core-activation-modal tonbyt-universal-notification" role="dialog" aria-modal="true" aria-labelledby="tonbyt-notification-title" onClick={event => event.stopPropagation()}>
+      <button className="reward-celebration-close" type="button" aria-label="Dismiss notification" onClick={onClose}><X size={17}/></button>
+      <div className="core-activation-icon"><CheckCircle2 size={31} strokeWidth={1.8}/><span><i/><i/><i/></span></div>
+      <span className="core-activation-kicker">{kicker}</span>
+      <h2 id="tonbyt-notification-title">{title}</h2>
+      <p className="core-activation-lead">{message}</p>
+      <button className="primary-button core-activation-confirm" type="button" onClick={onClose}>Got it <span>→</span></button>
+    </section>
+  </div>;
+}
+
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
   const y = 514 - fill * 4.9;
@@ -217,16 +230,6 @@ type ShareDialogState = { kind:"identity"|"invite"|"founders"; title:string; cap
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 let tonbytTelegramSdkInitialized = false;
-if (typeof window !== "undefined" && window.Telegram?.WebApp) {
-  try {
-    // Initialize the Telegram bridge at Mini App startup, before any native
-    // method is called from a user interaction.
-    initTelegramSdk();
-    tonbytTelegramSdkInitialized = true;
-  } catch (cause) {
-    reportTonbytClientDiagnostic({ kind: "telegram_sdk_init_error", message: cause instanceof Error ? cause.message : String(cause), stack: cause instanceof Error ? cause.stack : "" });
-  }
-}
 
 type TonbytClientDiagnostic = { kind: string; message: string; stack?: string; componentStack?: string; stage: string; timestamp: string; userAgent: string };
 let tonbytStartupStage = "module_loaded";
@@ -258,6 +261,16 @@ function reportTonbytClientDiagnostic(input: { kind: string; message: unknown; s
       credentials: "omit",
     }).catch(() => {});
   } catch { /* Diagnostics must never interrupt app startup. */ }
+}
+
+if (typeof window !== "undefined" && window.Telegram?.WebApp) {
+  try {
+    // Configure the Telegram bridge at Mini App startup, before any tap handler.
+    initTelegramSdk();
+    tonbytTelegramSdkInitialized = true;
+  } catch (cause) {
+    reportTonbytClientDiagnostic({ kind: "telegram_sdk_init_error", message: cause instanceof Error ? cause.message : String(cause), stack: cause instanceof Error ? cause.stack : "" });
+  }
 }
 class TonbytErrorBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -305,7 +318,7 @@ function App() {
         storyLaunchPendingRef.current = false;
         storyWentBackgroundRef.current = false;
         setStoryAwaitingConfirmation(true);
-        setNotice("You're back in TONBYT. If you published your Story in Telegram, you can confirm it below.");
+        setStoryNotification({ title: "Welcome back", message: "If you published your TONBYT Story in Telegram, you can now confirm your share." });
       }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
@@ -333,6 +346,7 @@ function App() {
   const [shareDialog, setShareDialog] = useState<ShareDialogState | null>(null);
   const [shareActionBusy, setShareActionBusy] = useState(false);
   const [storyAwaitingConfirmation, setStoryAwaitingConfirmation] = useState(false);
+  const [storyNotification, setStoryNotification] = useState<{title:string;message:string}|null>(null);
   const storyLaunchPendingRef = useRef(false);
   const storyWentBackgroundRef = useRef(false);
   const [externalAwaitingConfirmation, setExternalAwaitingConfirmation] = useState(false);
@@ -469,10 +483,9 @@ function App() {
         // The tracked invitation is included in both the artwork and caption.
         const storyCaption = (shareDialog.caption.slice(0, Math.max(0, 190 - referralUrl.length)) + "\n" + referralUrl).slice(0, 200);
         reportTonbytClientDiagnostic({ kind: "story_share_requested", message: JSON.stringify({ mediaProtocol: new URL(storyUrl).protocol, mediaUrlPath: new URL(storyUrl).pathname, captionLength: storyCaption.length }) });
-        telegramShareStory(storyUrl, { text: storyCaption });
         storyLaunchPendingRef.current = true;
         storyWentBackgroundRef.current = false;
-        setNotice("Telegram is opening the Story editor. Your Story will not be published until you review and post it in Telegram.");
+        telegramShareStory(storyUrl, { text: storyCaption });
       } else {
         const telegramShare = window.Telegram?.WebApp?.shareMessage;
         if (!telegramShare) throw new Error("Telegram's native chat sharing is not available in this Telegram version.");
@@ -484,7 +497,12 @@ function App() {
         else setNotice("Sharing was cancelled. Your task is still available.");
       }
     } catch (cause) {
-      if (destination === "story") reportTonbytClientDiagnostic({ kind: "story_share_launch_error", message: cause instanceof Error ? cause.message : String(cause), stack: cause instanceof Error ? cause.stack : "" });
+      if (destination === "story") {
+        storyLaunchPendingRef.current = false;
+        storyWentBackgroundRef.current = false;
+        reportTonbytClientDiagnostic({ kind: "story_share_launch_error", message: cause instanceof Error ? cause.message : String(cause), stack: cause instanceof Error ? cause.stack : "" });
+        setStoryNotification({ title: "Story sharing unavailable", message: cause instanceof Error ? cause.message : "Telegram could not open the Story editor. Please try again." });
+      }
       if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Unable to share this TONBYT card.");
     } finally { setShareActionBusy(false); }
   };
@@ -1775,6 +1793,7 @@ function App() {
           <button className="primary-button core-activation-confirm" type="button" onClick={()=>setCoreActivationNotice(false)}>Got it <span>→</span></button>
         </section>
       </div>}
+      {storyNotification&&<TonbytNotification kicker="TELEGRAM STORY" title={storyNotification.title} message={storyNotification.message} onClose={()=>setStoryNotification(null)}/>}
       {shareDialog&&<div className="tonbyt-share-backdrop" role="presentation" onClick={()=>{if(!shareActionBusy){setShareDialog(null);setStoryAwaitingConfirmation(false);}}}>
         <section className="tonbyt-share-modal" role="dialog" aria-modal="true" aria-labelledby="tonbyt-share-title" onClick={event=>event.stopPropagation()}>
           <button className="reward-celebration-close" type="button" aria-label="Close sharing options" onClick={()=>{setShareDialog(null);setStoryAwaitingConfirmation(false);setExternalSharePickerOpen(false);}}><X size={17}/></button>
