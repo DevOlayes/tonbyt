@@ -52,7 +52,7 @@ async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
   const rawUsername = data.telegramUsername?.trim().replace(/^@/, "").slice(0, 32) || "";
   const ownerHandle = escapeXml(rawUsername ? "@" + rawUsername : "TELEGRAM MEMBER");
   const title = escapeXml(data.title.slice(0, 48));
-  const identityTitle = escapeXml(data.title.replace(/^Telegram\\s+/i, "").slice(0, 28));
+  const identityTitle = escapeXml(data.title.replace(/^Telegram\s+/i, "").slice(0, 28));
   const subtitle = escapeXml(data.subtitle.slice(0, 100));
   const firstLabel = escapeXml(data.metricOneLabel.slice(0, 26));
   const firstValue = escapeXml(data.metricOneValue.slice(0, 42));
