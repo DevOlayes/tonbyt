@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
+import { init as initTelegramSdk, shareStory as telegramShareStory } from "@telegram-apps/sdk";
 import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send, Users, Share2 } from "lucide-react";
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
@@ -426,26 +427,24 @@ function App() {
     setShareActionBusy(true); setError("");
     try {
       if (destination === "story") {
-        const webApp = window.Telegram?.WebApp;
-        const shareStory = webApp?.shareToStory;
-        const supported = Boolean(webApp && shareStory && (webApp.isVersionAtLeast ? webApp.isVersionAtLeast("7.8") : webApp.version));
-        if (!webApp || !shareStory || !supported) {
-          throw new Error("Direct Story sharing requires an up-to-date Telegram app. Update Telegram, reopen TONBYT, and try again.");
+        // The Telegram Mini Apps SDK must be initialized before its native bridge
+        // methods are called. Calling the legacy WebApp method without this setup can
+        // leave Telegram on its loading indicator instead of opening the Story editor.
+        initTelegramSdk();
+        if (!telegramShareStory.isAvailable()) {
+          throw new Error("Telegram Story sharing is not supported in this Telegram version. Please update Telegram and reopen TONBYT.");
         }
-        // Keep the native Story request synchronous in the user tap handler.
+        // Keep the native Story request synchronous in the user's tap handler.
         const storyUrl = shareDialog.storyMediaUrl;
         if (!storyUrl || !/^https:\/\//i.test(storyUrl)) throw new Error("The vertical TONBYT Story image is not ready. Please close this window and try again.");
         const referralUrl = shareDialog.url;
         if (!/^https:\/\//i.test(referralUrl)) throw new Error("Your tracked TONBYT invitation link is invalid. Please regenerate the share card.");
-        // Every user receives the tracked URL in the Story caption. Telegram restricts
-        // the clickable Story URL widget to Premium accounts.
+        // The tracked invitation is included in both the artwork and caption.
         const storyCaption = (shareDialog.caption.slice(0, Math.max(0, 190 - referralUrl.length)) + "\n" + referralUrl).slice(0, 200);
-        const isPremium = webApp.initDataUnsafe?.user?.is_premium === true;
-        const storyParams = isPremium ? { text: storyCaption, widget_link: { url: referralUrl, name: "Join TONBYT" } } : { text: storyCaption };
-        reportTonbytClientDiagnostic({ kind: "story_share_requested", message: JSON.stringify({ telegramVersion: webApp.version ?? "unknown", platform: webApp.platform ?? "unknown", methodAvailable: typeof shareStory === "function", premium: isPremium, mediaProtocol: new URL(storyUrl).protocol }) });
-        shareStory.call(webApp, storyUrl, storyParams);
+        reportTonbytClientDiagnostic({ kind: "story_share_requested", message: JSON.stringify({ mediaProtocol: new URL(storyUrl).protocol, mediaUrlPath: new URL(storyUrl).pathname, captionLength: storyCaption.length }) });
+        telegramShareStory(storyUrl, { text: storyCaption });
         setStoryAwaitingConfirmation(true);
-        setNotice("Telegram has received your Story-sharing request. Publish your Story, then return here to confirm.");
+        setNotice("Telegram Story editor requested. Publish your Story there, then return here to confirm.");
       } else {
         const telegramShare = window.Telegram?.WebApp?.shareMessage;
         if (!telegramShare) throw new Error("Telegram's native chat sharing is not available in this Telegram version.");
