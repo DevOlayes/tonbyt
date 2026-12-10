@@ -455,7 +455,7 @@ function App() {
       if (platform === "instagram") {
         // Instagram accepts image uploads, not ordinary URL-share intents.
         if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({files:[shareDialog.file]})) {
-          await navigator.share({files:[shareDialog.file], title:shareDialog.title, text:shareDialog.caption});
+          await navigator.share({files:[shareDialog.file], title:shareDialog.title, text:shareDialog.caption + " " + shareDialog.url});
           await finishShareTask("external");
           return;
         }
@@ -987,8 +987,15 @@ function App() {
     setShareDialog({kind:"identity",title:"My TONBYT Identity",caption:"Preparing your identity card…",text:"Discover your Telegram identity with TONBYT.",url:"",buttonText:"Discover your identity",preparedMessageId:"",mediaUrl:"",file:pendingFile,taskKey:"first_identity_share",shareLinkId:""});
     try {
       const result = await request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) });
-      if (!result.share?.url || !result.linkId) throw new Error("The identity share link could not be created.");
-      setShareUrl(result.share.url);
+      if (!result.share?.url || !result.linkId) throw new Error("The identity share record could not be created.");
+      // Identity preview links stay internal to TONBYT. Every outbound share must
+      // use the referrer's Telegram bot deep link so /start records attribution.
+      const referral = await request("/api/referrals/share-link", { method: "POST" });
+      if (!referral.referralUrl || !referral.linkId || !/^https:\/\/t\.me\//i.test(referral.referralUrl)) {
+        throw new Error("Your tracked TONBYT bot invitation could not be created.");
+      }
+      const outboundUrl = referral.referralUrl;
+      setShareUrl(outboundUrl);
       const latestIdentity = identityHistory[0];
       const seniorityTitle = latestIdentity?.seniority_category ?? "Seniority pending";
       const activityTitle = latestIdentity?.activity_category ?? identity?.activity?.category ?? "Activity pending";
@@ -1019,13 +1026,13 @@ function App() {
         footer:cardType==="full"?"Full Identity Card · TONBYT":"Simplified Identity Card · TONBYT",
       });
       const [prepared, storyPrepared] = await Promise.all([
-        prepareTonbytShareCard(identityCard,{caption,buttonText:"Discover your identity",url:result.share.url}),
-        prepareTonbytShareCard(storyCard,{caption,buttonText:"Discover your identity",url:result.share.url}),
+        prepareTonbytShareCard(identityCard,{caption,buttonText:"Open TONBYT on Telegram",url:outboundUrl}),
+        prepareTonbytShareCard(storyCard,{caption,buttonText:"Open TONBYT on Telegram",url:outboundUrl}),
       ]);
       setIdentityStoryMediaUrl(prepared.mediaUrl);
       setShareDialog({
         kind:"identity",title:"My TONBYT Identity",caption,text:"Discover your Telegram identity with TONBYT.",
-        url:result.share.url,buttonText:"Discover your identity",preparedMessageId:prepared.preparedMessageId,
+        url:outboundUrl,buttonText:"Open TONBYT on Telegram",preparedMessageId:prepared.preparedMessageId,
         mediaUrl:prepared.mediaUrl,storyMediaUrl:storyPrepared.mediaUrl,file:identityCard,taskKey:"first_identity_share",shareLinkId:result.linkId,
       });
       setNotice("Your identity card is ready. Choose where you want to share it.");
