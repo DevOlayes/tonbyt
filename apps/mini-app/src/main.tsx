@@ -13,7 +13,7 @@ declare global {
     Telegram?: {
       WebApp?: {
         initData: string;
-        initDataUnsafe?: { user?: { id?: number } };
+        initDataUnsafe?: { user?: { id?: number; is_premium?: boolean } };
         ready: () => void;
         expand: () => void;
         setHeaderColor?: (value: string) => void;
@@ -415,22 +415,23 @@ function App() {
       if (destination === "story") {
         const webApp = window.Telegram?.WebApp;
         const shareStory = webApp?.shareToStory;
-        const supported = webApp?.isVersionAtLeast ? webApp.isVersionAtLeast("7.8") : Boolean(shareStory);
-        if (shareStory && supported) {
-          // Call synchronously from the tap so Telegram retains the user gesture.
-          const storyUrl = shareDialog.storyMediaUrl;
-          if (!storyUrl || !/^https:\/\//i.test(storyUrl)) throw new Error("The vertical TONBYT Story image is not ready. Please close this window and try again.");
-          // Telegram Stories accept a public HTTPS media URL. Use a portrait 9:16 image
-          // and omit widget_link: Telegram only permits Story links for Premium users.
-          shareStory.call(webApp, storyUrl, { text: shareDialog.caption.slice(0, 200) });
-          setStoryAwaitingConfirmation(true);
-          setNotice("Telegram's Story editor should now be open. Publish your card, then return here to confirm.");
-        } else {
-          // Older Telegram clients cannot launch the Story composer. Open the ready-to-post
-          // personalised image as a fallback instead of leaving the button inert.
-          webApp?.openLink?.(shareDialog.mediaUrl);
-          setError("Your Telegram version does not support direct Story sharing. The prepared card has been opened; save it and add it to your Telegram Story.");
+        const supported = Boolean(webApp && shareStory && (webApp.isVersionAtLeast ? webApp.isVersionAtLeast("7.8") : webApp.version));
+        if (!webApp || !shareStory || !supported) {
+          throw new Error("Direct Story sharing requires an up-to-date Telegram app. Update Telegram, reopen TONBYT, and try again.");
         }
+        // Keep the native Story request synchronous in the user tap handler.
+        const storyUrl = shareDialog.storyMediaUrl;
+        if (!storyUrl || !/^https:\/\//i.test(storyUrl)) throw new Error("The vertical TONBYT Story image is not ready. Please close this window and try again.");
+        const referralUrl = shareDialog.url;
+        if (!/^https:\/\//i.test(referralUrl)) throw new Error("Your tracked TONBYT invitation link is invalid. Please regenerate the share card.");
+        // Every user receives the tracked URL in the Story caption. Telegram restricts
+        // the clickable Story URL widget to Premium accounts.
+        const storyCaption = (shareDialog.caption.slice(0, Math.max(0, 190 - referralUrl.length)) + "\n" + referralUrl).slice(0, 200);
+        const isPremium = webApp.initDataUnsafe?.user?.is_premium === true;
+        const storyParams = isPremium ? { text: storyCaption, widget_link: { url: referralUrl, name: "Join TONBYT" } } : { text: storyCaption };
+        shareStory.call(webApp, storyUrl, storyParams);
+        setStoryAwaitingConfirmation(true);
+        setNotice("Telegram has received your Story-sharing request. Publish your Story, then return here to confirm.");
       } else {
         const telegramShare = window.Telegram?.WebApp?.shareMessage;
         if (!telegramShare) throw new Error("Telegram's native chat sharing is not available in this Telegram version.");
