@@ -388,25 +388,51 @@ app.get("/api/me/avatar",async c=>{
  const telegramId=await getTelegramId(c);
  if(!telegramId)return c.json({error:"Unauthorized"},401);
  const token=c.env.TELEGRAM_BOT_TOKEN;
- if(!token)return c.json({error:"Telegram photo service is unavailable"},503);
+ const user=await c.env.DB.prepare("SELECT photo_url FROM users WHERE telegram_id=?").bind(telegramId).first<{photo_url:string|null}>();
+ if(!user)return c.json({error:"User not found"},404);
  try{
-  const profileResponse=await fetch("https://api.telegram.org/bot"+token+"/getUserProfilePhotos?user_id="+encodeURIComponent(telegramId)+"&limit=1");
-  if(!profileResponse.ok)return c.json({error:"Unable to retrieve Telegram profile photo"},502);
-  const profile=await profileResponse.json() as {ok:boolean;result?:{photos?:Array<Array<{file_id:string;file_size?:number}>>}};
-  const sizes=profile.ok?profile.result?.photos?.[0]??[]:[];
-  if(!sizes.length)return c.json({error:"No Telegram profile photo is available"},404);
-  const photo=sizes.reduce((best,item)=>(item.file_size??0)>(best.file_size??0)?item:best);
-  const fileResponse=await fetch("https://api.telegram.org/bot"+token+"/getFile?file_id="+encodeURIComponent(photo.file_id));
-  if(!fileResponse.ok)return c.json({error:"Unable to locate Telegram profile photo"},502);
-  const fileResult=await fileResponse.json() as {ok:boolean;result?:{file_path?:string}};
-  const filePath=fileResult.ok?fileResult.result?.file_path:undefined;
-  if(!filePath||filePath.includes(".."))return c.json({error:"Telegram profile photo is unavailable"},404);
-  const imageResponse=await fetch("https://api.telegram.org/file/bot"+token+"/"+filePath);
-  if(!imageResponse.ok)return c.json({error:"Unable to download Telegram profile photo"},502);
-  const contentType=(imageResponse.headers.get("content-type")??"").split(";")[0].toLowerCase();
+  let bytes:Uint8Array|undefined;
+  let contentType="";
+  // Prefer the Bot API's full-size profile photo when Telegram exposes it.
+  if(token){
+   const profileResponse=await fetch("https://api.telegram.org/bot"+token+"/getUserProfilePhotos?user_id="+encodeURIComponent(telegramId)+"&limit=1");
+   if(profileResponse.ok){
+    const profile=await profileResponse.json() as {ok:boolean;result?:{photos?:Array<Array<{file_id:string;file_size?:number}>>}};
+    const sizes=profile.ok?profile.result?.photos?.[0]??[]:[];
+    if(sizes.length){
+     const photo=sizes.reduce((best,item)=>(item.file_size??0)>(best.file_size??0)?item:best);
+     const fileResponse=await fetch("https://api.telegram.org/bot"+token+"/getFile?file_id="+encodeURIComponent(photo.file_id));
+     if(fileResponse.ok){
+      const fileResult=await fileResponse.json() as {ok:boolean;result?:{file_path?:string}};
+      const filePath=fileResult.ok?fileResult.result?.file_path:undefined;
+      if(filePath&&!filePath.includes("..")){
+       const imageResponse=await fetch("https://api.telegram.org/file/bot"+token+"/"+filePath);
+       if(imageResponse.ok){
+        contentType=(imageResponse.headers.get("content-type")??"").split(";")[0].toLowerCase();
+        if(["image/jpeg","image/png","image/webp"].includes(contentType))bytes=new Uint8Array(await imageResponse.arrayBuffer());
+       }
+      }
+     }
+    }
+   }
+  }
+  // Telegram Mini App initData also supplies the user's current photo_url.
+  // Use that trusted Telegram-hosted URL when Bot API profile-photo lookup is empty.
+  if(!bytes?.length&&user.photo_url){
+   const photoUrl=new URL(user.photo_url);
+   const host=photoUrl.hostname.toLowerCase();
+   const trustedHost=host==="t.me"||host==="telegram.org"||host.endsWith(".telegram.org")||host.endsWith(".telesco.pe");
+   if(photoUrl.protocol==="https:"&&trustedHost){
+    const imageResponse=await fetch(photoUrl.toString(),{redirect:"manual"});
+    if(imageResponse.ok){
+     contentType=(imageResponse.headers.get("content-type")??"").split(";")[0].toLowerCase();
+     if(["image/jpeg","image/png","image/webp"].includes(contentType))bytes=new Uint8Array(await imageResponse.arrayBuffer());
+    }
+   }
+  }
+  if(!bytes?.length)return c.json({error:"No Telegram profile photo could be retrieved"},404);
+  if(bytes.length>1_500_000)return c.json({error:"Telegram profile image is too large"},413);
   if(!["image/jpeg","image/png","image/webp"].includes(contentType))return c.json({error:"Telegram returned an unsupported profile image"},502);
-  const bytes=new Uint8Array(await imageResponse.arrayBuffer());
-  if(!bytes.length||bytes.length>1_500_000)return c.json({error:"Telegram profile image is too large"},413);
   let binary="";
   for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(bytes.length,offset+0x8000)));
   return c.json({dataUrl:"data:"+contentType+";base64,"+btoa(binary)},200,{"Cache-Control":"private, max-age=300"});

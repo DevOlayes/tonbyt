@@ -47,9 +47,23 @@ async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement>
   ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#F4FAFF";
   fit(ctx, name, 590, 58, 30); ctx.fillText(name, 394, 310);
   ctx.font = "600 36px Arial,sans-serif"; ctx.fillStyle = "#48BFFF"; ctx.fillText(handle, 394, 370);
-  // The approved master artwork already contains the exact identity headline,
-  // typography, gradient, metric labels, icons and decorative treatment.
-  // Do not paint a second title or metric values over those fixed elements.
+  // The master artwork intentionally leaves a clear headline slot beneath the crown.
+  // Recreate the approved premium headline there; never write into either metric panel.
+  const headline = data.title?.trim() || "The Telegram Legendary Elite";
+  ctx.save();
+  fit(ctx, headline, 1220, 76, 44, 900);
+  const headlineWidth = ctx.measureText(headline).width;
+  const headlineGradient = ctx.createLinearGradient(768 - headlineWidth / 2, 0, 768 + headlineWidth / 2, 0);
+  headlineGradient.addColorStop(0, "#F7FBFF");
+  headlineGradient.addColorStop(.56, "#EAF8FF");
+  headlineGradient.addColorStop(1, "#18C8FF");
+  ctx.textAlign = "center";
+  ctx.shadowColor = "rgba(0,174,255,.48)";
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = headlineGradient;
+  ctx.fillText(headline, 768, 635);
+  ctx.restore();
+  // Account Tenure and Telegram Activity remain untouched artwork: icon + label only.
   return canvas;
 }
 async function jpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
