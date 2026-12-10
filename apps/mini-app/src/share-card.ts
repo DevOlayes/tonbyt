@@ -1,8 +1,10 @@
+import { renderIdentityLandscape, renderIdentityStory } from "./identity-master-card";
 export type TonbytShareCardData = {
   kind: "identity" | "founders";
   displayName: string;
   telegramName?: string;
   telegramUsername?: string;
+  telegramPhotoUrl?: string;
   title: string;
   subtitle: string;
   metricOneLabel: string;
@@ -47,6 +49,7 @@ export function preloadTonbytShareAssets(): Promise<string> {
 }
 
 async function renderTonbytShareCard(data: TonbytShareCardData): Promise<File> {
+  if (data.kind === "identity") return renderIdentityLandscape(data);
   const [logo] = await Promise.all([loadBrandLogo()]);
   const name = escapeXml((data.telegramName?.trim() || data.displayName.trim()).slice(0, 32) || "TONBYT Member");
   const rawUsername = data.telegramUsername?.trim().replace(/^@/, "").slice(0, 32) || "";
@@ -207,6 +210,7 @@ export async function tonbytShareCardBase64(file: File): Promise<string> {
 
 
 async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
+  if (data.kind === "identity") return renderIdentityStory(data);
   const [logo] = await Promise.all([loadBrandLogo()]);
   const esc = (value: string, max: number) => escapeXml(value.slice(0,max));
   const name=esc((data.telegramName?.trim()||data.displayName.trim())||"TONBYT Member",32);

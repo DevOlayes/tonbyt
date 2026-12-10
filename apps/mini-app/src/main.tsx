@@ -1120,7 +1120,7 @@ function App() {
         return rounded + suffix + " percentile";
       };
       const identityCard = await createTonbytShareCard({
-        kind: "identity", displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, title: combinedIdentityTitle,
+        kind: "identity", displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl: user?.photo_url ?? undefined, title: combinedIdentityTitle,
         subtitle: "A snapshot of your Telegram seniority and activity.",
         metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
         metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
@@ -1130,7 +1130,7 @@ function App() {
       });
       const caption = "What’s your Telegram identity? Find out on TONBYT.";
       const storyCard = await createTonbytStoryCard({
-        kind: "identity", displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, title:combinedIdentityTitle,
+        kind: "identity", displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl: user?.photo_url ?? undefined, title:combinedIdentityTitle,
         subtitle:"A snapshot of your Telegram seniority and activity.",
         metricOneLabel:"TELEGRAM SENIORITY", metricOneValue:seniorityTitle,
         metricOneDetail:cardType==="full"?percentileLabel(latestIdentity?.seniority_percentile):undefined,
@@ -1254,7 +1254,7 @@ function App() {
           const link = await request("/api/identity/shares", { method: "POST", body: JSON.stringify({ cardType }) });
           if (!link.share?.url || !link.linkId) continue;
           const cardData = {
-            kind: "identity" as const, displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, title: combinedIdentityTitle,
+            kind: "identity" as const, displayName, telegramUsername: user?.username ?? "", telegramName: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || displayName, telegramPhotoUrl: user?.photo_url ?? undefined, title: combinedIdentityTitle,
             subtitle: "A snapshot of your Telegram seniority and activity.",
             metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: seniorityTitle,
             metricOneDetail: cardType === "full" ? percentileLabel(latestIdentity?.seniority_percentile) : undefined,
