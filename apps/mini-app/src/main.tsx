@@ -370,6 +370,8 @@ function App() {
   const [referralData,setReferralData]=useState<any>(null);
   const [foundersData,setFoundersData]=useState<any>(null);
   const [foundersBusy,setFoundersBusy]=useState(false);
+  const [foundersCountdownNow,setFoundersCountdownNow]=useState(Date.now());
+  useEffect(()=>{const interval=window.setInterval(()=>setFoundersCountdownNow(Date.now()),1000);return()=>window.clearInterval(interval);},[]);
   const [mysteryBoxes,setMysteryBoxes]=useState<any>(null);
   const [boxBusy,setBoxBusy]=useState(false);
     const [vaultPurchase,setVaultPurchase]=useState<{purchase:any;tier:any}|null>(null);
@@ -1474,6 +1476,11 @@ function App() {
               <div className="founders-masthead-copy"><p>THE TONBYT FOUNDING WHITELIST</p><h2 id="founders-title">TONBYT Founder Whitelist Pass</h2><span>Complete the milestones. Earn your place in TONBYT history.</span></div>
               <span className={"participation-status founders-campaign-status "+(foundersData?.campaign?.open?"is-open":"is-closed")}>{foundersData?.campaign?.open?"OPEN":"CLOSED"}</span>
             </header>
+            <section className="founders-countdown-panel" aria-label="Whitelist countdown">
+              <div className="founders-countdown-heading"><span>WHITELIST COUNTDOWN</span><small>{foundersData?.campaign?.startsAt&&foundersCountdownNow<parseCampaignTimestamp(foundersData.campaign.startsAt)?"OPENS IN":foundersData?.campaign?.endsAt?"TIME REMAINING":"TIMER PREVIEW"}</small></div>
+              {(() => {const start=foundersData?.campaign?.startsAt?parseCampaignTimestamp(foundersData.campaign.startsAt):null;const end=foundersData?.campaign?.endsAt?parseCampaignTimestamp(foundersData.campaign.endsAt):null;const target=start&&foundersCountdownNow<start?start:end;const seconds=target?Math.max(0,Math.floor((target-foundersCountdownNow)/1000)):14*86400;const parts=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];return <div className="founders-digital-clock">{parts.map((value,index)=><React.Fragment key={index}>{index>0&&<span className="founders-clock-separator">:</span>}<div className="founders-clock-unit"><strong>{String(value).padStart(2,"0")}</strong><small>{["DAYS","HOURS","MINS","SECS"][index]}</small></div></React.Fragment>)}</div>;})()}
+              <p>{foundersData?.campaign?.endsAt?"A limited-time TONBYT whitelist opportunity.":"14-day whitelist timer preview · opening time will be set by the TONBYT team."}</p>
+            </section>
             <section className="founders-journey-panel">
               <div className="founders-journey-top"><div><span className="founders-overline">YOUR FOUNDING JOURNEY</span><strong>{(foundersData?.qualifiedReferrals??0).toLocaleString()} <small>qualified referrals</small></strong></div><span className="founders-tier-current">{foundersData?.eligibleTier?.name??"Not qualified yet"}</span></div>
               {(() => {const tiers=(foundersData?.tiers??[]).filter((tier:any)=>tier.enabled).sort((a:any,b:any)=>a.qualified_referrals_required-b.qualified_referrals_required);const current=foundersData?.qualifiedReferrals??0;const next=tiers.find((tier:any)=>tier.qualified_referrals_required>current);const target=next?.qualified_referrals_required??(tiers[tiers.length-1]?.qualified_referrals_required??1);const pct=Math.min(100,Math.round(current/Math.max(1,target)*100));return <div className="founders-progress-wrap"><div className="founders-progress-track" role="progressbar" aria-label="Founders referral qualification progress" aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(current,target)}><span style={{width:pct+"%"}}/></div><div className="founders-progress-meta"><span>{current.toLocaleString()} / {target.toLocaleString()} referrals</span><strong>{next?(target-current).toLocaleString()+" more to "+next.display_name:"All referral tiers reached"}</strong></div></div>;})()}
