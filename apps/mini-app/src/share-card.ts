@@ -1,6 +1,8 @@
 export type TonbytShareCardData = {
   kind: "identity" | "founders";
   displayName: string;
+  telegramName?: string;
+  telegramUsername?: string;
   title: string;
   subtitle: string;
   metricOneLabel: string;
