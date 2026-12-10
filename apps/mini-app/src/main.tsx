@@ -1875,12 +1875,18 @@ function App() {
           <span className="tonbyt-share-kicker">{shareActionBusy?"GETTING YOUR SHARE READY":"READY TO SHARE"}</span>
           <h2 id="tonbyt-share-title">{shareDialog.kind==="identity"?<>Share your TONBYT<br/>identity with friends</>:shareDialog.kind==="founders"?"Share Founders invitation":<>Share your TONBYT<br/>referral with friends</>}</h2>
           <p>{shareDialog.kind==="identity"?"Show your Telegram identity and invite others to discover theirs.":"Invite friends to discover TONBYT and join your community."}</p>
-          {shareActionBusy ? <div className="tonbyt-share-loading" role="status" aria-live="polite"><span className="tonbyt-share-loading-mark"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT"/></span><strong>{shareProgress}</strong><small>Preparing your share</small></div> : <div className="tonbyt-share-options">
-            {shareDialog.taskKey!=="first_referral_share"&&<button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("story")}><span className="tonbyt-share-option-icon"><Camera size={21}/></span><span><strong>Telegram Story / Status</strong><small>Post your card to your Story</small></span><ChevronRight size={18}/></button>}
-            <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("contacts")}><span className="tonbyt-share-option-icon"><Send size={21}/></span><span><strong>Telegram contacts</strong><small>Send to a person in Telegram</small></span><ChevronRight size={18}/></button>
-            <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("groups")}><span className="tonbyt-share-option-icon"><Users size={21}/></span><span><strong>Telegram groups or channels</strong><small>Choose a group or channel in Telegram</small></span><ChevronRight size={18}/></button>
-            <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("external")}><span className="tonbyt-share-option-icon"><Share2 size={21}/></span><span><strong>Other social platforms</strong><small>Share using apps on your device</small></span><ChevronRight size={18}/></button>
-          </div>}
+          <div className="tonbyt-share-options-wrap">
+            <div className="tonbyt-share-options" aria-busy={shareActionBusy}>
+              {shareDialog.taskKey!=="first_referral_share"&&<button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("story")}><span className="tonbyt-share-option-icon"><Camera size={21}/></span><span><strong>Telegram Story / Status</strong><small>Post your card to your Story</small></span><ChevronRight size={18}/></button>}
+              <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("contacts")}><span className="tonbyt-share-option-icon"><Send size={21}/></span><span><strong>Telegram contacts</strong><small>Send to a person in Telegram</small></span><ChevronRight size={18}/></button>
+              <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("groups")}><span className="tonbyt-share-option-icon"><Users size={21}/></span><span><strong>Telegram groups or channels</strong><small>Choose a group or channel in Telegram</small></span><ChevronRight size={18}/></button>
+              <button type="button" disabled={shareActionBusy} onClick={()=>void chooseShareDestination("external")}><span className="tonbyt-share-option-icon"><Share2 size={21}/></span><span><strong>Other social platforms</strong><small>Share using apps on your device</small></span><ChevronRight size={18}/></button>
+            </div>
+            {shareActionBusy&&<div className="tonbyt-share-loading" role="status" aria-live="polite">
+              <img src="/brand/tonbyt-logo-white.png" alt="TONBYT"/>
+              <strong>{shareProgress}</strong>
+            </div>}
+          </div>
           {shareDialog.taskKey!=="first_referral_share"&&storyAwaitingConfirmation&&<div className="tonbyt-share-confirm"><p>Once your Story is published, come back and confirm it.</p><button className="primary-button" type="button" disabled={shareActionBusy} onClick={()=>void confirmStoryPublished()}>{shareActionBusy?"Confirming…":"I've posted my Story"}</button></div>}
           {externalSharePickerOpen&&<div className="tonbyt-social-picker-backdrop" role="presentation" onClick={()=>setExternalSharePickerOpen(false)}>
             <section className="tonbyt-social-picker-modal" role="dialog" aria-modal="true" aria-labelledby="tonbyt-social-picker-title" onClick={event=>event.stopPropagation()}>
