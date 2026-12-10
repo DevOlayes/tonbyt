@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { init as initTelegramSdk, shareStory as telegramShareStory } from "@telegram-apps/sdk";
 import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send, Users, Share2 } from "lucide-react";
 import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
@@ -229,8 +228,6 @@ type SharePreview = { cardType: string; seniorityCategory: string | null; activi
 type ShareDialogState = { kind:"identity"|"invite"|"founders"; title:string; caption:string; text:string; url:string; buttonText:string; preparedMessageId:string; mediaUrl:string; storyMediaUrl?:string; file:File; taskKey?:"first_identity_share"|"first_referral_share"; shareLinkId:string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
-let tonbytTelegramSdkInitialized = false;
-
 type TonbytClientDiagnostic = { kind: string; message: string; stack?: string; componentStack?: string; stage: string; timestamp: string; userAgent: string };
 let tonbytStartupStage = "module_loaded";
 let tonbytLastDiagnosticAt = 0;
@@ -263,15 +260,6 @@ function reportTonbytClientDiagnostic(input: { kind: string; message: unknown; s
   } catch { /* Diagnostics must never interrupt app startup. */ }
 }
 
-if (typeof window !== "undefined" && window.Telegram?.WebApp) {
-  try {
-    // Configure the Telegram bridge at Mini App startup, before any tap handler.
-    initTelegramSdk();
-    tonbytTelegramSdkInitialized = true;
-  } catch (cause) {
-    reportTonbytClientDiagnostic({ kind: "telegram_sdk_init_error", message: cause instanceof Error ? cause.message : String(cause), stack: cause instanceof Error ? cause.stack : "" });
-  }
-}
 class TonbytErrorBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -469,23 +457,28 @@ function App() {
     setShareActionBusy(true); setError("");
     try {
       if (destination === "story") {
-        if (!tonbytTelegramSdkInitialized) {
-          throw new Error("Telegram's native sharing bridge could not be initialized. Close and reopen TONBYT, then try again.");
+        // Use Telegram's own WebApp bridge only. Do not mix the legacy
+        // telegram-web-app.js bridge with @telegram-apps/sdk: both install
+        // competing event handlers for the same native WebView protocol.
+        const webApp = window.Telegram?.WebApp;
+        const shareToStory = webApp?.shareToStory;
+        if (!webApp || typeof shareToStory !== "function") {
+          throw new Error("This Telegram app does not expose Story sharing. Please update Telegram and reopen TONBYT.");
         }
-        if (!telegramShareStory.isAvailable()) {
-          throw new Error("Telegram Story sharing is not supported in this Telegram version. Please update Telegram and reopen TONBYT.");
+        if (webApp.isVersionAtLeast && !webApp.isVersionAtLeast("7.8")) {
+          throw new Error("Telegram Story sharing requires Telegram version 7.8 or later. Please update Telegram and reopen TONBYT.");
         }
-        // Keep the native Story request synchronous in the user's tap handler.
+        // All media preparation is completed before this tap. The native
+        // handoff itself stays synchronous inside the user's tap handler.
         const storyUrl = shareDialog.storyMediaUrl;
         if (!storyUrl || !/^https:\/\//i.test(storyUrl)) throw new Error("The vertical TONBYT Story image is not ready. Please close this window and try again.");
         const referralUrl = shareDialog.url;
         if (!/^https:\/\//i.test(referralUrl)) throw new Error("Your tracked TONBYT invitation link is invalid. Please regenerate the share card.");
-        // The tracked invitation is included in both the artwork and caption.
         const storyCaption = (shareDialog.caption.slice(0, Math.max(0, 190 - referralUrl.length)) + "\n" + referralUrl).slice(0, 200);
-        reportTonbytClientDiagnostic({ kind: "story_share_requested", message: JSON.stringify({ mediaProtocol: new URL(storyUrl).protocol, mediaUrlPath: new URL(storyUrl).pathname, captionLength: storyCaption.length }) });
         storyLaunchPendingRef.current = true;
         storyWentBackgroundRef.current = false;
-        telegramShareStory(storyUrl, { text: storyCaption });
+        shareToStory.call(webApp, storyUrl, { text: storyCaption });
+        reportTonbytClientDiagnostic({ kind: "story_share_requested", message: JSON.stringify({ telegramVersion: webApp.version ?? "unknown", platform: webApp.platform ?? "unknown", mediaProtocol: new URL(storyUrl).protocol, mediaUrlPath: new URL(storyUrl).pathname, captionLength: storyCaption.length }) });
       } else {
         const telegramShare = window.Telegram?.WebApp?.shareMessage;
         if (!telegramShare) throw new Error("Telegram's native chat sharing is not available in this Telegram version.");
