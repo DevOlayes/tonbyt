@@ -216,7 +216,7 @@ async function renderTonbytStoryCard(data: TonbytShareCardData): Promise<File> {
   const name=esc((data.telegramName?.trim()||data.displayName.trim())||"TONBYT Member",32);
   const rawUsername=data.telegramUsername?.trim().replace(/^@/,"").slice(0,32)||"";
   const ownerHandle=escapeXml(rawUsername?"@"+rawUsername:"TELEGRAM MEMBER");
-  const title=esc(data.kind==="identity"?data.title.replace(/^Telegram\s+/i,""):data.title,42);
+  const title=esc(data.title,42);
   const subtitle=esc(data.subtitle,100);
   const firstLabel=esc(data.metricOneLabel,26), firstValue=esc(data.metricOneValue,42);
   const secondLabel=esc(data.metricTwoLabel,26), secondValue=esc(data.metricTwoValue,42);
