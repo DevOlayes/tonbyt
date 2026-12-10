@@ -803,20 +803,27 @@ function App() {
       const result=await request("/api/referrals/share-link",{method:"POST"});
       if(!result.referralUrl||!result.linkId)throw new Error("Tracked referral link was not returned.");
       setReferralShareUrl(result.referralUrl);
-      const inviteCard = await createTonbytShareCard({
-        kind:"founders",displayName,title:"Join TONBYT",
+      const inviteData = {
+        kind:"founders" as const,displayName,title:"Join TONBYT",
         subtitle:"Discover your Telegram identity and become part of our growing community.",
         metricOneLabel:"INVITED BY",metricOneValue:displayName,
         metricTwoLabel:"YOUR INVITATION",metricTwoValue:"Your place in TONBYT",
         footer:"Open TONBYT on Telegram · Your personal invitation",
-      });
+      };
+      const [inviteCard, inviteStoryCard] = await Promise.all([
+        createTonbytShareCard(inviteData),
+        createTonbytStoryCard(inviteData),
+      ]);
       const caption=displayName+" invited you to join TONBYT and discover your Telegram identity.";
-      const prepared=await prepareTonbytShareCard(inviteCard,{caption,buttonText:"Join TONBYT",url:result.referralUrl});
-      setTaskStoryMediaUrl(prepared.mediaUrl);
+      const [prepared, storyPrepared]=await Promise.all([
+        prepareTonbytShareCard(inviteCard,{caption,buttonText:"Join TONBYT",url:result.referralUrl}),
+        prepareTonbytShareCard(inviteStoryCard,{caption,buttonText:"Join TONBYT",url:result.referralUrl}),
+      ]);
+      setTaskStoryMediaUrl(storyPrepared.mediaUrl);
       setShareDialog({
         kind:"invite",title:"Join TONBYT",caption,text:"Join me on TONBYT and discover your Telegram identity.",
         url:result.referralUrl,buttonText:"Join TONBYT",preparedMessageId:prepared.preparedMessageId,
-        mediaUrl:prepared.mediaUrl,file:inviteCard,taskKey:task?"first_referral_share":undefined,shareLinkId:result.linkId,
+        mediaUrl:prepared.mediaUrl,storyMediaUrl:storyPrepared.mediaUrl,file:inviteCard,taskKey:task?"first_referral_share":undefined,shareLinkId:result.linkId,
       });
       setNotice("Your personalised TONBYT invitation is ready. Choose where to share it.");
     } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral invitation.");}
@@ -829,21 +836,28 @@ function App() {
       const result=await request("/api/referrals/share-link",{method:"POST"});
       if(!result.referralUrl||!result.linkId)throw new Error("Founders invitation link was not returned.");
       setFoundersShareUrl(result.referralUrl);
-      const card=await createTonbytShareCard({
-        kind:"founders",displayName,title:"TONBYT Founding Whitelist",
+      const foundersCardData = {
+        kind:"founders" as const,displayName,title:"TONBYT Founding Whitelist",
         subtitle:"Discover your Telegram identity and join TONBYT's founding community.",
         metricOneLabel:"INVITED BY",metricOneValue:displayName,
         metricTwoLabel:"COMMUNITY",metricTwoValue:"Founding Whitelist",
         footer:"Your invitation to the TONBYT Founding Whitelist",
-      });
+      };
+      const [card, storyCard] = await Promise.all([
+        createTonbytShareCard(foundersCardData),
+        createTonbytStoryCard(foundersCardData),
+      ]);
       const caption=displayName+" invites you to join the TONBYT Founding Whitelist. Discover your Telegram identity and join the community.";
-      const prepared=await prepareTonbytShareCard(card,{caption,buttonText:"Join the Founding Whitelist",url:result.referralUrl});
-      setFoundersStoryMediaUrl(prepared.mediaUrl);
+      const [prepared, storyPrepared]=await Promise.all([
+        prepareTonbytShareCard(card,{caption,buttonText:"Join the Founding Whitelist",url:result.referralUrl}),
+        prepareTonbytShareCard(storyCard,{caption,buttonText:"Join the Founding Whitelist",url:result.referralUrl}),
+      ]);
+      setFoundersStoryMediaUrl(storyPrepared.mediaUrl);
       setShareDialog({
         kind:"founders",title:"TONBYT Founding Whitelist",caption,
         text:"I'm inviting you to join the TONBYT Founding Whitelist. Discover your identity and join our community.",
         url:result.referralUrl,buttonText:"Join the Founding Whitelist",preparedMessageId:prepared.preparedMessageId,
-        mediaUrl:prepared.mediaUrl,file:card,shareLinkId:result.linkId,
+        mediaUrl:prepared.mediaUrl,storyMediaUrl:storyPrepared.mediaUrl,file:card,shareLinkId:result.linkId,
       });
       setNotice("Your Founders invitation is ready. Choose where to share it.");
     }catch(cause){setError(cause instanceof Error?cause.message:"Unable to create Founders invitation.");}
