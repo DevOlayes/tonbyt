@@ -217,6 +217,16 @@ type ShareDialogState = { kind:"identity"|"invite"|"founders"; title:string; cap
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 let tonbytTelegramSdkInitialized = false;
+if (typeof window !== "undefined" && window.Telegram?.WebApp) {
+  try {
+    // Initialize the Telegram bridge at Mini App startup, before any native
+    // method is called from a user interaction.
+    initTelegramSdk();
+    tonbytTelegramSdkInitialized = true;
+  } catch (cause) {
+    reportTonbytClientDiagnostic({ kind: "telegram_sdk_init_error", message: cause instanceof Error ? cause.message : String(cause), stack: cause instanceof Error ? cause.stack : "" });
+  }
+}
 
 type TonbytClientDiagnostic = { kind: string; message: string; stack?: string; componentStack?: string; stage: string; timestamp: string; userAgent: string };
 let tonbytStartupStage = "module_loaded";
@@ -286,6 +296,21 @@ if (typeof window !== "undefined") {
 
 function App() {
   const wallet = useTonWallet();
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (!storyLaunchPendingRef.current) return;
+      if (document.visibilityState === "hidden") {
+        storyWentBackgroundRef.current = true;
+      } else if (storyWentBackgroundRef.current) {
+        storyLaunchPendingRef.current = false;
+        storyWentBackgroundRef.current = false;
+        setStoryAwaitingConfirmation(true);
+        setNotice("You're back in TONBYT. If you published your Story in Telegram, you can confirm it below.");
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
   const [tonConnectUI] = useTonConnectUI();
   const [screen, setScreen] = useState<Screen>("loading");
   const [user, setUser] = useState<User | null>(null);
@@ -308,6 +333,8 @@ function App() {
   const [shareDialog, setShareDialog] = useState<ShareDialogState | null>(null);
   const [shareActionBusy, setShareActionBusy] = useState(false);
   const [storyAwaitingConfirmation, setStoryAwaitingConfirmation] = useState(false);
+  const storyLaunchPendingRef = useRef(false);
+  const storyWentBackgroundRef = useRef(false);
   const [externalAwaitingConfirmation, setExternalAwaitingConfirmation] = useState(false);
   const [externalSharePickerOpen, setExternalSharePickerOpen] = useState(false);
   const [sharePreview, setSharePreview] = useState<SharePreview | null>(null);
@@ -428,12 +455,8 @@ function App() {
     setShareActionBusy(true); setError("");
     try {
       if (destination === "story") {
-        // The Telegram Mini Apps SDK must be initialized before its native bridge
-        // methods are called. Calling the legacy WebApp method without this setup can
-        // leave Telegram on its loading indicator instead of opening the Story editor.
         if (!tonbytTelegramSdkInitialized) {
-          initTelegramSdk();
-          tonbytTelegramSdkInitialized = true;
+          throw new Error("Telegram's native sharing bridge could not be initialized. Close and reopen TONBYT, then try again.");
         }
         if (!telegramShareStory.isAvailable()) {
           throw new Error("Telegram Story sharing is not supported in this Telegram version. Please update Telegram and reopen TONBYT.");
@@ -447,8 +470,9 @@ function App() {
         const storyCaption = (shareDialog.caption.slice(0, Math.max(0, 190 - referralUrl.length)) + "\n" + referralUrl).slice(0, 200);
         reportTonbytClientDiagnostic({ kind: "story_share_requested", message: JSON.stringify({ mediaProtocol: new URL(storyUrl).protocol, mediaUrlPath: new URL(storyUrl).pathname, captionLength: storyCaption.length }) });
         telegramShareStory(storyUrl, { text: storyCaption });
-        setStoryAwaitingConfirmation(true);
-        setNotice("Telegram Story editor requested. Publish your Story there, then return here to confirm.");
+        storyLaunchPendingRef.current = true;
+        storyWentBackgroundRef.current = false;
+        setNotice("Telegram is opening the Story editor. Your Story will not be published until you review and post it in Telegram.");
       } else {
         const telegramShare = window.Telegram?.WebApp?.shareMessage;
         if (!telegramShare) throw new Error("Telegram's native chat sharing is not available in this Telegram version.");
