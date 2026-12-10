@@ -293,38 +293,25 @@ app.on(["GET","HEAD"],"/api/share/media/:token",async c=>{
  // values differently; SQLite hex() gives us a stable, byte-exact value.
  const media=await c.env.DB.prepare("SELECT hex(media_blob) AS media_hex,content_type FROM share_card_media WHERE token_hash=? AND expires_at>CURRENT_TIMESTAMP").bind(tokenHash).first<{media_hex:string;content_type:string}>();
  if(!media)return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}});
- const mediaHex=media.media_hex;
- if(typeof mediaHex!=="string"||mediaHex.length<6||mediaHex.length%2!==0||mediaHex.length>3_000_000||media.content_type!=="image/jpeg"||!/^[0-9a-f]+$/i.test(mediaHex)){
-  return new Response("Stored Story image is not a valid JPEG.",{status:500,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"}});
- }
- const mediaBytes=new Uint8Array(mediaHex.length/2);
- for(let i=0;i<mediaBytes.length;i++)mediaBytes[i]=Number.parseInt(mediaHex.slice(i*2,i*2+2),16);
- if(mediaBytes[0]!==0xff||mediaBytes[1]!==0xd8||mediaBytes[2]!==0xff){
-  return new Response("Stored Story image is not a valid JPEG.",{status:500,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"}});
- }
- const responseBytes=mediaBytes.slice();
- const headers={"Content-Type":"image/jpeg","Content-Length":String(responseBytes.byteLength),"Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"};
+ const mediaHex=media.media_hex,allowedType=media.content_type==="image/jpeg"||media.content_type==="video/mp4";
+ if(typeof mediaHex!=="string"||mediaHex.length<12||mediaHex.length%2!==0||mediaHex.length>3_000_000||!allowedType||!/^[0-9a-f]+$/i.test(mediaHex))return new Response("Stored Story media is invalid.",{status:500,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"}});
+ const mediaBytes=new Uint8Array(mediaHex.length/2);for(let i=0;i<mediaBytes.length;i++)mediaBytes[i]=Number.parseInt(mediaHex.slice(i*2,i*2+2),16);
+ const isJpeg=media.content_type==="image/jpeg"&&mediaBytes[0]===0xff&&mediaBytes[1]===0xd8&&mediaBytes[2]===0xff,isMp4=media.content_type==="video/mp4"&&String.fromCharCode(...mediaBytes.slice(4,8))==="ftyp";
+ if(!isJpeg&&!isMp4)return new Response("Stored Story media signature is invalid.",{status:500,headers:{"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"}});
+ const responseBytes=mediaBytes.slice(),headers={"Content-Type":media.content_type,"Content-Length":String(responseBytes.byteLength),"Cache-Control":"public, max-age=3600","X-Content-Type-Options":"nosniff"};
  return new Response(c.req.method==="HEAD"?null:responseBytes.buffer,{headers});
 });
 app.post("/api/share/story-media",async c=>{
- const telegramId=await getTelegramId(c);
- if(!telegramId)return c.json({error:"Unauthorized"},401);
- const body=await c.req.json<{imageBase64?:string}>().catch(()=>null);
- if(!body||typeof body.imageBase64!=="string"||body.imageBase64.length<100||body.imageBase64.length>2_100_000)return c.json({error:"A valid Story image is required (maximum 1.5 MB)."},400);
- let imageBytes:Uint8Array;
- try{const binary=atob(body.imageBase64);imageBytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)imageBytes[i]=binary.charCodeAt(i);}catch{return c.json({error:"The Story image could not be decoded."},400);}
- if(imageBytes.length>1_500_000)return c.json({error:"The Story image exceeds the 1.5 MB limit."},413);
- // Story images are exported by the Mini App as JPEG. Reject mislabeled or corrupt
- // payloads before issuing a public URL that Telegram cannot decode.
- if(imageBytes.length<3||imageBytes[0]!==0xff||imageBytes[1]!==0xd8||imageBytes[2]!==0xff)return c.json({error:"The Story image is not a valid JPEG."},415);
- const mediaTokenBytes=new Uint8Array(32);crypto.getRandomValues(mediaTokenBytes);
- const mediaToken=Array.from(mediaTokenBytes,b=>b.toString(16).padStart(2,"0")).join("");
- const mediaDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(mediaToken));
- const mediaHash=Array.from(new Uint8Array(mediaDigest),b=>b.toString(16).padStart(2,"0")).join("");
- await c.env.DB.prepare("DELETE FROM share_card_media WHERE expires_at<=CURRENT_TIMESTAMP").run();
- await c.env.DB.prepare("INSERT INTO share_card_media(token_hash,media_blob,content_type,expires_at) VALUES(?,?,?,datetime('now','+1 day'))").bind(mediaHash,imageBytes,"image/jpeg").run();
- const mediaUrl=new URL("/api/share/media/"+mediaToken,c.req.url).toString();
- return c.json({mediaUrl},200,{"Cache-Control":"no-store"});
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const body=await c.req.json<{mediaBase64?:string;contentType?:string;imageBase64?:string}>().catch(()=>null),mediaBase64=body?.mediaBase64??body?.imageBase64,contentType=body?.contentType??"image/jpeg";
+ if(!body||typeof mediaBase64!=="string"||mediaBase64.length<100||mediaBase64.length>2_100_000||!(contentType==="image/jpeg"||contentType==="video/mp4"))return c.json({error:"A valid Story image or video is required (maximum 1.5 MB)."},400);
+ let mediaBytes:Uint8Array;try{const binary=atob(mediaBase64);mediaBytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)mediaBytes[i]=binary.charCodeAt(i);}catch{return c.json({error:"The Story media could not be decoded."},400);}
+ if(mediaBytes.length>1_500_000)return c.json({error:"The Story media exceeds the 1.5 MB limit."},413);
+ const isJpeg=contentType==="image/jpeg"&&mediaBytes.length>=3&&mediaBytes[0]===0xff&&mediaBytes[1]===0xd8&&mediaBytes[2]===0xff,isMp4=contentType==="video/mp4"&&mediaBytes.length>=12&&String.fromCharCode(...mediaBytes.slice(4,8))==="ftyp";
+ if(!isJpeg&&!isMp4)return c.json({error:"The Story media format or signature is invalid."},415);
+ const mediaTokenBytes=new Uint8Array(32);crypto.getRandomValues(mediaTokenBytes);const mediaToken=Array.from(mediaTokenBytes,b=>b.toString(16).padStart(2,"0")).join(""),mediaDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(mediaToken)),mediaHash=Array.from(new Uint8Array(mediaDigest),b=>b.toString(16).padStart(2,"0")).join("");
+ await c.env.DB.prepare("DELETE FROM share_card_media WHERE expires_at<=CURRENT_TIMESTAMP").run();await c.env.DB.prepare("INSERT INTO share_card_media(token_hash,media_blob,content_type,expires_at) VALUES(?,?,?,datetime('now','+1 day'))").bind(mediaHash,mediaBytes,contentType).run();
+ const mediaUrl=new URL("/api/share/media/"+mediaToken,c.req.url).toString();return c.json({mediaUrl,contentType},200,{"Cache-Control":"no-store"});
 });
 app.post("/api/share/prepare",async c=>{
  const telegramId=await getTelegramId(c);
