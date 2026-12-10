@@ -22,6 +22,7 @@ declare global {
         shareMessage?: (messageId: string, callback?: (success: boolean) => void) => void;
         shareToStory?: (mediaUrl: string, params?: { text?: string; widget_link?: { url: string; name?: string } }) => void;
         version?: string;
+        platform?: string;
         isVersionAtLeast?: (version: string) => boolean;
         BackButton?: { show: () => void; hide: () => void; onClick: (fn: () => void) => void; offClick: (fn: () => void) => void };
       };
