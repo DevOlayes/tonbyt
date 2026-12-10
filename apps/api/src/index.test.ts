@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "./index";
 import { createSessionToken } from "./session";
 import { createAdminSession } from "./admin-auth";
@@ -65,6 +65,8 @@ function createDatabase() {
   };
 }
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("authenticated profile endpoints", () => {
   let db: ReturnType<typeof createDatabase>;
   let env: Record<string, unknown>;
@@ -72,6 +74,25 @@ describe("authenticated profile endpoints", () => {
   beforeEach(() => {
     db = createDatabase();
     env = { DB: db, SESSION_SECRET: secret, TELEGRAM_BOT_TOKEN: "test-bot-token" };
+  });
+
+  it("falls back to the Telegram Mini App photo_url when Bot API photo lookup fails", async () => {
+    const token = await session();
+    db.user.photo_url = "https://t.me/i/userpic/320/test-photo.jpg";
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("getUserProfilePhotos")) throw new Error("Telegram Bot API temporarily unavailable");
+      return new Response(new Uint8Array([0xff,0xd8,0xff,0xd9]), {
+        status: 200,
+        headers: { "Content-Type": "image/jpeg", "Content-Length": "4" },
+      });
+    }));
+    const response = await app.fetch(new Request("https://tonbyt.test/api/me/avatar", {
+      headers: { Authorization: `Bearer ${token}` },
+    }), env as never);
+    expect(response.status).toBe(200);
+    const body = await response.json() as { dataUrl: string };
+    expect(body.dataUrl).toBe("data:image/jpeg;base64,/9j/2Q==");
   });
 
   it("sets baseline browser security headers on API responses", async () => {

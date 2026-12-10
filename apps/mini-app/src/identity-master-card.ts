@@ -49,17 +49,21 @@ async function renderCard(data: TonbytShareCardData): Promise<HTMLCanvasElement>
   ctx.font = "600 36px Arial,sans-serif"; ctx.fillStyle = "#48BFFF"; ctx.fillText(handle, 394, 370);
   // The master artwork intentionally leaves a clear headline slot beneath the crown.
   // Recreate the approved premium headline there; never write into either metric panel.
-  const headline = data.title?.trim() || "The Telegram Legendary Elite";
+  const headline = "THE TELEGRAM LEGENDARY ELITE";
   ctx.save();
-  fit(ctx, headline, 1220, 76, 44, 900);
+  // Keep the complete identity title above the artwork's fixed subtitle.
+  // Condensed bold typography lets the all-caps title remain prominent on one line.
+  ctx.font = "900 96px 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif";
+  fit(ctx, headline, 1320, 96, 68, 900);
   const headlineWidth = ctx.measureText(headline).width;
   const headlineGradient = ctx.createLinearGradient(768 - headlineWidth / 2, 0, 768 + headlineWidth / 2, 0);
   headlineGradient.addColorStop(0, "#F7FBFF");
-  headlineGradient.addColorStop(.56, "#EAF8FF");
-  headlineGradient.addColorStop(1, "#18C8FF");
+  headlineGradient.addColorStop(.48, "#EAF8FF");
+  headlineGradient.addColorStop(.72, "#64E4FF");
+  headlineGradient.addColorStop(1, "#08BFFF");
   ctx.textAlign = "center";
-  ctx.shadowColor = "rgba(0,174,255,.48)";
-  ctx.shadowBlur = 18;
+  ctx.shadowColor = "rgba(0,174,255,.62)";
+  ctx.shadowBlur = 22;
   ctx.fillStyle = headlineGradient;
   ctx.fillText(headline, 768, 635);
   ctx.restore();
