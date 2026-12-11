@@ -7162,3 +7162,5 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .tonbyt-wallet-option svg{color:#83BDE7}
 .tonbyt-wallet-picker-message{padding:15px 8px;color:#AFC1CF;font-size:11px;text-align:center}
 .founders-wallet-verifying{color:#9CCDEB;font-size:9px;font-weight:850;white-space:nowrap}
+
+/* Wallet picker styles are part of the Founders TON wallet selector release. */
