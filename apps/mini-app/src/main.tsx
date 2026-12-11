@@ -428,6 +428,11 @@ function App() {
   const [supportDescription,setSupportDescription]=useState("");
   const [supportCases,setSupportCases]=useState<Array<{id:string;category:string;subject:string;status:string;resolution:string|null;created_at:string}>>([]);
   const [supportBusy,setSupportBusy]=useState(false);
+  const [walletPickerOpen,setWalletPickerOpen]=useState(false);
+  const [walletPickerLoading,setWalletPickerLoading]=useState(false);
+  const [walletPickerError,setWalletPickerError]=useState("");
+  const [walletOptions,setWalletOptions]=useState<Array<{appName:string;name:string;imageUrl:string}>>([]);
+  const [walletVerificationFailed,setWalletVerificationFailed]=useState(false);
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     const token = sessionStorage.getItem("tonbyt_session");
@@ -453,6 +458,35 @@ function App() {
     }
     return data;
   }, []);
+
+  const openTonWalletPicker = async () => {
+    setWalletPickerOpen(true);
+    setWalletPickerLoading(true);
+    setWalletPickerError("");
+    try {
+      const available = await tonConnectUI.getWallets();
+      const filtered = available
+        .filter(item => item.appName !== "telegram")
+        .map(item => ({ appName:item.appName, name:item.name, imageUrl:item.imageUrl }))
+        .sort((a,b) => a.appName === "gramwallet" ? -1 : b.appName === "gramwallet" ? 1 : 0);
+      setWalletOptions(filtered);
+      if (!filtered.length) setWalletPickerError("No compatible TON wallets are available right now.");
+    } catch {
+      setWalletPickerError("Unable to load TON wallets. Please try again.");
+    } finally {
+      setWalletPickerLoading(false);
+    }
+  };
+
+  const selectTonWallet = async (appName:string) => {
+    setWalletPickerOpen(false);
+    setWalletPickerError("");
+    try {
+      await tonConnectUI.openSingleWalletModal(appName);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to open this TON wallet.");
+    }
+  };
 
   const loadTelegramPhotoDataUrl = useCallback(async (): Promise<string | undefined> => {
     try {
@@ -671,10 +705,12 @@ function App() {
     if (walletRewarded.current === connectionKey) return;
     const reply = (wallet as any).connectItems?.tonProof;
     if (!reply || !("proof" in reply)) {
-      setError("This wallet did not return a TON proof. Disconnect and reconnect using a wallet that supports TON Connect proof.");
+      setWalletVerificationFailed(true);
+      setError("This wallet did not return a TON proof. Reconnect using a wallet that supports TON Connect proof.");
       return;
     }
     walletRewarded.current = connectionKey;
+    setWalletVerificationFailed(false);
     void (async () => {
       try {
         await request("/api/ton-proof/verify", {
@@ -695,9 +731,11 @@ function App() {
         setRewards(await request("/api/rewards/summary").then(r => r.rewards ?? null));
         const founderStatus = await request("/api/founders/status");
         setFoundersData(founderStatus.founders ?? null);
+        setWalletVerificationFailed(false);
         if (result.rewardCredited) setCelebration({id:crypto.randomUUID(),title:"TON wallet connected",value:"+"+(result.amounts?.TONBYT??0).toLocaleString()+" TONBYT",secondary:(result.amounts?.BYT_POINTS??0)>0?"+"+(result.amounts?.BYT_POINTS??0).toLocaleString()+" BYT Points":undefined,detail:"Your wallet achievement is complete. Congratulations!"});
       } catch (cause) {
         walletRewarded.current = null;
+        setWalletVerificationFailed(true);
         setError(cause instanceof Error ? cause.message : "Unable to verify TON wallet ownership.");
       }
     })();
@@ -1535,7 +1573,7 @@ function App() {
               <div className="founders-action-list">
                 <article className={"founders-action-row "+(foundersData?.requirements?.identityDiscovery?"is-complete":"")}><span className="founders-action-icon"><TonbytIcon name="identity" size={17}/></span><span className="founders-action-copy"><strong>Discover your TONBYT identity</strong><small>Unlock your TONBYT identity</small></span>{foundersData?.requirements?.identityDiscovery?<span className="founders-action-done" aria-label="Completed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#20A464"/><path d="m6.8 12.3 3.3 3.3 7.2-7.4" fill="none" stroke="#F8F4E8" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>:<button type="button" className="founders-action-button" onClick={()=>setActiveTab("profile")}>Discover</button>}</article>
                 <article className={"founders-action-row "+(foundersData?.requirements?.officialChannel?"is-complete":"")}><span className="founders-action-icon"><TonbytIcon name="referrals" size={17}/></span><span className="founders-action-copy"><strong>Join the official TONBYT channel</strong><small>Stay connected to official updates</small></span>{foundersData?.requirements?.officialChannel?<span className="founders-action-done" aria-label="Completed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#20A464"/><path d="m6.8 12.3 3.3 3.3 7.2-7.4" fill="none" stroke="#F8F4E8" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>:<a className="founders-action-button" href="https://t.me/tonbytoffcial" target="_blank" rel="noreferrer">Join</a>}</article>
-                <article className={"founders-action-row founders-wallet-row "+(foundersData?.requirements?.tonWallet?"is-complete":"")}><span className="founders-action-icon founders-gram-mark" aria-hidden="true"><img src="/brand/gram.svg" alt="" /></span><span className="founders-action-copy"><strong>Connect your TON wallet</strong><small>{wallet?"Connected":"Required for qualification"}</small></span>{foundersData?.requirements?.tonWallet?<span className="founders-action-done" aria-label="Completed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#20A464"/><path d="m6.8 12.3 3.3 3.3 7.2-7.4" fill="none" stroke="#F8F4E8" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>:<button type="button" className="founders-gram-connect" onClick={()=>tonConnectUI.openModal()}><span>Connect</span></button>}</article>
+                <article className={"founders-action-row founders-wallet-row "+(foundersData?.requirements?.tonWallet?"is-complete":"")}><span className="founders-action-icon founders-gram-mark" aria-hidden="true"><img src="/brand/gram.svg" alt="" /></span><span className="founders-action-copy"><strong>Connect your TON wallet</strong><small>{foundersData?.requirements?.tonWallet?"Wallet verified":wallet?(walletVerificationFailed?"Wallet connected · verification needed":"Verifying wallet…"):"Required for qualification"}</small></span>{foundersData?.requirements?.tonWallet?<span className="founders-action-done" aria-label="Completed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#20A464"/><path d="m6.8 12.3 3.3 3.3 7.2-7.4" fill="none" stroke="#F8F4E8" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>:wallet&&!walletVerificationFailed?<span className="founders-wallet-verifying" role="status">Verifying…</span>:<button type="button" className="founders-gram-connect" onClick={()=>void openTonWalletPicker()}><span>{wallet?"Reconnect":"Connect"}</span></button>}</article>
                 <article className={"founders-action-row founders-referral-row "+(foundersData?.requirements?.referralRequirement?"is-complete":"")}><span className="founders-action-icon"><TonbytIcon name="referrals" size={17}/></span><span className="founders-action-copy"><strong>Invite qualified friends</strong><small>{(foundersData?.qualifiedReferrals??0).toLocaleString()} / {((foundersData?.tiers??[]).filter((tier:any)=>tier.enabled).sort((a:any,b:any)=>a.qualified_referrals_required-b.qualified_referrals_required)[0]?.qualified_referrals_required??3).toLocaleString()} referrals</small><span className="founders-referral-progress" role="progressbar" aria-label="Qualified friend referrals" aria-valuemin={0} aria-valuemax={(foundersData?.tiers??[]).filter((tier:any)=>tier.enabled).sort((a:any,b:any)=>a.qualified_referrals_required-b.qualified_referrals_required)[0]?.qualified_referrals_required??3} aria-valuenow={Math.min(foundersData?.qualifiedReferrals??0,(foundersData?.tiers??[]).filter((tier:any)=>tier.enabled).sort((a:any,b:any)=>a.qualified_referrals_required-b.qualified_referrals_required)[0]?.qualified_referrals_required??3)}><span style={{width:Math.min(100,((foundersData?.qualifiedReferrals??0)/Math.max(1,(foundersData?.tiers??[]).filter((tier:any)=>tier.enabled).sort((a:any,b:any)=>a.qualified_referrals_required-b.qualified_referrals_required)[0]?.qualified_referrals_required??3))*100)+"%"}}/></span></span><button type="button" className="founders-action-button" disabled={shareActionBusy} onClick={()=>void createReferralShareLink()}>Invite</button></article>
               </div>
             </section>
@@ -2038,6 +2076,21 @@ function App() {
           <div className="core-activation-duration"><Clock3 size={17}/><span><strong>08:00:00</strong><small>Cycle duration</small></span><b>ACTIVE</b></div>
           <p className="core-activation-detail">Your TONBYT reward is now accumulating. Come back when the cycle is complete to collect it.</p>
           <button className="primary-button core-activation-confirm" type="button" onClick={()=>setCoreActivationNotice(false)}>Got it <span>→</span></button>
+        </section>
+      </div>}
+      {walletPickerOpen&&<div className="tonbyt-wallet-picker-backdrop" role="presentation" onClick={()=>setWalletPickerOpen(false)}>
+        <section className="tonbyt-wallet-picker" role="dialog" aria-modal="true" aria-labelledby="tonbyt-wallet-picker-title" onClick={event=>event.stopPropagation()}>
+          <button className="reward-celebration-close" type="button" aria-label="Close wallet picker" onClick={()=>setWalletPickerOpen(false)}><X size={17}/></button>
+          <span className="tonbyt-wallet-picker-kicker">TON CONNECT</span>
+          <h2 id="tonbyt-wallet-picker-title">Choose your TON wallet</h2>
+          <p>Connect securely using any supported wallet.</p>
+          <div className="tonbyt-wallet-picker-list">
+            {walletPickerLoading&&<span className="tonbyt-wallet-picker-message">Loading wallets…</span>}
+            {!walletPickerLoading&&walletOptions.map(item=><button className="tonbyt-wallet-option" type="button" key={item.appName} onClick={()=>void selectTonWallet(item.appName)}>
+              <img src={item.imageUrl} alt="" loading="lazy"/><span>{item.name}</span><ChevronRight size={17}/>
+            </button>)}
+            {walletPickerError&&<span className="tonbyt-wallet-picker-message" role="status">{walletPickerError}</span>}
+          </div>
         </section>
       </div>}
       {shareDialog&&<div className="tonbyt-share-backdrop" role="presentation" onClick={()=>{if(!shareActionBusy){setShareDialog(null);setStoryAwaitingConfirmation(false);}}}>
