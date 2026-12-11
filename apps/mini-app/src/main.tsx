@@ -1651,7 +1651,7 @@ function App() {
                 {([leaderboard.rows[1]??null,leaderboard.rows[0]??null,leaderboard.rows[2]??null] as any[]).map((row:any,index:number)=>{
                   const place=[2,1,3][index];
                   const suffix=place===1?"st":place===2?"nd":"rd";
-                  const initials=row?.displayName?.trim()?.split(/\\s+/).slice(0,2).map((part:string)=>part[0]).join("").toUpperCase()??"";
+                  const initials=row?.displayName?.trim()?.split(/\s+/).slice(0,2).map((part:string)=>part[0]).join("").toUpperCase()??"";
                   return <div className={"rank-podium-column rank-podium-column--"+place+(row?"":" is-vacant")} key={place}>
                     <div className="rank-podium-member">
                       <span className="rank-podium-medal">{place}</span>
