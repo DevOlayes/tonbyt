@@ -6466,3 +6466,43 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit{gap:6px}
 .app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit strong{font-family:inherit}
 @media(max-width:370px){.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit .founders-clock-digits{height:29px}}
+
+
+/* Founder tier medals: progressive precious-metal finish. */
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row:nth-child(2) .founders-tier-crown{color:#C8D0D8;background:linear-gradient(145deg,rgba(220,228,236,.18),rgba(132,148,162,.09));border:1px solid rgba(208,218,226,.3)}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row:nth-child(3) .founders-tier-crown{color:#CD8A55;background:linear-gradient(145deg,rgba(205,138,85,.2),rgba(126,73,38,.1));border:1px solid rgba(205,138,85,.32)}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row:nth-child(4) .founders-tier-crown{color:#E6BD68;background:linear-gradient(145deg,rgba(230,189,104,.22),rgba(145,105,42,.1));border:1px solid rgba(230,189,104,.38)}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row:nth-child(2) .founders-tier-crown svg,.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row:nth-child(3) .founders-tier-crown svg,.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row:nth-child(4) .founders-tier-crown svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+
+/* Compact, patterned Founder panels; keep the TONBYT palette intact. */
+.app-shell[data-active-tab="founders"] #founders-tab.founders-page{padding-top:13px!important;gap:11px!important;background-image:radial-gradient(circle at 8% 5%,rgba(117,200,255,.055) 0 1px,transparent 1.6px),radial-gradient(circle at 92% 18%,rgba(230,189,104,.045) 0 1px,transparent 1.6px);background-size:19px 19px,27px 27px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-countdown-panel,
+.app-shell[data-active-tab="founders"] #founders-tab .founders-next-mission,
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row,
+.app-shell[data-active-tab="founders"] #founders-tab .founders-action-row{position:relative;overflow:hidden;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 1px,transparent 1px 8px),linear-gradient(145deg,rgba(32,48,64,.92),rgba(10,22,33,.94))!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-countdown-panel{padding:11px 12px 10px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit strong{min-height:54px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-progress-section{padding-top:9px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-heading{margin-bottom:7px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-next-mission{padding:8px 10px!important;margin-bottom:7px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tiers-section{padding-top:10px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row{padding:8px 10px!important;margin-bottom:7px!important;border-radius:11px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-progress-track{height:6px!important;margin:7px 0 6px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-bottomline{font-size:8px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-reward{font-size:10px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-reward small{font-size:8px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-action-row{min-height:50px!important;padding:8px 10px!important}
+
+/* Shared page-heading rhythm: breathing room below Telegram's native header. */
+.app-shell[data-active-tab="founders"] #founders-tab,
+.app-shell[data-active-tab="referrals"] #referrals-tab{padding-top:13px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead{padding-top:0!important}
+.app-shell[data-active-tab="referrals"] #referrals-tab .participation-card-heading{padding-top:0!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page-heading{margin-top:1px}
+.app-shell[data-active-tab="referrals"] #referrals-tab .participation-card-heading .visual-section-heading>div,
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page-heading .visual-section-heading>div{gap:3px}
+.app-shell[data-active-tab="referrals"] #referrals-tab .participation-card-heading h2,
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page-heading h2,
+.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead-copy h2{font-size:19px!important;line-height:1.2!important;font-weight:950!important;letter-spacing:-.3px!important}
+.app-shell[data-active-tab="referrals"] #referrals-tab .participation-card-heading .eyebrow,
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page-heading .eyebrow{font-size:9px;font-weight:950;letter-spacing:1.1px}
