@@ -693,6 +693,8 @@ function App() {
         });
         setTasks(await request("/api/tasks").then(r => r.tasks ?? []));
         setRewards(await request("/api/rewards/summary").then(r => r.rewards ?? null));
+        const founderStatus = await request("/api/founders/status");
+        setFoundersData(founderStatus.founders ?? null);
         if (result.rewardCredited) setCelebration({id:crypto.randomUUID(),title:"TON wallet connected",value:"+"+(result.amounts?.TONBYT??0).toLocaleString()+" TONBYT",secondary:(result.amounts?.BYT_POINTS??0)>0?"+"+(result.amounts?.BYT_POINTS??0).toLocaleString()+" BYT Points":undefined,detail:"Your wallet achievement is complete. Congratulations!"});
       } catch (cause) {
         walletRewarded.current = null;
