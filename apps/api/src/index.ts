@@ -1172,9 +1172,9 @@ app.post("/api/challenges/:challengeId/claim",async c=>{
 });
 app.get("/api/leaderboards/weekly-community",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const rows=await c.env.DB.prepare("SELECT s.user_id,s.display_name,s.score,s.rank,s.participant_count,CASE WHEN s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1) THEN 1 ELSE 0 END AS is_current,(SELECT refreshed_at FROM leaderboard_snapshot_meta WHERE id=1) AS refreshed_at FROM leaderboard_rank_snapshots s WHERE s.board_key='weekly_community' AND (s.rank<=100 OR s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1)) ORDER BY s.rank LIMIT 101").bind(telegramId,telegramId).all<any>();
+ const rows=await c.env.DB.prepare("SELECT s.user_id,s.display_name,s.score,s.rank,s.participant_count,u.photo_url,CASE WHEN s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1) THEN 1 ELSE 0 END AS is_current,(SELECT refreshed_at FROM leaderboard_snapshot_meta WHERE id=1) AS refreshed_at FROM leaderboard_rank_snapshots s JOIN users u ON u.id=s.user_id WHERE s.board_key='weekly_community' AND (s.rank<=100 OR s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1)) ORDER BY s.rank LIMIT 101").bind(telegramId,telegramId).all<any>();
  const results=rows.results??[],ranked=results.filter((r:any)=>r.rank<=100),current=results.find((r:any)=>r.is_current===1);
- return c.json({refreshedAt:results[0]?.refreshed_at??null,totalParticipants:ranked[0]?.participant_count??current?.participant_count??0,currentUser:current?{rank:current.rank,activityCount:current.score}:null,leaderboard:ranked.map((r:any)=>({rank:r.rank,displayName:r.display_name,activityCount:r.score}))},200,{"Cache-Control":"private, max-age=300, stale-while-revalidate=3600"});
+ return c.json({refreshedAt:results[0]?.refreshed_at??null,totalParticipants:ranked[0]?.participant_count??current?.participant_count??0,currentUser:current?{rank:current.rank,activityCount:current.score,displayName:current.display_name,photoUrl:current.photo_url}:null,leaderboard:ranked.map((r:any)=>({rank:r.rank,displayName:r.display_name,activityCount:r.score,photoUrl:r.photo_url}))},200,{"Cache-Control":"private, max-age=300, stale-while-revalidate=3600"});
 });
 
 
