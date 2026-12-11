@@ -1647,7 +1647,7 @@ function App() {
               <div className="rank-board-heading"><h3 id="community-rank-title">Top 100</h3><strong>{leaderboard.total.toLocaleString()} <small>members</small></strong></div>
               <div className="rank-board-list">
                 {leaderboard.rows.slice(0,leaderboardVisible).map((row:any)=><div className={"rank-member-row "+(row.rank<=3?"is-podium rank-podium-"+row.rank:"")} key={row.rank}><span className="rank-member-position">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span><span className="rank-member-name">{row.displayName}</span><strong>{row.activityCount.toLocaleString()} <small>activities</small></strong></div>)}
-                {leaderboard.rows.length===0&&<div className="rank-empty-state"><TonbytIcon name="leaderboard" size={20}/><span>No rankings yet.</span></div>}
+                {leaderboard.rows.length===0&&<div className="rank-empty-state"><TonbytIcon name="leaderboard" size={20}/><span>No ranked members yet.</span></div>}
               </div>
               {leaderboard.rows.length>10&&<div className="rank-pagination"><span>{Math.min(leaderboardVisible,leaderboard.rows.length)} of {Math.min(100,leaderboard.rows.length)}</span>{leaderboardVisible<50&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(v=>Math.min(50,v+10))}>View more <ChevronRight size={15}/></button>}{leaderboardVisible>=50&&leaderboardVisible<100&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(100)}>View top 100 <ChevronRight size={15}/></button>}{leaderboardVisible>=100&&<span className="rank-limit-note">Top 100</span>}</div>}
             </section>
