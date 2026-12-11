@@ -6851,3 +6851,47 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .app-shell[data-active-tab="founders"] #founders-tab .founders-tier-crown{flex-basis:27px!important;width:27px!important}
   .app-shell[data-active-tab="founders"] #founders-tab .founders-tier-crown svg{width:23px!important;height:22px!important}
 }
+
+
+/* Founder qualification and tier benefits: explicit, compact and scannable. */
+.app-shell[data-active-tab="founders"] #founders-tab .founders-mandatory-note{
+  display:grid;gap:3px;width:100%;box-sizing:border-box;padding:9px 11px;
+  border:1px solid rgba(230,189,104,.34);border-left:3px solid #E6BD68;border-radius:10px;
+  background:linear-gradient(105deg,rgba(145,105,42,.18),rgba(17,31,44,.72));
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-mandatory-note strong{
+  color:#F0D79E;font-size:9px;font-weight:950;letter-spacing:.8px;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-mandatory-note span{
+  color:#D6E2EA;font-size:10px;line-height:1.35;font-weight:650;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-target>strong{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:4px!important;min-height:18px;white-space:nowrap;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-copy .founders-tier-benefit{
+  display:block;margin-top:2px;color:#D9C28F!important;font-size:8px!important;
+  line-height:1.25;font-weight:750;letter-spacing:.05px;
+}
+
+/* Rank: reduce the personal-position panel's vertical footprint. */
+.app-shell[data-active-tab="leaderboard"] .rank-personal-panel{
+  padding:9px!important;
+}
+.app-shell[data-active-tab="leaderboard"] .rank-personal-grid{
+  gap:6px!important;margin-top:7px!important;
+}
+.app-shell[data-active-tab="leaderboard"] .rank-personal-grid>div{
+  gap:3px!important;padding:7px!important;border-radius:8px!important;
+}
+.app-shell[data-active-tab="leaderboard"] .rank-personal-grid strong{
+  font-size:20px!important;line-height:.98!important;
+}
+.app-shell[data-active-tab="leaderboard"] .rank-personal-grid span{
+  font-size:8px!important;line-height:1.2!important;
+}
+@media(max-width:370px){
+  .app-shell[data-active-tab="leaderboard"] .rank-personal-panel{padding:8px!important}
+  .app-shell[data-active-tab="leaderboard"] .rank-personal-grid>div{padding:6px!important}
+  .app-shell[data-active-tab="leaderboard"] .rank-personal-grid strong{font-size:18px!important}
+}
