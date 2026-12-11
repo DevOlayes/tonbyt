@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send, Users, Share2 } from "lucide-react";
-import { TonConnectButton, TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
+import { TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
 import { createTonbytShareCard, createTonbytStoryCard, preloadTonbytShareAssets, tonbytShareCardBase64 } from "./share-card";
