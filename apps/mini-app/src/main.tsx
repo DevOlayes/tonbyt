@@ -1499,14 +1499,14 @@ function App() {
              </section>
 
             <section className="founders-progress-section" aria-label="Your Founder Journey">
-              {(()=>{const tiers=(foundersData?.tiers??[]).filter((tier:any)=>tier.enabled).sort((a:any,b:any)=>a.qualified_referrals_required-b.qualified_referrals_required);const current=foundersData?.qualifiedReferrals??0;const reached=tiers.filter((tier:any)=>current>=tier.qualified_referrals_required);const currentTier=reached[reached.length-1];const next=tiers.find((tier:any)=>tier.qualified_referrals_required>current);const target=next?.qualified_referrals_required??currentTier?.qualified_referrals_required??tiers[tiers.length-1]?.qualified_referrals_required??3;const progress=next?Math.max(0,Math.min(100,Math.round(current/Math.max(1,target)*100))):100;const rewardTier=next??currentTier;const currentName=currentTier?.display_name??"Aspiring Founder";return <><div className="founders-journey-heading"><span className="founders-overline">YOUR FOUNDER JOURNEY</span></div><div className="founders-journey-progress-card founders-journey-compact">
+              {(()=>{const tiers=(foundersData?.tiers??[]).filter((tier:any)=>tier.enabled).sort((a:any,b:any)=>a.qualified_referrals_required-b.qualified_referrals_required);const current=foundersData?.qualifiedReferrals??0;const reached=tiers.filter((tier:any)=>current>=tier.qualified_referrals_required);const currentTier=reached[reached.length-1];const next=tiers.find((tier:any)=>tier.qualified_referrals_required>current);const target=next?.qualified_referrals_required??currentTier?.qualified_referrals_required??tiers[tiers.length-1]?.qualified_referrals_required??3;const progress=next?Math.max(0,Math.min(100,Math.round(current/Math.max(1,target)*100))):100;const rewardTier=next??currentTier;const currentName=currentTier?.display_name??"Aspiring Founder";const tierCrown=(tier:any)=>tier?<i className={"founders-tier-crown founders-metal-"+tier.tier_key} aria-hidden="true"><svg viewBox="0 0 24 22"><path d="m2 5 5.2 4.2L12 2l4.8 7.2L22 5l-2.3 14H4.3L2 5Z" fill="currentColor" stroke="currentColor" strokeLinejoin="round"/><path d="M5 21h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></i>:null;return <><div className="founders-journey-heading"><span className="founders-overline">YOUR FOUNDER JOURNEY</span></div><div className="founders-journey-progress-card founders-journey-compact">
                 <div className="founders-journey-level-head">
-                  <div><span>CURRENT</span><strong>{currentTier&&<i className={"founders-tier-crown founders-metal-"+currentTier.tier_key} aria-hidden="true"><svg viewBox="0 0 24 22"><path d="m2 5 5.2 4.2L12 2l4.8 7.2L22 5l-2.3 14H4.3L2 5Z" fill="currentColor" stroke="currentColor" strokeLinejoin="round"/><path d="M5 21h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></i>}{currentName}</strong></div>
-                  <div className="founders-journey-target"><span>NEXT</span><strong>{next?.display_name??"All tiers reached"}</strong></div>
+                  <div className="founders-journey-current"><span>CURRENT</span><strong>{tierCrown(currentTier)}{currentName}</strong></div>
+                  <div className="founders-journey-target"><span>NEXT</span><strong>{tierCrown(next)}{next?.display_name??"All tiers reached"}</strong></div>
                 </div>
                 <div className="founders-journey-progress-meta"><span>Qualified referrals</span><strong>{current.toLocaleString()} / {target.toLocaleString()}</strong></div>
                 <div className="founders-journey-track" role="progressbar" aria-label="Qualified referral progress to next Founder level" aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(current,target)}><span style={{width:progress+"%"}}/></div>
-                {rewardTier&&<div className="founders-journey-reward founders-journey-reward-compact"><span className="founders-reward-short-label">{next?"NEXT REWARD":"MILESTONE REWARD"}</span><strong>{rewardTier.tonbyt_reward.toLocaleString()} TONBYT</strong><span>+ {rewardTier.byt_points_reward.toLocaleString()} BYT Points</span></div>}
+                {rewardTier&&<div className="founders-journey-reward founders-journey-reward-compact"><span className="founders-reward-short-label">REWARD</span><strong>{rewardTier.tonbyt_reward.toLocaleString()} TONBYT</strong><span>+ {rewardTier.byt_points_reward.toLocaleString()} BYT Points</span></div>}
               </div></>;})()}
             </section>
 
@@ -1921,7 +1921,7 @@ function App() {
         <section className="profile-page">
           <button className="back-link" onClick={() => { setEditing(false); setError(""); setNotice(""); setScreen("home"); }}>← Back to home</button>
           <div className="profile-hero">
-            <div className="profile-avatar profile-avatar-large">{initials}</div>
+            <div className="profile-avatar profile-avatar-large"><span>{initials}</span>{user.photo_url&&<img src={user.photo_url} alt={displayName+" profile"} referrerPolicy="no-referrer" />}</div>
             <p className="eyebrow profile-member-label"><TonbytIcon name="profile" size={13}/>TONBYT MEMBER</p>
             <h1>{displayName}</h1>
             <p className="supporting-copy">{user.username ? "@" + user.username : "Connected with Telegram"}</p>
@@ -1943,6 +1943,7 @@ function App() {
             <div className="detail-row"><span>Username</span><strong>{user.username ? "@" + user.username : "Not set"}</strong></div>
             <div className="detail-row"><span>Language</span><strong>{user.language_code?.toUpperCase() || "Not provided"}</strong></div>
             <div className="detail-row"><span>Member since</span><strong>{new Date(user.created_at).toLocaleDateString(undefined, { month: "short", year: "numeric" })}</strong></div>
+            <p className="profile-data-note">TONBYT uses approximate country information and basic device and browser categories to understand community growth. We do not store your raw IP address or collect GPS location.</p>
           </div>
           {notice && <div className="success-banner" role="status">✓ {notice}</div>}
         </section>
