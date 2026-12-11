@@ -7166,14 +7166,20 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 /* Wallet picker styles are part of the Founders TON wallet selector release. */
 
 
-/* TONBYT Core — visibly larger while keeping the complete Collect area clear. */
+/* TONBYT Core — restrained enlargement; preserve space for all notes and Collect. */
 .app-shell[data-active-tab="home"] .tonbyt-core-vessel{
-  width:min(112%,440px);
-  max-height:calc(100% - 124px);
+  flex:0 1 auto;
+  width:min(100%,30dvh,300px);
+  max-height:250px;
   margin:0 auto;
 }
-.tonbyt-core-bubbles circle{animation-duration:1.7s;}
+@media(max-height:760px){
+  .app-shell[data-active-tab="home"] .tonbyt-core-vessel{width:min(100%,26dvh,260px);max-height:215px;}
+}
+@media(max-height:650px){
+  .app-shell[data-active-tab="home"] .tonbyt-core-vessel{width:min(100%,23dvh,225px);max-height:185px;}
+}
 @media(max-width:380px){
-  .app-shell[data-active-tab="home"] .tonbyt-core-vessel{width:min(112%,410px);max-height:calc(100% - 118px);}
+  .app-shell[data-active-tab="home"] .tonbyt-core-vessel{width:min(100%,28dvh,275px);max-height:230px;}
 }
 @media(prefers-reduced-motion:reduce){.tonbyt-core-bubbles circle{animation:none!important;}}
