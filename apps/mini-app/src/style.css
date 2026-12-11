@@ -6854,20 +6854,25 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 
 
 /* Founder qualification and tier benefits: explicit, compact and scannable. */
-.app-shell[data-active-tab="founders"] #founders-tab .founders-mandatory-note{
-  display:grid;gap:3px;width:100%;box-sizing:border-box;padding:9px 11px;
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-intro{
+  display:grid;gap:4px;width:100%;box-sizing:border-box;padding:11px 12px;
   border:1px solid rgba(230,189,104,.34);border-left:3px solid #E6BD68;border-radius:10px;
-  background:linear-gradient(105deg,rgba(145,105,42,.18),rgba(17,31,44,.72));
+  background:linear-gradient(105deg,rgba(145,105,42,.2),rgba(17,31,44,.78));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 5px 14px rgba(0,0,0,.12);
 }
-.app-shell[data-active-tab="founders"] #founders-tab .founders-mandatory-note strong{
-  color:#F0D79E;font-size:9px;font-weight:950;letter-spacing:.8px;
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-intro strong{
+  color:#F0D79E;font-size:11px;font-weight:950;letter-spacing:.2px;
 }
-.app-shell[data-active-tab="founders"] #founders-tab .founders-mandatory-note span{
-  color:#D6E2EA;font-size:10px;line-height:1.35;font-weight:650;
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-intro span{
+  color:#D6E2EA;font-size:10px;line-height:1.4;font-weight:650;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-target{
+  display:flex!important;flex-direction:column!important;align-items:flex-end!important;
+  text-align:right!important;
 }
 .app-shell[data-active-tab="founders"] #founders-tab .founders-journey-target>strong{
-  display:flex!important;align-items:center!important;justify-content:flex-start!important;
-  gap:4px!important;min-height:18px;white-space:nowrap;
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  width:100%;gap:4px!important;min-height:18px;white-space:nowrap;
 }
 .app-shell[data-active-tab="founders"] #founders-tab .founders-tier-copy .founders-tier-benefit{
   display:block;margin-top:2px;color:#D9C28F!important;font-size:8px!important;
