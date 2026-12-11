@@ -6506,3 +6506,45 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell[data-active-tab="founders"] #founders-tab .founders-masthead-copy h2{font-size:19px!important;line-height:1.2!important;font-weight:950!important;letter-spacing:-.3px!important}
 .app-shell[data-active-tab="referrals"] #referrals-tab .participation-card-heading .eyebrow,
 .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page-heading .eyebrow{font-size:9px;font-weight:950;letter-spacing:1.1px}
+
+
+/* Compact Booster level cards: each row hugs its actual content. */
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-booster-level-list{display:grid;gap:6px}
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-booster-level{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-height:0!important;height:auto!important;padding:8px 10px!important;margin:0!important;border-radius:11px!important}
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-booster-level-title{display:flex;align-items:center;gap:7px;min-height:0}
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-booster-level-title strong{font-size:13px!important;line-height:1.2;font-weight:900}
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-booster-level-title small{margin-left:auto;font-size:8px!important;line-height:1.2;font-weight:900}
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-booster-level p{margin:3px 0 0 24px!important;font-size:10px!important;line-height:1.3!important}
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-level-unlock{display:flex;align-items:center;gap:5px;margin:3px 0 0 24px!important;padding:0!important;border:0!important;background:none!important;font-size:9px!important;line-height:1.25}
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-level-unlock span{font-size:7px!important;letter-spacing:.6px}
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-level-unlock strong{font-size:9px!important;font-weight:800}
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-booster-mini-progress{height:4px;margin:5px 0 0 24px!important}
+.app-shell[data-active-tab="home"] #home-tab .tonbyt-booster-state{width:18px;height:18px;flex:0 0 18px}
+
+/* Founders checklist rows: patterned surfaces and the standard completion seal. */
+.app-shell[data-active-tab="founders"] #founders-tab .founders-action-row{min-height:48px!important;padding:8px 10px!important;border-radius:12px!important;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 1px,transparent 1px 9px),linear-gradient(145deg,rgba(30,49,65,.92),rgba(10,22,33,.96))!important;border-color:rgba(117,200,255,.19)!important;box-shadow:inset 0 1px rgba(255,255,255,.035),0 5px 14px rgba(0,0,0,.12)!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-action-row.is-complete{border-color:rgba(32,164,100,.32)!important;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.02) 0 1px,transparent 1px 9px),linear-gradient(145deg,rgba(22,67,55,.65),rgba(10,28,29,.95))!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-action-copy strong{font-size:12px!important;font-weight:900!important;line-height:1.2}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-action-copy small{font-size:9px!important;line-height:1.25}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-action-done{display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-action-done svg{display:block;width:22px;height:22px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-gram-connect{display:flex;align-items:center;justify-content:center;gap:6px;min-width:88px;min-height:34px;padding:0 10px;border:1px solid rgba(48,161,245,.5);border-radius:9px;background:linear-gradient(145deg,#173D5C,#102B43);color:#F5FAFF;font-size:10px;font-weight:900;box-shadow:inset 0 1px rgba(255,255,255,.1),0 3px 9px rgba(0,0,0,.18)}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-gram-connect svg{width:20px;height:20px;flex:0 0 20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-gram-connect:active{transform:translateY(1px)}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-countdown-panel{padding:8px 10px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-countdown-heading{margin-bottom:6px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit .founders-clock-digits{height:clamp(27px,7vw,36px)!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit small{font-size:8px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-digital-clock{padding:8px 7px 6px!important;gap:2px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-separator{padding-top:12px!important;font-size:18px!important}
+
+/* Milestone cards get a fine engraved pattern, distinct metal crowns. */
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 1px,transparent 1px 7px),linear-gradient(145deg,rgba(29,45,59,.96),rgba(9,21,32,.98))!important;box-shadow:inset 0 1px rgba(255,255,255,.045),0 5px 13px rgba(0,0,0,.13)!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-crown{position:relative;overflow:hidden;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.24) 0 1px,transparent 1px 4px),linear-gradient(145deg,rgba(255,255,255,.12),rgba(0,0,0,.12))!important;box-shadow:inset 0 1px rgba(255,255,255,.3),0 2px 5px rgba(0,0,0,.2)}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead-mark{background:repeating-linear-gradient(135deg,rgba(255,255,255,.24) 0 1px,transparent 1px 4px),linear-gradient(145deg,rgba(215,224,233,.16),rgba(92,109,124,.14))!important;border:1px solid rgba(210,220,230,.34);box-shadow:inset 0 1px rgba(255,255,255,.24),0 4px 12px rgba(0,0,0,.16)}
+
+/* Friends and Rank titles follow the clean Tasks heading: no decorative eyebrow/icon. */
+.app-shell[data-active-tab="referrals"] #referrals-tab .page-title-heading{display:flex;align-items:center;margin:0 0 8px;padding:0 1px 8px;border-bottom:1px solid rgba(140,180,204,.14)}
+.app-shell[data-active-tab="referrals"] #referrals-tab .page-title-heading h2{margin:0;color:#F2F7FC;font-size:19px;font-weight:900;letter-spacing:-.3px}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .page-title-heading{display:flex;align-items:center}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .page-title-heading h2{margin:0;color:#F2F7FC;font-size:19px;font-weight:900;letter-spacing:-.3px}
