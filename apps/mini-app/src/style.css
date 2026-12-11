@@ -6797,3 +6797,28 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward-compact>span:last-child{
   color:#C4D3DE;font-size:7px;font-weight:800;
 }
+
+
+/* Founder Journey hierarchy and tighter vertical rhythm. */
+.app-shell[data-active-tab="founders"] #founders-tab.founders-page{gap:9px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead{padding-top:0!important;padding-bottom:3px!important;margin-top:-2px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead h2{line-height:1.08!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-countdown-panel{padding:10px 11px 9px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-countdown-heading{margin-bottom:8px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-progress-section{padding-top:7px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-heading{margin-bottom:6px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-checklist-section,
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tiers-section{padding-top:8px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-compact .founders-journey-level-head{align-items:start!important;margin-bottom:7px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-compact .founders-journey-level-head>div{min-width:0;flex:1}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-compact .founders-journey-level-head>div>strong{font-size:12px!important;line-height:1.2!important;min-height:17px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-compact .founders-tier-crown{flex-basis:16px!important;width:16px!important;height:15px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-compact .founders-journey-target>strong{justify-content:flex-start}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward-compact{margin-top:7px!important;padding:8px 10px!important;gap:5px 10px!important;background:linear-gradient(105deg,rgba(145,105,42,.22),rgba(5,17,29,.34))!important;border:1px solid rgba(230,189,104,.24)!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-reward-short-label{font-size:8px!important;letter-spacing:1px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward-compact>strong{font-size:14px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward-compact>span:last-child{font-size:10px!important;color:#E5D4AD!important}
+.profile-avatar-large{position:relative;overflow:hidden}
+.profile-avatar-large>span{position:relative;z-index:0}
+.profile-avatar-large>img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;z-index:1}
+.profile-data-note{margin:14px 0 0;padding-top:11px;border-top:1px solid var(--line);color:var(--quiet);font-size:10px;line-height:1.5}
