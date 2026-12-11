@@ -1172,10 +1172,30 @@ app.post("/api/challenges/:challengeId/claim",async c=>{
 });
 app.get("/api/leaderboards/weekly-community",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const rows=await c.env.DB.prepare("SELECT s.user_id,s.display_name,s.score,s.rank,s.participant_count,s.tasks_count,s.referrals_count,u.photo_url,CASE WHEN s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1) THEN 1 ELSE 0 END AS is_current,(SELECT refreshed_at FROM leaderboard_snapshot_meta WHERE id=1) AS refreshed_at FROM leaderboard_rank_snapshots s JOIN users u ON u.id=s.user_id WHERE s.board_key='weekly_community' AND (s.rank<=100 OR s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1)) ORDER BY s.rank LIMIT 101").bind(telegramId,telegramId).all<any>();
+ // Build Rank from the canonical activity and qualified-referral records. This also
+ // works on existing D1 databases that have not yet received the optional snapshot migrations.
+ const rows=await c.env.DB.prepare(`WITH task_counts AS (
+   SELECT user_id,COUNT(*) AS tasks_count FROM activity_events WHERE event_type='task_completed' GROUP BY user_id
+ ), referral_counts AS (
+   SELECT referrer_user_id AS user_id,COUNT(*) AS referrals_count FROM referral_attributions
+   WHERE attribution_status='attributed' AND qualified_at IS NOT NULL GROUP BY referrer_user_id
+ ), members AS (
+   SELECT u.id AS user_id,COALESCE(NULLIF(u.display_name,''),NULLIF(trim(u.first_name||' '||COALESCE(u.last_name,'')),''),u.username,'TONBYT Member') AS display_name,
+     COALESCE(t.tasks_count,0) AS tasks_count,COALESCE(r.referrals_count,0) AS referrals_count,u.photo_url
+   FROM users u LEFT JOIN task_counts t ON t.user_id=u.id LEFT JOIN referral_counts r ON r.user_id=u.id
+   WHERE COALESCE(t.tasks_count,0)>0 OR COALESCE(r.referrals_count,0)>0
+ ), ranked AS (
+   SELECT user_id,display_name,tasks_count,referrals_count,photo_url,tasks_count+referrals_count AS score,
+     ROW_NUMBER() OVER(ORDER BY tasks_count+referrals_count DESC,referrals_count DESC,tasks_count DESC,user_id ASC) AS rank,
+     COUNT(*) OVER() AS participant_count,datetime('now') AS refreshed_at
+   FROM members
+ )
+ SELECT *,CASE WHEN user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1) THEN 1 ELSE 0 END AS is_current
+ FROM ranked WHERE rank<=100 OR user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1)
+ ORDER BY rank LIMIT 101`).bind(telegramId,telegramId).all<any>();
  const results=rows.results??[],ranked=results.filter((r:any)=>r.rank<=100),current=results.find((r:any)=>r.is_current===1);
- const member=(r:any)=>({rank:r.rank,displayName:r.display_name,activityCount:r.score,tasksCount:Number(r.tasks_count??0),referralsCount:Number(r.referrals_count??0),photoUrl:r.photo_url});
- return c.json({refreshedAt:results[0]?.refreshed_at??null,totalParticipants:ranked[0]?.participant_count??current?.participant_count??0,currentUser:current?member(current):null,leaderboard:ranked.map(member)},200,{"Cache-Control":"private, max-age=300, stale-while-revalidate=3600"});
+ const member=(r:any)=>({rank:r.rank,displayName:r.display_name,activityCount:Number(r.score??0),tasksCount:Number(r.tasks_count??0),referralsCount:Number(r.referrals_count??0),photoUrl:r.photo_url});
+ return c.json({refreshedAt:results[0]?.refreshed_at??null,totalParticipants:ranked[0]?.participant_count??current?.participant_count??0,currentUser:current?member(current):null,leaderboard:ranked.map(member)},200,{"Cache-Control":"private, max-age=60, stale-while-revalidate=300"});
 });
 
 
