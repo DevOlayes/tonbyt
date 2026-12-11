@@ -6924,3 +6924,26 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{min-height:34px!important;padding:5px 8px!important;border-radius:9px!important}
 .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-board-list{gap:4px!important}
 @media(max-width:370px){.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-grid>div{padding:5px 6px!important}.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{min-height:32px!important}}
+
+
+/* Rank — compact TONBYT page typography and standalone panels. */
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab{gap:8px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page-heading{gap:3px!important;margin:0!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page-heading h2{font-size:19px!important;line-height:1.2!important;font-weight:950!important;letter-spacing:-.3px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-refresh-note{font-size:9px!important;line-height:1.25!important;color:var(--muted-text,#9EB3C2)!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-panel,.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-board-panel{padding:10px!important;border-radius:12px!important;background:linear-gradient(145deg,rgba(28,43,57,.88),rgba(18,31,43,.94))!important;border:1px solid rgba(140,180,204,.15)!important;box-shadow:none!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-heading{gap:7px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-heading strong{font-size:12px!important;font-weight:900!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-your-position{display:flex;align-items:baseline;gap:9px;margin-top:5px}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-your-position strong{font-size:25px;line-height:1;font-weight:950;color:#F0D79E;font-variant-numeric:tabular-nums}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-your-position span{font-size:9px;color:#AFC1CF;font-weight:650}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-board-heading{align-items:center;margin-bottom:7px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-board-heading h3{font-size:14px!important;font-weight:900!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-board-heading>strong{font-size:10px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{grid-template-columns:38px minmax(0,1fr) auto;min-height:35px!important;padding:5px 8px!important;border-radius:9px!important;background:rgba(5,17,29,.2)!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-position{font-size:10px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-name{font-size:11px!important;font-weight:800!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row>strong{font-size:9px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-board-list{gap:4px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-pagination{margin-top:7px;padding-top:7px}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-pagination button{min-height:30px;padding:0 9px;font-size:9px}
