@@ -6967,7 +6967,7 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   color:#C7D6E2;background:linear-gradient(180deg,rgba(116,145,165,.2),rgba(37,56,72,.5));
 }
 .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-podium-column--1 .rank-podium-base{
-  padding-top:12px;color:#F0D79E;border-color:rgba(230,189,104,.28);
+  padding-top:12px;min-height:42px;box-sizing:border-box;color:#F0D79E;border-color:rgba(230,189,104,.28);
   background:linear-gradient(180deg,rgba(145,105,42,.28),rgba(62,49,31,.45));
 }
 .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-podium-column--3 .rank-podium-base{
