@@ -7164,3 +7164,12 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .founders-wallet-verifying{color:#9CCDEB;font-size:9px;font-weight:850;white-space:nowrap}
 
 /* Wallet picker styles are part of the Founders TON wallet selector release. */
+
+
+/* TONBYT Core — slightly larger vessel, with room retained for the Collect action. */
+.app-shell[data-active-tab="home"] .tonbyt-core-vessel{width:min(100%,44dvh,450px);margin-top:5px;margin-bottom:12px;}
+@media(max-height:760px){.app-shell[data-active-tab="home"] .tonbyt-core-vessel{width:min(100%,38.5dvh,405px);}}
+@media(max-height:650px){.app-shell[data-active-tab="home"] .tonbyt-core-vessel{width:min(100%,34dvh,365px);}}
+@media(max-width:380px){.app-shell[data-active-tab="home"] .tonbyt-core-vessel{width:min(100%,390px);}}
+.tonbyt-core-bubbles circle{animation-duration:2.6s;}
+@media(prefers-reduced-motion:reduce){.tonbyt-core-bubbles circle{animation:none!important;}}
