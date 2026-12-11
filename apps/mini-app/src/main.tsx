@@ -1493,9 +1493,9 @@ function App() {
             <header className="founders-masthead">
               <h2 id="founders-title">TONBYT Founder Whitelist Pass</h2>
             </header>
-            <div className="founders-mandatory-note" role="note" aria-label="Mandatory Founder Whitelist requirements">
-              <strong>MANDATORY FOUNDER WHITELIST</strong>
-              <span>Complete all four requirements to qualify for Founder rewards.</span>
+            <div className="founders-journey-intro" role="note" aria-label="Your path to Founder status">
+              <strong>Your Founder journey starts here</strong>
+              <span>Complete the steps below and build your qualified network to unlock Founder status and rewards.</span>
             </div>
             <section className="founders-countdown-panel" aria-label="Whitelist countdown">
               <div className="founders-countdown-heading"><span>WHITELIST COUNTDOWN</span></div>
