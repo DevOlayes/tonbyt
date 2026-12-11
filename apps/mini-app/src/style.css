@@ -6875,23 +6875,23 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 }
 
 /* Rank: reduce the personal-position panel's vertical footprint. */
-.app-shell[data-active-tab="leaderboard"] .rank-personal-panel{
+.app-shell #leaderboard-tab .rank-personal-panel{
   padding:9px!important;
 }
-.app-shell[data-active-tab="leaderboard"] .rank-personal-grid{
+.app-shell #leaderboard-tab .rank-personal-grid{
   gap:6px!important;margin-top:7px!important;
 }
-.app-shell[data-active-tab="leaderboard"] .rank-personal-grid>div{
+.app-shell #leaderboard-tab .rank-personal-grid>div{
   gap:3px!important;padding:7px!important;border-radius:8px!important;
 }
-.app-shell[data-active-tab="leaderboard"] .rank-personal-grid strong{
+.app-shell #leaderboard-tab .rank-personal-grid strong{
   font-size:20px!important;line-height:.98!important;
 }
-.app-shell[data-active-tab="leaderboard"] .rank-personal-grid span{
+.app-shell #leaderboard-tab .rank-personal-grid span{
   font-size:8px!important;line-height:1.2!important;
 }
 @media(max-width:370px){
-  .app-shell[data-active-tab="leaderboard"] .rank-personal-panel{padding:8px!important}
-  .app-shell[data-active-tab="leaderboard"] .rank-personal-grid>div{padding:6px!important}
-  .app-shell[data-active-tab="leaderboard"] .rank-personal-grid strong{font-size:18px!important}
+  .app-shell #leaderboard-tab .rank-personal-panel{padding:8px!important}
+  .app-shell #leaderboard-tab .rank-personal-grid>div{padding:6px!important}
+  .app-shell #leaderboard-tab .rank-personal-grid strong{font-size:18px!important}
 }
