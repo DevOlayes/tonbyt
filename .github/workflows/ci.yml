@@ -263,8 +263,11 @@ jobs:
             return asset.text();
           }));
           const css = cssBodies.join('\n');
-          if (!css.includes('tasks-vault-switch')) {
-            throw new Error('Deployed stylesheet is missing Tasks/Gift Box layout rules.');
+          if (!css.includes('tonbyt-home-switch')) {
+            throw new Error('Deployed stylesheet is missing the Tasks/Gift Box tab-switch layout rules.');
+          }
+          for (const marker of ['vault-tier-locked-label', 'bp-shortfall-modal']) {
+            if (!css.includes(marker)) throw new Error(`Deployed stylesheet is missing Gift Box state marker: ${marker}`);
           }
           for (const marker of ['rank-personal-panel', 'rank-board-panel', 'rank-member-row', '117,200,255', '50,152,240']) {
             if (!css.includes(marker)) throw new Error(`Deployed stylesheet is missing Rank layout/refinement marker: ${marker}`);
