@@ -6548,3 +6548,37 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell[data-active-tab="referrals"] #referrals-tab .page-title-heading h2{margin:0;color:#F2F7FC;font-size:19px;font-weight:900;letter-spacing:-.3px}
 .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .page-title-heading{display:flex;align-items:center}
 .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .page-title-heading h2{margin:0;color:#F2F7FC;font-size:19px;font-weight:900;letter-spacing:-.3px}
+
+
+/* Founder Journey: one compact level-to-level progress panel, without repeated mission copy. */
+.app-shell[data-active-tab="founders"] #founders-tab .founders-progress-section{padding:0!important;border:0!important;margin:0!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-heading{margin:0 0 7px!important;padding:0!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-heading h3{margin:2px 0 0!important;font-size:17px!important;line-height:1.15!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-card{padding:10px 11px 9px;border:1px solid rgba(117,200,255,.2);border-radius:12px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 1px,transparent 1px 8px),linear-gradient(145deg,rgba(29,47,63,.95),rgba(9,21,32,.98));box-shadow:inset 0 1px rgba(255,255,255,.04),0 5px 14px rgba(0,0,0,.12)}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-count{display:flex;align-items:baseline;gap:6px;margin-bottom:9px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-count strong{color:#F5F8FB;font-size:17px;font-weight:950;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-count>span{color:#B8C9D5;font-size:9px;font-weight:750}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-track-wrap{display:grid;grid-template-columns:minmax(58px,auto) minmax(30px,1fr) minmax(58px,auto);align-items:center;gap:8px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-level{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;text-align:center}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-level small{max-width:100%;color:#E3EDF4;font-size:8px;font-weight:850;line-height:1.15;white-space:normal}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-crown{display:grid;place-items:center;width:23px;height:21px;color:#C8D0D8}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-crown svg{width:21px;height:20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-crown-current{color:#C8D0D8}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-crown-next{color:#CD8A55}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-track{height:7px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.13)}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-track>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3298F0,#75C8FF);transition:width .25s ease}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;padding-top:7px;border-top:1px solid rgba(150,185,207,.13)}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward>span{color:#B9C9D4;font-size:8px;font-weight:900;letter-spacing:.45px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward>strong{color:#F0D79E;font-size:10px;font-weight:950;text-align:right;white-space:nowrap}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward>strong small{color:#D5E0E7;font-size:8px;font-weight:800}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-referral-row .founders-action-copy{min-width:0;flex:1}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-referral-row .founders-action-copy small{margin-top:2px;color:#D0DEE7;font-size:9px;font-weight:850;font-variant-numeric:tabular-nums}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-referral-progress{display:block;width:100%;max-width:190px;height:5px;margin-top:5px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.13)}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-referral-progress>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3298F0,#75C8FF);transition:width .25s ease}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-action-button,
+.app-shell[data-active-tab="founders"] #founders-tab .founders-gram-connect{border:1px solid rgba(34,158,217,.65)!important;background:linear-gradient(180deg,#2AABEA,#229ED9)!important;color:#FFFFFF!important;box-shadow:0 3px 9px rgba(34,158,217,.22),inset 0 1px rgba(255,255,255,.2)!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-action-button{min-width:65px;padding:7px 12px;border-radius:9px;font-size:10px;font-weight:950}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-gram-connect{min-width:82px;min-height:34px;padding:0 11px;border-radius:9px;font-size:10px;font-weight:950}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-gram-mark{display:grid;place-items:center}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-gram-mark svg{display:block;width:27px;height:27px}
+@media(max-width:370px){.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-track-wrap{grid-template-columns:minmax(52px,auto) minmax(22px,1fr) minmax(52px,auto);gap:5px}.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-level small{font-size:7px}.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward>strong{font-size:9px}}
