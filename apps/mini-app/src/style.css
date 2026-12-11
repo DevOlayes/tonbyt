@@ -6459,3 +6459,10 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell[data-active-tab="founders"] #founders-tab .founders-action-copy strong{font-size:12px;font-weight:950}
 .app-shell[data-active-tab="founders"] #founders-tab .founders-action-copy small{color:#C1CDD5;font-size:9px;font-weight:700}
 @media(max-width:390px){.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit strong{min-height:55px;font-size:clamp(25px,7vw,33px)}.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-separator{padding-top:15px;font-size:18px}.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead-copy h2{font-size:18px}}
+
+
+/* Casio-style segmented numeral geometry only; inherit the existing TONBYT clock colours. */
+.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit .founders-clock-digits{display:block;width:100%;height:clamp(31px,8.2vw,43px);overflow:visible;color:inherit;filter:none}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit{gap:6px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit strong{font-family:inherit}
+@media(max-width:370px){.app-shell[data-active-tab="founders"] #founders-tab .founders-clock-unit .founders-clock-digits{height:29px}}
