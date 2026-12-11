@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send, Users, Share2 } from "lucide-react";
+import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send, Users, Share2, LockKeyhole } from "lucide-react";
 import { TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
@@ -394,6 +394,7 @@ function App() {
   useEffect(()=>{const interval=window.setInterval(()=>setFoundersCountdownNow(Date.now()),1000);return()=>window.clearInterval(interval);},[]);
   const [mysteryBoxes,setMysteryBoxes]=useState<any>(null);
   const [boxBusy,setBoxBusy]=useState(false);
+  const [bpShortfallTier,setBpShortfallTier]=useState<{name:string;price:number;balance:number}|null>(null);
     const [vaultPurchase,setVaultPurchase]=useState<{purchase:any;tier:any}|null>(null);
   const [boxPurchaseRequestKey,setBoxPurchaseRequestKey]=useState<{key:string;tierKey:string}|null>(null);
   const [unwrapBusy,setUnwrapBusy]=useState(false);
@@ -1618,11 +1619,17 @@ function App() {
             {taskSection==="vault"&&<div className="tasks-vault-view">
               <div className="tasks-section-intro"><div><p className="eyebrow">MYSTERY GIFT BOXES</p><h3>Gift Boxes</h3><p>Pick a box. Unwrap your TONBYT reward.</p></div><span className="tasks-points-balance">{(mysteryBoxes?.bytPoints??0).toLocaleString()} BP</span></div>
               {(!mysteryBoxes?.catalogue?.tiers?.length)&&<div className="tasks-empty"><TonbytIcon name="vault" size={24}/><strong>The Mystery Vault is being prepared</strong><p>Gift Boxes will appear here when available.</p></div>}
-              <div className="vault-tier-grid">{(mysteryBoxes?.catalogue?.tiers??[]).map((tier:any)=><article className={`vault-tier-card vault-tier-${({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,string>)[tier.tier_key]??"spark"}`} key={tier.tier_key}>
-                <TonbytFeatureArt variant="vault" tier={({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,"spark"|"pulse"|"orbit"|"nova">)[tier.tier_key]??"spark"}/>
-                <strong className="vault-tier-name">{tier.display_name}</strong><p className="vault-tier-price">{tier.price_byt_points.toLocaleString()} <span>BYT Points</span></p>
-                <button className="primary-button vault-open-button" type="button" disabled={boxBusy||(!mysteryBoxes?.catalogue?.legalReviewed&&!mysteryBoxes?.testMode)||(mysteryBoxes?.bytPoints??0)<tier.price_byt_points} onClick={()=>void purchaseVaultBox(tier)}>{boxBusy?"Purchasing…":(!mysteryBoxes?.catalogue?.legalReviewed&&!mysteryBoxes?.testMode?"Coming soon":(mysteryBoxes?.bytPoints??0)<tier.price_byt_points?"Need more BP":"Open "+tier.display_name)}</button>
-              </article>)}</div>
+              <div className="vault-tier-grid">{(mysteryBoxes?.catalogue?.tiers??[]).map((tier:any)=>{
+                const locked=tier.tier_key==="premium"||tier.tier_key==="elite";
+                const affordable=(mysteryBoxes?.bytPoints??0)>=tier.price_byt_points;
+                const legalReady=Boolean(mysteryBoxes?.catalogue?.legalReviewed||mysteryBoxes?.testMode);
+                return <article className={`vault-tier-card vault-tier-${({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,string>)[tier.tier_key]??"spark"}${locked?" is-locked":""}`} key={tier.tier_key} aria-disabled={locked||undefined}>
+                  <TonbytFeatureArt variant="vault" tier={({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,"spark"|"pulse"|"orbit"|"nova">)[tier.tier_key]??"spark"}/>
+                  <strong className="vault-tier-name">{tier.display_name}</strong>
+                  {locked?<div className="vault-tier-locked-label"><LockKeyhole size={17}/><span>Coming soon</span></div>:<><p className="vault-tier-price">{tier.price_byt_points.toLocaleString()} <span>BYT Points</span></p>
+                    <button className="primary-button vault-open-button" type="button" disabled={boxBusy||!legalReady} onClick={()=>{if(!affordable){setBpShortfallTier({name:tier.display_name,price:tier.price_byt_points,balance:mysteryBoxes?.bytPoints??0});return;}void purchaseVaultBox(tier);}}>{boxBusy?"Opening…":legalReady?"Open "+tier.display_name:"Coming soon"}</button></>}
+                </article>;
+              })}</div>
               {(mysteryBoxes?.purchases??[]).filter((purchase:any)=>purchase.status==="sealed").map((purchase:any)=><div className="vault-sealed-purchase" key={purchase.id}><span>{(mysteryBoxes?.catalogue?.tiers??[]).find((tier:any)=>tier.tier_key===purchase.tier_key)?.display_name??"Gift Box"} · Ready to unwrap</span><button type="button" onClick={()=>{const tier=(mysteryBoxes?.catalogue?.tiers??[]).find((item:any)=>item.tier_key===purchase.tier_key);if(tier)setVaultPurchase({purchase,tier});}}>Unwrap</button></div>)}
               <h4 className="vault-history-heading">Your recent openings</h4>
               {(mysteryBoxes?.history??[]).length>0?(mysteryBoxes?.history??[]).slice(0,5).map((opening:any)=><div className="participation-detail vault-history-row" key={opening.id}><span className="vault-history-label"><TonbytIcon name={opening.outcome_key==="boost"?"core":"vault"} size={16}/><span>{({basic:"Spark Vault",plus:"Pulse Vault",premium:"Orbit Vault",elite:"Nova Vault"} as Record<string,string>)[opening.tier_key]??opening.tier_key} · {opening.outcome_key.replaceAll("_"," ")}</span></span><strong>{opening.prize_tonbyt?opening.prize_tonbyt.toLocaleString()+" TONBYT":opening.boost_percentage+"% boost"}</strong></div>):<div className="vault-history-empty"><TonbytIcon name="clock" size={18}/><span>Your Vault history will appear here.</span></div>}
@@ -1971,6 +1978,17 @@ function App() {
         </section>
       )}
 
+      {bpShortfallTier&&<div className="vault-purchase-backdrop" role="presentation" onClick={()=>setBpShortfallTier(null)}>
+        <section className="vault-purchase-modal bp-shortfall-modal" role="dialog" aria-modal="true" aria-labelledby="bp-shortfall-title" onClick={event=>event.stopPropagation()}>
+          <button className="reward-celebration-close" type="button" aria-label="Close BP Points information" onClick={()=>setBpShortfallTier(null)}><X size={17}/></button>
+          <span className="reward-celebration-kicker">BP POINTS NEEDED</span>
+          <div className="bp-shortfall-icon"><LockKeyhole size={25}/></div>
+          <h2 id="bp-shortfall-title">Not enough BP Points</h2>
+          <p>You need {bpShortfallTier.price.toLocaleString()} BP Points to open {bpShortfallTier.name}. Your balance is {bpShortfallTier.balance.toLocaleString()} BP.</p>
+          <p>Earn more BP Points through daily check-ins and eligible Tasks, then come back to open your box.</p>
+          <button className="primary-button vault-unwrap-button" type="button" onClick={()=>{setBpShortfallTier(null);setTaskSection("tasks");setActiveTab("tasks");}}>View Tasks</button>
+        </section>
+      </div>}
       {vaultPurchase&&<div className="vault-purchase-backdrop" role="presentation">
         <section className="vault-purchase-modal" role="dialog" aria-modal="true" aria-labelledby="vault-purchase-title">
           <button className="reward-celebration-close" type="button" aria-label="Close purchase confirmation" onClick={()=>setVaultPurchase(null)}><X size={17}/></button>
