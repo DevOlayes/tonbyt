@@ -6582,3 +6582,8 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell[data-active-tab="founders"] #founders-tab .founders-gram-mark{display:grid;place-items:center}
 .app-shell[data-active-tab="founders"] #founders-tab .founders-gram-mark svg{display:block;width:27px;height:27px}
 @media(max-width:370px){.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-track-wrap{grid-template-columns:minmax(52px,auto) minmax(22px,1fr) minmax(52px,auto);gap:5px}.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-level small{font-size:7px}.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward>strong{font-size:9px}}
+
+.app-shell[data-active-tab="founders"] #founders-tab .founders-metal-aspiring,
+.app-shell[data-active-tab="founders"] #founders-tab .founders-metal-early_supporter{color:#C8D0D8}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-metal-growth_supporter{color:#CD8A55}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-metal-founding_ambassador{color:#E6BD68}
