@@ -6822,3 +6822,32 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .profile-avatar-large>span{position:relative;z-index:0}
 .profile-avatar-large>img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;z-index:1}
 .profile-data-note{margin:14px 0 0;padding-top:11px;border-top:1px solid var(--line);color:var(--quiet);font-size:10px;line-height:1.5}
+
+
+/* Founder insignia: sculpted metallic crowns, never framed in a tile. */
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-crown{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:0 0 30px!important;width:30px!important;height:27px!important;min-width:0!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  color:inherit!important;background:transparent!important;box-shadow:none!important;
+  vertical-align:middle;overflow:visible!important;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-crown svg{
+  display:block!important;width:25px!important;height:23px!important;overflow:visible;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.42)) drop-shadow(0 0 3px rgba(255,255,255,.08));
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-metal-early_supporter{color:#DDE4EA!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-metal-growth_supporter{color:#D89A69!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-metal-founding_ambassador{color:#E8C36A!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row{grid-template-columns:30px minmax(0,1fr) auto!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-compact .founders-tier-crown{
+  flex:0 0 19px!important;width:19px!important;height:18px!important;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-compact .founders-tier-crown svg{
+  width:19px!important;height:18px!important;
+}
+@media(max-width:370px){
+  .app-shell[data-active-tab="founders"] #founders-tab .founders-tier-row{grid-template-columns:27px minmax(0,1fr) auto!important;gap:7px!important}
+  .app-shell[data-active-tab="founders"] #founders-tab .founders-tier-crown{flex-basis:27px!important;width:27px!important}
+  .app-shell[data-active-tab="founders"] #founders-tab .founders-tier-crown svg{width:23px!important;height:22px!important}
+}
