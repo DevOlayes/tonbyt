@@ -1534,7 +1534,7 @@ function App() {
           </section>
           <section className="tasks-page" id="tasks-tab" aria-labelledby="tasks-title">
             <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>
-            <nav className="tonbyt-home-switch tasks-vault-switch" aria-label="Tasks and Gift Box">
+            <nav className="tonbyt-home-switch tasks-vault-switch" data-interface="tasks-vault-switch" aria-label="Tasks and Gift Box">
               <button type="button" className={taskSection==="tasks"?"is-active":""} aria-pressed={taskSection==="tasks"} onClick={()=>setTaskSection("tasks")}><TonbytIcon name="tasks" size={15}/>Tasks <span>{tasks.filter(task=>!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).length}</span></button>
               <button type="button" className={taskSection==="vault"?"is-active":""} aria-pressed={taskSection==="vault"} onClick={()=>setTaskSection("vault")}><TonbytIcon name="vault" size={15}/>Gift Box</button>
             </nav>
@@ -1621,8 +1621,7 @@ function App() {
               <div className="vault-tier-grid">{(mysteryBoxes?.catalogue?.tiers??[]).map((tier:any)=><article className={`vault-tier-card vault-tier-${({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,string>)[tier.tier_key]??"spark"}`} key={tier.tier_key}>
                 <TonbytFeatureArt variant="vault" tier={({basic:"spark",plus:"pulse",premium:"orbit",elite:"nova"} as Record<string,"spark"|"pulse"|"orbit"|"nova">)[tier.tier_key]??"spark"}/>
                 <strong className="vault-tier-name">{tier.display_name}</strong><p className="vault-tier-price">{tier.price_byt_points.toLocaleString()} <span>BYT Points</span></p>
-                <div className="vault-tier-includes"><span>TONBYT prizes</span><span>Core boosts</span><span>Jackpot chance</span></div>
-                <button className="primary-button vault-open-button" type="button" disabled={boxBusy||(!mysteryBoxes?.catalogue?.legalReviewed&&!mysteryBoxes?.testMode)||(mysteryBoxes?.bytPoints??0)<tier.price_byt_points} onClick={()=>void purchaseVaultBox(tier)}>{boxBusy?"Purchasing…":(!mysteryBoxes?.catalogue?.legalReviewed&&!mysteryBoxes?.testMode?"Coming soon":"Open "+tier.display_name)}</button>
+                <button className="primary-button vault-open-button" type="button" disabled={boxBusy||(mysteryBoxes?.bytPoints??0)<tier.price_byt_points} onClick={()=>void purchaseVaultBox(tier)}>{boxBusy?"Purchasing…":(mysteryBoxes?.bytPoints??0)<tier.price_byt_points?"Need more BP":"Open "+tier.display_name}</button>
               </article>)}</div>
               {(mysteryBoxes?.purchases??[]).filter((purchase:any)=>purchase.status==="sealed").map((purchase:any)=><div className="vault-sealed-purchase" key={purchase.id}><span>{(mysteryBoxes?.catalogue?.tiers??[]).find((tier:any)=>tier.tier_key===purchase.tier_key)?.display_name??"Gift Box"} · Ready to unwrap</span><button type="button" onClick={()=>{const tier=(mysteryBoxes?.catalogue?.tiers??[]).find((item:any)=>item.tier_key===purchase.tier_key);if(tier)setVaultPurchase({purchase,tier});}}>Unwrap</button></div>)}
               <h4 className="vault-history-heading">Your recent openings</h4>
