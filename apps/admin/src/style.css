@@ -681,3 +681,14 @@ button { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   .panel *, .metric, .nav-item, button, input, select, textarea { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+.visitor-analytics{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.visitor-metrics{margin-top:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.visitor-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.visitor-tables .table-wrap{min-width:0;margin-top:10px;padding:13px;border:1px solid var(--line);border-radius:12px;background:rgba(8,17,27,.18)}
+.visitor-tables h3{margin:0 0 8px;color:#E5EDF5;font-size:12px}
+.visitor-tables table{white-space:normal}
+.visitor-tables th,.visitor-tables td{padding:8px 7px}
+.visitor-privacy-note{margin:13px 0 0;color:var(--quiet);font-size:10px;line-height:1.5}
+@media(max-width:680px){.visitor-tables{grid-template-columns:1fr}.visitor-metrics{grid-template-columns:1fr 1fr}}
