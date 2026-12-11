@@ -4365,6 +4365,9 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .tonbyt-core-encouragement{margin:5px 0 7px;color:#D4E2EC;font-size:13px;line-height:1.35;text-align:center}.tonbyt-core-encouragement strong{color:#33C187;font-weight:850}
 .tonbyt-core-action{width:100%;margin-top:6px}.tonbyt-core-running-note{margin:3px 0 0;color:#AFC4D4;font-size: 14px;text-align:center}
 @keyframes tonbyt-core-bubble-rise{0%{transform:translate3d(0,24px,0) scale(.72);opacity:0}18%{opacity:.68}50%{transform:translate3d(2px,-4px,0) scale(.9);opacity:.78}82%{opacity:.56}100%{transform:translate3d(-2px,-38px,0) scale(1.06);opacity:0}}
+.tonbyt-core-liquid-motion{animation:tonbyt-core-liquid-drift 7.4s linear infinite;transform-box:fill-box;will-change:transform}
+@keyframes tonbyt-core-liquid-drift{from{transform:translateX(0)}to{transform:translateX(-680px)}}
+@media(prefers-reduced-motion:reduce){.tonbyt-core-liquid-motion{animation:none!important}}
 @media(max-width:380px){.tonbyt-core-redesign{padding:11px 5px 13px}.tonbyt-core-vessel{width:min(100%,360px);margin-top:3px}.tonbyt-core-percentage{font-size:clamp(32px,8.5vw,42px)}.tonbyt-core-countdown{gap:9px;margin-bottom:13px}.tonbyt-core-clock{width:39px;height:39px}.tonbyt-core-countdown strong{font-size:clamp(28px,7.3vw,35px)}.tonbyt-core-countdown span{font-size:12px}.tonbyt-core-earnings{grid-template-columns:51px minmax(0,1fr);gap:8px;padding:10px 9px;border-radius:19px}.tonbyt-core-gold-coins{transform:scale(.88);transform-origin:center;width:49px}.tonbyt-core-earnings-heading{gap:5px}.tonbyt-core-earnings-heading span{font-size:12px}.tonbyt-core-earnings-heading strong{font-size:clamp(17px,4.9vw,22px)}.tonbyt-core-earnings-meta{font-size: 11px}}
 /* The water surface is morphed by synchronized SVG path animation; bubbles retain their gentle rise. */
 
