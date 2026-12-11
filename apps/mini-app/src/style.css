@@ -7185,8 +7185,11 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 @media(prefers-reduced-motion:reduce){.tonbyt-core-bubbles circle{animation:none!important;}}
 
 
-/* Gift Box notification: count of sealed, unopened boxes. */
+/* Gift Box notification: active box types, using the TONBYT blue palette. */
 .app-shell[data-active-tab="tasks"] #tasks-tab .tasks-vault-switch .gift-box-active-count{
-  display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-left:5px;padding:0 5px;border-radius:999px;
-  color:#fff;font-size:10px;font-weight:950;line-height:1;background:#E34F62;box-shadow:0 0 0 2px rgba(227,79,98,.14);
+  display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;margin-left:6px;padding:0 6px;border-radius:999px;
+  color:#EAF6FF;font-size:11px;font-weight:900;line-height:1;
+  border:1px solid rgba(106,170,216,.34);
+  background:linear-gradient(145deg,#294B67,#1D3851);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 2px 8px rgba(0,0,0,.14);
 }
