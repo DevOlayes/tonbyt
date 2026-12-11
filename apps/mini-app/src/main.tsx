@@ -1637,7 +1637,7 @@ function App() {
               <p className="rank-refresh-note">Updates every 24 hours{leaderboard.refreshedAt? ` · Updated ${new Date(leaderboard.refreshedAt).toLocaleDateString(undefined,{day:"numeric",month:"short"})}` : ""}</p>
             </div>
             <section className="rank-personal-panel" aria-label="Your rank">
-              <div className="rank-personal-mark"><TonbytIcon name="profile" size={17}/></div>
+              {leaderboard.current?.photoUrl?<img className="rank-personal-avatar" src={leaderboard.current.photoUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event:any)=>{event.currentTarget.onerror=null;event.currentTarget.src="/brand/default-avatar.svg";}}/>:<img className="rank-personal-avatar" src="/brand/default-avatar.svg" alt="" loading="lazy"/>}
               <div className="rank-personal-copy">
                 <span className="rank-eyebrow">YOUR RANK</span>
                 <strong className="rank-personal-number">{leaderboard.current?.rank ? "#"+leaderboard.current.rank : "—"}</strong>
@@ -1655,7 +1655,7 @@ function App() {
                   return <div className={"rank-podium-column rank-podium-column--"+place+(row?"":" is-vacant")} key={place}>
                     <div className="rank-podium-member">
                       <span className="rank-podium-medal">{place}</span>
-                      <span className="rank-podium-avatar">{row?initials:"—"}</span>
+                      {row?<img className="rank-podium-avatar" src={row.photoUrl||"/brand/default-avatar.svg"} alt={row.displayName+" profile"} loading="lazy" referrerPolicy="no-referrer" onError={(event:any)=>{event.currentTarget.onerror=null;event.currentTarget.src="/brand/default-avatar.svg";}}/>:<span className="rank-podium-avatar rank-podium-avatar--empty">—</span>}
                       <strong>{row?row.displayName:"Open"}</strong>
                       <small>{row?row.activityCount.toLocaleString()+" activities":" "}</small>
                     </div>
@@ -1670,6 +1670,7 @@ function App() {
               <div className="rank-board-list">
                 {leaderboard.rows.slice(3,leaderboardVisible).map((row:any)=><div className="rank-member-row" key={row.rank}>
                   <span className="rank-member-position">#{row.rank}</span>
+                  <img className="rank-member-avatar" src={row.photoUrl||"/brand/default-avatar.svg"} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event:any)=>{event.currentTarget.onerror=null;event.currentTarget.src="/brand/default-avatar.svg";}}/>
                   <span className="rank-member-name">{row.displayName}</span>
                   <strong>{row.activityCount.toLocaleString()} <small>activities</small></strong>
                 </div>)}
