@@ -1,4 +1,4 @@
-import { Address, Cell, contractAddress, loadStateInit, WalletContractV3R2, WalletContractV4, WalletContractV5R1 } from "@ton/ton";
+import { Address, Cell, contractAddress, loadStateInit, WalletContractV3R2, WalletContractV4, WalletContractV5R1, TonClient4 } from "@ton/ton";
 import { sha256 } from "@ton/crypto";
 import { Buffer } from "buffer";
 import nacl from "tweetnacl";
@@ -10,6 +10,28 @@ export type TonProofPayload = {
   payload: string;
   state_init: string;
 };
+
+const WALLET_TG_TRAMPOLINE_HASH = "9149ae51c1e4689710cebf7830297b16acfbadb363a920a537893e7ffeeca768";
+
+async function publicKeyFromWalletTg(address: Address, stateInit: ReturnType<typeof loadStateInit>, network: string): Promise<Buffer | null> {
+  try {
+    if (stateInit.code?.hash().toString("hex") !== WALLET_TG_TRAMPOLINE_HASH) return null;
+    const endpoint = network === "-239" ? "https://mainnet-v4.tonhubapi.com" : network === "-3" ? "https://testnet-v4.tonhubapi.com" : null;
+    if (!endpoint) return null;
+    const client = new TonClient4({ endpoint });
+    const provider = client.provider(address, null);
+    const account = await provider.getState();
+    if (account.state.type !== "active" || !account.state.code) return null;
+    const activeCode = Cell.fromBoc(account.state.code);
+    if (activeCode.length !== 1 || activeCode[0].hash().toString("hex") !== WALLET_TG_TRAMPOLINE_HASH) return null;
+    const { stack } = await provider.get("get_public_key", []);
+    const value = stack.readBigNumber();
+    if (value < 0n || value >= (1n << 256n)) return null;
+    return Buffer.from(value.toString(16).padStart(64, "0"), "hex");
+  } catch {
+    return null;
+  }
+}
 
 function publicKeyFromStateInit(stateInit: ReturnType<typeof loadStateInit>): Buffer | null {
   if (!stateInit.code || !stateInit.data) return null;
@@ -58,7 +80,10 @@ export async function verifyTonProof(input: {
     const derivedAddress = contractAddress(wantedAddress.workChain, stateInit);
     if (!derivedAddress.equals(wantedAddress)) return false;
 
-    const key = publicKeyFromStateInit(stateInit);
+    // Standard wallets expose a fixed key in StateInit. Telegram's Gram
+    // Wallet uses a rotating signing key, so validate its live trampoline
+    // account and read the current key through get_public_key().
+    const key = publicKeyFromStateInit(stateInit) ?? await publicKeyFromWalletTg(wantedAddress, stateInit, network);
     if (!key || key.length !== 32) return false;
     if (publicKey && (!/^[0-9a-f]{64}$/i.test(publicKey) || !key.equals(Buffer.from(publicKey, "hex")))) return false;
 
