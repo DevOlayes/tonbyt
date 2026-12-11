@@ -666,7 +666,7 @@ function App() {
 
   const walletRewarded = useRef<string | null>(null);
   useEffect(() => {
-    if (!wallet || !user || !tasks.some(task => task.task_key === "connect_ton_wallet")) return;
+    if (!wallet || !user) return;
     const connectionKey = wallet.account.address + ":" + wallet.device.appName;
     if (walletRewarded.current === connectionKey) return;
     const reply = (wallet as any).connectItems?.tonProof;
