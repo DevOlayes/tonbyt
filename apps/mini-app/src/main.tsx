@@ -1641,7 +1641,7 @@ function App() {
               <div className="rank-personal-copy">
                 <span className="rank-eyebrow">YOUR RANK</span>
                 <strong className="rank-personal-number">{leaderboard.current?.rank ? "#"+leaderboard.current.rank : "—"}</strong>
-                <small>{leaderboard.current ? leaderboard.current.activityCount.toLocaleString()+" activities" : "Complete a task to enter the rankings"}</small>
+                <small>{leaderboard.current ? leaderboard.current.tasksCount.toLocaleString()+" tasks · "+leaderboard.current.referralsCount.toLocaleString()+" referrals" : "Complete tasks and bring in referrals to rank"}</small>
               </div>
               {!leaderboard.current&&<button className="rank-action-link" type="button" onClick={()=>setActiveTab("tasks")}>View tasks <ChevronRight size={14}/></button>}
             </section>
@@ -1657,7 +1657,7 @@ function App() {
                       <span className="rank-podium-medal">{place}</span>
                       {row?<img className="rank-podium-avatar" src={row.photoUrl||"/brand/default-avatar.svg"} alt={row.displayName+" profile"} loading="lazy" referrerPolicy="no-referrer" onError={(event:any)=>{event.currentTarget.onerror=null;event.currentTarget.src="/brand/default-avatar.svg";}}/>:<span className="rank-podium-avatar rank-podium-avatar--empty">—</span>}
                       <strong>{row?row.displayName:"Open"}</strong>
-                      <small>{row?row.activityCount.toLocaleString()+" activities":" "}</small>
+                      <small>{row?row.tasksCount.toLocaleString()+" tasks · "+row.referralsCount.toLocaleString()+" referrals":" "}</small>
                     </div>
                     <div className="rank-podium-base"><strong>{place}</strong><span>{suffix}</span></div>
                   </div>;
@@ -1672,7 +1672,7 @@ function App() {
                   <span className="rank-member-position">#{row.rank}</span>
                   <img className="rank-member-avatar" src={row.photoUrl||"/brand/default-avatar.svg"} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event:any)=>{event.currentTarget.onerror=null;event.currentTarget.src="/brand/default-avatar.svg";}}/>
                   <span className="rank-member-name">{row.displayName}</span>
-                  <strong>{row.activityCount.toLocaleString()} <small>activities</small></strong>
+                  <strong><span className="rank-member-metrics"><span>{row.tasksCount.toLocaleString()} <small>tasks</small></span><span>{row.referralsCount.toLocaleString()} <small>referrals</small></span></span></strong>
                 </div>)}
                 {leaderboard.rows.length===0&&<div className="rank-empty-state">The leaderboard will appear here.</div>}
                 {leaderboard.rows.length>0&&leaderboard.rows.length<=3&&<div className="rank-empty-state">More ranked members will appear here.</div>}
