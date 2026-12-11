@@ -87,12 +87,12 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
   const leftGlassEdge = "M175 20 H505 C536 20 562 34 582 61 L645 132 C656 145 655 160 642 178 L384 482 C369 500 353 511 340 511 C327 511 311 500 296 482 L38 178 C25 160 24 145 35 132 L98 61 C118 34 144 20 175 20";
   const leftHighlight = "M174 24 H504 C533 24 557 37 576 63 L638 133 C648 145 647 156 636 172 L380 474";
   const rightHighlight = "M506 24 C537 24 560 38 579 64 L642 134";
-  const morph = <animate attributeName="d" values={waveValues} dur="1.65s" repeatCount="indefinite" />;
+  const morph = <animate attributeName="d" values={waveValues} dur="2.35s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1" repeatCount="indefinite" />;
   return <div className="tonbyt-core-vessel" role="img" aria-label={"TONBYT Core, " + level + " level, " + progress.toFixed(2) + " percent complete"}>
     <svg className="tonbyt-core-vessel-svg" viewBox="0 0 680 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <defs>
         <clipPath id="tonbytCoreVesselClip"><path d={shape}/></clipPath>
-        <clipPath id="tonbytCoreLiquidClip"><path d={wave + " L680 540 L0 540 Z"}><animate attributeName="d" values={liquidValues} dur="1.65s" repeatCount="indefinite"/></path></clipPath>
+        <clipPath id="tonbytCoreLiquidClip"><path d={wave + " L680 540 L0 540 Z"}><animate attributeName="d" values={liquidValues} dur="2.35s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1" repeatCount="indefinite"/></path></clipPath>
         <linearGradient id="tonbytCoreLiquid" x1="0" y1="0" x2=".16" y2="1"><stop offset="0" stopColor="#A6E9FF"/><stop offset=".1" stopColor="#65C8F2"/><stop offset=".43" stopColor="#3298F0"/><stop offset=".82" stopColor="#247FCB"/><stop offset="1" stopColor="#33C187" stopOpacity=".82"/></linearGradient>
         <linearGradient id="tonbytCoreGlassDepth" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".10"/><stop offset=".18" stopColor="#BCEBFF" stopOpacity=".045"/><stop offset=".5" stopColor="#3298F0" stopOpacity=".01"/><stop offset=".82" stopColor="#071827" stopOpacity=".07"/><stop offset="1" stopColor="#061321" stopOpacity=".18"/></linearGradient>
         <linearGradient id="tonbytCoreBevel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" stopOpacity=".62"/><stop offset=".16" stopColor="#DDF7FF" stopOpacity=".42"/><stop offset=".38" stopColor="#78C8F0" stopOpacity=".12"/><stop offset=".62" stopColor="#163B59" stopOpacity=".12"/><stop offset=".84" stopColor="#BCEBFF" stopOpacity=".20"/><stop offset="1" stopColor="#FFFFFF" stopOpacity=".48"/></linearGradient>
@@ -104,7 +104,7 @@ function CoreGramLiquid({ progress, level }: { progress: number; level: string }
       </defs>
       <g clipPath="url(#tonbytCoreVesselClip)">
         <path d={shape} fill="url(#tonbytCoreGlassDepth)"/>
-        <path d={wave + " L680 540 L0 540 Z"} fill="url(#tonbytCoreLiquid)"><animate attributeName="d" values={liquidValues} dur="1.65s" repeatCount="indefinite"/></path>
+        <path d={wave + " L680 540 L0 540 Z"} fill="url(#tonbytCoreLiquid)"><animate attributeName="d" values={liquidValues} dur="2.35s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1" repeatCount="indefinite"/></path>
         <path d={wave} fill="none" stroke="#3298F0" strokeWidth="20" strokeOpacity=".24" strokeLinecap="round" filter="url(#tonbytCoreGlassSoft)" className="tonbyt-core-liquid-wave-glow">{morph}</path>
         <path d={wave} fill="none" stroke="#8CCFF4" strokeWidth="4" strokeOpacity=".78" strokeLinecap="round" className="tonbyt-core-liquid-wave">{morph}</path>
         <path d={wave} fill="none" stroke="#3298F0" strokeWidth="12" strokeLinecap="round" opacity=".14" filter="url(#tonbytCoreGlassSoft)">{morph}</path>
