@@ -251,7 +251,7 @@ jobs:
             return asset.text();
           }));
           const js = jsBodies.join('\n');
-          for (const marker of ['tasks-vault-switch', 'Gift Box', 'Verify', 'View top 100', 'Your rank', 'Updates every 24 hours', 'View more']) {
+          for (const marker of ['tasks-vault-switch', 'Gift Box', 'Verify', 'TOP 100', 'View top 100', 'Your rank', 'Updates every 24 hours', 'View more']) {
             if (!js.includes(marker)) throw new Error(`Deployed frontend bundle is missing expected interface marker: ${marker}`);
           }
           for (const obsolete of ['Weekly activity', 'Challenge achievements', 'LAST 7 DAYS']) {
