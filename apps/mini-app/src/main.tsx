@@ -283,6 +283,26 @@ if (typeof window !== "undefined") {
   });
 }
 
+function FounderClockDigits({ value }: { value: string }) {
+  const segments: Record<string, string[]> = {
+    "0": ["a","b","c","d","e","f"], "1": ["b","c"], "2": ["a","b","g","e","d"],
+    "3": ["a","b","g","c","d"], "4": ["f","g","b","c"], "5": ["a","f","g","c","d"],
+    "6": ["a","f","g","e","c","d"], "7": ["a","b","c"], "8": ["a","b","c","d","e","f","g"],
+    "9": ["a","b","c","d","f","g"]
+  };
+  const shapes: Record<string, string> = {
+    a:"M4 0 H13 L11 2 H6 Z", b:"M14 2 L16 4 V12 L14 14 L12 12 V4 Z",
+    c:"M14 16 L16 14 V25 L14 28 L12 26 V18 Z", d:"M4 28 H13 L11 30 H6 Z",
+    e:"M2 16 L4 18 V26 L2 28 L0 25 V18 Z", f:"M2 2 L4 4 V12 L2 14 L0 12 V4 Z",
+    g:"M4 14 H13 L11 16 H6 Z"
+  };
+  return <svg className="founders-clock-digits" viewBox="0 0 39 30" role="img" aria-label={value}>
+    {value.split("").map((digit,index)=><g key={index} transform={`translate(${index*21} 0)`}>
+      {Object.entries(shapes).map(([segment,path])=><path key={segment} d={path} fill="currentColor" opacity={(segments[digit]??[]).includes(segment)?1:.12}/>)}
+    </g>)}
+  </svg>;
+}
+
 function App() {
   const wallet = useTonWallet();
   useEffect(() => {
@@ -1478,7 +1498,7 @@ function App() {
             </header>
             <section className="founders-countdown-panel" aria-label="Whitelist countdown">
               <div className="founders-countdown-heading"><span>WHITELIST COUNTDOWN</span><small>{foundersData?.campaign?.startsAt&&foundersCountdownNow<parseCampaignTimestamp(foundersData.campaign.startsAt)?"OPENS IN":foundersData?.campaign?.endsAt?"TIME REMAINING":"TIMER PREVIEW"}</small></div>
-              {(()=>{const start=foundersData?.campaign?.startsAt?parseCampaignTimestamp(foundersData.campaign.startsAt):null;const end=foundersData?.campaign?.endsAt?parseCampaignTimestamp(foundersData.campaign.endsAt):null;const target=start&&foundersCountdownNow<start?start:end;const seconds=target?Math.max(0,Math.floor((target-foundersCountdownNow)/1000)):14*86400;const parts=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];return <div className="founders-digital-clock">{parts.map((value,index)=><React.Fragment key={index}>{index>0&&<span className="founders-clock-separator">:</span>}<div className="founders-clock-unit"><strong>{String(value).padStart(2,"0")}</strong><small>{["DAYS","HOURS","MINS","SECS"][index]}</small></div></React.Fragment>)}</div>;})()}
+              {(()=>{const start=foundersData?.campaign?.startsAt?parseCampaignTimestamp(foundersData.campaign.startsAt):null;const end=foundersData?.campaign?.endsAt?parseCampaignTimestamp(foundersData.campaign.endsAt):null;const target=start&&foundersCountdownNow<start?start:end;const seconds=target?Math.max(0,Math.floor((target-foundersCountdownNow)/1000)):14*86400;const parts=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];return <div className="founders-digital-clock">{parts.map((value,index)=><React.Fragment key={index}>{index>0&&<span className="founders-clock-separator">:</span>}<div className="founders-clock-unit"><FounderClockDigits value={String(value).padStart(2,"0")}/><small>{["DAYS","HOURS","MINS","SECS"][index]}</small></div></React.Fragment>)}</div>;})()}
              </section>
 
             <section className="founders-progress-section" aria-label="Your Founders qualification progress">
