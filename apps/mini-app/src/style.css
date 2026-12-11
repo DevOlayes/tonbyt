@@ -7036,3 +7036,30 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-board-panel{padding:11px!important}
   .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{grid-template-columns:31px minmax(0,1fr) auto;gap:6px;padding:6px 7px}
 }
+
+
+/* Telegram profile photos across the Rank podium and standings. */
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-podium-avatar{
+  display:block;object-fit:cover;overflow:hidden;flex:0 0 auto;
+}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-podium-avatar--empty{
+  display:grid;place-items:center;
+}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-podium-column--1 .rank-podium-avatar{
+  width:46px;height:46px;
+}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{
+  grid-template-columns:30px 30px minmax(0,1fr) auto;
+}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-avatar{
+  display:block;width:29px;height:29px;object-fit:cover;border-radius:50%;
+  border:1px solid rgba(137,202,241,.28);background:#20394D;
+}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-avatar{
+  display:block;flex:0 0 38px;width:38px;height:38px;object-fit:cover;border-radius:50%;
+  border:1px solid rgba(117,200,255,.3);background:#20394D;
+}
+@media(max-width:370px){
+ .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{grid-template-columns:27px 27px minmax(0,1fr) auto}
+ .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-avatar{width:26px;height:26px}
+}
