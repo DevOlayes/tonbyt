@@ -376,6 +376,16 @@ app.post("/api/auth/telegram",async c=>{
  await c.env.DB.prepare("INSERT INTO users (telegram_id,first_name,last_name,username,language_code,photo_url,updated_at) VALUES (?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(telegram_id) DO UPDATE SET first_name=excluded.first_name,last_name=excluded.last_name,username=excluded.username,language_code=excluded.language_code,photo_url=excluded.photo_url,updated_at=CURRENT_TIMESTAMP").bind(id,tg.first_name,tg.last_name??null,tg.username??null,tg.language_code??null,tg.photo_url??null).run();
  const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at,session_version FROM users WHERE telegram_id=?").bind(id).first<UserRow & {session_version:number}>();
  if(!user)return c.json({error:"Unable to load user profile"},500);
+ const userAgent=c.req.header("User-Agent")??"";
+ const countryHeader=(c.req.header("CF-IPCountry")??"").toUpperCase();
+ const countryCode=/^[A-Z]{2}$/.test(countryHeader)&&countryHeader!=="XX"?countryHeader:"ZZ";
+ const deviceType=/ipad|tablet|kindle|silk/i.test(userAgent)?"tablet":/mobile|iphone|ipod|android/i.test(userAgent)?"mobile":userAgent?"desktop":"unknown";
+ const operatingSystem=/Android/i.test(userAgent)?"Android":/iPhone|iPad|iPod/i.test(userAgent)?"iOS":/Windows/i.test(userAgent)?"Windows":/Mac OS X|Macintosh/i.test(userAgent)?"macOS":/CrOS/i.test(userAgent)?"ChromeOS":/Linux/i.test(userAgent)?"Linux":"Other";
+ const browser=/Edg\//i.test(userAgent)?"Edge":/SamsungBrowser/i.test(userAgent)?"Samsung Internet":/OPR\//i.test(userAgent)?"Opera":/Firefox\//i.test(userAgent)?"Firefox":/CriOS\//i.test(userAgent)?"Chrome (iOS)":/Chrome\//i.test(userAgent)?"Chrome":/Safari\//i.test(userAgent)?"Safari":"Other";
+ let referrerHost:string|null=null;try{const referer=c.req.header("Referer");if(referer)referrerHost=new URL(referer).hostname.slice(0,120);}catch{}
+ const languageCode=(tg.language_code??c.req.header("Accept-Language")?.split(",")[0]?.split("-")[0]??"").toLowerCase().slice(0,12)||null;
+ await c.env.DB.prepare("INSERT OR IGNORE INTO user_visit_analytics(user_id,country_code,device_type,operating_system,browser,language_code,referrer_host,visit_date) VALUES(?,?,?,?,?,?,?,date('now'))").bind(user.id,countryCode,deviceType,operatingSystem,browser,languageCode,referrerHost).run();
+ await c.env.DB.prepare("DELETE FROM user_visit_analytics WHERE created_at<datetime('now','-12 months')").run();
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"account_created",sourceType:"telegram_auth",sourceReference:user.id,idempotencyKey:"account_created:"+user.id,occurredAt:user.created_at});
  await attachPendingReferral(c.env.DB,id,user.id);
  return c.json({token:await createSessionToken(id,c.env.SESSION_SECRET,user.session_version??0),user},200,{"Cache-Control":"no-store"});
@@ -879,7 +889,20 @@ app.get("/api/admin/analytics",async c=>{
   c.env.DB.prepare("SELECT COUNT(*) claims FROM daily_checkins WHERE datetime(checkin_date)>=datetime(?) AND datetime(checkin_date)<=datetime(?)").bind(from,to).first<any>().catch(()=>({claims:0})),
   c.env.DB.prepare("SELECT COUNT(*) collections FROM core_cycles WHERE status='collected' AND datetime(created_at)>=datetime(?) AND datetime(created_at)<=datetime(?)").bind(startAt,endAt).first<any>().catch(()=>({collections:0}))
  ]);
- return c.json({generatedAt:new Date().toISOString(),range:{from,to},users,rewards:rewards.results??[],tasks,referrals,vaults,checkins,core});
+ let traffic:any=null;
+ if(a.role==="owner"||a.role==="admin"){
+  const [summary,countries,devices,operatingSystems,browsers,languages,referrers]=await Promise.all([
+   c.env.DB.prepare("SELECT COUNT(*) visits,COUNT(DISTINCT user_id) unique_users FROM user_visit_analytics WHERE visit_date>=? AND visit_date<=?").bind(from,to).first<any>(),
+   c.env.DB.prepare("SELECT country_code,COUNT(*) visits,COUNT(DISTINCT user_id) users FROM user_visit_analytics WHERE visit_date>=? AND visit_date<=? GROUP BY country_code ORDER BY visits DESC LIMIT 100").bind(from,to).all<any>(),
+   c.env.DB.prepare("SELECT device_type,COUNT(*) visits,COUNT(DISTINCT user_id) users FROM user_visit_analytics WHERE visit_date>=? AND visit_date<=? GROUP BY device_type ORDER BY visits DESC").bind(from,to).all<any>(),
+   c.env.DB.prepare("SELECT operating_system,COUNT(*) visits FROM user_visit_analytics WHERE visit_date>=? AND visit_date<=? GROUP BY operating_system ORDER BY visits DESC LIMIT 20").bind(from,to).all<any>(),
+   c.env.DB.prepare("SELECT browser,COUNT(*) visits FROM user_visit_analytics WHERE visit_date>=? AND visit_date<=? GROUP BY browser ORDER BY visits DESC LIMIT 20").bind(from,to).all<any>(),
+   c.env.DB.prepare("SELECT language_code,COUNT(*) visits FROM user_visit_analytics WHERE visit_date>=? AND visit_date<=? AND language_code IS NOT NULL GROUP BY language_code ORDER BY visits DESC LIMIT 20").bind(from,to).all<any>(),
+   c.env.DB.prepare("SELECT referrer_host,COUNT(*) visits FROM user_visit_analytics WHERE visit_date>=? AND visit_date<=? AND referrer_host IS NOT NULL GROUP BY referrer_host ORDER BY visits DESC LIMIT 20").bind(from,to).all<any>()
+  ]);
+  traffic={visits:summary?.visits??0,uniqueUsers:summary?.unique_users??0,countries:countries.results??[],devices:devices.results??[],operatingSystems:operatingSystems.results??[],browsers:browsers.results??[],languages:languages.results??[],referrers:referrers.results??[]};
+ }
+ return c.json({generatedAt:new Date().toISOString(),range:{from,to},users,rewards:rewards.results??[],tasks,referrals,vaults,checkins,core,traffic});
 });
 app.get("/api/admin/audit-log",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"audit.read"))return c.json({error:"Forbidden"},403);
