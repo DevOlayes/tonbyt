@@ -4,6 +4,7 @@ import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send,
 import { TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
+// Founders TON wallet selector and verified checklist state are deployed together.
 import { createTonbytShareCard, createTonbytStoryCard, preloadTonbytShareAssets, tonbytShareCardBase64 } from "./share-card";
 import type { TonbytShareCardData } from "./share-card";
 import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
