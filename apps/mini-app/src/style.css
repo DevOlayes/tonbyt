@@ -6672,3 +6672,81 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell[data-active-tab="founders"] .founders-tier-bottomline .founders-tier-reward small{color:#B5C4CF;font-size:7px}
 .app-shell[data-active-tab="founders"] .founders-review-panel{padding:12px;border:1px solid rgba(125,174,205,.16);border-radius:12px;background:linear-gradient(145deg,rgba(26,43,57,.95),rgba(13,26,38,.98))}
 @media(max-width:370px){.app-shell[data-active-tab="founders"] .founders-journey-progress-card{padding:12px 9px 10px}.app-shell[data-active-tab="founders"] .founders-journey-track-wrap{grid-template-columns:minmax(58px,auto) minmax(20px,1fr) minmax(58px,auto);gap:5px}.app-shell[data-active-tab="founders"] .founders-journey-level small{font-size:7px}.app-shell[data-active-tab="founders"] .founders-reward-values{gap:6px}.app-shell[data-active-tab="founders"] .founders-reward-main strong{font-size:15px}.app-shell[data-active-tab="founders"] .founders-reward-points strong{font-size:11px}}
+
+
+/* Founder whitelist: compact progression layout aligned with Home > Boosters. */
+.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead{
+  display:block!important;grid-template-columns:none!important;gap:0!important;
+  padding:2px 1px 10px!important;border:0!important;border-bottom:1px solid rgba(145,185,211,.12)!important;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead-mark,
+.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead-copy>span,
+.app-shell[data-active-tab="founders"] #founders-tab .founders-campaign-status{display:none!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead-copy{display:block!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-masthead-copy h2{
+  margin:0!important;font-size:clamp(17px,4.6vw,21px)!important;font-weight:900!important;
+  line-height:1.15!important;letter-spacing:-.45px!important;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-card{
+  padding:12px!important;border:1px solid rgba(120,190,232,.2)!important;border-radius:13px!important;
+  background:linear-gradient(145deg,#192D3E 0%,#102333 100%)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.06),0 6px 16px rgba(0,0,0,.14)!important;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-card:before{display:none!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-level-head{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;
+  align-items:start;margin:0 0 11px;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-level-head>div{display:grid;gap:4px;min-width:0}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-level-head>div>span{
+  color:#91B5CC;font-size:7px;font-weight:950;letter-spacing:1px;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-level-head>div>strong{
+  color:#F0F6FA;font-size:11px;font-weight:950;line-height:1.2;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-target{text-align:right}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-target>strong{color:#BFE4FF}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-mission{
+  margin:0 0 9px;padding:7px 9px;border:1px solid rgba(86,174,232,.16);border-radius:7px;
+  background:rgba(50,152,240,.075);color:#B9DFFF;font-size:8px;font-weight:950;letter-spacing:.55px;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-meta,
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-meta{margin:0 0 6px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-meta>span{
+  color:#AFC5D4;font-size:8px;font-weight:750;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-meta>strong{
+  color:#F4FAFE;font-size:11px;font-weight:950;font-variant-numeric:tabular-nums;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-track{
+  position:relative;height:9px;overflow:hidden;border:1px solid rgba(255,255,255,.08);
+  border-radius:99px;background:linear-gradient(180deg,rgba(2,10,17,.58),rgba(255,255,255,.08));
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.35);
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-track>span{
+  display:block;height:100%;border-radius:inherit;
+  background:linear-gradient(90deg,#2588D7 0%,#56B6F4 60%,#A9DEFF 100%);
+  box-shadow:0 0 9px rgba(80,177,240,.35),inset 0 1px rgba(255,255,255,.45);
+  transition:width .35s cubic-bezier(.2,.75,.25,1);
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-foot{margin-top:5px}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-foot>span{
+  color:#8FAABD;font-size:7px;font-weight:750;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-foot>strong{
+  color:#9DD6FF;font-size:8px;font-weight:950;font-variant-numeric:tabular-nums;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward{
+  margin-top:10px!important;padding:8px 9px!important;border-radius:9px!important;
+}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-reward-main strong{font-size:15px!important}
+.app-shell[data-active-tab="founders"] #founders-tab .founders-reward-points strong{font-size:11px!important}
+@media(max-width:370px){
+  .app-shell[data-active-tab="founders"] #founders-tab .founders-journey-progress-card{padding:10px!important}
+  .app-shell[data-active-tab="founders"] #founders-tab .founders-journey-level-head>div>strong{font-size:10px}
+  .app-shell[data-active-tab="founders"] #founders-tab .founders-journey-reward{grid-template-columns:minmax(0,1fr)!important;gap:7px!important}
+  .app-shell[data-active-tab="founders"] #founders-tab .founders-reward-values{justify-content:flex-start!important}
+}
