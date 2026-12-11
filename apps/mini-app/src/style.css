@@ -7063,3 +7063,25 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
  .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{grid-template-columns:27px 27px minmax(0,1fr) auto}
  .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-avatar{width:26px;height:26px}
 }
+
+
+/* Rank score breakdown: completed tasks + qualified referrals. */
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{
+  grid-template-columns:27px 29px minmax(0,1fr) minmax(92px,auto);
+}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-metrics{
+  display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:center;
+  color:#D5E2EC;font-size:8px;font-weight:850;text-align:right;white-space:nowrap;
+}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-metrics>span{display:grid;gap:1px}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-metrics small{
+  color:#91A9BA;font-size:7px;font-weight:700;
+}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-podium-member>small{
+  max-width:100%;font-size:7px;white-space:normal;line-height:1.25;
+}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-copy small{font-size:8px}
+@media(max-width:370px){
+ .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{grid-template-columns:24px 26px minmax(0,1fr) minmax(86px,auto);gap:5px;padding:6px}
+ .app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-metrics{gap:4px;font-size:7px}
+}
