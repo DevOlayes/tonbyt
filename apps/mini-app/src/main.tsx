@@ -377,7 +377,7 @@ function App() {
   const [activityEvents, setActivityEvents] = useState<ActivityTimelineEvent[]>([]);
   const [tasks,setTasks]=useState<TaskItem[]>([]);
   const [challenges,setChallenges]=useState<Challenge[]>([]);
-  const [leaderboards,setLeaderboards]=useState<{community:Array<any>;challenges:Array<any>;communityCurrent:any;challengeCurrent:any;communityTotal:number;challengeTotal:number}>({community:[],challenges:[],communityCurrent:null,challengeCurrent:null,communityTotal:0,challengeTotal:0});
+  const [leaderboards,setLeaderboards]=useState<{community:Array<any>;challenges:Array<any>;communityCurrent:any;challengeCurrent:any;communityTotal:number;challengeTotal:number;refreshedAt:string|null}>({community:[],challenges:[],communityCurrent:null,challengeCurrent:null,communityTotal:0,challengeTotal:0,refreshedAt:null});
    const [leaderboardPages,setLeaderboardPages]=useState({community:1,challenges:1});
   const [challengeBusy,setChallengeBusy]=useState<string|null>(null);
   const [taskDrafts,setTaskDrafts]=useState<Record<string,string>>({});
@@ -773,7 +773,7 @@ function App() {
             }
             try { const boxes=await request("/api/mystery-boxes"); setMysteryBoxes(boxes); const sealed=(boxes.purchases??[]).find((purchase:any)=>purchase.status==="sealed"); if(sealed){const tier=(boxes.catalogue?.tiers??[]).find((item:any)=>item.tier_key===sealed.tier_key); if(tier)setVaultPurchase({purchase:sealed,tier});} } catch { setMysteryBoxes(null); }
           }).catch(() => { setReferralData(null); setFoundersData(null); }),
-          Promise.all([request("/api/leaderboards/weekly-community"), request("/api/leaderboards/challenges")]).then(([community, challengeBoard]) => { setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[],communityCurrent:community.currentUser??null,challengeCurrent:challengeBoard.currentUser??null,communityTotal:community.totalParticipants??0,challengeTotal:challengeBoard.totalParticipants??0}); setLeaderboardPages({community:1,challenges:1}); }).catch(() => setLeaderboards({community:[],challenges:[],communityCurrent:null,challengeCurrent:null,communityTotal:0,challengeTotal:0})),
+          Promise.all([request("/api/leaderboards/weekly-community"), request("/api/leaderboards/challenges")]).then(([community, challengeBoard]) => { setLeaderboards({community:community.leaderboard??[],challenges:challengeBoard.leaderboard??[],communityCurrent:community.currentUser??null,challengeCurrent:challengeBoard.currentUser??null,communityTotal:community.totalParticipants??0,challengeTotal:challengeBoard.totalParticipants??0,refreshedAt:community.refreshedAt??challengeBoard.refreshedAt??null}); setLeaderboardPages({community:1,challenges:1}); }).catch(() => setLeaderboards({community:[],challenges:[],communityCurrent:null,challengeCurrent:null,communityTotal:0,challengeTotal:0,refreshedAt:null})),
           request("/api/core/summary").then(result => setCore(result.core ?? null)).catch(() => setCore(null)),
           request("/api/checkins/calendar").then(result => setCheckins(result.checkins ?? null)).catch(() => setCheckins(null)),
           request("/api/core/auto-claim/pricing").then(result => { setAutoClaimPricing(result.pricing ?? []); setAutoClaimActive(result.active ?? null); }).catch(() => { setAutoClaimPricing([]); setAutoClaimActive(null); }),
@@ -1635,6 +1635,7 @@ function App() {
             <div className="rank-page-heading">
               <div className="visual-section-heading page-title-heading"><h2 id="leaderboard-title">Rank</h2></div>
               <p>See how the community is moving. Your position is always shown below.</p>
+              <p className="rank-refresh-note">Rankings refresh every 24 hours{leaderboards.refreshedAt?` · Last updated ${new Date(leaderboards.refreshedAt).toLocaleString(undefined,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}`:" · Daily update pending"}.</p>
             </div>
             <section className="rank-personal-panel" aria-label="Your ranking positions">
               <div className="rank-personal-heading"><TonbytIcon name="profile" size={16}/><strong>Your position</strong><span>JUST FOR YOU</span></div>
