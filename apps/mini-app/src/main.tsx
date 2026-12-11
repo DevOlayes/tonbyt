@@ -460,11 +460,23 @@ function App() {
     return data;
   }, []);
 
+  const prepareTonProofRequest = async () => {
+    const challenge = await request("/api/ton-proof/payload", { method: "POST" });
+    if (typeof challenge.payload !== "string" || !challenge.payload) {
+      throw new Error("Unable to prepare TON wallet verification. Please try again.");
+    }
+    await tonConnectUI.setConnectRequestParameters({ state: "ready", value: { tonProof: challenge.payload } });
+  };
+
   const openTonWalletPicker = async () => {
     setWalletPickerOpen(true);
     setWalletPickerLoading(true);
     setWalletPickerError("");
+    setError("");
     try {
+      // Always attach a fresh proof challenge before opening a wallet. The initial
+      // background request may still be pending when the user taps Connect.
+      await prepareTonProofRequest();
       const available = await tonConnectUI.getWallets();
       const filtered = available
         .filter(item => item.appName !== "telegram")
@@ -483,8 +495,15 @@ function App() {
     setWalletPickerOpen(false);
     setWalletPickerError("");
     try {
+      // A wallet connected without a proof must start a fresh TON Connect
+      // session; reconnecting against the old session cannot add tonProof.
+      if (wallet && !(wallet as any).connectItems?.tonProof?.proof) {
+        await tonConnectUI.disconnect();
+      }
+      await prepareTonProofRequest();
       await tonConnectUI.openSingleWalletModal(appName);
     } catch (cause) {
+      setWalletVerificationFailed(true);
       setError(cause instanceof Error ? cause.message : "Unable to open this TON wallet.");
     }
   };
@@ -674,9 +693,8 @@ function App() {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    void request("/api/ton-proof/payload", { method: "POST" })
-      .then(result => { if (!cancelled && result.payload) tonConnectUI.setConnectRequestParameters({ state: "ready", value: { tonProof: result.payload } }); })
-      .catch(() => { /* Wallet linking remains unavailable until the API can issue a proof challenge. */ });
+    void prepareTonProofRequest()
+      .catch(() => { /* The Connect action retries challenge preparation before opening a wallet. */ });
     return () => { cancelled = true; };
   }, [user?.id, tonConnectUI, request]);
 
