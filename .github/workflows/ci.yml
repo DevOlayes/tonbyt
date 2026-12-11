@@ -251,17 +251,24 @@ jobs:
             return asset.text();
           }));
           const js = jsBodies.join('\n');
-          for (const marker of ['tasks-vault-switch', 'Gift Box', 'Verify']) {
-            if (!js.includes(marker)) throw new Error(`Deployed frontend bundle is missing expected Tasks implementation marker: ${marker}`);
+          for (const marker of ['tasks-vault-switch', 'Gift Box', 'Verify', 'Top 100', 'Your rank', 'Updates every 24 hours', 'View more']) {
+            if (!js.includes(marker)) throw new Error(`Deployed frontend bundle is missing expected interface marker: ${marker}`);
+          }
+          for (const obsolete of ['Weekly activity', 'Challenge achievements', 'LAST 7 DAYS']) {
+            if (js.includes(obsolete)) throw new Error(`Deployed Rank interface still contains obsolete section: ${obsolete}`);
           }
           const cssBodies = await Promise.all(styles.map(async path => {
             const asset = await fetch(new URL(path, base), { cache: 'no-store' });
             if (!asset.ok) throw new Error(`Frontend CSS asset ${path} returned HTTP ${asset.status}`);
             return asset.text();
           }));
-          if (!cssBodies.join('\n').includes('tasks-vault-switch')) {
+          const css = cssBodies.join('\n');
+          if (!css.includes('tasks-vault-switch')) {
             throw new Error('Deployed stylesheet is missing Tasks/Gift Box layout rules.');
           }
-          console.log('PASS deployed Mini App includes Tasks/Gift Box toggle, profile-name task, and matching CSS.');
+          for (const marker of ['rank-personal-panel', 'rank-board-panel', 'rank-member-row']) {
+            if (!css.includes(marker)) throw new Error(`Deployed stylesheet is missing Rank layout rule: ${marker}`);
+          }
+          console.log('PASS deployed Mini App includes Tasks/Gift Box and the single Top 100 Rank interface, with matching CSS.');
           console.log('Frontend assets:', JSON.stringify({ scripts, styles }));
           NODE
