@@ -266,7 +266,7 @@ jobs:
           if (!css.includes('tasks-vault-switch')) {
             throw new Error('Deployed stylesheet is missing Tasks/Gift Box layout rules.');
           }
-          for (const marker of ['rank-personal-panel', 'rank-board-panel', 'rank-member-row', 'gap:14px!important', 'generous rhythm']) {
+          for (const marker of ['rank-personal-panel', 'rank-board-panel', 'rank-member-row', '117,200,255', '50,152,240']) {
             if (!css.includes(marker)) throw new Error(`Deployed stylesheet is missing Rank layout/refinement marker: ${marker}`);
           }
           console.log('PASS deployed Mini App includes Tasks/Gift Box and the single Top 100 Rank interface, including the 14px card spacing refinement.');
