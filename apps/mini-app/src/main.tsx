@@ -216,6 +216,19 @@ type SharePreview = { cardType: string; seniorityCategory: string | null; activi
 type ShareDialogState = { kind:"identity"|"invite"|"founders"; title:string; caption:string; text:string; url:string; buttonText:string; preparedMessageId:string; mediaUrl:string; storyMediaUrl?:string; file:File; taskKey?:"first_identity_share"|"first_referral_share"; shareLinkId:string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
+
+// Telegram's in-app browser can leave a fetch pending indefinitely on a
+// transient connection. Bound startup/API requests so the branded loader
+// always resolves into either the app or a recoverable error screen.
+async function fetchTonbyt(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 15000): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
 type TonbytClientDiagnostic = { kind: string; message: string; stack?: string; componentStack?: string; stage: string; timestamp: string; userAgent: string };
 let tonbytStartupStage = "module_loaded";
 let tonbytLastDiagnosticAt = 0;
@@ -418,7 +431,7 @@ function App() {
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     const token = sessionStorage.getItem("tonbyt_session");
-    const response = await fetch(API + path, {
+    const response = await fetchTonbyt(API + path, {
       ...init,
       headers: {
         "Content-Type": "application/json",
@@ -724,7 +737,7 @@ function App() {
       }
 
       try {
-        const auth = await fetch(API + "/api/auth/telegram", {
+        const auth = await fetchTonbyt(API + "/api/auth/telegram", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ initData: telegram.initData }),
