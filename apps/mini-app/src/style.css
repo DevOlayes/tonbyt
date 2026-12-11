@@ -414,7 +414,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
   width: min(calc(100% - 24px), 520px);
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 3px;
   padding: 7px;
   border: 1px solid rgba(106,170,216,.22);
@@ -435,17 +435,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--muted);
+  color: #F2F5F8;
   font-size: 12px;
   font-weight: 760;
   letter-spacing: -.1px;
   white-space: nowrap;
 }
+.main-tab-nav button .tonbyt-icon { color: #F2F5F8; }
 .main-tab-nav button.active {
-  background: rgba(50,152,240,.18);
-  color: #A9D8FF;
-  box-shadow: inset 0 0 0 1px rgba(50,152,240,.25);
+  background: rgba(50,152,240,.16);
+  color: #3298F0;
+  box-shadow: inset 0 0 0 1px rgba(50,152,240,.28);
 }
+.main-tab-nav button.active .tonbyt-icon { color: #3298F0; }
 #home-tab, #tasks-tab, #referrals-tab, #leaderboard-tab, #founders-tab { scroll-margin-top: 18px; }
 @media (max-width: 360px) {
   .main-tab-nav { width: calc(100% - 16px); gap: 1px; padding: 5px; }
