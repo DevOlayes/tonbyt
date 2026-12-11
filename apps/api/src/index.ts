@@ -1172,16 +1172,11 @@ app.post("/api/challenges/:challengeId/claim",async c=>{
 });
 app.get("/api/leaderboards/weekly-community",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const rows=await c.env.DB.prepare("SELECT s.user_id,s.display_name,s.score,s.rank,s.participant_count,CASE WHEN s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1) THEN 1 ELSE 0 END AS is_current,(SELECT refreshed_at FROM leaderboard_snapshot_meta WHERE id=1) AS refreshed_at FROM leaderboard_rank_snapshots s WHERE s.board_key='weekly_community' AND (s.rank<=50 OR s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1)) ORDER BY s.rank LIMIT 51").bind(telegramId,telegramId).all<any>();
- const results=rows.results??[],ranked=results.filter((r:any)=>r.rank<=50),current=results.find((r:any)=>r.is_current===1);
- return c.json({period:"last_7_days",refreshedAt:results[0]?.refreshed_at??null,totalParticipants:ranked[0]?.participant_count??current?.participant_count??0,currentUser:current?{rank:current.rank,activityCount:current.score}:null,leaderboard:ranked.map((r:any)=>({rank:r.rank,displayName:r.display_name,activityCount:r.score}))},200,{"Cache-Control":"private, max-age=300, stale-while-revalidate=3600"});
+ const rows=await c.env.DB.prepare("SELECT s.user_id,s.display_name,s.score,s.rank,s.participant_count,CASE WHEN s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1) THEN 1 ELSE 0 END AS is_current,(SELECT refreshed_at FROM leaderboard_snapshot_meta WHERE id=1) AS refreshed_at FROM leaderboard_rank_snapshots s WHERE s.board_key='weekly_community' AND (s.rank<=100 OR s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1)) ORDER BY s.rank LIMIT 101").bind(telegramId,telegramId).all<any>();
+ const results=rows.results??[],ranked=results.filter((r:any)=>r.rank<=100),current=results.find((r:any)=>r.is_current===1);
+ return c.json({refreshedAt:results[0]?.refreshed_at??null,totalParticipants:ranked[0]?.participant_count??current?.participant_count??0,currentUser:current?{rank:current.rank,activityCount:current.score}:null,leaderboard:ranked.map((r:any)=>({rank:r.rank,displayName:r.display_name,activityCount:r.score}))},200,{"Cache-Control":"private, max-age=300, stale-while-revalidate=3600"});
 });
-app.get("/api/leaderboards/challenges",async c=>{
- const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const rows=await c.env.DB.prepare("SELECT s.user_id,s.display_name,s.score,s.rank,s.participant_count,CASE WHEN s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1) THEN 1 ELSE 0 END AS is_current,(SELECT refreshed_at FROM leaderboard_snapshot_meta WHERE id=1) AS refreshed_at FROM leaderboard_rank_snapshots s WHERE s.board_key='challenge_achievements' AND (s.rank<=50 OR s.user_id=(SELECT id FROM users WHERE telegram_id=? LIMIT 1)) ORDER BY s.rank LIMIT 51").bind(telegramId,telegramId).all<any>();
- const ranked=rows.results??[],current=ranked.find((r:any)=>r.is_current===1);
- return c.json({period:"lifetime",refreshedAt:ranked[0]?.refreshed_at??null,totalParticipants:ranked.find((r:any)=>r.rank<=50)?.participant_count??current?.participant_count??0,currentUser:current?{rank:current.rank,achievements:current.score}:null,leaderboard:ranked.filter((r:any)=>r.rank<=50).map((r:any)=>({rank:r.rank,displayName:r.display_name,achievements:r.score}))},200,{"Cache-Control":"private, max-age=300, stale-while-revalidate=3600"});
-});
+
 
 app.post("/api/admin/challenges/:challengeId/duplicate",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);
@@ -1599,10 +1594,8 @@ export async function scheduled(_controller: ScheduledController, env: Bindings,
  const meta=await env.DB.prepare("SELECT refreshed_at FROM leaderboard_snapshot_meta WHERE id=1").first<{refreshed_at:string}>();
  const stale=!meta?.refreshed_at||Date.now()-Date.parse(meta.refreshed_at)>=24*60*60*1000;
  if(!stale)return;
- const weeklyDelete=env.DB.prepare("DELETE FROM leaderboard_rank_snapshots WHERE board_key='weekly_community'");
- const weeklyInsert=env.DB.prepare("INSERT INTO leaderboard_rank_snapshots(board_key,user_id,display_name,score,rank,participant_count) WITH scores AS (SELECT u.id,u.display_name,u.first_name,COUNT(e.id) AS score FROM activity_events e JOIN users u ON u.id=e.user_id WHERE e.event_type IN ('checkin_completed','task_completed','core_cycle_collected') AND datetime(e.occurred_at)>=datetime('now','-7 days') GROUP BY u.id), ranked AS (SELECT id,COALESCE(display_name,first_name) AS display_name,score,ROW_NUMBER() OVER (ORDER BY score DESC,id ASC) AS rank,COUNT(*) OVER () AS participant_count FROM scores) SELECT 'weekly_community',id,display_name,score,rank,participant_count FROM ranked");
- const challengeDelete=env.DB.prepare("DELETE FROM leaderboard_rank_snapshots WHERE board_key='challenge_achievements'");
- const challengeInsert=env.DB.prepare("INSERT INTO leaderboard_rank_snapshots(board_key,user_id,display_name,score,rank,participant_count) WITH scores AS (SELECT u.id,u.display_name,u.first_name,COUNT(cc.id) AS score FROM challenge_claims cc JOIN users u ON u.id=cc.user_id GROUP BY u.id), ranked AS (SELECT id,COALESCE(display_name,first_name) AS display_name,score,ROW_NUMBER() OVER (ORDER BY score DESC,id ASC) AS rank,COUNT(*) OVER () AS participant_count FROM scores) SELECT 'challenge_achievements',id,display_name,score,rank,participant_count FROM ranked");
- await env.DB.batch([weeklyDelete,weeklyInsert,challengeDelete,challengeInsert,env.DB.prepare("INSERT INTO leaderboard_snapshot_meta(id,refreshed_at) VALUES(1,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(id) DO UPDATE SET refreshed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')")]);
+ const rankDelete=env.DB.prepare("DELETE FROM leaderboard_rank_snapshots WHERE board_key='weekly_community'");
+ const rankInsert=env.DB.prepare("INSERT INTO leaderboard_rank_snapshots(board_key,user_id,display_name,score,rank,participant_count) WITH scores AS (SELECT u.id,u.display_name,u.first_name,COUNT(e.id) AS score FROM activity_events e JOIN users u ON u.id=e.user_id WHERE e.event_type IN ('checkin_completed','task_completed','core_cycle_collected') GROUP BY u.id), ranked AS (SELECT id,COALESCE(display_name,first_name) AS display_name,score,ROW_NUMBER() OVER (ORDER BY score DESC,id ASC) AS rank,COUNT(*) OVER () AS participant_count FROM scores) SELECT 'weekly_community',id,display_name,score,rank,participant_count FROM ranked");
+ await env.DB.batch([rankDelete,rankInsert,env.DB.prepare("INSERT INTO leaderboard_snapshot_meta(id,refreshed_at) VALUES(1,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(id) DO UPDATE SET refreshed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')")]);
  console.log(JSON.stringify({level:"info",event:"leaderboard_daily_snapshot_refreshed"}));
 }
