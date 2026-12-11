@@ -5620,25 +5620,18 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   gap:10px;
   min-width:0;
 }
-.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:9px;
-}
-.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-card {
-  min-width:0;
-  padding:10px;
-}
-.app-shell[data-active-tab="tasks"] #tasks-tab .vault-odds p {
-  display:flex;
-  flex-direction:column;
-  gap:3px;
-  margin:6px 0;
-  color:#AFC2D0;
-  font-size:9px;
-  line-height:1.35;
-  text-transform:capitalize;
-}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 14px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-card{min-width:0;min-height:0;padding:9px 10px 10px;gap:3px;border:1px solid rgba(125,181,220,.24);border-radius:16px;background:linear-gradient(155deg,rgba(42,67,87,.98),rgba(17,32,47,.99) 76%);box-shadow:0 8px 18px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.07)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-card::after{position:absolute;inset:0 0 auto;height:1px;content:"";background:linear-gradient(90deg,transparent,rgba(191,224,247,.55),transparent)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-card .tonbyt-feature-art{width:100%;max-width:108px;height:78px;object-fit:contain;margin:0 auto -1px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-name{margin:0;color:#F4F8FC;font-size:13px;font-weight:900;letter-spacing:.1px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-price{margin:2px 0 5px;color:#F0D18A;font-size:16px;font-weight:900;line-height:1.1}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-price span{display:inline;margin:0 0 0 2px;color:#C3D2DE;font-size:9px;font-weight:700}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-includes{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:0 0 7px}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-includes span{padding:3px 5px;border:1px solid rgba(128,183,221,.16);border-radius:20px;color:#B9D7EC;background:rgba(5,18,29,.3);font-size:7px;font-weight:800;white-space:nowrap}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-open-button{min-height:33px;margin-top:auto;border-radius:9px;font-size:10px;font-weight:900;background:linear-gradient(135deg,#3298F0,#176DB7);box-shadow:0 4px 11px rgba(20,115,190,.2)}
+.app-shell[data-active-tab="tasks"] #tasks-tab .vault-open-button:disabled{opacity:.55;filter:saturate(.65);box-shadow:none}
+@media(max-width:370px){.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-card{padding:8px 7px 9px}.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-card .tonbyt-feature-art{max-width:94px;height:70px}.app-shell[data-active-tab="tasks"] #tasks-tab .vault-tier-includes span{font-size:6px}}
 
 
 /* Tasks/Gift Box uses the same two-way switch as Home > Core/Boosters. */
