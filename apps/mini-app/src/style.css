@@ -6900,3 +6900,27 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .app-shell #leaderboard-tab .rank-personal-grid>div{padding:6px!important}
   .app-shell #leaderboard-tab .rank-personal-grid strong{font-size:18px!important}
 }
+
+
+/* Rank page polish: independent sections, compact cards, no enclosing slab. */
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab{
+  display:block!important;width:100%;min-width:0;box-sizing:border-box;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page{gap:9px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page-heading{gap:4px!important;margin:0 0 1px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page-heading>p{font-size:10px;line-height:1.35}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-page-heading>.rank-refresh-note{color:#83B8D8;font-size:8px;font-weight:750;letter-spacing:.1px}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-panel{padding:8px 9px!important;border-radius:12px!important;background:linear-gradient(145deg,rgba(29,48,64,.92),rgba(18,31,43,.96))!important;box-shadow:0 5px 14px rgba(0,0,0,.12)!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-heading{gap:6px}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-grid{margin-top:6px!important;gap:6px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-grid>div{padding:6px 8px!important;gap:3px!important;min-height:0!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-grid small{font-size:7px}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-grid strong{font-size:19px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-grid span{font-size:8px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-board-panel{padding:9px 10px!important;border-radius:12px!important;background:linear-gradient(145deg,rgba(28,43,57,.9),rgba(18,31,43,.94))!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-board-heading{margin-bottom:6px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{min-height:34px!important;padding:5px 8px!important;border-radius:9px!important}
+.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-board-list{gap:4px!important}
+@media(max-width:370px){.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-personal-grid>div{padding:5px 6px!important}.app-shell[data-active-tab="leaderboard"] #leaderboard-tab .rank-member-row{min-height:32px!important}}
