@@ -1637,19 +1637,46 @@ function App() {
               <p className="rank-refresh-note">Updates every 24 hours{leaderboard.refreshedAt? ` · Updated ${new Date(leaderboard.refreshedAt).toLocaleDateString(undefined,{day:"numeric",month:"short"})}` : ""}</p>
             </div>
             <section className="rank-personal-panel" aria-label="Your rank">
-              <div className="rank-personal-heading"><TonbytIcon name="profile" size={16}/><strong>Your rank</strong></div>
-              <div className="rank-your-position">
-                <strong>{leaderboard.current?.rank ? "#"+leaderboard.current.rank : "—"}</strong>
-                <span>{leaderboard.current ? leaderboard.current.activityCount.toLocaleString()+" verified activities" : "No rank yet"}</span>
+              <div className="rank-personal-mark"><TonbytIcon name="profile" size={17}/></div>
+              <div className="rank-personal-copy">
+                <span className="rank-eyebrow">YOUR RANK</span>
+                <strong className="rank-personal-number">{leaderboard.current?.rank ? "#"+leaderboard.current.rank : "—"}</strong>
+                <small>{leaderboard.current ? leaderboard.current.activityCount.toLocaleString()+" activities" : "Complete a task to enter the rankings"}</small>
               </div>
+              {!leaderboard.current&&<button className="rank-action-link" type="button" onClick={()=>setActiveTab("tasks")}>View tasks <ChevronRight size={14}/></button>}
+            </section>
+            <section className="rank-podium-section" aria-labelledby="rank-podium-title">
+              <div className="rank-section-heading"><h3 id="rank-podium-title">TOP 3</h3><span>LEADING MEMBERS</span></div>
+              <div className={"rank-podium"+(leaderboard.rows.length===0?" is-empty":"")}>
+                {([leaderboard.rows[1]??null,leaderboard.rows[0]??null,leaderboard.rows[2]??null] as any[]).map((row:any,index:number)=>{
+                  const place=[2,1,3][index];
+                  const suffix=place===1?"st":place===2?"nd":"rd";
+                  const initials=row?.displayName?.trim()?.split(/\\s+/).slice(0,2).map((part:string)=>part[0]).join("").toUpperCase()??"";
+                  return <div className={"rank-podium-column rank-podium-column--"+place+(row?"":" is-vacant")} key={place}>
+                    <div className="rank-podium-member">
+                      <span className="rank-podium-medal">{place}</span>
+                      <span className="rank-podium-avatar">{row?initials:"—"}</span>
+                      <strong>{row?row.displayName:"Open"}</strong>
+                      <small>{row?row.activityCount.toLocaleString()+" activities":" "}</small>
+                    </div>
+                    <div className="rank-podium-base"><strong>{place}</strong><span>{suffix}</span></div>
+                  </div>;
+                })}
+              </div>
+              {leaderboard.rows.length===0&&<div className="rank-first-entry"><span>Be the first on the podium.</span><button type="button" onClick={()=>setActiveTab("tasks")}>Start now <ChevronRight size={14}/></button></div>}
             </section>
             <section className="rank-board-panel" aria-labelledby="community-rank-title">
-              <div className="rank-board-heading"><h3 id="community-rank-title">Top 100</h3><strong>{leaderboard.total.toLocaleString()} <small>members</small></strong></div>
+              <div className="rank-board-heading"><h3 id="community-rank-title">TOP 100</h3><strong>{leaderboard.total.toLocaleString()} <small>members</small></strong></div>
               <div className="rank-board-list">
-                {leaderboard.rows.slice(0,leaderboardVisible).map((row:any)=><div className={"rank-member-row "+(row.rank<=3?"is-podium rank-podium-"+row.rank:"")} key={row.rank}><span className="rank-member-position">{row.rank<=3?<TonbytIcon name="founders" size={13}/>:null}#{row.rank}</span><span className="rank-member-name">{row.displayName}</span><strong>{row.activityCount.toLocaleString()} <small>activities</small></strong></div>)}
-                {leaderboard.rows.length===0&&<div className="rank-empty-state"><TonbytIcon name="leaderboard" size={20}/><span>No ranked members yet.</span></div>}
+                {leaderboard.rows.slice(3,leaderboardVisible).map((row:any)=><div className="rank-member-row" key={row.rank}>
+                  <span className="rank-member-position">#{row.rank}</span>
+                  <span className="rank-member-name">{row.displayName}</span>
+                  <strong>{row.activityCount.toLocaleString()} <small>activities</small></strong>
+                </div>)}
+                {leaderboard.rows.length===0&&<div className="rank-empty-state">The leaderboard will appear here.</div>}
+                {leaderboard.rows.length>0&&leaderboard.rows.length<=3&&<div className="rank-empty-state">More ranked members will appear here.</div>}
               </div>
-              {leaderboard.rows.length>10&&<div className="rank-pagination"><span>{Math.min(leaderboardVisible,leaderboard.rows.length)} of {Math.min(100,leaderboard.rows.length)}</span>{leaderboardVisible<50&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(v=>Math.min(50,v+10))}>View more <ChevronRight size={15}/></button>}{leaderboardVisible>=50&&leaderboardVisible<100&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(100)}>View top 100 <ChevronRight size={15}/></button>}{leaderboardVisible>=100&&<span className="rank-limit-note">Top 100</span>}</div>}
+              {leaderboard.rows.length>10&&<div className="rank-pagination"><span>{Math.min(leaderboardVisible,leaderboard.rows.length)} of {Math.min(100,leaderboard.rows.length)}</span>{leaderboardVisible<50&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(v=>Math.min(50,v+10))}>View more <ChevronRight size={15}/></button>}{leaderboardVisible>=50&&leaderboardVisible<100&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(100)}>View top 100 <ChevronRight size={15}/></button>}{leaderboardVisible>=100&&<span className="rank-limit-note">TOP 100</span>}</div>}
             </section>
           </section>
           {activeTab === "home" && homeSection === "core" && checkins && (
