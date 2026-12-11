@@ -460,13 +460,13 @@ function App() {
     return data;
   }, []);
 
-  const prepareTonProofRequest = async () => {
+  const prepareTonProofRequest = useCallback(async () => {
     const challenge = await request("/api/ton-proof/payload", { method: "POST" });
     if (typeof challenge.payload !== "string" || !challenge.payload) {
       throw new Error("Unable to prepare TON wallet verification. Please try again.");
     }
     await tonConnectUI.setConnectRequestParameters({ state: "ready", value: { tonProof: challenge.payload } });
-  };
+  }, [request, tonConnectUI]);
 
   const openTonWalletPicker = async () => {
     setWalletPickerOpen(true);
@@ -696,7 +696,7 @@ function App() {
     void prepareTonProofRequest()
       .catch(() => { /* The Connect action retries challenge preparation before opening a wallet. */ });
     return () => { cancelled = true; };
-  }, [user?.id, tonConnectUI, request]);
+  }, [user?.id, prepareTonProofRequest]);
 
   useEffect(() => {
     if (!user) return;
