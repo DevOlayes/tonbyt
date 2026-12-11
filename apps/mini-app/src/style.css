@@ -7146,3 +7146,19 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .vault-tier-locked-label svg{flex:0 0 auto;stroke-width:2.4}
 .bp-shortfall-modal>p{margin:8px 0;color:var(--muted);font-size:12px;line-height:1.5;text-align:center}
 .bp-shortfall-icon{display:grid;place-items:center;width:52px;height:52px;margin:12px auto;border:1px solid rgba(117,200,255,.2);border-radius:16px;color:#8FCBFF;background:rgba(50,152,240,.1)}
+
+
+/* TONBYT wallet picker: exclude Telegram's wallet entry while preserving the other TON Connect choices. */
+.tonbyt-wallet-picker-backdrop{position:fixed;inset:0;z-index:1700;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,9,16,.78);backdrop-filter:blur(8px)}
+.tonbyt-wallet-picker{position:relative;width:min(100%,390px);max-height:min(78dvh,620px);overflow:hidden;display:flex;flex-direction:column;padding:22px 17px 16px;border:1px solid rgba(117,200,255,.2);border-radius:18px;background:linear-gradient(155deg,#142B3D,#091521 72%);box-shadow:0 20px 60px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.06)}
+.tonbyt-wallet-picker-kicker{color:#75C8FF;font-size:9px;font-weight:950;letter-spacing:1.2px}
+.tonbyt-wallet-picker h2{margin:7px 30px 4px 0;color:#F2F7FC;font-size:19px;font-weight:900}
+.tonbyt-wallet-picker>p{margin:0 0 14px;color:#9EB5C5;font-size:11px;line-height:1.4}
+.tonbyt-wallet-picker-list{display:grid;gap:6px;overflow-y:auto;overscroll-behavior:contain;padding:1px 2px 3px}
+.tonbyt-wallet-option{display:grid;grid-template-columns:34px minmax(0,1fr) 18px;align-items:center;gap:10px;min-height:52px;padding:8px 10px;border:1px solid rgba(128,174,202,.14);border-radius:11px;background:rgba(255,255,255,.035);color:#EAF4FB;text-align:left}
+.tonbyt-wallet-option:active{background:rgba(50,152,240,.14)}
+.tonbyt-wallet-option img{width:32px;height:32px;border-radius:9px;object-fit:contain;background:rgba(255,255,255,.06)}
+.tonbyt-wallet-option span{font-size:12px;font-weight:800}
+.tonbyt-wallet-option svg{color:#83BDE7}
+.tonbyt-wallet-picker-message{padding:15px 8px;color:#AFC1CF;font-size:11px;text-align:center}
+.founders-wallet-verifying{color:#9CCDEB;font-size:9px;font-weight:850;white-space:nowrap}
