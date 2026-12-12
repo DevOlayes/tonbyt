@@ -82,19 +82,28 @@ function WelcomeClockMotion() {
 }
 
 function WelcomeFootprintMotion() {
-  // Footprint artwork is sourced from the selected Visual Flow Lab LottieFiles asset preview.
-  // The two sole silhouettes are revealed as five alternating, forward-facing steps.
+  // Five self-contained vector footprints: no remote mask, sprite crop or image dependency.
+  // Each step lights on landing, then remains visible as a softer impression.
   const steps = [
-    { left: 6, top: 90, side: "left", delay: .12, stays: false },
-    { left: 26, top: 66, side: "right", delay: .62, stays: false },
-    { left: 46, top: 42, side: "left", delay: 1.12, stays: false },
-    { left: 66, top: 18, side: "right", delay: 1.62, stays: false },
-    { left: 86, top: -6, side: "left", delay: 2.12, stays: true },
+    { left: 6, top: 90, side: "left", delay: .12 },
+    { left: 26, top: 66, side: "right", delay: .62 },
+    { left: 46, top: 42, side: "left", delay: 1.12 },
+    { left: 66, top: 18, side: "right", delay: 1.62 },
+    { left: 86, top: -6, side: "left", delay: 2.12 },
   ];
   return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="Five alternating human footprints walking diagonally upwards from left to right">
     <div className="welcome-footprints-trail">
       <motion.div className="welcome-footprints-path" initial={{opacity:0,scaleX:0}} animate={{opacity:1,scaleX:1}} transition={{duration:2.25,delay:.1,ease:[.16,1,.3,1]}}/>
-      {steps.map((step,index)=><motion.span key={index} className={"welcome-footprint-step welcome-footprint-step--" + step.side} style={{left:step.left + "%",top:step.top + "%",rotate:90}} initial={{opacity:0,scale:.76,y:7}} animate={step.stays?{opacity:[0,1,1],scale:[.76,1.13,1],y:[7,0,0]}:{opacity:[0,1,0],scale:[.76,1.12,.88],y:[7,0,-4]}} transition={{delay:step.delay,duration:.66,ease:[.16,1,.3,1],times:[0,.38,1]}}/>)}
+      {steps.map((step,index)=><motion.span key={index} className={"welcome-footprint-step welcome-footprint-step--" + step.side} style={{left:step.left + "%",top:step.top + "%",rotate:45}} initial={{opacity:0,scale:.62,y:12,filter:"drop-shadow(0 0 0px rgba(80,184,255,0))"}} animate={{opacity:[0,1,.92],scale:[.62,1.2,1],y:[12,-2,0],filter:["drop-shadow(0 0 0px rgba(80,184,255,0))","drop-shadow(0 0 18px rgba(135,215,255,1)) drop-shadow(0 0 30px rgba(50,152,240,.95))","drop-shadow(0 0 8px rgba(135,215,255,.9)) drop-shadow(0 0 16px rgba(50,152,240,.72))"]}} transition={{delay:step.delay,duration:.92,ease:[.16,1,.3,1],times:[0,.42,1]}}>
+        <svg viewBox="0 0 64 88" aria-hidden="true" focusable="false">
+          <path className="welcome-footprint-sole" d="M31.8 84 C20.4 83.8 12.7 75.8 12.7 63.4 C12.7 51.5 17.8 42.3 21.5 33.2 C24.4 26.2 25.6 18.9 31.8 17.6 C38 18.9 39.2 26.2 42.1 33.2 C45.8 42.3 50.9 51.5 50.9 63.4 C50.9 75.8 43.2 83.8 31.8 84 Z"/>
+          <ellipse className="welcome-footprint-toe" cx="16.7" cy="17.8" rx="4.1" ry="5.1"/>
+          <ellipse className="welcome-footprint-toe" cx="24.8" cy="9.5" rx="4.8" ry="5.9"/>
+          <ellipse className="welcome-footprint-toe" cx="33.8" cy="6.3" rx="5.1" ry="6.1"/>
+          <ellipse className="welcome-footprint-toe" cx="43.1" cy="9.8" rx="4.5" ry="5.6"/>
+          <ellipse className="welcome-footprint-toe" cx="50.5" cy="18.5" rx="3.6" ry="4.7"/>
+        </svg>
+      </motion.span>)}
     </div>
   </div>;
 }
