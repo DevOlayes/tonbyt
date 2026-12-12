@@ -82,37 +82,36 @@ function WelcomeClockMotion() {
 }
 
 function WelcomeFootprintMotion() {
-  // A compact, centred lower-left to upper-right walking line.
-  // The first two impressions lift away; the final pair remains as the landing pose.
+  // Footprint artwork is sourced from the selected Visual Flow Lab LottieFiles asset preview.
+  // The two sole silhouettes are revealed as five alternating, forward-facing steps.
   const steps = [
-    { left: 19, top: 70, rotate: -18, side: "left", delay: 0.12, stays: false },
-    { left: 39, top: 51, rotate: 14, side: "right", delay: 0.72, stays: false },
-    { left: 59, top: 32, rotate: -16, side: "left", delay: 1.32, stays: true },
-    { left: 79, top: 13, rotate: 13, side: "right", delay: 1.92, stays: true },
+    { left: 7, top: 62, side: "left", delay: .12, stays: false },
+    { left: 27, top: 43, side: "right", delay: .62, stays: false },
+    { left: 47, top: 24, side: "left", delay: 1.12, stays: false },
+    { left: 67, top: 5, side: "right", delay: 1.62, stays: false },
+    { left: 87, top: -14, side: "left", delay: 2.12, stays: true },
   ];
-  return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="A bright, centred trail of alternating footsteps walking forward">
+  return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="Five alternating human footprints walking diagonally upwards from left to right">
     <div className="welcome-footprints-trail">
-      <motion.div className="welcome-footprints-path" initial={{opacity:0,scaleX:0}} animate={{opacity:1,scaleX:1}} transition={{duration:1.8,delay:.15,ease:[.16,1,.3,1]}}/>
-      {steps.map((step,index)=><motion.span key={index} className={"welcome-footprint-step welcome-footprint-step--" + step.side} style={{left:step.left + "%",top:step.top + "%",rotate:step.rotate}} initial={{opacity:0,scale:.72,y:9}} animate={step.stays?{opacity:[0,1,1],scale:[.72,1.16,1],y:[9,0,0]}:{opacity:[0,1,0],scale:[.72,1.2,.9],y:[9,0,-5]}} transition={{delay:step.delay,duration:.72,ease:[.16,1,.3,1],times:[0,.38,1]}}>
-        <svg viewBox="0 0 40 58" aria-hidden="true">
-          <ellipse cx="20" cy="38" rx="10.2" ry="17.2" />
-          <circle cx="10" cy="17" r="4.1" /><circle cx="17" cy="10" r="4.6" /><circle cx="25" cy="11" r="4.2" /><circle cx="31" cy="17" r="3.4" />
-        </svg>
-      </motion.span>)}
+      <motion.div className="welcome-footprints-path" initial={{opacity:0,scaleX:0}} animate={{opacity:1,scaleX:1}} transition={{duration:2.25,delay:.1,ease:[.16,1,.3,1]}}/>
+      {steps.map((step,index)=><motion.span key={index} className={"welcome-footprint-step welcome-footprint-step--" + step.side} style={{left:step.left + "%",top:step.top + "%",rotate:90}} initial={{opacity:0,scale:.76,y:7}} animate={step.stays?{opacity:[0,1,1],scale:[.76,1.13,1],y:[7,0,0]}:{opacity:[0,1,0],scale:[.76,1.12,.88],y:[7,0,-4]}} transition={{delay:step.delay,duration:.66,ease:[.16,1,.3,1],times:[0,.38,1]}}/>)}
     </div>
   </div>;
 }
 
 function WelcomeGiftBox({opened,onOpen,disabled=false}:{opened:boolean;onOpen:()=>void;disabled?:boolean}) {
  return <div className={"welcome-gift" + (disabled ? " is-busy" : "")}>
-  <GiftReveal open={opened} onOpenChange={(next)=>{if(next&&!opened&&!disabled)onOpen();}} once
-   color="#17466B" ribbonColor="#8CCBFA" glowColor="#3298F0" size={126} speed={1.2}
-   label="Tap to unwrap your TONBYT welcome reward">
-   <div className="welcome-gift-inside">
-    <img src="/brand/tonbyt-logo-white.png" alt="TONBYT"/>
-    <span>YOUR WELCOME REWARD</span>
-   </div>
-  </GiftReveal>
+  <motion.div className="welcome-gift-bounce" animate={opened||disabled?{y:0,scale:1}:{y:[0,-7,0],scale:[1,1.025,1]}} transition={opened||disabled?{duration:.25}:{duration:1.8,repeat:Infinity,ease:"easeInOut"}}>
+   <GiftReveal open={opened} onOpenChange={(next)=>{if(next&&!opened&&!disabled)onOpen();}} once
+    color="#17466B" ribbonColor="#8CCBFA" glowColor="#3298F0" size={126} speed={1.2}
+    label="Tap to unwrap your TONBYT welcome reward">
+    <div className="welcome-gift-inside">
+     <img src="/brand/tonbyt-logo-white.png" alt="TONBYT"/>
+     <span>YOUR WELCOME REWARD</span>
+    </div>
+   </GiftReveal>
+  </motion.div>
+  {!opened&&<motion.div className="welcome-gift-tap-hint" animate={{opacity:[.78,1,.78],scale:[.97,1.04,.97]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}} aria-hidden="true">TAP HERE</motion.div>}
  </div>;
 }
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
@@ -1577,9 +1576,11 @@ function App() {
             <motion.button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("activity")} initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:1.55}}>Reveal my activity <span>→</span></motion.button>
           </div>}
           {onboardingStage==="activity"&&<div className="welcome-story-content welcome-reveal-content welcome-activity-content">
-            <WelcomeFootprintMotion/>
             <motion.p className="eyebrow" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{delay:.3}}>THE FOOTPRINT YOU LEAVE</motion.p>
-            <motion.h1 initial={{opacity:0,y:22}} animate={{opacity:1,y:0}} transition={{delay:.5,duration:.65}}>Your Telegram<br/><span>activity is…</span></motion.h1>
+            <div className="welcome-activity-heading">
+              <WelcomeFootprintMotion/>
+              <motion.h1 initial={{opacity:0,y:22}} animate={{opacity:1,y:0}} transition={{delay:.5,duration:.65}}>Your Telegram<br/><span>activity is…</span></motion.h1>
+            </div>
             <motion.div className="welcome-activity-value" initial={{opacity:0,scale:.76,y:18}} animate={{opacity:1,scale:1,y:0}} transition={{delay:.95,type:"spring",stiffness:145,damping:15}}><strong>{identity?.activity?.category??"PENDING"}</strong></motion.div>
             <motion.p className="welcome-activity-estimate" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:1.2}}>ESTIMATED ACTIVITY PROFILE</motion.p>
             {error&&<p className="form-error" role="alert">{error}</p>}
