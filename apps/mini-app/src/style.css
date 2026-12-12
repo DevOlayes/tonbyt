@@ -7376,3 +7376,107 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 @media(prefers-reduced-motion:reduce){
   .welcome-gift-prompt,.welcome-gift-prompt-pulse{animation:none!important}
 }
+
+
+/* Editorial TONBYT story treatment: open typography, no information cards. */
+.welcome-identity-mark{
+  display:grid;place-items:center;width:max-content;margin:2px auto 16px;
+  color:#F8FBFF;filter:drop-shadow(0 0 24px rgba(65,164,235,.38));
+  animation:welcome-mark-unveil .8s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes welcome-mark-unveil{
+  from{opacity:0;transform:translateY(18px) scale(.72);filter:blur(8px) drop-shadow(0 0 0 rgba(65,164,235,0))}
+  to{opacity:1;transform:translateY(0) scale(1);filter:blur(0) drop-shadow(0 0 24px rgba(65,164,235,.38))}
+}
+.welcome-identity-content .eyebrow{animation:welcome-line-unveil .65s .12s both}
+.welcome-identity-content h1{animation:welcome-line-unveil .75s .24s both}
+.welcome-identity-content .supporting-copy{animation:welcome-line-unveil .65s .36s both}
+.welcome-identity-title{
+  max-width:620px!important;margin:0 auto 16px!important;
+  font-size:clamp(42px,11vw,66px)!important;line-height:.98!important;
+  letter-spacing:-2.2px!important;font-weight:950!important;
+  background:linear-gradient(105deg,#F8FBFF 3%,#A9DFFF 42%,#65B8F4 72%,#E7F6FF 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent!important;
+  text-shadow:0 12px 38px rgba(38,133,202,.12);
+  overflow-wrap:anywhere;
+}
+.welcome-identity-results{
+  display:flex!important;flex-direction:column;gap:0!important;
+  margin:28px 0 0!important;text-align:center!important;
+}
+.welcome-identity-result{
+  min-height:0!important;padding:18px 4px 20px!important;
+  border:0!important;border-top:1px solid rgba(125,174,211,.22)!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  animation:welcome-line-unveil .72s .48s both!important;
+}
+.welcome-identity-result--two{border-bottom:1px solid rgba(125,174,211,.22)!important;animation-delay:.66s!important}
+.welcome-identity-result span{font-size:10px!important;letter-spacing:1.8px!important;color:#80BDE8!important}
+.welcome-identity-result strong{
+  display:block;margin-top:7px!important;font-size:clamp(30px,8vw,44px)!important;
+  line-height:1.03!important;font-weight:950!important;letter-spacing:-1.2px!important;
+  color:#F8FBFF!important;
+}
+.welcome-identity-result--two strong{
+  background:linear-gradient(100deg,#79C5F6,#D5EEFF 52%,#77BDF0);
+  -webkit-background-clip:text;background-clip:text;color:transparent!important;
+}
+.welcome-identity-result small{margin-top:6px!important;font-size:11px!important;color:#8799A9!important}
+.welcome-identity-content .welcome-story-footnote{animation:welcome-line-unveil .65s .82s both}
+.welcome-identity-content .welcome-story-button{animation:welcome-line-unveil .65s .94s both}
+.welcome-identity-content .form-error,.welcome-identity-content .text-button{animation:welcome-line-unveil .6s .84s both}
+@keyframes welcome-line-unveil{
+  from{opacity:0;transform:translate3d(0,22px,0);filter:blur(7px)}
+  to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+}
+.welcome-reward-check{
+  width:auto!important;height:auto!important;margin:0 auto 16px!important;
+  border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+  animation:welcome-mark-unveil .65s both!important;
+}
+.welcome-reward-amounts{
+  display:grid;grid-template-columns:1fr 1fr;gap:20px!important;
+  margin:25px 0 0!important;align-items:start;
+}
+.welcome-reward-amounts>div{
+  min-width:0;padding:8px 0!important;border:0!important;border-radius:0!important;
+  background:none!important;box-shadow:none!important;
+  animation:welcome-line-unveil .7s .24s both!important;
+}
+.welcome-reward-amounts>div:nth-child(2){animation-delay:.42s!important}
+.welcome-reward-amounts strong{
+  font-size:clamp(34px,9vw,48px)!important;line-height:1!important;
+  font-weight:950!important;letter-spacing:-1.6px!important;
+  background:linear-gradient(100deg,#F8FBFF,#9ED7FF);
+  -webkit-background-clip:text;background-clip:text;color:transparent!important;
+}
+.welcome-reward-amounts span{font-size:10px!important;letter-spacing:1.6px!important}
+.welcome-founder-emblem{
+  width:auto!important;height:auto!important;margin:0 auto 20px!important;
+  border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+  animation:welcome-mark-unveil .75s both!important;
+}
+.welcome-founder-emblem img{width:78px;height:68px;filter:drop-shadow(0 0 22px rgba(101,190,255,.38))}
+.welcome-founder-content .eyebrow{animation:welcome-line-unveil .6s .12s both}
+.welcome-founder-content h1{animation:welcome-line-unveil .7s .24s both}
+.welcome-founder-content .supporting-copy{animation:welcome-line-unveil .65s .38s both}
+.welcome-founder-destination{
+  display:grid;gap:5px;margin:28px 0 0!important;padding:18px 0!important;
+  border:0!important;border-top:1px solid rgba(125,174,211,.22)!important;
+  border-bottom:1px solid rgba(125,174,211,.22)!important;border-radius:0!important;
+  background:none!important;animation:welcome-line-unveil .7s .52s both;
+}
+.welcome-founder-destination span{font-size:10px!important;letter-spacing:1.8px!important}
+.welcome-founder-destination strong{font-size:clamp(23px,6vw,30px)!important;font-weight:900!important}
+.welcome-founder-destination small{font-size:12px!important}
+.welcome-founder-content .welcome-story-button{animation:welcome-line-unveil .65s .68s both}
+@media(prefers-reduced-motion:reduce){
+ .welcome-identity-mark,.welcome-identity-content .eyebrow,.welcome-identity-content h1,
+ .welcome-identity-content .supporting-copy,.welcome-identity-result,.welcome-identity-content .welcome-story-footnote,
+ .welcome-identity-content .welcome-story-button,.welcome-identity-content .form-error,
+ .welcome-identity-content .text-button,.welcome-reward-check,.welcome-reward-amounts>div,
+ .welcome-founder-emblem,.welcome-founder-content .eyebrow,.welcome-founder-content h1,
+ .welcome-founder-content .supporting-copy,.welcome-founder-destination,.welcome-founder-content .welcome-story-button{
+  animation:none!important;filter:none!important
+ }
+}
