@@ -940,6 +940,58 @@ app.get("/api/admin/users/export.csv",async c=>{
  const csv=buildCsv(["id","telegram_id","first_name","last_name","username","display_name","onboarding_completed_at","created_at"],(rows.results??[]).map((r:any)=>[r.id,r.telegram_id,r.first_name,r.last_name,r.username,r.display_name,r.onboarding_completed_at,r.created_at]));
  return new Response(csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":"attachment; filename=tonbyt-users.csv","Cache-Control":"no-store"}});
 });
+app.post("/api/admin/users/:userId/reset",async c=>{
+ const admin=await getAdmin(c);
+ if(!admin)return c.json({error:"Unauthorized"},401);
+ if(admin.role!=="owner")return c.json({error:"Only the platform owner can reset a user profile"},403);
+ const userId=c.req.param("userId");
+ const target=await c.env.DB.prepare("SELECT id,telegram_id,username FROM users WHERE id=?").bind(userId).first<{id:string;telegram_id:string;username:string|null}>();
+ if(!target)return c.json({error:"User not found"},404);
+ const tables=await c.env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all<{name:string}>();
+ const candidates:string[]=[];
+ const columnsByTable=new Map<string,Set<string>>();
+ const foreignParents=new Map<string,string[]>();
+ for(const row of tables.results??[]){
+  const name=row.name;
+  if(name==="users"||name==="admin_users"||name==="admin_audit_log")continue;
+  const safeName=name.replace(/"/g,'""');
+  const info=await c.env.DB.prepare('PRAGMA table_info("'+safeName+'")').all<{name:string}>();
+  const columns=new Set((info.results??[]).map(col=>col.name));
+  columnsByTable.set(name,columns);
+  if(columns.has("user_id")||name==="referral_attributions"&&(columns.has("referrer_user_id")||columns.has("referred_user_id")))candidates.push(name);
+  const fks=await c.env.DB.prepare('PRAGMA foreign_key_list("'+safeName+'")').all<{table:string}>();
+  foreignParents.set(name,(fks.results??[]).map(fk=>fk.table));
+ }
+ // Delete dependent user-owned tables before their referenced parent tables.
+ const ordered:string[]=[];const visiting=new Set<string>();const visited=new Set<string>();
+ const visit=(name:string)=>{
+  if(visited.has(name)||visiting.has(name))return;
+  visiting.add(name);
+  for(const parent of foreignParents.get(name)??[])if(candidates.includes(parent))visit(parent);
+  visiting.delete(name);visited.add(name);ordered.push(name);
+ };
+ for(const name of candidates)visit(name);
+ const statements=[];
+ statements.push(c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'user.complete_reset','user',?)").bind(admin.sub,userId));
+ for(const name of ordered){
+  const cols=columnsByTable.get(name)!;
+  const safeName=name.replace(/"/g,'""');
+  if(name==="referral_attributions"){
+   const predicates=[];
+   if(cols.has("user_id"))predicates.push("user_id=?");
+   if(cols.has("referrer_user_id"))predicates.push("referrer_user_id=?");
+   if(cols.has("referred_user_id"))predicates.push("referred_user_id=?");
+   if(predicates.length)statements.push(c.env.DB.prepare('DELETE FROM "'+safeName+'" WHERE '+predicates.join(" OR ")).bind(...predicates.map(()=>userId)));
+  }else if(cols.has("user_id")){
+   statements.push(c.env.DB.prepare('DELETE FROM "'+safeName+'" WHERE user_id=?').bind(userId));
+  }
+ }
+ statements.push(c.env.DB.prepare("DELETE FROM users WHERE id=?").bind(userId));
+ await c.env.DB.batch(statements);
+ const remaining=await c.env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE id=?").bind(userId).first<{count:number}>();
+ if((remaining?.count??0)!==0)return c.json({error:"Reset verification failed"},500);
+ return c.json({reset:true,telegramId:target.telegram_id,username:target.username,clearedTables:ordered.length,sessionInvalidated:true});
+});
 app.get("/api/admin/users/:userId",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);
  const id=c.req.param("userId");
