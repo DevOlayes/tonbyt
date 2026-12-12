@@ -505,7 +505,7 @@ function App() {
         <p className="nav-label">WORKSPACE</p>
         <nav className={"workspace-nav"+(mobileNavOpen?" is-open":"")} aria-label="Admin sections">{[
           ["overview","▦","Overview"],["community","♙","Community"],["engagement","◈","Engagement"],["rewards","✦","Rewards & Core"],["operations","⌁","Operations"],["trust","◇","Trust & Security"],["reports","▤","Reports"],["administration","⚙","Administration"]
-        ].filter(([key])=>key==="overview"||admin.role==="owner"||(["community","trust","reports"].includes(key)&&["admin","support"].includes(admin.role))).map(([key,icon,label])=><button type="button" key={key} className={"nav-item"+(activeSection===key?" active":"")} onClick={()=>{setActiveSection(key);setMobileNavOpen(false);window.scrollTo({top:0,behavior:"smooth"});}}><span className="nav-icon">{icon}</span><span>{label}</span>{activeSection===key&&<i/>}</button>)}</nav>
+        ].filter(([key])=>key==="overview"||admin.role==="owner"||(["community","trust","reports"].includes(key)&&["admin","support"].includes(admin.role))).map(([key,icon,label])=><button type="button" key={key} className={"nav-item"+(activeSection===key?" active":"")} onClick={()=>{setError("");setNotice("");setActiveSection(key);setMobileNavOpen(false);window.scrollTo({top:0,behavior:"smooth"});}}><span className="nav-icon">{icon}</span><span>{label}</span>{activeSection===key&&<i/>}</button>)}</nav>
         <button className="mobile-nav-toggle" type="button" onClick={()=>setMobileNavOpen(v=>!v)} aria-expanded={mobileNavOpen}>☰ <span>{activeSection.replaceAll("_"," ")}</span></button>
         <div className="sidebar-bottom">
           <div className="operator-avatar">{admin.email.slice(0, 1).toUpperCase()}</div>
