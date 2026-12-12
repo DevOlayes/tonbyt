@@ -967,7 +967,7 @@ app.post("/api/admin/users/:userId/reset",async c=>{
  const visit=(name:string)=>{
   if(visited.has(name)||visiting.has(name))return;
   visiting.add(name);
-  for(const parent of foreignParents.get(name)??[])if(candidates.includes(parent))visit(parent);
+  for(const child of candidates)if((foreignParents.get(child)??[]).includes(name))visit(child);
   visiting.delete(name);visited.add(name);ordered.push(name);
  };
  for(const name of candidates)visit(name);
