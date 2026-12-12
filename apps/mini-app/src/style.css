@@ -3095,7 +3095,55 @@ body { background: #151e27; }
 .app-shell[data-active-tab="home"] > #participation-tab,
 .app-shell[data-active-tab="home"] > #activity-timeline-tab,
 .app-shell[data-active-tab="home"] > .profile-summary { display:none !important; }
-.app-shell[data-active-tab="home"] > .app-header { flex:0 0 auto; margin-bottom:8px; }
+.app-shell[data-active-tab="home"] > .app-header { flex:0 0 auto; margin-bottom:5px; }
+/* Compact Home balances: main TONBYT figure with BYT Points directly beneath. */
+.app-shell[data-active-tab="home"] > .home-balance-strip {
+  flex:0 0 auto;
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr);
+  grid-template-rows:auto auto;
+  align-items:center;
+  column-gap:8px;
+  row-gap:2px;
+  min-height:40px;
+  margin:0 0 8px;
+  padding:0 2px;
+}
+.home-balance-logo {
+  grid-column:1;
+  grid-row:1 / span 2;
+  display:block;
+  width:30px;
+  height:30px;
+  object-fit:contain;
+}
+.home-balance-main {
+  grid-column:2;
+  grid-row:1;
+  color:#F8F4E8;
+  font-size:24px;
+  line-height:1;
+  font-weight:800;
+  letter-spacing:-.65px;
+  font-variant-numeric:tabular-nums;
+}
+.home-balance-points {
+  grid-column:2;
+  grid-row:2;
+  display:flex;
+  align-items:baseline;
+  gap:4px;
+  color:#E5EAF2;
+  font-size:11px;
+  line-height:1.15;
+}
+.home-balance-points strong {
+  color:#E5EAF2;
+  font-size:12px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.home-balance-points span { color:#D5DDE7; font-size:11px; font-weight:550; }
 .app-shell[data-active-tab="home"] > .app-footer { display:none !important; }
 .app-shell[data-active-tab="home"] > #checkin-tab { order:1; flex:0 0 auto; }
 .app-shell[data-active-tab="home"] > #core-tab { order:2; flex:1 1 auto; min-height:0; }
