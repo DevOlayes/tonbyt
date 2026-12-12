@@ -1899,11 +1899,11 @@ function App() {
               {leaderboard.rows.length>10&&<div className="rank-pagination"><span>{Math.min(leaderboardVisible,leaderboard.rows.length)} of {Math.min(100,leaderboard.rows.length)}</span>{leaderboardVisible<50&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(v=>Math.min(50,v+10))}>View more <ChevronRight size={15}/></button>}{leaderboardVisible>=50&&leaderboardVisible<100&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(100)}>View top 100 <ChevronRight size={15}/></button>}{leaderboardVisible>=100&&<span className="rank-limit-note">TOP 100</span>}</div>}
             </section>
           </section>
-          {activeTab === "home" && rewards && (
-            <section className="home-balance-strip" aria-label="Your TONBYT and BYT Points balances">
+          {activeTab === "home" && (
+            <section className="home-balance-strip" aria-label="Your TONBYT and BYT Points balances" aria-busy={!rewards}>
               <img className="home-balance-logo" src="/brand/tonbyt-logo-white.png" alt="TONBYT logo" />
-              <strong className="home-balance-main">{rewards.balances.TONBYT.toLocaleString()}</strong>
-              <span className="home-balance-points"><strong>{rewards.balances.BYT_POINTS.toLocaleString()}</strong><span>BYT Points</span></span>
+              <strong className="home-balance-main">{rewards ? rewards.balances.TONBYT.toLocaleString() : "—"}</strong>
+              <span className="home-balance-points"><strong>{rewards ? rewards.balances.BYT_POINTS.toLocaleString() : "—"}</strong><span>BYT Points</span></span>
             </section>
           )}
           {activeTab === "home" && homeSection === "core" && checkins && (
