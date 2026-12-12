@@ -8195,7 +8195,7 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   overflow:visible!important;
 }
 .welcome-footprint-step .welcome-footprint-sole{
-  fill:url(#welcomeFootprintFill)!important;
+  fill:#DDF4FF!important;
   stroke:#EAF8FF!important;
   stroke-width:1.5px!important;
   paint-order:stroke fill!important;
