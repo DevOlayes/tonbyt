@@ -7796,3 +7796,232 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   }
   .welcome-reward-content:has(.welcome-gift-prompt)>.welcome-gift{min-height:150px}
 }
+
+ 
+/* Activity chapter: one centred, luminous walking line with a clear direction. */
+.welcome-footsteps-symbol{
+  width:clamp(154px,40vw,178px)!important;
+  height:clamp(154px,40vw,178px)!important;
+  margin:0 auto!important;
+  display:block!important;
+  position:relative!important;
+  overflow:visible!important;
+  filter:none!important;
+}
+.welcome-footprints-trail{
+  position:relative!important;
+  width:100%!important;
+  height:100%!important;
+  margin:0 auto!important;
+  overflow:visible!important;
+}
+.welcome-footprints-path{
+  position:absolute!important;
+  z-index:0;
+  left:15%!important;
+  top:50%!important;
+  width:70%!important;
+  height:3px!important;
+  border-radius:999px!important;
+  transform-origin:left center!important;
+  rotate:-43deg!important;
+  background:linear-gradient(90deg,rgba(88,178,237,0),rgba(116,204,255,.92) 24%,rgba(190,232,255,.9) 76%,rgba(88,178,237,0))!important;
+  box-shadow:0 0 8px rgba(77,177,244,.9),0 0 20px rgba(50,152,240,.62),0 0 34px rgba(50,152,240,.28)!important;
+}
+.welcome-footprints-trail>span.welcome-footprint-step{
+  z-index:1;
+  position:absolute!important;
+  display:grid!important;
+  place-items:center!important;
+  width:29px!important;
+  height:43px!important;
+  color:#DDF5FF!important;
+  filter:drop-shadow(0 0 4px rgba(194,235,255,.98)) drop-shadow(0 0 11px rgba(50,152,240,.92)) drop-shadow(0 0 22px rgba(50,152,240,.55))!important;
+}
+.welcome-footprints-trail>span.welcome-footprint-step::before{
+  content:"";
+  position:absolute;
+  inset:8% -22%;
+  z-index:-1;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(79,181,248,.58),rgba(50,152,240,.18) 46%,transparent 74%);
+  filter:blur(5px);
+}
+.welcome-footprint-step svg{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  overflow:visible;
+  fill:currentColor!important;
+  stroke:rgba(229,248,255,.92);
+  stroke-width:.7px;
+}
+.welcome-footprint-step--left{color:#F0FAFF!important}
+.welcome-footprint-step--right{color:#A8DEFF!important}
+
+/* The opened reward takes centre stage: two dimensional, high-contrast reward plaques. */
+.welcome-reward-content:has(.welcome-reward-showcase){
+  display:grid!important;
+  grid-template-rows:auto auto auto minmax(88px,.62fr) minmax(142px,1fr) auto auto;
+  align-content:stretch!important;
+  justify-items:center!important;
+  justify-content:stretch!important;
+  gap:clamp(5px,1vh,9px)!important;
+}
+.welcome-reward-content:has(.welcome-reward-showcase)>.welcome-gift{
+  width:100%!important;
+  height:100%!important;
+  min-height:88px!important;
+  max-height:138px!important;
+  margin:0 auto!important;
+  display:grid!important;
+  place-items:center!important;
+  filter:drop-shadow(0 10px 20px rgba(0,0,0,.28));
+}
+.welcome-reward-content:has(.welcome-reward-showcase)>.welcome-gift .ft-gift-reveal{
+  transform:scale(.68)!important;
+  transform-origin:50% 50%!important;
+}
+.welcome-reward-content:has(.welcome-reward-showcase)>h1{
+  font-size:clamp(30px,7.5vw,43px)!important;
+  line-height:1.02!important;
+}
+.welcome-reward-content:has(.welcome-reward-showcase)>.supporting-copy{
+  font-size:13px!important;
+  line-height:1.35!important;
+}
+.welcome-reward-showcase{
+  width:min(100%,540px)!important;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:clamp(9px,2.6vw,15px)!important;
+  margin:0 auto!important;
+  padding:0 1px!important;
+}
+.welcome-reward-showcase-item{
+  position:relative;
+  isolation:isolate;
+  min-width:0;
+  min-height:142px;
+  padding:17px 10px 13px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  overflow:hidden;
+  border-radius:19px!important;
+  text-align:center!important;
+  background:linear-gradient(145deg,rgba(37,48,60,.98),rgba(17,31,46,.98))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(0,0,0,.38),0 12px 28px rgba(0,0,0,.22)!important;
+}
+.welcome-reward-showcase-item::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  opacity:.9;
+  pointer-events:none;
+}
+.welcome-reward-showcase-item::after{
+  content:"";
+  position:absolute;
+  top:-48%;
+  left:-24%;
+  width:148%;
+  height:75%;
+  transform:rotate(-13deg);
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,0));
+}
+.welcome-reward-showcase-item--tonbyt{
+  border:1px solid rgba(230,189,104,.62)!important;
+  box-shadow:inset 0 1px 0 rgba(255,245,205,.36),inset 0 -1px 0 rgba(95,62,18,.38),0 0 24px rgba(230,189,104,.13),0 12px 28px rgba(0,0,0,.22)!important;
+}
+.welcome-reward-showcase-item--tonbyt::before{
+  background:radial-gradient(ellipse at 50% 0%,rgba(230,189,104,.27),transparent 70%),linear-gradient(145deg,rgba(110,78,28,.20),transparent 70%);
+}
+.welcome-reward-showcase-item--points{
+  border:1px solid rgba(116,194,247,.66)!important;
+  box-shadow:inset 0 1px 0 rgba(220,244,255,.34),inset 0 -1px 0 rgba(24,76,119,.4),0 0 24px rgba(50,152,240,.17),0 12px 28px rgba(0,0,0,.22)!important;
+}
+.welcome-reward-showcase-item--points::before{
+  background:radial-gradient(ellipse at 50% 0%,rgba(80,174,239,.30),transparent 70%),linear-gradient(145deg,rgba(24,79,119,.20),transparent 70%);
+}
+.welcome-reward-showcase-item>span{
+  order:0;
+  display:block;
+  color:#F6E4B7!important;
+  font-size:clamp(10px,2.8vw,12px)!important;
+  line-height:1.2!important;
+  font-weight:950!important;
+  letter-spacing:1.5px!important;
+}
+.welcome-reward-showcase-item--points>span{color:#BCE6FF!important}
+.welcome-reward-showcase-item>strong{
+  order:1;
+  display:block;
+  max-width:100%;
+  font-size:clamp(27px,8.2vw,43px)!important;
+  line-height:1!important;
+  font-weight:1000!important;
+  letter-spacing:-1.25px!important;
+  white-space:nowrap;
+  background:linear-gradient(180deg,#FFFBEA 0%,#F5D88F 32%,#D9A94C 72%,#FFF0C1 100%);
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  color:transparent!important;
+  -webkit-text-stroke:.35px rgba(255,242,197,.25);
+  filter:drop-shadow(0 1px 0 rgba(105,68,16,.8)) drop-shadow(0 3px 0 rgba(91,59,17,.48)) drop-shadow(0 5px 11px rgba(230,189,104,.34));
+}
+.welcome-reward-showcase-item--points>strong{
+  background:linear-gradient(180deg,#F5FCFF 0%,#B8E6FF 32%,#64B6EF 72%,#DDF4FF 100%);
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  color:transparent!important;
+  -webkit-text-stroke:.35px rgba(222,245,255,.24);
+  filter:drop-shadow(0 1px 0 rgba(17,65,105,.9)) drop-shadow(0 3px 0 rgba(11,54,91,.5)) drop-shadow(0 5px 11px rgba(50,152,240,.4));
+}
+.welcome-reward-showcase-item>small{
+  order:2;
+  display:block;
+  color:rgba(238,244,249,.72)!important;
+  font-size:9px!important;
+  line-height:1.2!important;
+  font-weight:850!important;
+  letter-spacing:1.3px!important;
+}
+.welcome-reward-content:has(.welcome-reward-showcase)>.welcome-reward-claimed{
+  margin:0 auto!important;
+  font-size:10px!important;
+}
+.welcome-reward-content:has(.welcome-reward-showcase)>.welcome-story-button{
+  min-height:52px!important;
+  margin:0 auto!important;
+}
+@media(max-height:700px){
+  .welcome-footsteps-symbol{width:clamp(138px,34vw,158px)!important;height:clamp(138px,34vw,158px)!important}
+  .welcome-footprints-trail>span.welcome-footprint-step{width:26px!important;height:39px!important}
+  .welcome-reward-content:has(.welcome-reward-showcase){
+    grid-template-rows:auto auto auto minmax(72px,.48fr) minmax(124px,1fr) auto auto;
+    gap:4px!important;
+  }
+  .welcome-reward-content:has(.welcome-reward-showcase)>.welcome-gift{min-height:72px!important;max-height:105px!important}
+  .welcome-reward-content:has(.welcome-reward-showcase)>.welcome-gift .ft-gift-reveal{transform:scale(.55)!important}
+  .welcome-reward-showcase-item{min-height:124px;padding:12px 7px 10px!important}
+  .welcome-reward-showcase-item>strong{font-size:clamp(25px,7.6vw,38px)!important}
+  .welcome-reward-content:has(.welcome-reward-showcase)>.welcome-story-button{min-height:48px!important}
+}
+@media(max-width:360px){
+  .welcome-footsteps-symbol{width:142px!important;height:142px!important}
+  .welcome-footprints-trail>span.welcome-footprint-step{width:24px!important;height:36px!important}
+  .welcome-reward-showcase{gap:7px!important}
+  .welcome-reward-showcase-item{min-height:118px;padding:11px 5px!important}
+  .welcome-reward-showcase-item>strong{font-size:clamp(23px,7vw,29px)!important;letter-spacing:-1px!important}
+  .welcome-reward-showcase-item>span{font-size:9px!important;letter-spacing:1px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .welcome-footprints-path{opacity:.75!important}
+  .welcome-footprint-step{filter:none!important}
+}
