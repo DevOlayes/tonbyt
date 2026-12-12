@@ -8173,49 +8173,60 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 }
 
 
-/* Reliable, high-visibility onboarding footsteps: local vector art, never a remote mask. */
+/* Selected Visual Flow Lab footprint artwork — brighter TONBYT-blue glow, with every landed step retained. */
+.welcome-footsteps-symbol{
+  isolation:isolate!important;
+}
 .welcome-footprints-trail>span.welcome-footprint-step{
   position:absolute!important;
   z-index:2!important;
   display:block!important;
-  width:46px!important;
-  height:62px!important;
+  width:42px!important;
+  height:45px!important;
   padding:0!important;
-  overflow:visible!important;
-  background:none!important;
-  -webkit-mask:none!important;
-  mask:none!important;
-  filter:drop-shadow(0 0 7px rgba(185,232,255,.95)) drop-shadow(0 0 17px rgba(50,152,240,.9))!important;
-  transform-origin:50% 50%!important;
+  opacity:1!important;
+  background:linear-gradient(145deg,#FFFFFF 0%,#DDF4FF 24%,#8BD5FF 58%,#3298F0 100%)!important;
+  -webkit-mask-image:url("https://assets-v2.lottiefiles.com/a/13fc138d-5714-49ff-9419-0523804919e7/DRZ3PmzNXv.png")!important;
+  mask-image:url("https://assets-v2.lottiefiles.com/a/13fc138d-5714-49ff-9419-0523804919e7/DRZ3PmzNXv.png")!important;
+  -webkit-mask-repeat:no-repeat!important;
+  mask-repeat:no-repeat!important;
+  -webkit-mask-size:216px 216px!important;
+  mask-size:216px 216px!important;
+  filter:drop-shadow(0 0 3px rgba(255,255,255,1)) drop-shadow(0 0 8px rgba(190,235,255,1)) drop-shadow(0 0 17px rgba(80,184,255,1)) drop-shadow(0 0 30px rgba(50,152,240,.98)) drop-shadow(0 0 44px rgba(50,152,240,.68))!important;
+  will-change:transform,opacity,filter;
 }
-.welcome-footprint-step svg{
-  display:block!important;
-  width:100%!important;
-  height:100%!important;
-  overflow:visible!important;
+.welcome-footprints-trail>span.welcome-footprint-step::after{
+  content:"";
+  position:absolute;
+  inset:-20% -28%;
+  z-index:-1;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(158,222,255,.58) 0%,rgba(67,166,239,.34) 38%,rgba(50,152,240,.12) 60%,transparent 76%);
+  filter:blur(7px);
+  pointer-events:none;
 }
-.welcome-footprint-step .welcome-footprint-sole{
-  fill:#DDF4FF!important;
-  stroke:#EAF8FF!important;
-  stroke-width:1.5px!important;
-  paint-order:stroke fill!important;
+.welcome-footprints-trail>span.welcome-footprint-step--left{
+  -webkit-mask-position:-74px -60px!important;
+  mask-position:-74px -60px!important;
 }
-.welcome-footprint-step .welcome-footprint-toe{
-  fill:#C8EDFF!important;
-  stroke:#F4FBFF!important;
-  stroke-width:1.25px!important;
+.welcome-footprints-trail>span.welcome-footprint-step--right{
+  -webkit-mask-position:-104px -122px!important;
+  mask-position:-104px -122px!important;
 }
-.welcome-footprint-step--right svg{transform:scaleX(-1)}
-.welcome-footprint-step--right .welcome-footprint-sole{fill:#83CFFF!important}
-.welcome-footprint-step--right .welcome-footprint-toe{fill:#B8E5FF!important}
 .welcome-footprints-path{
-  opacity:.9!important;
+  opacity:1!important;
   height:3px!important;
-  box-shadow:0 0 9px rgba(130,211,255,1),0 0 22px rgba(50,152,240,.82)!important;
+  box-shadow:0 0 8px rgba(190,235,255,1),0 0 18px rgba(80,184,255,1),0 0 32px rgba(50,152,240,.82)!important;
 }
 @media(max-height:700px){
-  .welcome-footprints-trail>span.welcome-footprint-step{width:42px!important;height:56px!important}
+  .welcome-footprints-trail>span.welcome-footprint-step{width:38px!important;height:42px!important}
+}
+@media(max-width:360px){
+  .welcome-footprints-trail>span.welcome-footprint-step{width:36px!important;height:40px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .welcome-footprints-trail>span.welcome-footprint-step{opacity:.92!important;filter:drop-shadow(0 0 8px rgba(50,152,240,.8))!important}
+  .welcome-footprints-trail>span.welcome-footprint-step{
+    opacity:1!important;
+    filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #8BD5FF) drop-shadow(0 0 25px #3298F0)!important;
+  }
 }
