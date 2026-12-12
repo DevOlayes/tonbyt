@@ -74,9 +74,9 @@ function RewardCelebration({ data, onClose }: { data:RewardCelebrationData; onCl
 function WelcomeGiftBox({opened,onOpen,disabled=false}:{opened:boolean;onOpen:()=>void;disabled?:boolean}) {
  return <div className={`welcome-gift${disabled?" is-busy":""}`}>
   <GiftReveal open={opened} onOpenChange={(next)=>{if(next&&!opened&&!disabled)onOpen();}} once
-   color="#17466B" ribbonColor="#8CCBFA" glowColor="#3298F0" size={108} speed={1.2}
-   label="Unwrap your TONBYT welcome reward">
-   <div className="welcome-gift-inside"><TonbytIcon name="core" size={34}/><span>TONBYT</span></div>
+   color="#17466B" ribbonColor="#8CCBFA" glowColor="#3298F0" size={126} speed={1.2}
+   label="Tap to unwrap your TONBYT welcome reward">
+   <div className="welcome-gift-inside"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT"/><span>YOUR JOURNEY STARTS HERE</span></div>
   </GiftReveal>
  </div>;
 }
@@ -1522,17 +1522,18 @@ function App() {
           <div className="welcome-story-progress" aria-label={`Onboarding step ${({intro:1,identity:2,reward:3,founder:4} as Record<OnboardingStage,number>)[onboardingStage]} of 4`}>
             {(["intro","identity","reward","founder"] as OnboardingStage[]).map((stage,index)=><span key={stage} className={index<=(["intro","identity","reward","founder"] as OnboardingStage[]).indexOf(onboardingStage)?"is-active":""}/>)}
           </div>
+          <div className="welcome-brand-lockup"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT logo"/><div><strong>TONBYT</strong><span>YOUR COMMUNITY. YOUR JOURNEY.</span></div></div>
           {onboardingStage==="intro"&&<div className="welcome-story-content">
             <div className="welcome-story-art"><TonbytMotionIllustration variant="welcome"/></div>
             <p className="eyebrow">YOUR TELEGRAM. YOUR IDENTITY.</p>
-            <h1>Discover your<br/><span>TONBYT Telegram Identity.</span></h1>
-            <p className="supporting-copy">Your identity is waiting to be revealed.</p>
+            <h1>Discover your<br/><span>TONBYT Identity.</span></h1>
+            <p className="supporting-copy">Your story. Your status. Your TONBYT identity.</p>
             {error&&<p className="form-error" role="alert">{error}</p>}
             <form className="welcome-story-action" onSubmit={saveProfile}><button className="primary-button" disabled={busy||name.trim().length<2}>{busy?"Preparing your identity…":"Discover my identity"} <span>→</span></button></form>
           </div>}
           {onboardingStage==="identity"&&<div className="welcome-story-content welcome-identity-content">
             <div className="welcome-identity-emblem"><TonbytIcon name="identity" size={34} strokeWidth={1.55}/></div>
-            <p className="eyebrow">IDENTITY DISCOVERED</p>
+            <p className="eyebrow">YOUR IDENTITY IS REVEALED</p>
             <h1>{identity?.combinedTitle?.value??"Your Telegram Identity"}</h1>
             <p className="supporting-copy">This is your TONBYT Telegram identity.</p>
             <div className="welcome-identity-results">
@@ -1549,7 +1550,7 @@ function App() {
             <h1>{welcomeGiftOpened?"Your reward is here.":<>Your welcome reward<br/><span>is ready.</span></>}</h1>
             <p className="supporting-copy">{welcomeGiftOpened?"A little something to begin your journey.":"A gift from TONBYT. Yours to unwrap."}</p>
             <WelcomeGiftBox opened={welcomeGiftOpened} onOpen={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}/>
-            {!welcomeGiftOpened&&<p className="welcome-story-footnote">Tap the gift to unwrap your reward.</p>}
+            {!welcomeGiftOpened&&<div className="welcome-gift-prompt"><span className="welcome-gift-prompt-pulse"></span><strong>TAP TO UNWRAP</strong><small>Your TONBYT welcome gift is waiting</small></div>}
             {error&&<p className="form-error" role="alert">{error}</p>}
             {welcomeGiftOpened&&!welcomeRewardRevealed&&<p className="welcome-story-footnote">Unwrapping your welcome reward…</p>}
             {welcomeGiftOpened&&welcomeRewardRevealed&&<>
@@ -1561,8 +1562,8 @@ function App() {
             </>}
           </div>}
           {onboardingStage==="founder"&&<div className="welcome-story-content welcome-founder-content">
-            <div className="welcome-founder-emblem"><TonbytIcon name="core" size={38}/></div>
-            <p className="eyebrow">YOUR NEXT STEP</p><h1>Activate your<br/><span>Founder journey.</span></h1>
+            <div className="welcome-founder-emblem"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT logo"/></div>
+            <p className="eyebrow">YOUR NEXT CHAPTER</p><h1>Your journey<br/><span>starts here.</span></h1>
             <p className="supporting-copy">Complete the TONBYT Founder Whitelist task and get started.</p>
             <div className="welcome-founder-destination"><span>YOUR DESTINATION</span><strong>TONBYT Founder</strong><small>Founder Whitelist tasks</small></div>
             <button className="primary-button welcome-story-button" type="button" onClick={finishWelcomeStory}>Complete Founder Whitelist <span>→</span></button>
