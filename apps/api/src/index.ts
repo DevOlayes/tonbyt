@@ -973,6 +973,13 @@ app.post("/api/admin/users/:userId/reset",async c=>{
  for(const name of candidates)visit(name);
  const statements=[];
  statements.push(c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'user.complete_reset','user',?)").bind(admin.sub,userId));
+ // Remove rows that belong to this user's records through indirect keys, not user_id.
+ // These must be deleted before their parent share/referral rows below.
+ statements.push(c.env.DB.prepare('DELETE FROM identity_share_clicks WHERE viewer_user_id=? OR share_link_id IN (SELECT id FROM identity_share_links WHERE user_id=?)').bind(userId,userId));
+ statements.push(c.env.DB.prepare('DELETE FROM referral_share_clicks WHERE share_link_id IN (SELECT id FROM referral_share_links WHERE user_id=?)').bind(userId));
+ statements.push(c.env.DB.prepare('DELETE FROM referral_stage_events WHERE referral_id IN (SELECT id FROM referral_attributions WHERE referrer_user_id=? OR referred_user_id=?)').bind(userId,userId));
+ // Share-card media is keyed by the share token rather than a user foreign key.
+ statements.push(c.env.DB.prepare('DELETE FROM share_card_media WHERE token_hash IN (SELECT token_hash FROM identity_share_links WHERE user_id=? UNION SELECT token_hash FROM referral_share_links WHERE user_id=?)').bind(userId,userId));
  for(const name of ordered){
   const cols=columnsByTable.get(name)!;
   const safeName=name.replace(/"/g,'""');
