@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send, Users, Share2, LockKeyhole } from "lucide-react";
+import { PartyPopper, X, Gift, CheckCircle2, Clock3, Footprints, Camera, ChevronRight, Send, Users, Share2, LockKeyhole } from "lucide-react";
+import { motion } from "motion/react";
 import { TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
@@ -222,7 +223,7 @@ type Challenge = {id:string;title:string;description:string;challenge_type:strin
 type SharePreview = { cardType: string; seniorityCategory: string | null; activityCategory: string | null; combinedTitle: string; percentiles: string };
 type ShareDialogState = { kind:"identity"|"invite"|"founders"; title:string; caption:string; text:string; url:string; buttonText:string; preparedMessageId:string; mediaUrl:string; storyMediaUrl?:string; file:File; taskKey?:"first_identity_share"|"first_referral_share"; shareLinkId:string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
-type OnboardingStage = "intro" | "identity" | "reward" | "founder";
+type OnboardingStage = "intro" | "age" | "activity" | "identity" | "reward" | "founder";
 type WelcomeRewardSummary = { amounts: { TONBYT: number; BYT_POINTS: number }; balances: { TONBYT: number; BYT_POINTS: number }; };
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -840,7 +841,7 @@ function App() {
         } catch { setIdentity(null); }
         const storyProgressKey="tonbyt:welcome-story:"+profile.user.id;
         const savedStoryStage=localStorage.getItem(storyProgressKey);
-        const resumableStage=savedStoryStage==="identity"||savedStoryStage==="reward"||savedStoryStage==="founder"?savedStoryStage as OnboardingStage:null;
+        const resumableStage=(["age","activity","identity","reward","founder"] as string[]).includes(savedStoryStage??"")?savedStoryStage as OnboardingStage:null;
         if(!profile.user.onboarding_completed_at){setOnboardingStage("intro");setScreen(eligibleByEstimate?"onboarding":"eligibility");}
         else if(resumableStage){setOnboardingStage(resumableStage);setScreen("onboarding");}
         else setScreen("home");
@@ -1281,7 +1282,7 @@ function App() {
       if(!result.user)throw new Error("Your profile could not be refreshed.");
       setUser(result.user);setName(result.user.display_name??displayName);setEditing(false);
       if(isOnboarding){
-        setOnboardingStage("identity");localStorage.setItem("tonbyt:welcome-story:"+result.user.id,"identity");
+        setOnboardingStage("age");localStorage.setItem("tonbyt:welcome-story:"+result.user.id,"age");
         const identityResult=await request("/api/identity/summary");setIdentity(identityResult.identity??null);
         const rewardResult=await request("/api/rewards/summary");setRewards(rewardResult.rewards??null);
       }else{setNotice("Your profile has been saved.");setScreen("home");}
@@ -1324,9 +1325,9 @@ function App() {
     finally{setWelcomeRewardBusy(false);}
   };
 
-  const finishWelcomeStory=()=>{
+  const finishWelcomeStory=(destination:"founders"|"referrals"="founders")=>{
     if(user?.id){localStorage.removeItem("tonbyt:welcome-story:"+user.id);localStorage.setItem("tonbyt:welcome-story-complete:"+user.id,"1");}
-    setError("");setNotice("");setActiveTab("founders");setScreen("home");
+    setError("");setNotice("");setActiveTab(destination);setScreen("home");
   };
 
   useEffect(() => {
@@ -1517,33 +1518,54 @@ function App() {
         </section>
       )}
 
+
       {screen === "onboarding" && (
         <section key={onboardingStage} className={`welcome-story welcome-story--${onboardingStage}`}>
-          <div className="welcome-story-progress" aria-label={`Onboarding step ${({intro:1,identity:2,reward:3,founder:4} as Record<OnboardingStage,number>)[onboardingStage]} of 4`}>
-            {(["intro","identity","reward","founder"] as OnboardingStage[]).map((stage,index)=><span key={stage} className={index<=(["intro","identity","reward","founder"] as OnboardingStage[]).indexOf(onboardingStage)?"is-active":""}/>)}
+          <div className="welcome-story-progress" aria-label={`Onboarding step ${(["intro","age","activity","identity","reward","founder"] as OnboardingStage[]).indexOf(onboardingStage)+1} of 6`}>
+            <span className="welcome-story-progress-fill" style={{width:`${((["intro","age","activity","identity","reward","founder"] as OnboardingStage[]).indexOf(onboardingStage)+1)/6*100}%`}}/>
           </div>
-          <div className="welcome-brand-lockup"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT logo"/><div><strong>TONBYT</strong><span>YOUR COMMUNITY. YOUR JOURNEY.</span></div></div>
-          {onboardingStage==="intro"&&<div className="welcome-story-content">
-            <div className="welcome-story-art"><TonbytMotionIllustration variant="welcome"/></div>
-            <p className="eyebrow">YOUR TELEGRAM. YOUR IDENTITY.</p>
-            <h1>Discover your<br/><span>TONBYT Identity.</span></h1>
-            <p className="supporting-copy">Your story. Your status. Your TONBYT identity.</p>
+          {onboardingStage==="intro"&&<div className="welcome-story-content welcome-intro-content">
+            <motion.div className="welcome-intro-brand" initial={{opacity:0,scale:.82,y:20}} animate={{opacity:1,scale:1,y:0}} transition={{duration:.8,ease:[.16,1,.3,1]}}><img src="/brand/tonbyt-logo-white.png" alt="TONBYT"/></motion.div>
+            <motion.p className="eyebrow" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:.22,duration:.55}}>YOUR TELEGRAM. YOUR IDENTITY.</motion.p>
+            <motion.h1 initial={{opacity:0,y:22}} animate={{opacity:1,y:0}} transition={{delay:.38,duration:.65}}>Discover your<br/><span>TONBYT Identity.</span></motion.h1>
+            <motion.p className="supporting-copy" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.54,duration:.55}}>Your story. Your status. Your TONBYT identity.</motion.p>
             {error&&<p className="form-error" role="alert">{error}</p>}
-            <form className="welcome-story-action" onSubmit={saveProfile}><button className="primary-button" disabled={busy||name.trim().length<2}>{busy?"Preparing your identity…":"Discover my identity"} <span>→</span></button></form>
+            <motion.form className="welcome-story-action" onSubmit={saveProfile} initial={{opacity:0,y:22}} animate={{opacity:1,y:0}} transition={{delay:.72,duration:.6}}><button className="primary-button" disabled={busy||name.trim().length<2}>{busy?"Preparing your identity…":"Discover my identity"} <span>→</span></button></motion.form>
+          </div>}
+          {onboardingStage==="age"&&<div className="welcome-story-content welcome-reveal-content welcome-age-content">
+            <motion.div className="welcome-reveal-symbol welcome-clock-symbol" initial={{opacity:0,scale:.7,rotate:-80}} animate={{opacity:1,scale:1,rotate:0}} transition={{duration:1.05,ease:[.16,1,.3,1]}}><motion.span animate={{rotate:360}} transition={{duration:3.2,ease:"easeInOut",repeat:1}}><Clock3 size={82} strokeWidth={1.15}/></motion.span></motion.div>
+            <motion.p className="eyebrow" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{delay:.35}}>YOUR JOURNEY HAS A HISTORY</motion.p>
+            <motion.h1 initial={{opacity:0,y:22}} animate={{opacity:1,y:0}} transition={{delay:.52,duration:.65}}>Your Telegram<br/><span>story began…</span></motion.h1>
+            <motion.div className="welcome-age-value" initial={{opacity:0,scale:.7,y:16}} animate={{opacity:1,scale:1,y:0}} transition={{delay:1.05,type:"spring",stiffness:150,damping:16}}>
+              {identity?.seniority?.estimate ? (identity.seniority.estimate.estimatedAgeMonths>=12 ? <><strong>{Math.floor(identity.seniority.estimate.estimatedAgeMonths/12)}</strong><span>{Math.floor(identity.seniority.estimate.estimatedAgeMonths/12)===1?"YEAR":"YEARS"} AGO</span></> : <><strong>{identity.seniority.estimate.estimatedAgeMonths}</strong><span>MONTHS AGO</span></>) : <><strong>—</strong><span>AGE UNAVAILABLE</span></>}
+            </motion.div>
+            <motion.p className="supporting-copy" initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.3}}>An estimate based on available Telegram account signals.</motion.p>
+            {error&&<p className="form-error" role="alert">{error}</p>}
+            <motion.button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("activity")} initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:1.55}}>Reveal my activity <span>→</span></motion.button>
+          </div>}
+          {onboardingStage==="activity"&&<div className="welcome-story-content welcome-reveal-content welcome-activity-content">
+            <motion.div className="welcome-reveal-symbol welcome-footsteps-symbol" initial={{opacity:0,x:-48,scale:.75}} animate={{opacity:1,x:0,scale:1}} transition={{duration:.85,ease:[.16,1,.3,1]}}><motion.span animate={{x:[-5,5,-5],y:[0,-5,0]}} transition={{duration:1.8,repeat:1,ease:"easeInOut"}}><Footprints size={88} strokeWidth={1.1}/></motion.span></motion.div>
+            <motion.p className="eyebrow" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{delay:.3}}>THE FOOTPRINT YOU LEAVE</motion.p>
+            <motion.h1 initial={{opacity:0,y:22}} animate={{opacity:1,y:0}} transition={{delay:.5,duration:.65}}>Your Telegram<br/><span>activity is…</span></motion.h1>
+            <motion.div className="welcome-activity-value" initial={{opacity:0,scale:.76,y:18}} animate={{opacity:1,scale:1,y:0}} transition={{delay:.95,type:"spring",stiffness:145,damping:15}}><strong>{identity?.activity?.category??"PENDING"}</strong></motion.div>
+            <motion.p className="supporting-copy" initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.2}}>A profile-footprint estimate from the Telegram details available to TONBYT.</motion.p>
+            {error&&<p className="form-error" role="alert">{error}</p>}
+            <motion.button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("identity")} initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:1.45}}>Reveal my identity <span>→</span></motion.button>
           </div>}
           {onboardingStage==="identity"&&<div className="welcome-story-content welcome-identity-content">
-            <div className="welcome-identity-mark"><TonbytIcon name="identity" size={48} strokeWidth={1.45}/></div>
-            <p className="eyebrow">YOUR IDENTITY IS REVEALED</p>
-            <h1 className="welcome-identity-title">{identity?.combinedTitle?.value??"Your Telegram Identity"}</h1>
-            <p className="supporting-copy">Your TONBYT identity, shaped by your Telegram journey.</p>
+            <motion.div className="welcome-identity-mark" initial={{opacity:0,scale:.55,rotate:-14,filter:"blur(12px)"}} animate={{opacity:1,scale:1,rotate:0,filter:"blur(0px)"}} transition={{duration:.95,ease:[.16,1,.3,1]}}><img src="/brand/tonbyt-logo-white.png" alt="TONBYT"/></motion.div>
+            <motion.p className="eyebrow" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:.25}}>THIS IS YOUR TONBYT IDENTITY</motion.p>
+            <motion.h1 className="welcome-identity-title" initial={{opacity:0,y:30,filter:"blur(9px)"}} animate={{opacity:1,y:0,filter:"blur(0px)"}} transition={{delay:.42,duration:.85}}>{identity?.combinedTitle?.value??"Your Telegram Identity"}</motion.h1>
+            <motion.p className="supporting-copy" initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{delay:.62}}>Your story. Your status. Your identity.</motion.p>
             <div className="welcome-identity-results">
-              <div className="welcome-identity-result welcome-identity-result--one"><span>TELEGRAM SENIORITY</span><strong>{identity?.seniority?.estimate?`${identity.seniority.estimate.estimatedAgeMonths} months`:"Unavailable"}</strong><small>{identity?.seniority?.estimate?"Estimated account age":"No reliable estimate"}</small></div>
-              <div className="welcome-identity-result welcome-identity-result--two"><span>TELEGRAM ACTIVITY</span><strong>{identity?.activity?.category??"Pending"}</strong><small>Profile-footprint estimate</small></div>
+              <motion.div className="welcome-identity-result welcome-identity-result--one" initial={{opacity:0,y:26}} animate={{opacity:1,y:0}} transition={{delay:.82,duration:.65}}><span>TELEGRAM SENIORITY</span><strong>{identity?.seniority?.estimate ? (identity.seniority.estimate.estimatedAgeMonths>=12 ? `${Math.floor(identity.seniority.estimate.estimatedAgeMonths/12)} ${Math.floor(identity.seniority.estimate.estimatedAgeMonths/12)===1?"year":"years"}` : `${identity.seniority.estimate.estimatedAgeMonths} months`) : "Unavailable"}</strong><small>{identity?.seniority?.estimate?"Estimated account age":"No reliable estimate"}</small></motion.div>
+              <motion.div className="welcome-identity-result welcome-identity-result--two" initial={{opacity:0,y:26}} animate={{opacity:1,y:0}} transition={{delay:1.05,duration:.65}}><span>TELEGRAM ACTIVITY</span><strong>{identity?.activity?.category??"Pending"}</strong><small>Profile-footprint estimate</small></motion.div>
+              <motion.div className="welcome-identity-result welcome-identity-result--three" initial={{opacity:0,y:26}} animate={{opacity:1,y:0}} transition={{delay:1.28,duration:.65}}><span>IDENTITY CLASSIFICATION</span><strong>{identity?.combinedTitle?.value??"Pending"}</strong><small>Your TONBYT identity</small></motion.div>
             </div>
-            <p className="welcome-story-footnote">Based on available Telegram signals.</p>
+            <p className="welcome-story-footnote">Based on available Telegram signals. Activity is not private-chat analytics.</p>
             {error&&<p className="form-error" role="alert">{error}</p>}
             {!identity?.combinedTitle?.value&&<button className="text-button" type="button" onClick={()=>void retryIdentityDiscovery()} disabled={busy}>{busy?"Checking…":"Retry identity discovery"}</button>}
-            <button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("reward")} disabled={!identity?.combinedTitle?.value}>Continue <span>→</span></button>
+            <motion.button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("reward")} disabled={!identity?.combinedTitle?.value} initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{delay:1.55}}>Continue to your reward <span>→</span></motion.button>
           </div>}
           {onboardingStage==="reward"&&<div className="welcome-story-content welcome-reward-content">
             <p className="eyebrow">{welcomeGiftOpened?"A GIFT FROM TONBYT":"A LITTLE SOMETHING TO START"}</p>
@@ -1554,19 +1576,20 @@ function App() {
             {error&&<p className="form-error" role="alert">{error}</p>}
             {welcomeGiftOpened&&!welcomeRewardRevealed&&<p className="welcome-story-footnote">Unwrapping your welcome reward…</p>}
             {welcomeGiftOpened&&welcomeRewardRevealed&&<>
-              <div className="welcome-reward-check"><CheckCircle2 size={34}/></div>
-              <p className="eyebrow">WELCOME REWARD CLAIMED</p>
+              <div className="welcome-reward-check"><CheckCircle2 size={34}/></div><p className="eyebrow">WELCOME REWARD CLAIMED</p>
               <div className="welcome-reward-amounts"><div><strong>+{(welcomeReward?.amounts.TONBYT??0).toLocaleString()}</strong><span>TONBYT</span></div><div><strong>+{(welcomeReward?.amounts.BYT_POINTS??0).toLocaleString()}</strong><span>BYT Points</span></div></div>
               <p className="welcome-story-footnote">Your reward has been credited to your TONBYT balance.</p>
               <button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("founder")}>Continue <span>→</span></button>
             </>}
           </div>}
           {onboardingStage==="founder"&&<div className="welcome-story-content welcome-founder-content">
-            <div className="welcome-founder-emblem"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT logo"/></div>
-            <p className="eyebrow">YOUR NEXT CHAPTER</p><h1>Your journey<br/><span>starts here.</span></h1>
-            <p className="supporting-copy">Your next step in the TONBYT community.</p>
-            <div className="welcome-founder-destination"><span>YOUR DESTINATION</span><strong>TONBYT Founder</strong><small>Founder Whitelist tasks</small></div>
-            <button className="primary-button welcome-story-button" type="button" onClick={finishWelcomeStory}>Complete Founder Whitelist <span>→</span></button>
+            <motion.div className="welcome-founder-emblem" initial={{opacity:0,scale:.7,y:24}} animate={{opacity:1,scale:1,y:0}} transition={{duration:.85,type:"spring",stiffness:125,damping:17}}><img src="/brand/tonbyt-logo-white.png" alt="TONBYT logo"/></motion.div>
+            <motion.p className="eyebrow" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:.2}}>YOUR NEXT CHAPTER</motion.p>
+            <motion.h1 initial={{opacity:0,y:22}} animate={{opacity:1,y:0}} transition={{delay:.36,duration:.7}}>You've discovered your identity.<br/><span>Now build your legacy.</span></motion.h1>
+            <motion.p className="supporting-copy" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.54}}>Complete your Founder Whitelist tasks and invite friends to join your journey.</motion.p>
+            <motion.div className="welcome-founder-destination" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.7,duration:.6}}><span>YOUR DESTINATION</span><strong>TONBYT Founder Whitelist</strong></motion.div>
+            <motion.button className="primary-button welcome-story-button" type="button" onClick={()=>finishWelcomeStory("founders")} initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.9}}>Qualify for Founder Whitelist <span>→</span></motion.button>
+            <motion.button className="text-button welcome-founder-secondary" type="button" onClick={()=>finishWelcomeStory("referrals")} initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:1.08}}>Invite friends <span>→</span></motion.button>
           </div>}
         </section>
       )}
