@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { PartyPopper, X, Gift, CheckCircle2, Clock3, Footprints, Camera, ChevronRight, Send, Users, Share2, LockKeyhole } from "lucide-react";
+import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send, Users, Share2, LockKeyhole } from "lucide-react";
 import { motion } from "motion/react";
 import { TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
@@ -82,32 +82,36 @@ function WelcomeClockMotion() {
 }
 
 function WelcomeFootprintMotion() {
-  const steps = [{left:7,top:70,rotate:24},{left:29,top:51,rotate:18},{left:52,top:33,rotate:14},{left:75,top:14,rotate:8}];
-  return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="Footprints walking forward along a path">
+  const steps = [
+    { left: 13, top: 67, rotate: -18, side: "left", delay: 0.18, stays: false },
+    { left: 34, top: 49, rotate: 14, side: "right", delay: 0.82, stays: false },
+    { left: 56, top: 30, rotate: -16, side: "left", delay: 1.46, stays: true },
+    { left: 77, top: 11, rotate: 13, side: "right", delay: 2.10, stays: true },
+  ];
+  return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="Alternating footsteps pressing and lighting up as they walk forward">
     <div className="welcome-footprints-trail">
-      <motion.span className="welcome-footprints-path" initial={{scaleX:0,opacity:0}} animate={{scaleX:1,opacity:1}} transition={{duration:1.65,delay:.18,ease:[.16,1,.3,1]}}/>
-      {steps.map((step,index)=><motion.span key={index} style={{left:`${step.left}%`,top:`${step.top}%`}} initial={{opacity:0,scale:.5,x:-18,y:13,rotate:step.rotate-10}} animate={{opacity:1,scale:[.5,1.12,1],x:0,y:0,rotate:step.rotate}} transition={{delay:.22+index*.34,duration:.52,ease:[.16,1,.3,1]}}><Footprints size={34} strokeWidth={1.4}/></motion.span>)}
+      {steps.map((step,index)=><motion.span key={index} className={"welcome-footprint-step welcome-footprint-step--" + step.side} style={{left:step.left + "%",top:step.top + "%",rotate:step.rotate}} initial={{opacity:0,scale:.82,y:7}} animate={step.stays?{opacity:[0,1],scale:[.82,1.08,1],y:[7,0,0]}:{opacity:[0,1,0],scale:[.82,1.12,.94],y:[7,0,-3]}} transition={{delay:step.delay,duration:.62,ease:[.16,1,.3,1],times:step.stays?[0,.55,1]:[0,.42,1]}}>
+        <svg viewBox="0 0 40 58" aria-hidden="true">
+          <ellipse cx="20" cy="38" rx="10.2" ry="17.2" />
+          <circle cx="10" cy="17" r="4.1" /><circle cx="17" cy="10" r="4.6" /><circle cx="25" cy="11" r="4.2" /><circle cx="31" cy="17" r="3.4" />
+        </svg>
+      </motion.span>)}
     </div>
   </div>;
 }
 
-function WelcomeGiftBox({opened,onOpen,disabled=false,reward,rewardVisible}:{opened:boolean;onOpen:()=>void;disabled?:boolean;reward:WelcomeRewardSummary|null;rewardVisible:boolean}) {
- return <div className={`welcome-gift${disabled?" is-busy":""}`}>
+function WelcomeGiftBox({opened,onOpen,disabled=false}:{opened:boolean;onOpen:()=>void;disabled?:boolean}) {
+ return <div className={"welcome-gift" + (disabled ? " is-busy" : "")}>
   <GiftReveal open={opened} onOpenChange={(next)=>{if(next&&!opened&&!disabled)onOpen();}} once
    color="#17466B" ribbonColor="#8CCBFA" glowColor="#3298F0" size={126} speed={1.2}
    label="Tap to unwrap your TONBYT welcome reward">
    <div className="welcome-gift-inside">
     <img src="/brand/tonbyt-logo-white.png" alt="TONBYT"/>
     <span>YOUR WELCOME REWARD</span>
-    {reward&&<motion.div className="welcome-gift-emerging-rewards" initial={{opacity:0,y:26,scale:.72}} animate={rewardVisible?{opacity:1,y:0,scale:1}:{opacity:0,y:26,scale:.72}} transition={{duration:.72,delay:.08,ease:[.16,1,.3,1]}}>
-      <div><strong>+{reward.amounts.TONBYT.toLocaleString()}</strong><small>TONBYT</small></div>
-      <div><strong>+{reward.amounts.BYT_POINTS.toLocaleString()}</strong><small>BYT POINTS</small></div>
-    </motion.div>}
    </div>
   </GiftReveal>
  </div>;
 }
-
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
   const y = 514 - fill * 4.9;
@@ -1596,7 +1600,11 @@ function App() {
             <p className="eyebrow">{welcomeGiftOpened?"A GIFT FROM TONBYT":"A LITTLE SOMETHING TO START"}</p>
             <h1>{welcomeGiftOpened?"Your reward is here.":<>Your welcome reward<br/><span>is ready.</span></>}</h1>
             <p className="supporting-copy">{welcomeGiftOpened?"A little something to begin your journey.":"A gift from TONBYT. Yours to unwrap."}</p>
-            <WelcomeGiftBox opened={welcomeGiftOpened} onOpen={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy} reward={welcomeReward} rewardVisible={welcomeRewardRevealed}/>
+            <WelcomeGiftBox opened={welcomeGiftOpened} onOpen={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}/>
+            {welcomeGiftOpened&&welcomeRewardRevealed&&welcomeReward&&<motion.div className="welcome-reward-showcase" initial={{opacity:0,y:24,scale:.94}} animate={{opacity:1,y:0,scale:1}} transition={{duration:.72,delay:.12,ease:[.16,1,.3,1]}}>
+              <div className="welcome-reward-showcase-item welcome-reward-showcase-item--tonbyt"><strong>+{welcomeReward.amounts.TONBYT.toLocaleString()}</strong><span>TONBYT</span></div>
+              <div className="welcome-reward-showcase-item welcome-reward-showcase-item--points"><strong>+{welcomeReward.amounts.BYT_POINTS.toLocaleString()}</strong><span>BYT POINTS</span></div>
+            </motion.div>}
             {!welcomeGiftOpened&&<div className="welcome-gift-prompt"><span className="welcome-gift-prompt-pulse"></span><strong>TAP TO UNWRAP</strong><small>Your TONBYT welcome gift is waiting</small></div>}
             {error&&<p className="form-error" role="alert">{error}</p>}
             {welcomeGiftOpened&&!welcomeRewardRevealed&&<p className="welcome-story-footnote">Unwrapping your welcome reward…</p>}
