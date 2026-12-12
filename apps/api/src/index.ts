@@ -519,7 +519,8 @@ app.post("/api/identity/claim-initial-reward",async c=>{
  if(!user.onboarding_completed_at)return c.json({error:"complete_onboarding_first"},409);
  const identity=await c.env.DB.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<{id:string}>();
  if(!identity)return c.json({error:"complete_identity_discovery_first"},409);
- const grant=await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");
+ const onboardingGrant=await grantInitialReward(c.env.DB,user.id,"onboarding_completed");
+ const identityGrant=await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");
  await completeAutomaticTask(c.env.DB,user.id,"identity_discovery");
  await evaluateReferralForUser(c.env.DB,user.id);
  const [ledger,rewardSummary]=await Promise.all([
@@ -528,7 +529,7 @@ app.post("/api/identity/claim-initial-reward",async c=>{
  ]);
  const amounts:{TONBYT:number;BYT_POINTS:number}={TONBYT:0,BYT_POINTS:0};
  for(const row of ledger.results??[])amounts[row.currency]=Number(row.amount??0);
- return c.json({welcomeReward:{amounts,balances:rewardSummary.balances,identityRewardGranted:grant.granted}},200,{"Cache-Control":"no-store"});
+ return c.json({welcomeReward:{amounts,balances:rewardSummary.balances,welcomeRewardGranted:onboardingGrant.granted||identityGrant.granted,identityRewardGranted:identityGrant.granted}},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/identity/history",async c=>{
  const id=await getTelegramId(c);
@@ -835,10 +836,9 @@ app.post("/api/onboarding/complete",async c=>{
  if(!user)return c.json({error:"User not found"},404);
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"onboarding_completed",sourceType:"onboarding",sourceReference:user.id,idempotencyKey:"onboarding_completed:"+user.id,occurredAt:user.onboarding_completed_at??undefined});
  const identitySnapshot=buildIdentitySnapshot(eligibilityEstimate,{username:user.username,photoUrl:user.photo_url,languageCode:user.language_code});
- const onboardingReward=await grantInitialReward(c.env.DB,user.id,"onboarding_completed");
  await completeAutomaticTask(c.env.DB,user.id,"complete_onboarding");
  const rewardSummary=await getRewardSummary(c.env.DB,user.id);
- return c.json({user,identity:{status:identitySnapshot.combinedTitle?"estimated":"partial",...identitySnapshot},rewards:{onboarding:onboardingReward,balances:rewardSummary.balances}},200,{"Cache-Control":"no-store"});
+ return c.json({user,identity:{status:identitySnapshot.combinedTitle?"estimated":"partial",...identitySnapshot},rewards:{balances:rewardSummary.balances}},200,{"Cache-Control":"no-store"});
 });
 app.patch("/api/profile",async c=>{
  const id=await getTelegramId(c);
