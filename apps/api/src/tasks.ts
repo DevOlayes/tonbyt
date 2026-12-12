@@ -98,7 +98,7 @@ export async function reviewTask(db:D1Database,adminId:string,submissionId:strin
 }
 
 /** Credit a server-observed automatic task exactly once per UTC day (or once ever). */
-export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:string,occurredAt=new Date()) {
+export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:string,occurredAt=new Date(),options:{suppressReward?:boolean}={}) {
  const task=await db.prepare("SELECT id,frequency,tonbyt_reward,byt_points_reward,qualifying_for_core FROM tasks WHERE task_key=? AND enabled=1 AND archived_at IS NULL AND (starts_at IS NULL OR datetime(starts_at)<=datetime('now')) AND (ends_at IS NULL OR datetime(ends_at)>=datetime('now')) AND (participant_limit IS NULL OR (SELECT COUNT(DISTINCT p.user_id) FROM task_submissions p WHERE p.task_id=tasks.id)<participant_limit) AND verification_method='automatic'").bind(taskKey).first<{id:string;frequency:string;tonbyt_reward:number;byt_points_reward:number;qualifying_for_core:number}>();
  if(!task)return {ok:false as const,reason:"task_not_available"};
  const date=occurredAt.toISOString().slice(0,10);
@@ -112,7 +112,7 @@ export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:
  if(task.frequency==="daily") statements.push(db.prepare("INSERT OR IGNORE INTO task_daily_claims(user_id,task_id,claim_date,submission_id) SELECT ?,?,?,? WHERE changes()=1").bind(userId,task.id,date,submissionId));
  const exactReward=["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(taskKey);
  const tonbyt=exactReward?task.tonbyt_reward:applyGlobalReduction(task.tonbyt_reward),points=exactReward?task.byt_points_reward:applyGlobalReduction(task.byt_points_reward);
- for(const [currency,amount] of [["TONBYT",tonbyt],["BYT_POINTS",points]] as const) {
+ if(!options.suppressReward) for(const [currency,amount] of [["TONBYT",tonbyt],["BYT_POINTS",points]] as const) {
   if(!amount)continue;
   statements.push(
    db.prepare("INSERT OR IGNORE INTO task_reward_ledger(user_id,task_id,submission_id,currency,amount,idempotency_key) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM task_submissions WHERE id=? AND idempotency_key=?)").bind(userId,task.id,submissionId,currency,amount,idem+":"+currency,submissionId,idem),
@@ -126,5 +126,5 @@ export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:
   await recordActivityEvent(db,{userId,eventType:"task_completed",sourceType:"qualifying_task",sourceReference:taskKey,idempotencyKey:"qualifying-task:"+idem,occurredAt:occurredAt.toISOString()});
   await evaluateReferralForUser(db,userId);
  }
- return {ok:inserted,amounts:{TONBYT:tonbyt,BYT_POINTS:points}};
+ return {ok:inserted,amounts:options.suppressReward?{TONBYT:0,BYT_POINTS:0}:{TONBYT:tonbyt,BYT_POINTS:points}};
 }

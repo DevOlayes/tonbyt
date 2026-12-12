@@ -81,3 +81,34 @@ describe("Phase 5 task reward calculations", () => {
     })).toBeNull();
   });
 });
+
+describe("welcome task reward routing", () => {
+  it("records onboarding completion without paying through the task ledger when the welcome box owns the reward", async () => {
+    const statements: string[] = [];
+    const db = {
+      prepare(sql: string) {
+        return {
+          bind() { return this; },
+          async first() {
+            if (sql.startsWith("SELECT id,frequency,tonbyt_reward")) {
+              return { id: "task-onboarding", frequency: "once", tonbyt_reward: 48, byt_points_reward: 0, qualifying_for_core: 0 };
+            }
+            return null;
+          },
+          async run() { statements.push(sql); return { meta: { changes: 1 } }; },
+        };
+      },
+      async batch(items: Array<{ run: () => Promise<{ meta: { changes: number } }> }>) {
+        const results = [];
+        for (const item of items) results.push(await item.run());
+        return results;
+      },
+    };
+    const { completeAutomaticTask } = await import("./tasks");
+    const result = await completeAutomaticTask(db as never, "user-1", "complete_onboarding", new Date(), { suppressReward: true });
+    expect(result.ok).toBe(true);
+    expect(result.amounts).toEqual({ TONBYT: 0, BYT_POINTS: 0 });
+    expect(statements.some((sql) => sql.startsWith("INSERT INTO task_reward_ledger"))).toBe(false);
+    expect(statements.some((sql) => sql.startsWith("INSERT INTO wallet_balances"))).toBe(false);
+  });
+});

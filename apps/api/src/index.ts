@@ -496,7 +496,7 @@ app.get("/api/identity/summary",async c=>{
   saved=await c.env.DB.prepare("INSERT INTO identity_results (user_id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at) VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at")
    .bind(user.id,snapshot.seniorityCategory,snapshot.activityCategory,snapshot.combinedTitle,snapshot.seniorityMethod,snapshot.activityMethod,snapshot.seniorityConfidence,snapshot.activityConfidence).first<any>();
  }
- if(user.onboarding_completed_at && saved?.combined_title) await completeAutomaticTask(c.env.DB,user.id,"identity_discovery");
+ if(user.onboarding_completed_at && saved?.combined_title) await completeAutomaticTask(c.env.DB,user.id,"identity_discovery",undefined,{suppressReward:true});
  if(user.onboarding_completed_at && saved?.combined_title) await evaluateReferralForUser(c.env.DB,user.id);
  const seniority=estimate.status==="estimated"
   ? {status:"estimated",category:snapshot.seniorityCategory,reason:"Estimated from public numeric Telegram ID reference points. This is an approximation, not Telegram-verified.",estimate}
@@ -521,7 +521,7 @@ app.post("/api/identity/claim-initial-reward",async c=>{
  if(!identity)return c.json({error:"complete_identity_discovery_first"},409);
  const onboardingGrant=await grantInitialReward(c.env.DB,user.id,"onboarding_completed");
  const identityGrant=await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");
- await completeAutomaticTask(c.env.DB,user.id,"identity_discovery");
+ await completeAutomaticTask(c.env.DB,user.id,"identity_discovery",undefined,{suppressReward:true});
  await evaluateReferralForUser(c.env.DB,user.id);
  const [ledger,rewardSummary]=await Promise.all([
   c.env.DB.prepare("SELECT currency,SUM(amount) AS amount FROM reward_ledger WHERE user_id=? AND reward_type IN ('onboarding_completed','identity_discovery_completed') GROUP BY currency").bind(user.id).all<{currency:"TONBYT"|"BYT_POINTS";amount:number}>(),
@@ -836,7 +836,7 @@ app.post("/api/onboarding/complete",async c=>{
  if(!user)return c.json({error:"User not found"},404);
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"onboarding_completed",sourceType:"onboarding",sourceReference:user.id,idempotencyKey:"onboarding_completed:"+user.id,occurredAt:user.onboarding_completed_at??undefined});
  const identitySnapshot=buildIdentitySnapshot(eligibilityEstimate,{username:user.username,photoUrl:user.photo_url,languageCode:user.language_code});
- await completeAutomaticTask(c.env.DB,user.id,"complete_onboarding");
+ await completeAutomaticTask(c.env.DB,user.id,"complete_onboarding",undefined,{suppressReward:true});
  const rewardSummary=await getRewardSummary(c.env.DB,user.id);
  return c.json({user,identity:{status:identitySnapshot.combinedTitle?"estimated":"partial",...identitySnapshot},rewards:{balances:rewardSummary.balances}},200,{"Cache-Control":"no-store"});
 });
