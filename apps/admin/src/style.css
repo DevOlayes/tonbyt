@@ -89,6 +89,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outl
 .metric small { color: var(--quiet); font-size: 9px; line-height: 1.45; }
 .panel { padding: 21px; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.panel-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.danger-button { border:1px solid rgba(239,91,91,.45); border-radius:9px; padding:10px 13px; background:rgba(190,55,55,.16); color:#FFB0B0; font:inherit; font-size:11px; font-weight:800; cursor:pointer; }
+.danger-button:disabled { opacity:.5; cursor:wait; }
 .panel-heading .eyebrow { margin-bottom: 5px; font-size: 8px; }
 .panel h2 { margin: 0 0 5px; color: var(--text); font-size: 16px; }
 .panel-heading .muted { font-size: 11px; }
