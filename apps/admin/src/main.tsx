@@ -528,7 +528,7 @@ function App() {
           <article className="metric"><div className="metric-top"><span>Active admins</span><i>⌘</i></div><strong>{metrics?.activeAdmins ?? "—"}</strong><small>Enabled operator accounts</small></article>
         </div>
         {admin.role === "owner" && (
-          <article data-admin-section="operations" article className="panel integration-panel">
+          <article data-admin-section="operations" className="panel integration-panel">
             <div className="panel-heading"><div><p className="eyebrow">TELEGRAM INTEGRATION</p><h2>Bot webhook</h2><p className="muted">Connect Telegram updates to the TONBYT bot entry flow.</p></div><span className={webhook?.configured ? "status status-complete" : "status status-pending"}><i />{webhook?.configured ? "Connected" : "Not connected"}</span></div>
             <div className="integration-details">
               <div><small>Webhook endpoint</small><strong>{webhook?.url || "https://tonbyt-api-dev.kyledicks2002.workers.dev/api/telegram/webhook"}</strong></div>
@@ -541,7 +541,7 @@ function App() {
           </article>
         )}
         {["owner","admin","support"].includes(admin.role) && (
-          <article data-admin-section="community" article className="panel">
+          <article data-admin-section="community" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">TASK OPERATIONS</p><h2>Community review centre</h2><p className="muted">Review member evidence before any community reward is credited. Approvals are recorded against the task submission; rejected entries require a reason.</p></div><span className="count-pill">{taskSubmissions.length} pending</span></div>
             {!taskSubmissions.length ? <p className="muted">No community submissions are waiting for review.</p> : <div className="review-queue">
               {taskSubmissions.map(item=><section className="review-item" key={item.id}>
@@ -556,7 +556,7 @@ function App() {
           </article>
         )}
         {admin.role === "owner" && (
-          <article data-admin-section="engagement" article className="panel">
+          <article data-admin-section="engagement" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">PHASE 6 · FOUNDING WHITELIST</p><h2>Founders campaign control</h2><p className="muted">The campaign starts closed. Set confirmed dates before opening it. Founders tier rewards are separate from referral rewards.</p></div><span className="count-pill">{foundersReviews.filter(x=>x.status==="pending").length} pending reviews</span></div>
             {foundersCampaign?.starts_at&&foundersCampaign?.ends_at&&<p className="muted">{foundersCampaign.enabled?"Campaign countdown: "+Math.max(0,Math.ceil((parseCampaignTimestamp(foundersCampaign.ends_at)-Date.now())/86400000))+" days remaining":"Campaign opens in "+Math.max(0,Math.ceil((parseCampaignTimestamp(foundersCampaign.starts_at)-Date.now())/86400000))+" days"}.</p>}
             {foundersCampaign&&<div className="core-setting-grid">
@@ -585,7 +585,7 @@ function App() {
           </article>
         )}
         {admin.role === "owner" && (
-          <article data-admin-section="engagement" article className="panel">
+          <article data-admin-section="engagement" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">PHASE 5 · TASK CATALOGUE</p><h2>Create task</h2><p className="muted">Create a configurable task. Rewards are reduced once by the backend when credited.</p></div></div>
             <details className="admin-editor"><summary>Create a new task</summary><form onSubmit={createTask} className="core-setting-grid">
               <label>Task key<input required pattern="[a-z0-9_]{3,80}" value={taskDraft.taskKey} onChange={e=>setTaskDraft(old=>({...old,taskKey:e.target.value}))}/></label>
@@ -607,7 +607,7 @@ function App() {
           </article>
         )}
         {admin.role === "owner" && (
-          <article data-admin-section="engagement" article className="panel">
+          <article data-admin-section="engagement" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">PHASE 5 · TASK OPERATIONS</p><h2>Task catalogue management</h2><p className="muted">Pause, duplicate and archive tasks. Scheduling and participant limits are available through the task configuration API.</p></div><span className="count-pill">{adminTasks.length} tasks</span></div>
             <div className="review-queue">{adminTasks.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.task_key} · {item.participation_count} participations{item.participant_limit? " / "+item.participant_limit+" limit":""}</p></div><span className={item.archived_at?"status status-pending":item.enabled?"status status-complete":"status status-pending"}>{item.archived_at?"ARCHIVED":item.enabled?"ACTIVE":"PAUSED"}</span></div>{!item.archived_at&&<details className="admin-editor task-editor"><summary>Edit task & schedule</summary><div className="core-setting-grid">
               <label>Task title<input value={taskEditDrafts[item.id]?.title??item.title} onChange={e=>setTaskEditDrafts(old=>({...old,[item.id]:{title:e.target.value,description:old[item.id]?.description??item.description,instructions:old[item.id]?.instructions??item.instructions,tonbytReward:old[item.id]?.tonbytReward??String(item.tonbyt_reward),bytPointsReward:old[item.id]?.bytPointsReward??String(item.byt_points_reward),frequency:old[item.id]?.frequency??item.frequency,verificationMethod:old[item.id]?.verificationMethod??item.verification_method,destinationUrl:old[item.id]?.destinationUrl??item.destination_url??""}}))}/></label>
@@ -619,19 +619,18 @@ function App() {
               <label>Verification<select value={taskEditDrafts[item.id]?.verificationMethod??item.verification_method} onChange={e=>setTaskEditDrafts(old=>({...old,[item.id]:{title:old[item.id]?.title??item.title,description:old[item.id]?.description??item.description,instructions:old[item.id]?.instructions??item.instructions,tonbytReward:old[item.id]?.tonbytReward??String(item.tonbyt_reward),bytPointsReward:old[item.id]?.bytPointsReward??String(item.byt_points_reward),frequency:old[item.id]?.frequency??item.frequency,verificationMethod:e.target.value,destinationUrl:old[item.id]?.destinationUrl??item.destination_url??""}}))}><option value="automatic">Automatic</option><option value="manual">Manual</option><option value="tracked_link">Tracked link</option></select></label>
               {item.category==="social"&&<label>Destination URL<input type="url" value={taskEditDrafts[item.id]?.destinationUrl??item.destination_url??""} onChange={e=>setTaskEditDrafts(old=>({...old,[item.id]:{title:old[item.id]?.title??item.title,description:old[item.id]?.description??item.description,instructions:old[item.id]?.instructions??item.instructions,tonbytReward:old[item.id]?.tonbytReward??String(item.tonbyt_reward),bytPointsReward:old[item.id]?.bytPointsReward??String(item.byt_points_reward),frequency:old[item.id]?.frequency??item.frequency,verificationMethod:old[item.id]?.verificationMethod??item.verification_method,destinationUrl:e.target.value}}))}/></label>}
               <button disabled={coreBusy} onClick={()=>void saveTaskEdits(item)}>Save task details</button>
-            </div>}{!item.archived_at&&<div className="core-setting-grid">
+            </div><div className="core-setting-grid">
               <label>Starts at<input type="datetime-local" value={(taskScheduleDrafts[item.id]?.startsAt??item.starts_at?.slice(0,16))??""} onChange={e=>setTaskScheduleDrafts(old=>({...old,[item.id]:{startsAt:e.target.value,endsAt:old[item.id]?.endsAt??item.ends_at?.slice(0,16)??"",participantLimit:old[item.id]?.participantLimit??item.participant_limit?.toString()??""}}))}/></label>
               <label>Ends at<input type="datetime-local" value={(taskScheduleDrafts[item.id]?.endsAt??item.ends_at?.slice(0,16))??""} onChange={e=>setTaskScheduleDrafts(old=>({...old,[item.id]:{startsAt:old[item.id]?.startsAt??item.starts_at?.slice(0,16)??"",endsAt:e.target.value,participantLimit:old[item.id]?.participantLimit??item.participant_limit?.toString()??""}}))}/></label>
               <label>Unique participant limit<input type="number" min="1" step="1" value={taskScheduleDrafts[item.id]?.participantLimit??item.participant_limit?.toString()??""} placeholder="Unlimited" onChange={e=>setTaskScheduleDrafts(old=>({...old,[item.id]:{startsAt:old[item.id]?.startsAt??item.starts_at?.slice(0,16)??"",endsAt:old[item.id]?.endsAt??item.ends_at?.slice(0,16)??"",participantLimit:e.target.value}}))}/></label>
               <button disabled={coreBusy} onClick={()=>void saveTaskSchedule(item)}>Save schedule</button>
-            </div>}
-            </details>}
+            </div></details>}
             <div className="review-actions">{!item.archived_at&&<><button disabled={coreBusy} onClick={()=>void changeTaskState(item,"toggle")}>{item.enabled?"Pause":"Enable"}</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void changeTaskState(item,"duplicate")}>Duplicate</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void changeTaskState(item,"archive")}>Archive</button></>}</div></section>)}</div>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
         )}
         {admin.role === "owner" && taskAnalytics && (
-          <article data-admin-section="engagement" article className="panel">
+          <article data-admin-section="engagement" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">PHASE 5 · PERFORMANCE</p><h2>Task & challenge analytics</h2><p className="muted">Server-side participation, submission and reward-credit totals.</p></div></div>
             <div className="table-wrap"><table><thead><tr><th>TASK</th><th>SUBMISSIONS</th><th>REWARDED</th></tr></thead><tbody>{taskAnalytics.tasks.map(row=><tr key={row.task_key}><td>{row.title}</td><td>{row.submissions}</td><td>{row.rewarded}</td></tr>)}</tbody></table></div>
             <div className="review-queue">{taskAnalytics.statuses.map(row=><div className="participation-detail" key={row.status}><span>{row.status.replaceAll("_"," ")}</span><strong>{row.count}</strong></div>)}</div>
@@ -640,7 +639,7 @@ function App() {
           </article>
         )}
         {admin.role === "owner" && (
-          <article data-admin-section="engagement" article className="panel">
+          <article data-admin-section="engagement" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">PHASE 5 · SPECIAL CAMPAIGNS</p><h2>Challenge management</h2><p className="muted">Create date-bounded challenges with server-verified objectives. Rewards follow the master blueprint.</p></div><span className="count-pill">{challenges.length} campaigns</span></div>
             <details className="admin-editor"><summary>Create a new challenge</summary><form onSubmit={createChallenge} className="core-setting-grid">
               <label>Challenge title<input required maxLength={120} value={challengeDraft.title} onChange={e=>setChallengeDraft(old=>({...old,title:e.target.value}))}/></label>
@@ -676,7 +675,7 @@ function App() {
           </article>
         )}
         {admin.role === "owner" && (
-          <article data-admin-section="engagement" article className="panel">
+          <article data-admin-section="engagement" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">COMMUNITY & SOCIAL</p><h2>Social task destinations</h2><p className="muted">Add the official links when they are ready. A social task stays hidden from members until a valid destination is saved and enabled. External follows are reviewed manually; TONBYT will not pretend it can verify them automatically.</p></div></div>
             <div className="core-setting-grid">
               {socialTasks.map(item=><label key={item.setting_key}>{item.display_name}<div className="core-setting-input"><input type="url" value={item.destination_url??""} placeholder="https://…" onChange={e=>setSocialTasks(old=>old.map(row=>row.setting_key===item.setting_key?{...row,destination_url:e.target.value}:row))}/><button disabled={coreBusy||!item.destination_url?.trim()} onClick={()=>void saveSocialTask(item,true)}>Save & enable</button>{item.enabled===1&&<button className="secondary-button" disabled={coreBusy} onClick={()=>void saveSocialTask(item,false)}>Disable</button>}</div><small>{item.enabled===1?"Enabled":"Not active — link required"}</small></label>)}
@@ -685,7 +684,7 @@ function App() {
           </article>
         )}
         {admin.role === "owner" && (
-          <article data-admin-section="rewards" article className="panel">
+          <article data-admin-section="rewards" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">TONBYT CORE</p><h2>Core configuration</h2><p className="muted">Set Auto-Claim prices, boost durations and the final check-in reward schedule. Values are the actual credited amounts; the blueprint’s 5% reduction is already applied.</p></div></div>
             <div className="core-setting-grid">
               {[
@@ -708,7 +707,7 @@ function App() {
             {error && <p className="error" role="alert">{error}</p>}
           </article>
         )}
-        <article data-admin-section="community" article className="panel">
+        <article data-admin-section="community" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">COMMUNITY</p><h2>Recent users</h2><p className="muted">Latest Telegram accounts connected to TONBYT.</p></div><span className="count-pill">{users.length} shown</span></div>
           <div className="table-wrap"><table><thead><tr><th>USER</th><th>TELEGRAM</th><th>ONBOARDING</th><th>JOINED</th><th>DETAILS</th></tr></thead><tbody>
             {users.map((user) => <tr key={user.id}><td><div className="user-cell"><span className="table-avatar">{(user.display_name || user.first_name).slice(0, 1).toUpperCase()}</span><strong>{user.display_name || user.first_name}</strong></div></td><td>{user.username ? "@" + user.username : "—"}</td><td><span className={user.onboarding_completed_at ? "status status-complete" : "status status-pending"}><i />{user.onboarding_completed_at ? "Complete" : "Pending"}</span></td><td>{new Date(user.created_at + "Z").toLocaleDateString()}</td><td><button className="secondary-button" onClick={()=>void openUserDetail(user.id)}>View</button></td></tr>)}
@@ -716,11 +715,11 @@ function App() {
           </tbody></table></div>
         </article>
 
-        {["owner","admin","support"].includes(admin.role)&&<article data-admin-section="trust" article className="panel">
+        {["owner","admin","support"].includes(admin.role)&&<article data-admin-section="trust" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">AUTOMATED · REVIEW ONLY</p><h2>Risk signals</h2><p className="muted">Signals flag patterns for human review. They are not fraud findings and never trigger automatic penalties.</p></div>{["owner","admin"].includes(admin.role)&&<button className="integration-action" onClick={()=>void scanRiskSignals()}>Run signal scan</button>}</div>
           {!riskSignals.length?<p className="muted">No open automated risk signals.</p>:<div className="review-queue">{riskSignals.map((item:any)=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.signal_type.replaceAll("_"," ")} · {item.first_name??item.subject_id}</strong><p className="muted">{item.details}</p><small>{item.created_at}</small></div><span className="status status-pending">{item.severity.toUpperCase()}</span></div><div className="review-actions"><button onClick={()=>void resolveRiskSignal(item,"reviewed")}>Mark reviewed</button><button className="secondary-button" onClick={()=>void resolveRiskSignal(item,"dismissed")}>Dismiss signal</button></div></section>)}</div>}
         </article>}
-        <article data-admin-section="reports" article className="panel">
+        <article data-admin-section="reports" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">PHASE 8 · PLATFORM OPERATIONS</p><h2>Operational analytics</h2><p className="muted">Aggregated figures from the server-side ledgers and feature records.</p></div>{["owner","admin"].includes(admin.role)&&<button className="integration-action" onClick={()=>void exportUsers()}>Export users CSV</button>}</div>
           <div className="core-setting-grid">
             <label>From date<input type="date" value={analyticsFrom} max={analyticsTo} onChange={e=>setAnalyticsFrom(e.target.value)}/></label>
@@ -746,7 +745,7 @@ function App() {
             <p className="visitor-privacy-note">Analytics retention: 12 months. IP addresses are not saved. Country may be unavailable for some network connections.</p>
           </section>}
         </article>
-        {admin.role==="owner"&&<article data-admin-section="trust" article className="panel">
+        {admin.role==="owner"&&<article data-admin-section="trust" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">OWNER ONLY · EMERGENCY MANAGEMENT</p><h2>Platform controls</h2><p className="muted">Pause member actions immediately. Every change requires a reason and is written to configuration history. Vault legal approval remains a separate mandatory gate.</p></div></div>
           <div className="review-queue">{platformControls.map((item:any)=><section className="review-item" key={item.control_key}>
             <div className="panel-heading"><div><strong>{item.control_key.replaceAll("_"," ")}</strong><p className="muted">{item.description}</p></div><span className={item.enabled?"status status-complete":"status status-pending"}>{item.enabled?"ENABLED":"DISABLED"}</span></div>
@@ -754,30 +753,30 @@ function App() {
             <div className="review-actions"><button disabled={(controlReasons[item.control_key]??"").trim().length<5||Boolean(coreBusy)} onClick={()=>void updatePlatformControl(item.control_key,!Boolean(item.enabled))}>{item.enabled?"Disable":"Enable"} control</button></div>
           </section>)}</div>
         </article>}
-        {["owner","admin","support"].includes(admin.role)&&<article data-admin-section="community" article className="panel">
+        {["owner","admin","support"].includes(admin.role)&&<article data-admin-section="community" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">SUPPORT & TRUST</p><h2>Disputes and support cases</h2><p className="muted">Member-submitted cases with assignment, resolution notes and a complete audit trail.</p></div><span className="count-pill">{supportCases.length} open</span></div>
           {!supportCases.length?<p className="muted">No open support cases.</p>:<div className="review-queue">{supportCases.map((item:any)=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.subject}</strong><p className="muted">{item.category} · {item.display_name||item.username||item.telegram_id} · {new Date(item.created_at+"Z").toLocaleString()}</p></div><span className="status status-pending">{item.status}</span></div><p className="review-evidence">{item.description}</p><div className="review-actions"><button onClick={()=>void updateSupportCase(item,"in_progress")}>Assign to me</button><button className="secondary-button" onClick={()=>void updateSupportCase(item,"resolved")}>Resolve</button><button className="secondary-button" onClick={()=>void updateSupportCase(item,"closed")}>Close</button></div></section>)}</div>}
         </article>}
-        {["owner","admin","support"].includes(admin.role)&&<article data-admin-section="trust" article className="panel">
+        {["owner","admin","support"].includes(admin.role)&&<article data-admin-section="trust" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">FRAUD & RISK OPERATIONS</p><h2>Manual risk review queue</h2><p className="muted">Record and resolve suspected issues. A manual flag is not itself a finding of fraud or an automatic account penalty.</p></div><span className="count-pill">{riskReviews.length} open</span></div>
           <div className="core-setting-grid"><label>Subject type<select value={riskDraft.subjectType} onChange={e=>setRiskDraft(old=>({...old,subjectType:e.target.value}))}><option value="user">User</option><option value="referral">Referral</option><option value="task_submission">Task submission</option><option value="reward">Reward</option></select></label><label>Subject ID<input value={riskDraft.subjectId} onChange={e=>setRiskDraft(old=>({...old,subjectId:e.target.value}))} placeholder="Internal record ID"/></label><label>Reason<input value={riskDraft.reason} onChange={e=>setRiskDraft(old=>({...old,reason:e.target.value}))} placeholder="Explain the signal or concern"/></label></div>
           <button className="integration-action" disabled={!riskDraft.subjectId.trim()||riskDraft.reason.trim().length<5} onClick={()=>void createRiskReview()}>Open risk review</button>
           {!riskReviews.length?<p className="muted">No open risk reviews.</p>:<div className="review-queue">{riskReviews.map((item:any)=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.subject_type} · {item.subject_id}</strong><p className="muted">{item.reason} · opened by {item.created_by_email}</p></div><span className="status status-pending">OPEN</span></div><div className="review-actions"><button onClick={()=>void resolveRisk(item,"cleared")}>Clear review</button><button className="secondary-button" onClick={()=>void resolveRisk(item,"actioned")}>Mark actioned</button></div></section>)}</div>}
         </article>}
-        {admin.role==="owner"&&<article data-admin-section="administration" article className="panel">
+        {admin.role==="owner"&&<article data-admin-section="administration" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">GOVERNANCE</p><h2>Audit and configuration history</h2><p className="muted">Recent administrator actions and recorded configuration changes.</p></div><span className="count-pill">{auditEntries.length} records</span></div>
           <div className="table-wrap"><table><thead><tr><th>WHEN</th><th>ADMIN</th><th>ACTION</th><th>RESOURCE</th></tr></thead><tbody>{auditEntries.slice(0,80).map((item:any,i:number)=><tr key={item.id??i}><td>{item.created_at?new Date(item.created_at+"Z").toLocaleString():"—"}</td><td>{item.admin_email??"—"}</td><td>{item.action}</td><td>{item.resource_type??item.config_key??"—"}</td></tr>)}{!auditEntries.length&&<tr><td colSpan={4} className="empty-state">No audit entries yet.</td></tr>}</tbody></table></div>
         </article>}
 
 
-        {admin.role==="owner"&&<article data-admin-section="operations" article className="panel">
+        {admin.role==="owner"&&<article data-admin-section="operations" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">OWNER ONLY · MEMBER COMMUNICATIONS</p><h2>Operational notifications</h2><p className="muted">Create operational notices as drafts. Dispatch is manual, owner-only, gated by platform controls and recorded per recipient. Each click sends at most 10 messages.</p></div><span className="count-pill">{notificationCampaigns.length} campaigns</span></div>
           <div className="core-setting-grid"><label>Campaign title<input maxLength={100} value={notificationDraft.title} onChange={e=>setNotificationDraft(old=>({...old,title:e.target.value}))}/></label></div>
           <label>Message<textarea rows={4} maxLength={1000} value={notificationDraft.message} onChange={e=>setNotificationDraft(old=>({...old,message:e.target.value}))} placeholder="Write an operational update for TONBYT members."/></label>
           <button className="integration-action" disabled={notificationBusy||notificationDraft.title.trim().length<4||notificationDraft.message.trim().length<10} onClick={()=>void createNotificationCampaign()}>Save campaign draft</button>
           <div className="table-wrap"><table><thead><tr><th>CAMPAIGN</th><th>STATUS</th><th>DELIVERED</th><th>FAILED</th><th>RECIPIENTS</th><th>ACTION</th></tr></thead><tbody>{notificationCampaigns.map((item:any)=><tr key={item.id}><td><strong>{item.title}</strong><small>{item.created_at}</small></td><td>{item.status}</td><td>{item.delivered_count}</td><td>{item.failed_count}</td><td>{item.recipient_count}</td><td>{["draft","sending"].includes(item.status)&&<button className="secondary-button" disabled={notificationBusy} onClick={()=>void dispatchNotificationCampaign(item)}>{item.status==="draft"?"Send first batch":"Continue batch"}</button>}</td></tr>)}{!notificationCampaigns.length&&<tr><td colSpan={6} className="empty-state">No notification campaigns created.</td></tr>}</tbody></table></div>
         </article>}
-        {admin.role==="owner"&&<article data-admin-section="administration" article className="panel">
+        {admin.role==="owner"&&<article data-admin-section="administration" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">OWNER ONLY · ACCESS GOVERNANCE</p><h2>Administrator accounts</h2><p className="muted">Create and deactivate operator accounts. Owner accounts are protected from deactivation or role changes.</p></div><span className="count-pill">{adminUsers.filter(x=>x.is_active===1).length} active</span></div>
           <div className="core-setting-grid">
             <label>Email address<input type="email" value={newAdmin.email} onChange={e=>setNewAdmin(old=>({...old,email:e.target.value}))}/></label>
