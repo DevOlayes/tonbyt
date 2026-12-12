@@ -68,6 +68,18 @@ function RewardCelebration({ data, onClose }: { data:RewardCelebrationData; onCl
   </div>;
 }
 
+/* Gift-box motion adapted from natnaelengeda/v0-gift-unboxing-animation (MIT); TONBYT theme and reward flow are local. */
+function WelcomeGiftBox({opened,onOpen,disabled=false}:{opened:boolean;onOpen:()=>void;disabled?:boolean}) {
+ return <button className={`welcome-gift ${opened?"is-open":""}`} type="button" onClick={onOpen} disabled={disabled||opened} aria-label={opened?"Welcome reward box opened":"Unwrap your TONBYT welcome reward"}>
+  <span className="welcome-gift-stage" aria-hidden="true">
+   <span className="welcome-gift-aura"/><span className="welcome-gift-rays"/>
+   <span className="welcome-gift-body"><span className="welcome-gift-body-shine"/><span className="welcome-gift-body-ribbon"/><span className="welcome-gift-body-edge"/></span>
+   <span className="welcome-gift-lid"><span className="welcome-gift-lid-ribbon"/><span className="welcome-gift-bow welcome-gift-bow-left"/><span className="welcome-gift-bow welcome-gift-bow-right"/><span className="welcome-gift-bow-knot"/></span>
+   <span className="welcome-gift-spark welcome-gift-spark-one"/><span className="welcome-gift-spark welcome-gift-spark-two"/><span className="welcome-gift-spark welcome-gift-spark-three"/>
+  </span>
+ </button>;
+}
+
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
   const fill = Math.max(0, Math.min(100, progress));
   const y = 514 - fill * 4.9;
@@ -209,6 +221,8 @@ type Challenge = {id:string;title:string;description:string;challenge_type:strin
 type SharePreview = { cardType: string; seniorityCategory: string | null; activityCategory: string | null; combinedTitle: string; percentiles: string };
 type ShareDialogState = { kind:"identity"|"invite"|"founders"; title:string; caption:string; text:string; url:string; buttonText:string; preparedMessageId:string; mediaUrl:string; storyMediaUrl?:string; file:File; taskKey?:"first_identity_share"|"first_referral_share"; shareLinkId:string };
 type Screen = "loading" | "share" | "eligibility" | "onboarding" | "home" | "profile" | "error";
+type OnboardingStage = "intro" | "identity" | "reward" | "founder";
+type WelcomeRewardSummary = { amounts: { TONBYT: number; BYT_POINTS: number }; balances: { TONBYT: number; BYT_POINTS: number }; };
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 
 // Telegram's in-app browser can leave a fetch pending indefinitely on a
@@ -352,6 +366,10 @@ function App() {
   }, []);
   const [tonConnectUI] = useTonConnectUI();
   const [screen, setScreen] = useState<Screen>("loading");
+  const [onboardingStage,setOnboardingStage]=useState<OnboardingStage>("intro");
+  const [welcomeReward,setWelcomeReward]=useState<WelcomeRewardSummary|null>(null);
+  const [welcomeRewardBusy,setWelcomeRewardBusy]=useState(false);
+  const [welcomeGiftOpened,setWelcomeGiftOpened]=useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
   const [rewards, setRewards] = useState<RewardSummary | null>(null);
@@ -818,7 +836,12 @@ function App() {
           setIdentity(identityResult.identity ?? null);
           eligibleByEstimate = identityResult.identity?.eligibility?.status === "eligible_by_estimate";
         } catch { setIdentity(null); }
-        setScreen(profile.user.onboarding_completed_at ? "home" : eligibleByEstimate ? "onboarding" : "eligibility");
+        const storyProgressKey="tonbyt:welcome-story:"+profile.user.id;
+        const savedStoryStage=localStorage.getItem(storyProgressKey);
+        const resumableStage=savedStoryStage==="identity"||savedStoryStage==="reward"||savedStoryStage==="founder"?savedStoryStage as OnboardingStage:null;
+        if(!profile.user.onboarding_completed_at){setOnboardingStage("intro");setScreen(eligibleByEstimate?"onboarding":"eligibility");}
+        else if(resumableStage){setOnboardingStage(resumableStage);setScreen("onboarding");}
+        else setScreen("home");
         tonbytStartupStage = "first_screen_selected";
 
         // Load the remaining dashboard data in parallel so it never holds the
@@ -1247,39 +1270,51 @@ function App() {
 
   const saveProfile = async (event: React.FormEvent) => {
     event.preventDefault();
-    const displayName = name.trim();
-    if (displayName.length < 2 || displayName.length > 40) {
-      setError("Your display name must be between 2 and 40 characters.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const isOnboarding = screen === "onboarding";
-      const result = await request(isOnboarding ? "/api/onboarding/complete" : "/api/profile", {
-        method: isOnboarding ? "POST" : "PATCH",
-        body: JSON.stringify({ displayName }),
-      });
-      if (!result.user) throw new Error("Your profile could not be refreshed.");
-      setUser(result.user);
-      setName(result.user.display_name ?? displayName);
-      setEditing(false);
-      if (isOnboarding) {
-        const identityResult = await request("/api/identity/summary");
-        setIdentity(identityResult.identity ?? null);
-        const rewardResult = await request("/api/rewards/summary");
-        setRewards(rewardResult.rewards ?? null);
-        setNotice("Onboarding complete. Your 48 TONBYT initial reward has been credited.");
-      } else {
-        setNotice("Your profile has been saved.");
+    const displayName=name.trim();
+    if(displayName.length<2||displayName.length>40){setError("Your display name must be between 2 and 40 characters.");return;}
+    setBusy(true);setError("");setNotice("");
+    try{
+      const isOnboarding=screen==="onboarding";
+      const result=await request(isOnboarding?"/api/onboarding/complete":"/api/profile",{method:isOnboarding?"POST":"PATCH",body:JSON.stringify({displayName})});
+      if(!result.user)throw new Error("Your profile could not be refreshed.");
+      setUser(result.user);setName(result.user.display_name??displayName);setEditing(false);
+      if(isOnboarding){
+        const identityResult=await request("/api/identity/summary");setIdentity(identityResult.identity??null);
+        const rewardResult=await request("/api/rewards/summary");setRewards(rewardResult.rewards??null);
+        setOnboardingStage("identity");localStorage.setItem("tonbyt:welcome-story:"+result.user.id,"identity");
+      }else{setNotice("Your profile has been saved.");setScreen("home");}
+    }catch(cause){setError(cause instanceof Error?cause.message:"We couldn't save your profile.");}
+    finally{setBusy(false);}
+  };
+
+  const moveWelcomeStage=(stage:OnboardingStage)=>{
+    setOnboardingStage(stage);setWelcomeGiftOpened(false);
+    if(user?.id)localStorage.setItem("tonbyt:welcome-story:"+user.id,stage);
+  };
+
+  const unwrapWelcomeReward=async()=>{
+    if(welcomeRewardBusy||welcomeGiftOpened)return;
+    setWelcomeRewardBusy(true);setError("");
+    try{
+      const result=await request("/api/identity/claim-initial-reward",{method:"POST",body:JSON.stringify({})});
+      const reward=result.welcomeReward as WelcomeRewardSummary|undefined;
+      if(!reward?.amounts||!reward?.balances)throw new Error("Your welcome reward could not be confirmed. Please try again.");
+      setWelcomeReward(reward);setRewards({balances:reward.balances,ledger:rewards?.ledger??[]});setWelcomeGiftOpened(true);
+      if(!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){
+        const colors=["#3298F0","#6AAAD8","#DDF2FF","#33C187","#E6BD68"];
+        confetti({particleCount:112,spread:92,startVelocity:38,gravity:.78,ticks:210,scalar:.92,origin:{x:.5,y:.48},colors,zIndex:2000});
+        window.setTimeout(()=>confetti({particleCount:58,spread:125,startVelocity:27,gravity:.86,ticks:175,scalar:.78,origin:{x:.18,y:.58},colors,zIndex:2000}),170);
+        window.setTimeout(()=>confetti({particleCount:58,spread:125,startVelocity:27,gravity:.86,ticks:175,scalar:.78,origin:{x:.82,y:.58},colors,zIndex:2000}),260);
+        window.setTimeout(()=>confetti({particleCount:72,spread:150,startVelocity:22,gravity:.72,ticks:230,scalar:.72,origin:{x:.5,y:.24},colors,zIndex:2000}),470);
       }
-      setScreen("home");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "We couldn't save your profile.");
-    } finally {
-      setBusy(false);
-    }
+      const latest=await request("/api/rewards/summary");setRewards(latest.rewards??{balances:reward.balances,ledger:[]});
+    }catch(cause){setError(cause instanceof Error?cause.message:"We couldn't unwrap your reward. Please try again.");}
+    finally{setWelcomeRewardBusy(false);}
+  };
+
+  const finishWelcomeStory=()=>{
+    if(user?.id){localStorage.removeItem("tonbyt:welcome-story:"+user.id);localStorage.setItem("tonbyt:welcome-story-complete:"+user.id,"1");}
+    setError("");setNotice("");setActiveTab("founders");setScreen("home");
   };
 
   useEffect(() => {
@@ -1471,21 +1506,49 @@ function App() {
       )}
 
       {screen === "onboarding" && (
-        <section className="welcome-panel onboarding-panel onboarding-compact">
-          <div className="onboarding-fingerprint" aria-hidden="true"><TonbytIcon name="identity" size={39} strokeWidth={1.65}/></div>
-          <p className="eyebrow">WELCOME TO TONBYT</p>
-          <h1>Discover. Connect. Earn.</h1>
-          <p className="supporting-copy">Your Telegram identity. Your TONBYT journey.</p>
-          <div className="onboarding-overview">
-            <div><TonbytIcon name="identity" size={27} strokeWidth={1.7}/><span><strong>Discover your identity</strong><small>Explore your Telegram seniority and estimated activity, with clear labels for estimates and unavailable data.</small></span></div>
-            <div><TonbytIcon name="core" size={25}/><span><strong>Activate TONBYT Core</strong><small>Start an eight-hour earning cycle and collect its server-calculated reward when complete.</small></span></div>
-            <div><TonbytIcon name="vault" size={25}/><span><strong>Understand your rewards</strong><small>TONBYT is the primary earning currency. BYT Points are used for selected features.</small></span></div>
-            <div><TonbytIcon name="referrals" size={25}/><span><strong>Grow with the community</strong><small>Complete tasks and invite friends through TONBYT’s one-level direct referral programme.</small></span></div>
+        <section key={onboardingStage} className={`welcome-story welcome-story--${onboardingStage}`}>
+          <div className="welcome-story-progress" aria-label={`Onboarding step ${({intro:1,identity:2,reward:3,founder:4} as Record<OnboardingStage,number>)[onboardingStage]} of 4`}>
+            {(["intro","identity","reward","founder"] as OnboardingStage[]).map((stage,index)=><span key={stage} className={index<=(["intro","identity","reward","founder"] as OnboardingStage[]).indexOf(onboardingStage)?"is-active":""}/>)}
           </div>
-          <form className="profile-form onboarding-continue" onSubmit={saveProfile}>
-            {error && <p className="form-error" role="alert">{error}</p>}
-            <button className="primary-button" disabled={busy || name.trim().length < 2}>{busy ? "Setting up…" : "Continue"} <span>→</span></button>
-          </form>
+          {onboardingStage==="intro"&&<div className="welcome-story-content">
+            <div className="welcome-story-art"><TonbytMotionIllustration variant="welcome"/></div>
+            <p className="eyebrow">YOUR TELEGRAM. YOUR IDENTITY.</p>
+            <h1>Discover your<br/><span>TONBYT Telegram Identity.</span></h1>
+            <p className="supporting-copy">Your identity is waiting to be revealed.</p>
+            {error&&<p className="form-error" role="alert">{error}</p>}
+            <form className="welcome-story-action" onSubmit={saveProfile}><button className="primary-button" disabled={busy||name.trim().length<2}>{busy?"Preparing your identity…":"Discover my identity"} <span>→</span></button></form>
+          </div>}
+          {onboardingStage==="identity"&&<div className="welcome-story-content welcome-identity-content">
+            <div className="welcome-identity-emblem"><TonbytIcon name="identity" size={34} strokeWidth={1.55}/></div>
+            <p className="eyebrow">IDENTITY DISCOVERED</p>
+            <h1>{identity?.combinedTitle?.value??"Your Telegram Identity"}</h1>
+            <p className="supporting-copy">This is your TONBYT Telegram identity.</p>
+            <div className="welcome-identity-results">
+              <div className="welcome-identity-result welcome-identity-result--one"><span>TELEGRAM SENIORITY</span><strong>{identity?.seniority?.estimate?`${identity.seniority.estimate.estimatedAgeMonths} months`:"Unavailable"}</strong><small>{identity?.seniority?.estimate?"Estimated account age":"No reliable estimate"}</small></div>
+              <div className="welcome-identity-result welcome-identity-result--two"><span>TELEGRAM ACTIVITY</span><strong>{identity?.activity?.category??"Pending"}</strong><small>Profile-footprint estimate</small></div>
+            </div>
+            <p className="welcome-story-footnote">Seniority and activity are estimates based on available Telegram signals.</p>
+            <button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("reward")}>Continue <span>→</span></button>
+          </div>}
+          {onboardingStage==="reward"&&<div className="welcome-story-content welcome-reward-content">
+            {!welcomeGiftOpened?<><p className="eyebrow">A LITTLE SOMETHING TO START</p><h1>Your welcome reward<br/><span>is ready.</span></h1><p className="supporting-copy">A gift from TONBYT. Yours to unwrap.</p>
+              <WelcomeGiftBox opened={false} onOpen={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}/>
+              {error&&<p className="form-error" role="alert">{error}</p>}
+              <button className="primary-button welcome-story-button" type="button" onClick={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}>{welcomeRewardBusy?"Opening your reward…":"Unwrap reward"} <span>✦</span></button>
+            </>:<>
+              <div className="welcome-reward-check"><CheckCircle2 size={30}/></div><p className="eyebrow">WELCOME REWARD CLAIMED</p><h1>It's yours.</h1>
+              <div className="welcome-reward-amounts"><div><strong>+{(welcomeReward?.amounts.TONBYT??0).toLocaleString()}</strong><span>TONBYT</span></div><div><strong>+{(welcomeReward?.amounts.BYT_POINTS??0).toLocaleString()}</strong><span>BYT Points</span></div></div>
+              <p className="welcome-story-footnote">Your reward has been credited to your TONBYT balance.</p>
+              <button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("founder")}>Continue <span>→</span></button>
+            </>}
+          </div>}
+          {onboardingStage==="founder"&&<div className="welcome-story-content welcome-founder-content">
+            <div className="welcome-founder-emblem"><TonbytIcon name="core" size={38}/></div>
+            <p className="eyebrow">YOUR NEXT STEP</p><h1>Activate your<br/><span>Founder journey.</span></h1>
+            <p className="supporting-copy">Complete the TONBYT Founder Whitelist task and get started.</p>
+            <div className="welcome-founder-destination"><span>YOUR DESTINATION</span><strong>TONBYT Founder</strong><small>Founder Whitelist tasks</small></div>
+            <button className="primary-button welcome-story-button" type="button" onClick={finishWelcomeStory}>Complete Founder Whitelist <span>→</span></button>
+          </div>}
         </section>
       )}
 

@@ -496,7 +496,6 @@ app.get("/api/identity/summary",async c=>{
   saved=await c.env.DB.prepare("INSERT INTO identity_results (user_id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at) VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING id,seniority_category,activity_category,combined_title,seniority_method,activity_method,seniority_confidence,activity_confidence,calculated_at")
    .bind(user.id,snapshot.seniorityCategory,snapshot.activityCategory,snapshot.combinedTitle,snapshot.seniorityMethod,snapshot.activityMethod,snapshot.seniorityConfidence,snapshot.activityConfidence).first<any>();
  }
- if(user.onboarding_completed_at && saved?.combined_title) await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");
  if(user.onboarding_completed_at && saved?.combined_title) await completeAutomaticTask(c.env.DB,user.id,"identity_discovery");
  if(user.onboarding_completed_at && saved?.combined_title) await evaluateReferralForUser(c.env.DB,user.id);
  const seniority=estimate.status==="estimated"
@@ -511,6 +510,25 @@ app.get("/api/identity/summary",async c=>{
   result:saved??null,
   platformTenure:{status:"tonbyt_observed",firstSeenAt:user.created_at}
  }},200,{"Cache-Control":"no-store"});
+});
+app.post("/api/identity/claim-initial-reward",async c=>{
+ const id=await getTelegramId(c);
+ if(!id)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id,onboarding_completed_at FROM users WHERE telegram_id=?").bind(id).first<{id:string;onboarding_completed_at:string|null}>();
+ if(!user)return c.json({error:"User not found"},404);
+ if(!user.onboarding_completed_at)return c.json({error:"complete_onboarding_first"},409);
+ const identity=await c.env.DB.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL ORDER BY calculated_at DESC LIMIT 1").bind(user.id).first<{id:string}>();
+ if(!identity)return c.json({error:"complete_identity_discovery_first"},409);
+ const grant=await grantInitialReward(c.env.DB,user.id,"identity_discovery_completed");
+ await completeAutomaticTask(c.env.DB,user.id,"identity_discovery");
+ await evaluateReferralForUser(c.env.DB,user.id);
+ const [ledger,rewardSummary]=await Promise.all([
+  c.env.DB.prepare("SELECT currency,SUM(amount) AS amount FROM reward_ledger WHERE user_id=? AND reward_type IN ('onboarding_completed','identity_discovery_completed') GROUP BY currency").bind(user.id).all<{currency:"TONBYT"|"BYT_POINTS";amount:number}>(),
+  getRewardSummary(c.env.DB,user.id)
+ ]);
+ const amounts:{TONBYT:number;BYT_POINTS:number}={TONBYT:0,BYT_POINTS:0};
+ for(const row of ledger.results??[])amounts[row.currency]=Number(row.amount??0);
+ return c.json({welcomeReward:{amounts,balances:rewardSummary.balances,identityRewardGranted:grant.granted}},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/identity/history",async c=>{
  const id=await getTelegramId(c);
