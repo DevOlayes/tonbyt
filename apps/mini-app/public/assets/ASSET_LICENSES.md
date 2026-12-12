@@ -37,3 +37,19 @@ This ledger covers assets currently approved and bundled by the Mini App visual 
 |---|---|---|---|---|
 | Mystery Vault tier tonal variants and reward-reveal motion | `apps/mini-app/src/style.css` | Original TONBYT project styling, extending the existing owned SVG feature-art family | Original project-owned source; no third-party asset or paid dependency | Local CSS; four coordinated blue/cyan tier treatments, short reveal transition, responsive history presentation and reduced-motion override. |
 | Mystery Vault reward-reveal and history presentation | `apps/mini-app/src/main.tsx` | Original TONBYT project UI, using existing server-returned display data and shared Lucide wrapper | Original project-owned source; Lucide React remains ISC-licensed as recorded above | React presentation only; no API, reward, balance, odds or eligibility logic changed. |
+
+## Cinematic onboarding animation libraries and assets
+
+| TONBYT asset / library | Repository path | Source | Licence / rights | Format and use |
+|---|---|---|---|---|
+| React motion choreography | `apps/mini-app/package.json` | [Motion for React](https://motion.dev/docs/react) | MIT open-source package | Locally bundled React animation library for staged entrances, clock rotation, footprint movement, sequential identity statistics and page transitions. No runtime CDN dependency. |
+| Clock and footprint icon primitives | `apps/mini-app/src/main.tsx` | [Lucide React](https://lucide.dev/guide/react) | ISC; recorded above | Existing tree-shakeable icon package; Motion animates the imported icon components. |
+| Interactive gift reveal | `apps/mini-app/src/components/visual/gift-reveal/` | [RamaHerbin/fancy-ui](https://github.com/RamaHerbin/fancy-ui) | MIT; adjacent LICENSE retained | Existing locally bundled React gift-unboxing component. Kept as the interactive reward-box experience. |
+
+### External animation candidates reviewed (not bundled)
+
+- [LottieFiles clock animation](https://lottiefiles.com/free-animation/clock-X19tmbMnD2) — Lottie Simple License.
+- [LottieFiles footprints path](https://lottiefiles.com/free-animation/footprints-path-q2JMMcT2J6) — Lottie Simple License.
+- [LottieFiles gift box](https://lottiefiles.com/free-animation/gift-box-hqhqx3YIp5) — Lottie Simple License.
+
+These external animation candidates were reviewed as alternatives, but their downloadable source files have not been added to the repository. The current implementation uses the already-bundled Lucide/Motion and MIT gift-reveal library assets instead; no third-party animation URL is requested at runtime.
