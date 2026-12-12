@@ -1904,10 +1904,8 @@ function App() {
               style={{display:"grid",gridTemplateColumns:"42px minmax(0,1fr)",gridTemplateRows:"auto auto auto",alignItems:"center",columnGap:9,rowGap:2,minHeight:62,margin:"0 0 4px",padding:"1px 3px 2px",width:"100%",boxSizing:"border-box"}}>
               <span className="home-balance-label" style={{gridColumn:"1 / -1",gridRow:1,display:"block",color:"#AAB8C8",fontSize:11,lineHeight:1.1,fontWeight:650,letterSpacing:"1.45px",textTransform:"uppercase",marginBottom:3}}>BALANCE</span>
               <span className="home-balance-coin" aria-hidden="true"
-                style={{gridColumn:1,gridRow:"2 / span 2",position:"relative",display:"grid",placeItems:"center",width:38,height:38,borderRadius:"50%",overflow:"hidden",background:"radial-gradient(circle at 32% 23%,rgba(255,255,255,.82),rgba(255,255,255,0) 27%),radial-gradient(circle at 50% 38%,#FFF0B2 0%,#E8B94F 34%,#B8791E 68%,#70420D 100%)",border:"1px solid rgba(255,224,145,.96)",boxShadow:"inset 0 1px 3px rgba(255,255,255,.78),inset 0 -3px 6px rgba(76,39,0,.5),0 0 0 2px rgba(218,166,72,.2),0 3px 8px rgba(0,0,0,.38),0 0 10px rgba(222,168,70,.18)"}}>
-                <span style={{position:"absolute",inset:2,borderRadius:"50%",border:"1px solid rgba(255,246,211,.58)",pointerEvents:"none"}} />
-                <span style={{position:"absolute",inset:0,borderRadius:"50%",background:"linear-gradient(145deg,rgba(255,255,255,.27),transparent 42%,rgba(0,19,51,.18) 100%)",pointerEvents:"none"}} />
-                <img src="/brand/tonbyt-logo-white.png" alt="" style={{position:"relative",zIndex:1,display:"block",width:23,height:23,objectFit:"contain",filter:"drop-shadow(0 1px 1px rgba(0,24,56,.4))"}} />
+                style={{gridColumn:1,gridRow:"2 / span 2",display:"grid",placeItems:"center",width:34,height:34,borderRadius:"50%",overflow:"hidden",background:"#D6A43A",border:"none",boxShadow:"none"}}>
+                <img src="/brand/tonbyt-logo-white.png" alt="" style={{display:"block",width:21,height:21,objectFit:"contain",filter:"none"}} />
               </span>
               <strong className="home-balance-main" style={{gridColumn:2,gridRow:2,display:"block",color:"#F8F7F2",fontSize:30,lineHeight:1,fontWeight:820,letterSpacing:"-.8px",fontVariantNumeric:"tabular-nums"}}>{rewards ? rewards.balances.TONBYT.toLocaleString() : "—"}</strong>
               <span className="home-balance-points" style={{gridColumn:2,gridRow:3,display:"flex",alignItems:"baseline",gap:5,color:"#DCE5EF",fontSize:12,lineHeight:1.15}}>
