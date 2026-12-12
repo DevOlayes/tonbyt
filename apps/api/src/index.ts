@@ -1703,4 +1703,5 @@ async function scheduled(_controller: ScheduledController, env: Bindings, _ctx: 
  console.log(JSON.stringify({level:"info",event:"leaderboard_daily_snapshot_refreshed"}));
 }
 
-export default { fetch: app.fetch.bind(app), scheduled };
+const worker = Object.assign(app, { scheduled });
+export default worker;
