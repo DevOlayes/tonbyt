@@ -7205,7 +7205,8 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .welcome-story-progress{display:flex;gap:7px;width:100%;margin:0 0 28px}
 .welcome-story-progress span{height:3px;flex:1;border-radius:10px;background:#34404D;transition:background .35s,box-shadow .35s}
 .welcome-story-progress span.is-active{background:var(--blue);box-shadow:0 0 13px rgba(50,152,240,.42)}
-.welcome-story-content{width:100%;text-align:center;margin:auto 0}
+.welcome-story-content{width:100%;text-align:center;margin:auto 0;animation:welcome-story-screen-enter .62s cubic-bezier(.2,.72,.25,1) both}
+@keyframes welcome-story-screen-enter{from{opacity:0;transform:translate3d(0,16px,0) scale(.985);filter:blur(4px)}to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}
 .welcome-story-content h1{margin:0 auto 13px;color:var(--text);font-size:clamp(30px,7.3vw,40px);line-height:1.1;letter-spacing:-1.35px;font-weight:850}
 .welcome-story-content h1 span{color:#8CCBFA}
 .welcome-story-content .supporting-copy{max-width:310px;margin:0 auto;font-size:14px;line-height:1.55}
