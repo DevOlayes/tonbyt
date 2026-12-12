@@ -947,57 +947,57 @@ app.post("/api/admin/users/:userId/reset",async c=>{
  const userId=c.req.param("userId");
  const target=await c.env.DB.prepare("SELECT id,telegram_id,username FROM users WHERE id=?").bind(userId).first<{id:string;telegram_id:string;username:string|null}>();
  if(!target)return c.json({error:"User not found"},404);
- const tables=await c.env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all<{name:string}>();
- const candidates:string[]=[];
- const columnsByTable=new Map<string,Set<string>>();
- const foreignParents=new Map<string,string[]>();
- for(const row of tables.results??[]){
-  const name=row.name;
-  if(name==="users"||name==="admin_users"||name==="admin_audit_log")continue;
-  const safeName=name.replace(/"/g,'""');
-  const info=await c.env.DB.prepare('PRAGMA table_info("'+safeName+'")').all<{name:string}>();
-  const columns=new Set((info.results??[]).map(col=>col.name));
-  columnsByTable.set(name,columns);
-  if(columns.has("user_id")||name==="referral_attributions"&&(columns.has("referrer_user_id")||columns.has("referred_user_id")))candidates.push(name);
-  const fks=await c.env.DB.prepare('PRAGMA foreign_key_list("'+safeName+'")').all<{table:string}>();
-  foreignParents.set(name,(fks.results??[]).map(fk=>fk.table));
- }
- // Delete dependent user-owned tables before their referenced parent tables.
- const ordered:string[]=[];const visiting=new Set<string>();const visited=new Set<string>();
- const visit=(name:string)=>{
-  if(visited.has(name)||visiting.has(name))return;
-  visiting.add(name);
-  for(const child of candidates)if((foreignParents.get(child)??[]).includes(name))visit(child);
-  visiting.delete(name);visited.add(name);ordered.push(name);
- };
- for(const name of candidates)visit(name);
- const statements=[];
- statements.push(c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'user.complete_reset','user',?)").bind(admin.sub,userId));
- // Remove rows that belong to this user's records through indirect keys, not user_id.
- // These must be deleted before their parent share/referral rows below.
- statements.push(c.env.DB.prepare('DELETE FROM identity_share_clicks WHERE viewer_user_id=? OR share_link_id IN (SELECT id FROM identity_share_links WHERE user_id=?)').bind(userId,userId));
- statements.push(c.env.DB.prepare('DELETE FROM referral_share_clicks WHERE share_link_id IN (SELECT id FROM referral_share_links WHERE user_id=?)').bind(userId));
- statements.push(c.env.DB.prepare('DELETE FROM referral_stage_events WHERE referral_id IN (SELECT id FROM referral_attributions WHERE referrer_user_id=? OR referred_user_id=?)').bind(userId,userId));
- // Share-card media is keyed by the share token rather than a user foreign key.
- statements.push(c.env.DB.prepare('DELETE FROM share_card_media WHERE token_hash IN (SELECT token_hash FROM identity_share_links WHERE user_id=? UNION SELECT token_hash FROM referral_share_links WHERE user_id=?)').bind(userId,userId));
- for(const name of ordered){
-  const cols=columnsByTable.get(name)!;
-  const safeName=name.replace(/"/g,'""');
-  if(name==="referral_attributions"){
-   const predicates=[];
-   if(cols.has("user_id"))predicates.push("user_id=?");
-   if(cols.has("referrer_user_id"))predicates.push("referrer_user_id=?");
-   if(cols.has("referred_user_id"))predicates.push("referred_user_id=?");
-   if(predicates.length)statements.push(c.env.DB.prepare('DELETE FROM "'+safeName+'" WHERE '+predicates.join(" OR ")).bind(...predicates.map(()=>userId)));
-  }else if(cols.has("user_id")){
-   statements.push(c.env.DB.prepare('DELETE FROM "'+safeName+'" WHERE user_id=?').bind(userId));
-  }
- }
- statements.push(c.env.DB.prepare("DELETE FROM users WHERE id=?").bind(userId));
+
+ // D1 Workers do not permit sqlite_master/PRAGMA schema introspection here.
+ // Keep the deletion plan explicit, ordered by the live schema's foreign keys,
+ // and transactional so a failed reset leaves the account intact.
+ const statements=[
+  c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'user.complete_reset','user',?)").bind(admin.sub,userId),
+  c.env.DB.prepare("DELETE FROM identity_share_clicks WHERE viewer_user_id=? OR share_link_id IN (SELECT id FROM identity_share_links WHERE user_id=?)").bind(userId,userId),
+  c.env.DB.prepare("DELETE FROM referral_share_clicks WHERE share_link_id IN (SELECT id FROM referral_share_links WHERE user_id=?)").bind(userId),
+  c.env.DB.prepare("DELETE FROM referral_stage_events WHERE referral_id IN (SELECT id FROM referral_attributions WHERE referrer_user_id=? OR referred_user_id=?)").bind(userId,userId),
+  c.env.DB.prepare("DELETE FROM share_card_media WHERE token_hash IN (SELECT token_hash FROM identity_share_links WHERE user_id=? UNION SELECT token_hash FROM referral_share_links WHERE user_id=?)").bind(userId,userId),
+  c.env.DB.prepare("DELETE FROM admin_notification_deliveries WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM admin_risk_signals WHERE subject_type IN ('user','referrer') AND subject_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM admin_risk_reviews WHERE subject_type='user' AND subject_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM admin_support_cases WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM task_daily_claims WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM task_retry_grants WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM task_reward_reversals WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM task_reward_ledger WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM task_submissions WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM task_share_events WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM task_share_progress WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM challenge_claims WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM checkin_state WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM daily_checkins WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM core_auto_claims WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM core_boosts WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM core_cycles WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM core_user_progress WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM eligibility_verifications WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM founders_qualification_reviews WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM mystery_box_openings WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM mystery_box_purchases WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM referral_milestone_claims WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM referral_attributions WHERE referrer_user_id=? OR referred_user_id=?").bind(userId,userId),
+  c.env.DB.prepare("DELETE FROM identity_share_links WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM referral_share_links WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM identity_results WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM identity_share_consents WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM reward_ledger WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM wallet_balances WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM ton_proof_nonces WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM ton_wallet_connections WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM share_preparations WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM activity_events WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM user_visit_analytics WHERE user_id=?").bind(userId),
+  c.env.DB.prepare("DELETE FROM users WHERE id=?").bind(userId)
+ ];
  await c.env.DB.batch(statements);
  const remaining=await c.env.DB.prepare("SELECT COUNT(*) AS count FROM users WHERE id=?").bind(userId).first<{count:number}>();
  if((remaining?.count??0)!==0)return c.json({error:"Reset verification failed"},500);
- return c.json({reset:true,telegramId:target.telegram_id,username:target.username,clearedTables:ordered.length,sessionInvalidated:true});
+ return c.json({reset:true,telegramId:target.telegram_id,username:target.username,clearedTables:statements.length-2,sessionInvalidated:true});
 });
 app.get("/api/admin/users/:userId",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);
