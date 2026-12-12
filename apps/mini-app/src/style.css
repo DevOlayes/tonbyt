@@ -8278,3 +8278,33 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
     filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #8BD5FF) drop-shadow(0 0 25px #3298F0)!important;
   }
 }
+
+/* Home header stack: balances always occupy the first slot, followed by the
+   Core/Boosters switch. This is independent of the selected Home section and
+   does not wait for Core or rewards data to render. */
+.app-shell[data-active-tab="home"] > .home-balance-strip {
+  order:0 !important;
+  display:grid !important;
+  flex:0 0 auto !important;
+  position:relative;
+  z-index:2;
+  width:100%;
+  min-width:0;
+  visibility:visible;
+  opacity:1;
+}
+.app-shell[data-active-tab="home"] > .tonbyt-home-switch[aria-label="Core sections"] {
+  order:1 !important;
+  flex:0 0 auto !important;
+  position:relative;
+  z-index:2;
+  width:100%;
+  min-width:0;
+}
+.app-shell[data-active-tab="home"] > #checkin-tab {
+  order:2 !important;
+}
+.app-shell[data-active-tab="home"] > #core-tab,
+.app-shell[data-active-tab="home"] > .tonbyt-boosters-panel {
+  order:3 !important;
+}
