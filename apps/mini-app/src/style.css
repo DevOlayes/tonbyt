@@ -8358,3 +8358,34 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell[data-active-tab="home"] > .tonbyt-boosters-panel {
   order:3 !important;
 }
+
+
+/* TONBYT balance coin: flat solid gold, with only the official logo on its face. */
+.app-shell[data-active-tab="home"] .home-balance-coin {
+  width:34px;
+  height:34px;
+  background:#D6A43A;
+  border:0;
+  box-shadow:none;
+}
+.app-shell[data-active-tab="home"] .home-balance-coin::before,
+.app-shell[data-active-tab="home"] .home-balance-coin::after { content:none !important; display:none !important; }
+.app-shell[data-active-tab="home"] .home-balance-logo,
+.app-shell[data-active-tab="home"] .home-balance-coin img { width:21px; height:21px; filter:none !important; }
+
+/* Keep a dedicated, predictable footer slot for the Core collect action. */
+.app-shell[data-active-tab="home"] .tonbyt-core-action {
+  flex:0 0 auto;
+  min-height:42px !important;
+  margin:3px 0 2px !important;
+  padding:8px 12px;
+}
+.app-shell[data-active-tab="home"] .tonbyt-core-running-note {
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  margin:3px 0 2px !important;
+  text-align:center;
+}
