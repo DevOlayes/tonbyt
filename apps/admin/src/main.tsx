@@ -70,6 +70,7 @@ function App() {
   const [notificationDraft,setNotificationDraft]=useState({title:"",message:""});
   const [notificationBusy,setNotificationBusy]=useState(false);
   const [userDetail,setUserDetail]=useState<any>(null);
+  const [resetBusy,setResetBusy]=useState(false);
   const [newAdmin,setNewAdmin]=useState({email:"",password:"",role:"support"});
 
   const refreshAnalytics=async(session=token,from=analyticsFrom,to=analyticsTo)=>{
@@ -145,6 +146,25 @@ function App() {
 
 
   const openUserDetail=async(userId:string)=>{const response=await fetch(API+"/api/admin/users/"+encodeURIComponent(userId),{headers:{Authorization:"Bearer "+token}});const data=await response.json();if(!response.ok){setError(data.error??"Unable to load user details.");return;}setUserDetail(data);};
+  const resetUserAccount=async()=>{
+    if(!userDetail||admin?.role!=="owner"||resetBusy)return;
+    const user=userDetail.user;
+    const label=user.username?"@"+user.username:"Telegram ID "+user.telegram_id;
+    if(!window.confirm("PERMANENTLY RESET "+label+"? This clears this account's TONBYT profile, onboarding, rewards, balances, tasks, check-ins, Core activity, referrals, wallet connection and sharing records. Other users and global settings are not changed. The same Telegram account can register again."))return;
+    const typed=window.prompt("Type RESET to confirm the account-specific deletion:");
+    if(typed!=="RESET"){if(typed!==null)setError("Reset cancelled: confirmation text did not match.");return;}
+    setResetBusy(true);setError("");setNotice("");
+    try{
+      const response=await fetch(API+"/api/admin/users/"+encodeURIComponent(user.id)+"/reset",{method:"POST",headers:{Authorization:"Bearer "+token}});
+      const data=await response.json();
+      if(!response.ok||data.reset!==true)throw new Error(data.error??"The account reset was not confirmed by the server.");
+      setUserDetail(null);
+      const refreshed=await fetch(API+"/api/admin/users?limit=10",{headers:{Authorization:"Bearer "+token}});
+      if(refreshed.ok){const usersData=await refreshed.json();setUsers(usersData.users??[]);}
+      setNotice("Account reset completed for "+label+". Its TONBYT profile has been removed; the same Telegram account can start again with /start.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to reset this account.");}
+    finally{setResetBusy(false);}
+  };
   const createAdminUser=async()=>{const response=await fetch(API+"/api/admin/admins",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(newAdmin)});const data=await response.json();if(!response.ok){setError(data.error??"Unable to create administrator.");return;}const refreshed=await fetch(API+"/api/admin/admins",{headers:{Authorization:"Bearer "+token}});if(refreshed.ok){const d=await refreshed.json();setAdminUsers(d.admins??[]);}setNewAdmin({email:"",password:"",role:"support"});setNotice("Administrator account created.");};
   const updateAdminUser=async(item:any,active:boolean,role?:string)=>{const response=await fetch(API+"/api/admin/admins/"+encodeURIComponent(item.id),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({active,...(role?{role}:{})})});const data=await response.json();if(!response.ok){setError(data.error??"Unable to update administrator.");return;}setAdminUsers(old=>old.map(x=>x.id===item.id?{...x,is_active:active?1:0,...(role?{role}:{})}:x));setNotice(role?"Administrator role updated and audited.":"Administrator access updated.");};
   const loadNotificationCampaigns=async()=>{
@@ -763,7 +783,7 @@ function App() {
         </article>}
 
         {userDetail&&<article className="panel">
-          <div className="panel-heading"><div><p className="eyebrow">USER OPERATIONS · READ ONLY</p><h2>{userDetail.user.display_name||userDetail.user.first_name}</h2><p className="muted">Telegram ID {userDetail.user.telegram_id} · @{userDetail.user.username||"no username"} · Joined {userDetail.user.created_at}</p></div><button className="secondary-button" onClick={()=>setUserDetail(null)}>Close</button></div>
+          <div className="panel-heading"><div><p className="eyebrow">USER OPERATIONS</p><h2>{userDetail.user.display_name||userDetail.user.first_name}</h2><p className="muted">Telegram ID {userDetail.user.telegram_id} · @{userDetail.user.username||"no username"} · Joined {userDetail.user.created_at}</p></div><div className="panel-actions"><button className="secondary-button" onClick={()=>setUserDetail(null)}>Close</button>{admin?.role==="owner"&&<button className="danger-button" disabled={resetBusy} onClick={()=>void resetUserAccount()}>{resetBusy?"Resetting…":"Reset account"}</button>}</div></div>
           <div className="metrics">{(userDetail.wallets??[]).map((wallet:any)=><div className="metric" key={wallet.currency}><div className="metric-top"><span>{wallet.currency}</span></div><strong>{wallet.balance}</strong><small>Current server-side balance</small></div>)}</div>
           <div className="table-wrap"><table><thead><tr><th>DATE</th><th>CURRENCY</th><th>AMOUNT</th><th>REWARD TYPE</th><th>REFERENCE</th></tr></thead><tbody>{(userDetail.recentRewards??[]).map((item:any,i:number)=><tr key={i}><td>{item.created_at}</td><td>{item.currency}</td><td>{item.amount}</td><td>{item.reward_type}</td><td>{item.source_reference}</td></tr>)}{!userDetail.recentRewards?.length&&<tr><td colSpan={5} className="empty-state">No reward history.</td></tr>}</tbody></table></div>
         </article>}
