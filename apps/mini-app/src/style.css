@@ -7484,7 +7484,7 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 
 /* TONBYT cinematic onboarding — Motion components use licensed animation primitives from Motion + Lucide. */
 .welcome-story{min-height:calc(100dvh - 96px);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:18px 24px 42px;overflow-x:hidden;overflow-y:auto}
-.welcome-story-progress{position:relative;width:100%;max-width:620px;height:4px;margin:5px auto 0;border:0;border-radius:999px;background:rgba(139,160,180,.18);overflow:hidden}
+.welcome-story-progress{display:block!important;position:relative;width:100%;max-width:620px;height:4px;margin:5px auto 0;border:0;border-radius:999px;background:rgba(139,160,180,.18);overflow:hidden}
 .welcome-story-progress-fill{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3298F0,#8CCBFA);box-shadow:0 0 14px rgba(50,152,240,.35);transition:width .65s cubic-bezier(.16,1,.3,1)}
 .welcome-story>.welcome-story-content{width:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;flex:1;justify-content:center;padding:clamp(28px,6vh,70px) 0 22px;gap:0}
 .welcome-brand-lockup{display:none!important}
@@ -7509,9 +7509,9 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .welcome-identity-mark img{width:clamp(86px,22vw,118px);height:auto;filter:drop-shadow(0 0 28px rgba(65,164,235,.38))}
 .welcome-identity-title{max-width:650px!important;margin:0 auto 14px!important;font-size:clamp(42px,11vw,68px)!important;line-height:.98!important;letter-spacing:-2.4px!important;font-weight:950!important;text-align:center!important;background:linear-gradient(105deg,#F8FBFF 3%,#A9DFFF 42%,#65B8F4 72%,#E7F6FF 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;overflow-wrap:anywhere}
 .welcome-identity-content .supporting-copy{margin:0 auto 20px;text-align:center}
-.welcome-identity-results{width:100%;display:flex!important;flex-direction:column;gap:0!important;margin:12px auto 0!important;text-align:center!important}
+.welcome-identity-results{width:100%;display:flex!important;flex-direction:column;gap:10px!important;margin:12px auto 0!important;text-align:center!important}
 .welcome-identity-result{width:100%;min-height:0!important;padding:17px 4px 18px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;text-align:center}
-.welcome-identity-result+.welcome-identity-result{border-top:1px solid rgba(125,174,211,.16)!important}
+.welcome-identity-result+.welcome-identity-result{border-top:0!important}
 .welcome-identity-result span{font-size:10px!important;letter-spacing:2px!important;color:#80BDE8!important}
 .welcome-identity-result strong{display:block;margin-top:7px!important;font-size:clamp(27px,7vw,42px)!important;line-height:1.04!important;font-weight:950!important;letter-spacing:-1px!important;color:#F8FBFF!important}
 .welcome-identity-result--two strong,.welcome-identity-result--three strong{background:linear-gradient(100deg,#79C5F6,#D5EEFF 52%,#77BDF0);-webkit-background-clip:text;background-clip:text;color:transparent!important}
