@@ -9,6 +9,7 @@ import { createTonbytShareCard, createTonbytStoryCard, preloadTonbytShareAssets,
 import type { TonbytShareCardData } from "./share-card";
 import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
 import { TonbytIcon } from "./components/visual/TonbytIcon";
+import { GiftReveal } from "./components/visual/gift-reveal/GiftReveal";
 
 declare global {
   interface Window {
@@ -69,15 +70,15 @@ function RewardCelebration({ data, onClose }: { data:RewardCelebrationData; onCl
 }
 
 /* Gift-box motion adapted from natnaelengeda/v0-gift-unboxing-animation (MIT); TONBYT theme and reward flow are local. */
+/* MIT-licensed 3D GiftReveal adapted from RamaHerbin/fancy-ui; theme tokens are TONBYT. */
 function WelcomeGiftBox({opened,onOpen,disabled=false}:{opened:boolean;onOpen:()=>void;disabled?:boolean}) {
- return <button className={`welcome-gift ${opened?"is-open":""}`} type="button" onClick={onOpen} disabled={disabled||opened} aria-label={opened?"Welcome reward box opened":"Unwrap your TONBYT welcome reward"}>
-  <span className="welcome-gift-stage" aria-hidden="true">
-   <span className="welcome-gift-aura"/><span className="welcome-gift-rays"/>
-   <span className="welcome-gift-body"><span className="welcome-gift-body-shine"/><span className="welcome-gift-body-ribbon"/><span className="welcome-gift-body-edge"/></span>
-   <span className="welcome-gift-lid"><span className="welcome-gift-lid-ribbon"/><span className="welcome-gift-bow welcome-gift-bow-left"/><span className="welcome-gift-bow welcome-gift-bow-right"/><span className="welcome-gift-bow-knot"/></span>
-   <span className="welcome-gift-spark welcome-gift-spark-one"/><span className="welcome-gift-spark welcome-gift-spark-two"/><span className="welcome-gift-spark welcome-gift-spark-three"/>
-  </span>
- </button>;
+ return <div className={`welcome-gift${disabled?" is-busy":""}`}>
+  <GiftReveal open={opened} onOpenChange={(next)=>{if(next&&!opened&&!disabled)onOpen();}} once
+   color="#17466B" ribbonColor="#8CCBFA" glowColor="#3298F0" size={108} speed={1.2}
+   label="Unwrap your TONBYT welcome reward">
+   <div className="welcome-gift-inside"><TonbytIcon name="core" size={34}/><span>TONBYT</span></div>
+  </GiftReveal>
+ </div>;
 }
 
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
@@ -1305,12 +1306,12 @@ function App() {
 
   const unwrapWelcomeReward=async()=>{
     if(welcomeRewardBusy||welcomeGiftOpened)return;
-    setWelcomeRewardBusy(true);setError("");
+    setWelcomeRewardBusy(true);setWelcomeGiftOpened(true);setWelcomeRewardRevealed(false);setError("");
     try{
       const result=await request("/api/identity/claim-initial-reward",{method:"POST",body:JSON.stringify({})});
       const reward=result.welcomeReward as WelcomeRewardSummary|undefined;
       if(!reward?.amounts||!reward?.balances)throw new Error("Your welcome reward could not be confirmed. Please try again.");
-      setWelcomeReward(reward);setRewards({balances:reward.balances,ledger:rewards?.ledger??[]});setWelcomeGiftOpened(true);window.setTimeout(()=>setWelcomeRewardRevealed(true),1050);
+      setWelcomeReward(reward);setRewards({balances:reward.balances,ledger:rewards?.ledger??[]});window.setTimeout(()=>setWelcomeRewardRevealed(true),1650);
       if(!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){
         const colors=["#3298F0","#6AAAD8","#DDF2FF","#33C187","#E6BD68"];
         confetti({particleCount:112,spread:92,startVelocity:38,gravity:.78,ticks:210,scalar:.92,origin:{x:.5,y:.48},colors,zIndex:2000});
@@ -1319,7 +1320,7 @@ function App() {
         window.setTimeout(()=>confetti({particleCount:72,spread:150,startVelocity:22,gravity:.72,ticks:230,scalar:.72,origin:{x:.5,y:.24},colors,zIndex:2000}),470);
       }
       const latest=await request("/api/rewards/summary");setRewards(latest.rewards??{balances:reward.balances,ledger:[]});
-    }catch(cause){setError(cause instanceof Error?cause.message:"We couldn't unwrap your reward. Please try again.");}
+    }catch(cause){setWelcomeGiftOpened(false);setWelcomeRewardRevealed(false);setError(cause instanceof Error?cause.message:"We couldn't unwrap your reward. Please try again.");}
     finally{setWelcomeRewardBusy(false);}
   };
 
@@ -1548,7 +1549,7 @@ function App() {
             <h1>{welcomeGiftOpened?"Your reward is here.":<>Your welcome reward<br/><span>is ready.</span></>}</h1>
             <p className="supporting-copy">{welcomeGiftOpened?"A little something to begin your journey.":"A gift from TONBYT. Yours to unwrap."}</p>
             <WelcomeGiftBox opened={welcomeGiftOpened} onOpen={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}/>
-            {!welcomeGiftOpened&&<button className="primary-button welcome-story-button" type="button" onClick={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}>{welcomeRewardBusy?"Opening your reward…":"Unwrap reward"} <span>✦</span></button>}
+            {!welcomeGiftOpened&&<p className="welcome-story-footnote">Tap the gift to unwrap your reward.</p>}
             {error&&<p className="form-error" role="alert">{error}</p>}
             {welcomeGiftOpened&&!welcomeRewardRevealed&&<p className="welcome-story-footnote">Unwrapping your welcome reward…</p>}
             {welcomeGiftOpened&&welcomeRewardRevealed&&<>

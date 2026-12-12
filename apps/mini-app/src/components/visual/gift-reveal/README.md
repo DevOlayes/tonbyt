@@ -1,0 +1,1 @@
+GiftReveal is adapted from [RamaHerbin/fancy-ui](https://github.com/RamaHerbin/fancy-ui), React implementation at `react/src/components/gift-reveal`. The upstream project is MIT licensed. The component, core timeline, and stylesheet are adapted with TONBYT colours and reward content. See the adjacent LICENSE file for the required MIT notice.
