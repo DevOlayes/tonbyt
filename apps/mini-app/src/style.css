@@ -7744,3 +7744,55 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 @media(prefers-reduced-motion:reduce){
   .welcome-clock-hand,.welcome-footprints-trail>span{animation:none!important;transition:none!important}
 }
+
+
+/* Reward chapter: reserve the visual centre for the gift and keep the prompt below it. */
+.welcome-reward-content:has(.welcome-gift-prompt){
+  display:grid!important;
+  grid-template-rows:auto auto auto minmax(190px,1fr) auto;
+  align-content:stretch!important;
+  justify-items:center;
+  justify-content:stretch!important;
+  gap:clamp(6px,1.15vh,12px)!important;
+}
+.welcome-reward-content:has(.welcome-gift-prompt)>.welcome-gift{
+  align-self:stretch;
+  justify-self:stretch;
+  width:100%;
+  height:auto!important;
+  min-height:190px;
+  max-height:clamp(220px,38vh,320px);
+  margin:0 auto!important;
+  display:grid!important;
+  place-items:center!important;
+}
+.welcome-reward-content:has(.welcome-gift-prompt)>.welcome-gift .ft-gift-reveal{
+  align-self:center!important;
+  justify-self:center!important;
+  transform:translateY(-3vh) scale(.88)!important;
+  transform-origin:50% 50%!important;
+}
+.welcome-reward-content:has(.welcome-gift-prompt)>.welcome-gift-prompt{
+  align-self:end;
+  justify-self:center;
+  margin:0 auto max(2px,env(safe-area-inset-bottom))!important;
+}
+@media(max-height:700px){
+  .welcome-reward-content:has(.welcome-gift-prompt){
+    grid-template-rows:auto auto auto minmax(160px,1fr) auto;
+    gap:5px!important;
+  }
+  .welcome-reward-content:has(.welcome-gift-prompt)>.welcome-gift{
+    min-height:160px;
+    max-height:clamp(180px,34vh,230px);
+  }
+  .welcome-reward-content:has(.welcome-gift-prompt)>.welcome-gift .ft-gift-reveal{
+    transform:translateY(-2vh) scale(.78)!important;
+  }
+}
+@media(max-width:360px){
+  .welcome-reward-content:has(.welcome-gift-prompt){
+    grid-template-rows:auto auto auto minmax(150px,1fr) auto;
+  }
+  .welcome-reward-content:has(.welcome-gift-prompt)>.welcome-gift{min-height:150px}
+}
