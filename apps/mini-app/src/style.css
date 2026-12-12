@@ -7304,3 +7304,75 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 @media(max-width:380px){.welcome-story{min-height:calc(100dvh - 78px);padding-top:8px}.welcome-brand-lockup{margin-bottom:8px}.welcome-brand-lockup img{width:42px;height:36px}.welcome-story-content h1{font-size:clamp(32px,8.7vw,39px)}.welcome-story-art{width:min(100%,330px)}.welcome-gift{height:270px}.welcome-gift .ft-gift-reveal{transform:scale(1.02)}.welcome-reward-content:has(.welcome-reward-amounts) .welcome-gift{height:210px}}
 @media(max-height:720px){.welcome-story{min-height:0;padding-top:6px;padding-bottom:18px}.welcome-story-progress{margin-bottom:10px}.welcome-brand-lockup{margin-bottom:5px}.welcome-brand-lockup img{width:38px;height:33px}.welcome-story-content h1{font-size:clamp(29px,7.5vw,38px)}.welcome-story-art{width:min(100%,270px);margin:0 auto 5px}.welcome-identity-emblem,.welcome-founder-emblem{width:78px;height:78px;margin-bottom:13px}.welcome-identity-result{min-height:118px;padding:14px 11px}.welcome-gift{height:225px}.welcome-gift .ft-gift-reveal{transform:scale(.92)}.welcome-story-button{margin-top:16px}}
 @media(prefers-reduced-motion:reduce){.welcome-gift-prompt,.welcome-gift-prompt-pulse{animation:none!important}}
+
+
+/* Final onboarding palette alignment: use the live Mini App surfaces, not a blue page background. */
+.welcome-story{
+  background:transparent!important;
+  color:var(--text);
+}
+.welcome-story:before{
+  background:radial-gradient(circle,rgba(50,152,240,.075),rgba(50,152,240,0) 72%);
+}
+.welcome-story:after{
+  border-color:rgba(154,165,178,.075);
+  box-shadow:0 0 56px rgba(21,30,39,.18);
+}
+.welcome-brand-lockup img{
+  filter:drop-shadow(0 0 10px rgba(50,152,240,.10));
+}
+.welcome-brand-lockup span{color:var(--quiet)}
+.welcome-story-content h1{color:var(--text)}
+.welcome-story-content h1 span{
+  background:linear-gradient(100deg,var(--blue-soft) 0%,#A8C9E2 52%,var(--blue-soft) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.welcome-story-content .supporting-copy{color:var(--muted)}
+.welcome-identity-emblem,.welcome-founder-emblem{
+  color:var(--blue-soft);
+  background:linear-gradient(145deg,var(--card-raised),var(--card));
+  border-color:var(--line-blue);
+  box-shadow:0 15px 38px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.075),0 0 28px rgba(50,152,240,.075);
+}
+.welcome-identity-result{
+  background:linear-gradient(145deg,#202C39,var(--card));
+  border-color:var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 12px 28px rgba(0,0,0,.10);
+}
+.welcome-identity-result span,.welcome-founder-destination span{color:var(--blue-soft)}
+.welcome-identity-result strong,.welcome-founder-destination strong{color:var(--text)}
+.welcome-identity-result small,.welcome-founder-destination small{color:var(--muted)}
+.welcome-story-progress span{background:rgba(154,165,178,.20)}
+.welcome-story-progress span.is-active{
+  background:var(--blue);
+  box-shadow:0 0 12px rgba(50,152,240,.28);
+}
+.welcome-gift{
+  filter:drop-shadow(0 22px 28px rgba(0,0,0,.26));
+}
+.welcome-gift .gr-button{filter:drop-shadow(0 0 18px rgba(50,152,240,.13))}
+.welcome-gift-inside{color:var(--text);text-shadow:0 0 16px rgba(50,152,240,.35)}
+.welcome-gift-inside img{filter:drop-shadow(0 0 15px rgba(50,152,240,.32))}
+.welcome-gift-prompt{color:#C5D4E1}
+.welcome-gift-prompt strong{color:var(--blue-soft);text-shadow:0 0 14px rgba(50,152,240,.24)}
+.welcome-gift-prompt small{color:var(--muted)}
+.welcome-gift-prompt-pulse{background:var(--blue);box-shadow:0 0 0 0 rgba(50,152,240,.36)}
+.welcome-reward-amounts>div{
+  background:linear-gradient(145deg,var(--card-raised),var(--card));
+  border-color:var(--line-blue);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px rgba(0,0,0,.12);
+}
+.welcome-reward-amounts strong{color:var(--text)}
+.welcome-reward-amounts span{color:var(--blue-soft)}
+.welcome-founder-destination{
+  background:linear-gradient(145deg,var(--card-raised),var(--card));
+  border-color:var(--line-blue);
+}
+.welcome-story-action .primary-button,.welcome-story-button{
+  background:linear-gradient(110deg,#3298F0,#247FCB);
+  border:1px solid rgba(142,202,246,.25);
+  box-shadow:0 10px 25px rgba(50,152,240,.17),inset 0 1px 0 rgba(255,255,255,.18);
+}
+@media(prefers-reduced-motion:reduce){
+  .welcome-gift-prompt,.welcome-gift-prompt-pulse{animation:none!important}
+}
