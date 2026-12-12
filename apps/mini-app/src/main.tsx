@@ -1906,6 +1906,10 @@ function App() {
               <span className="home-balance-points"><strong>{rewards ? rewards.balances.BYT_POINTS.toLocaleString() : "—"}</strong><span>BYT Points</span></span>
             </section>
           )}
+          {activeTab === "home" && core && <nav className="tonbyt-home-switch" aria-label="Core sections">
+            <button type="button" className={homeSection==="core"?"is-active":""} aria-pressed={homeSection==="core"} onClick={()=>setHomeSection("core")}>TONBYT Core</button>
+            <button type="button" className={homeSection==="boosters"?"is-active":""} aria-pressed={homeSection==="boosters"} onClick={()=>setHomeSection("boosters")}>Boosters</button>
+          </nav>}
           {activeTab === "home" && homeSection === "core" && checkins && (
             <section className="participation-card checkin-card checkin-card--compact" id="checkin-tab" aria-labelledby="checkin-title">
               <div className="checkin-compact-heading"><h2 id="checkin-title">Daily check-in</h2><span>{checkins.currentStreak} day streak</span></div>
@@ -1950,10 +1954,6 @@ function App() {
               </div>
             </section>
           )}
-          {activeTab === "home" && core && <nav className="tonbyt-home-switch" aria-label="Core sections">
-            <button type="button" className={homeSection==="core"?"is-active":""} aria-pressed={homeSection==="core"} onClick={()=>setHomeSection("core")}>TONBYT Core</button>
-            <button type="button" className={homeSection==="boosters"?"is-active":""} aria-pressed={homeSection==="boosters"} onClick={()=>setHomeSection("boosters")}>Boosters</button>
-          </nav>}
           {activeTab === "home" && core && homeSection === "core" && (
             <section className="tonbyt-core-redesign" id="core-tab" aria-labelledby="tonbyt-core-title">
               <div className="tonbyt-core-heading">
