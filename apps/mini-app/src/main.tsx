@@ -111,7 +111,7 @@ function WelcomeGiftBox({opened,onOpen,disabled=false}:{opened:boolean;onOpen:()
     </div>
    </GiftReveal>
   </motion.div>
-  {!opened&&<motion.div className="welcome-gift-tap-hint" animate={{opacity:[.78,1,.78],scale:[.97,1.04,.97]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}} aria-hidden="true">TAP HERE</motion.div>}
+  {!opened&&<motion.div className="welcome-gift-tap-hint" animate={{opacity:[.78,1,.78],scale:[.97,1.04,.97]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}} aria-hidden="true">TAP TO OPEN</motion.div>}
  </div>;
 }
 function CoreGramLiquid({ progress, level }: { progress: number; level: string }) {
