@@ -559,7 +559,7 @@ function App() {
           <article data-admin-section="engagement" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">PHASE 6 · FOUNDING WHITELIST</p><h2>Founders campaign control</h2><p className="muted">The campaign starts closed. Set confirmed dates before opening it. Founders tier rewards are separate from referral rewards.</p></div><span className="count-pill">{foundersReviews.filter(x=>x.status==="pending").length} pending reviews</span></div>
             {foundersCampaign?.starts_at&&foundersCampaign?.ends_at&&<p className="muted">{foundersCampaign.enabled?"Campaign countdown: "+Math.max(0,Math.ceil((parseCampaignTimestamp(foundersCampaign.ends_at)-Date.now())/86400000))+" days remaining":"Campaign opens in "+Math.max(0,Math.ceil((parseCampaignTimestamp(foundersCampaign.starts_at)-Date.now())/86400000))+" days"}.</p>}
-            {foundersCampaign&&<div className="core-setting-grid">
+            {foundersCampaign&&<details className="admin-editor"><summary>Edit Founders campaign & tiers</summary><div className="core-setting-grid">
               <label><input type="checkbox" checked={Boolean(foundersCampaign.enabled)} onChange={e=>setFoundersCampaign((old:any)=>({...old,enabled:e.target.checked}))}/> Campaign enabled</label>
               <label>Campaign start<input type="datetime-local" value={foundersCampaign.starts_at?foundersCampaign.starts_at.replace(" ","T").slice(0,16):""} onChange={e=>setFoundersCampaign((old:any)=>({...old,starts_at:e.target.value||null}))}/></label>
               <label>Campaign end<input type="datetime-local" value={foundersCampaign.ends_at?foundersCampaign.ends_at.replace(" ","T").slice(0,16):""} onChange={e=>setFoundersCampaign((old:any)=>({...old,ends_at:e.target.value||null}))}/></label>
@@ -572,7 +572,7 @@ function App() {
               </section>)}
               <button className="integration-action" disabled={coreBusy} onClick={()=>void restartFoundersWhitelistTimer()}>{coreBusy?"Working…":"Restart 14-day whitelist timer"}</button>
               <button className="integration-action" disabled={coreBusy} onClick={()=>void saveFoundersCampaign()}>{coreBusy?"Saving…":"Save Founders campaign settings"}</button>
-            </div>}
+            </div></details>}
             <h3>Founders qualification reviews</h3>
             {!foundersReviews.filter(x=>x.status==="pending").length?<p className="muted">No Founders qualification requests are pending.</p>:foundersReviews.filter(x=>x.status==="pending").map((item:any)=><section className="review-item" key={item.id}>
               <strong>{item.display_name||item.username||item.telegram_id} · {item.tier_key.replaceAll("_"," ")}</strong>
@@ -663,13 +663,13 @@ function App() {
               <button className="integration-action" disabled={coreBusy||!challengeDraft.title.trim()||!challengeDraft.description.trim()||Number(challengeDraft.requiredCount)<1}>Create challenge</button>
             </form></details>
             <div className="review-queue">{challenges.map(item=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.title}</strong><p className="muted">{item.challenge_type.replaceAll("_"," ")} · {item.objective_count} objectives · {item.participant_count} completions</p></div><span className={item.enabled?"status status-complete":"status status-pending"}>{item.enabled?"ENABLED":"PAUSED"}</span></div>
-            <div className="core-setting-grid">
+            <details className="admin-editor"><summary>Edit challenge</summary><div className="core-setting-grid">
               <label>Challenge title<input value={challengeEditDrafts[item.id]?.title??item.title} onChange={e=>setChallengeEditDrafts(old=>({...old,[item.id]:{title:e.target.value,description:old[item.id]?.description??item.description,startsAt:old[item.id]?.startsAt??item.starts_at.slice(0,16),endsAt:old[item.id]?.endsAt??item.ends_at.slice(0,16)}}))}/></label>
               <label>Description<textarea value={challengeEditDrafts[item.id]?.description??item.description} onChange={e=>setChallengeEditDrafts(old=>({...old,[item.id]:{title:old[item.id]?.title??item.title,description:e.target.value,startsAt:old[item.id]?.startsAt??item.starts_at.slice(0,16),endsAt:old[item.id]?.endsAt??item.ends_at.slice(0,16)}}))}/></label>
               <label>Starts<input type="datetime-local" value={challengeEditDrafts[item.id]?.startsAt??item.starts_at.slice(0,16)} onChange={e=>setChallengeEditDrafts(old=>({...old,[item.id]:{title:old[item.id]?.title??item.title,description:old[item.id]?.description??item.description,startsAt:e.target.value,endsAt:old[item.id]?.endsAt??item.ends_at.slice(0,16)}}))}/></label>
               <label>Ends<input type="datetime-local" value={challengeEditDrafts[item.id]?.endsAt??item.ends_at.slice(0,16)} onChange={e=>setChallengeEditDrafts(old=>({...old,[item.id]:{title:old[item.id]?.title??item.title,description:old[item.id]?.description??item.description,startsAt:old[item.id]?.startsAt??item.starts_at.slice(0,16),endsAt:e.target.value}}))}/></label>
               <button disabled={coreBusy} onClick={()=>void saveChallengeEdits(item)}>Save challenge details</button>
-            </div>
+            </div></details>
             <div className="review-actions"><button disabled={coreBusy} onClick={()=>void updateChallenge(item,item.enabled!==1)}>{item.enabled?"Pause":"Activate"}</button><button className="secondary-button" disabled={coreBusy||item.featured===1} onClick={()=>void updateChallenge(item,item.enabled===1,true)}>Feature</button><button className="secondary-button" disabled={coreBusy} onClick={()=>void duplicateChallenge(item)}>Duplicate</button><button className="secondary-button" disabled={coreBusy||!item.enabled} onClick={()=>void archiveChallenge(item)}>Archive</button></div></section>)}</div>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
@@ -677,16 +677,16 @@ function App() {
         {admin.role === "owner" && (
           <article data-admin-section="engagement" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">COMMUNITY & SOCIAL</p><h2>Social task destinations</h2><p className="muted">Add the official links when they are ready. A social task stays hidden from members until a valid destination is saved and enabled. External follows are reviewed manually; TONBYT will not pretend it can verify them automatically.</p></div></div>
-            <div className="core-setting-grid">
+            <details className="admin-editor"><summary>Edit social destinations</summary><div className="core-setting-grid">
               {socialTasks.map(item=><label key={item.setting_key}>{item.display_name}<div className="core-setting-input"><input type="url" value={item.destination_url??""} placeholder="https://…" onChange={e=>setSocialTasks(old=>old.map(row=>row.setting_key===item.setting_key?{...row,destination_url:e.target.value}:row))}/><button disabled={coreBusy||!item.destination_url?.trim()} onClick={()=>void saveSocialTask(item,true)}>Save & enable</button>{item.enabled===1&&<button className="secondary-button" disabled={coreBusy} onClick={()=>void saveSocialTask(item,false)}>Disable</button>}</div><small>{item.enabled===1?"Enabled":"Not active — link required"}</small></label>)}
-            </div>
+            </div></details>
             {notice&&<p className="success-notice" role="status">{notice}</p>}{error&&<p className="error" role="alert">{error}</p>}
           </article>
         )}
         {admin.role === "owner" && (
           <article data-admin-section="rewards" className="panel">
             <div className="panel-heading"><div><p className="eyebrow">TONBYT CORE</p><h2>Core configuration</h2><p className="muted">Set Auto-Claim prices, boost durations and the final check-in reward schedule. Values are the actual credited amounts; the blueprint’s 5% reduction is already applied.</p></div></div>
-            <div className="core-setting-grid">
+            <details className="admin-editor"><summary>Edit Core configuration</summary><div className="core-setting-grid">
               {[
                 ["auto_claim_price_1_day","Auto-Claim · 1 day"],["auto_claim_price_2_day","Auto-Claim · 2 days"],
                 ["auto_claim_price_3_day","Auto-Claim · 3 days"],["auto_claim_price_4_day","Auto-Claim · 4 days"],
@@ -702,7 +702,7 @@ function App() {
               <label>Boost type<select value={boostType} onChange={e=>setBoostType(e.target.value)}><option value="standard">Standard · +10%</option><option value="strong">Strong · +20%</option><option value="special_event">Special event · +30%</option></select></label>
               <button className="integration-action" disabled={coreBusy||!boostUserId.trim()} onClick={()=>void grantBoost()}>Grant boost</button>
               {lastBoostId && <button className="integration-action" disabled={coreBusy} onClick={()=>void revokeBoost()}>Revoke latest boost</button>}
-            </div>
+            </div></details>
             {notice && <p className="success-notice" role="status">{notice}</p>}
             {error && <p className="error" role="alert">{error}</p>}
           </article>
