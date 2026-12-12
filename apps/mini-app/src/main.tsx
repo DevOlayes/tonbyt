@@ -1280,9 +1280,9 @@ function App() {
       if(!result.user)throw new Error("Your profile could not be refreshed.");
       setUser(result.user);setName(result.user.display_name??displayName);setEditing(false);
       if(isOnboarding){
+        setOnboardingStage("identity");localStorage.setItem("tonbyt:welcome-story:"+result.user.id,"identity");
         const identityResult=await request("/api/identity/summary");setIdentity(identityResult.identity??null);
         const rewardResult=await request("/api/rewards/summary");setRewards(rewardResult.rewards??null);
-        setOnboardingStage("identity");localStorage.setItem("tonbyt:welcome-story:"+result.user.id,"identity");
       }else{setNotice("Your profile has been saved.");setScreen("home");}
     }catch(cause){setError(cause instanceof Error?cause.message:"We couldn't save your profile.");}
     finally{setBusy(false);}
@@ -1291,6 +1291,16 @@ function App() {
   const moveWelcomeStage=(stage:OnboardingStage)=>{
     setOnboardingStage(stage);setWelcomeGiftOpened(false);setWelcomeRewardRevealed(false);
     if(user?.id)localStorage.setItem("tonbyt:welcome-story:"+user.id,stage);
+  };
+
+  const retryIdentityDiscovery=async()=>{
+    setBusy(true);setError("");
+    try{
+      const result=await request("/api/identity/summary");
+      setIdentity(result.identity??null);
+      if(!result.identity?.combinedTitle?.value)throw new Error("Your Telegram identity is not ready yet. Please try again.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"We couldn't load your identity.");}
+    finally{setBusy(false);}
   };
 
   const unwrapWelcomeReward=async()=>{
@@ -1529,7 +1539,9 @@ function App() {
               <div className="welcome-identity-result welcome-identity-result--two"><span>TELEGRAM ACTIVITY</span><strong>{identity?.activity?.category??"Pending"}</strong><small>Profile-footprint estimate</small></div>
             </div>
             <p className="welcome-story-footnote">Seniority and activity are estimates based on available Telegram signals.</p>
-            <button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("reward")}>Continue <span>→</span></button>
+            {error&&<p className="form-error" role="alert">{error}</p>}
+            {!identity?.combinedTitle?.value&&<button className="text-button" type="button" onClick={()=>void retryIdentityDiscovery()} disabled={busy}>{busy?"Checking…":"Retry identity discovery"}</button>}
+            <button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("reward")} disabled={!identity?.combinedTitle?.value}>Continue <span>→</span></button>
           </div>}
           {onboardingStage==="reward"&&<div className="welcome-story-content welcome-reward-content">
             <p className="eyebrow">{welcomeGiftOpened?"A GIFT FROM TONBYT":"A LITTLE SOMETHING TO START"}</p>
