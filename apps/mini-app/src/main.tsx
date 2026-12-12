@@ -1901,7 +1901,10 @@ function App() {
           </section>
           {activeTab === "home" && (
             <section className="home-balance-strip" aria-label="Your TONBYT and BYT Points balances" aria-busy={!rewards}>
-              <img className="home-balance-logo" src="/brand/tonbyt-logo-white.png" alt="TONBYT logo" />
+              <span className="home-balance-label">Balance</span>
+              <span className="home-balance-coin" aria-hidden="true">
+                <img className="home-balance-logo" src="/brand/tonbyt-logo-white.png" alt="" />
+              </span>
               <strong className="home-balance-main">{rewards ? rewards.balances.TONBYT.toLocaleString() : "—"}</strong>
               <span className="home-balance-points"><strong>{rewards ? rewards.balances.BYT_POINTS.toLocaleString() : "—"}</strong><span>BYT Points</span></span>
             </section>
