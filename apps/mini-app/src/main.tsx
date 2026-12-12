@@ -1755,7 +1755,7 @@ function App() {
                 <span aria-hidden="true" style={{fontSize:20,color:"#B9D2E4"}}>↗</span>
               </span>
               <span style={{display:"flex",alignItems:"end",justifyContent:"space-between",gap:10,marginTop:17,position:"relative"}}>
-                <span><strong style={{display:"block",fontSize:23,fontWeight:850,letterSpacing:"-.6px"}}>27.01.2027</strong><small style={{display:"block",marginTop:4,fontSize:9,color:"#AFC3D3",letterSpacing:1.2}}>PLANNED LISTING DATE</small></span>
+                <span><strong style={{display:"block",fontSize:23,fontWeight:850,letterSpacing:"-.6px"}}>27.01.2027</strong><small style={{display:"block",marginTop:4,fontSize:9,color:"#AFC3D3",letterSpacing:1.2}}>LISTING ON TON NETWORK</small></span>
                 <span style={{textAlign:"right"}}><strong style={{display:"block",fontSize:16,fontWeight:800}}>6B</strong><small style={{display:"block",fontSize:9,color:"#AFC3D3",letterSpacing:1}}>TOTAL SUPPLY</small></span>
               </span>
               <span style={{display:"flex",height:7,overflow:"hidden",gap:3,borderRadius:99,marginTop:15,background:"#263C4D",position:"relative"}}><span style={{width:"60%",background:"#D6A43A"}}/><span style={{width:"20%",background:"#318BE8"}}/><span style={{width:"13%",background:"#28A66A"}}/><span style={{width:"7%",background:"#A45ACB"}}/></span>
@@ -1771,9 +1771,9 @@ function App() {
                   <p style={{margin:"9px 0 0",fontSize:13,color:"#B5C6D4"}}>One ecosystem. Shared momentum.</p>
                 </header>
                 <section style={{padding:18,borderRadius:20,background:"linear-gradient(145deg,#19364C,#132738)",border:"1px solid rgba(114,169,207,.35)"}}>
-                  <span style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><span style={{fontSize:10,fontWeight:750,letterSpacing:1.4,color:"#AFC3D3"}}>OFFICIAL LISTING</span><span style={{fontSize:10,fontWeight:750,color:"#F0C76B",letterSpacing:1}}>27 JAN 2027</span></span>
+                  <span style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><span style={{fontSize:10,fontWeight:750,letterSpacing:1.4,color:"#AFC3D3"}}>OFFICIAL TON NETWORK LISTING</span><span style={{fontSize:10,fontWeight:750,color:"#F0C76B",letterSpacing:1}}>27 JAN 2027</span></span>
                   <strong style={{display:"block",marginTop:12,fontSize:27,lineHeight:1.1}}>{(()=>{const ms=Math.max(0,new Date(2027,0,27).getTime()-foundersCountdownNow);const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000);return d>0?d+"d "+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");})()}</strong>
-                  <small style={{display:"block",marginTop:6,color:"#AFC3D3",fontSize:11}}>Time remaining until the planned listing date</small>
+                  <small style={{display:"block",marginTop:6,color:"#AFC3D3",fontSize:11}}>Countdown to TON network listing</small>
                 </section>
                 <section style={{marginTop:14,padding:"16px 18px",borderRadius:20,background:"linear-gradient(115deg,#142536,#1A3042)",border:"1px solid rgba(114,169,207,.24)"}}>
                   <span style={{fontSize:10,fontWeight:750,letterSpacing:1.5,color:"#AFC3D3"}}>TOTAL TOKEN SUPPLY</span>
