@@ -449,6 +449,7 @@ function App() {
   const [referralData,setReferralData]=useState<any>(null);
   const [foundersData,setFoundersData]=useState<any>(null);
   const [foundersBusy,setFoundersBusy]=useState(false);
+  const [foundersLaunchOpen,setFoundersLaunchOpen]=useState(false);
   const [foundersCountdownNow,setFoundersCountdownNow]=useState(Date.now());
   useEffect(()=>{const interval=window.setInterval(()=>setFoundersCountdownNow(Date.now()),1000);return()=>window.clearInterval(interval);},[]);
   const [mysteryBoxes,setMysteryBoxes]=useState<any>(null);
@@ -1747,6 +1748,46 @@ function App() {
             {foundersData?.review&&<section className="founders-review-panel"><span>QUALIFICATION REVIEW</span><strong>{foundersData.review.status.replaceAll("_"," ")}</strong>{foundersData.review.review_reason&&<p>{foundersData.review.review_reason}</p>}</section>}
             {foundersData?.canRequestReview&&<button className="primary-button founders-review-button" type="button" disabled={foundersBusy} onClick={()=>void requestFoundersQualification()}>{foundersBusy?"Submitting…":"Submit my Founders qualification"} <span>→</span></button>}
             {!foundersData?.campaign?.open&&<p className="founders-closed-note">The Founders campaign is currently closed. Your progress will remain here.</p>}
+            <button type="button" onClick={()=>setFoundersLaunchOpen(true)} aria-label="Explore TONBYT launch and token distribution" style={{display:"block",width:"100%",margin:"22px 0 8px",padding:16,textAlign:"left",color:"#F7F9FC",background:"linear-gradient(135deg,#142B40,#102131 58%,#192B38)",border:"1px solid rgba(105,157,194,.42)",borderRadius:18,boxShadow:"inset 0 1px 0 rgba(255,255,255,.06)",cursor:"pointer"}}>
+              <span style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+                <span style={{display:"flex",alignItems:"center",gap:9}}><span style={{width:34,height:34,display:"grid",placeItems:"center",borderRadius:"50%",background:"#D6A43A"}}><img src="/brand/tonbyt-logo-white.png" alt="" style={{width:22,height:22,objectFit:"contain"}}/></span><span style={{display:"grid",gap:2}}><strong style={{fontSize:12,letterSpacing:1.1}}>TONBYT LAUNCH</strong><small style={{fontSize:9,color:"#AFC3D3",letterSpacing:1.2}}>THE NEXT CHAPTER</small></span></span>
+                <span aria-hidden="true" style={{fontSize:22,color:"#B9D2E4"}}>↗</span>
+              </span>
+              <strong style={{display:"block",marginTop:14,fontSize:25,fontWeight:800}}>27 January 2027</strong>
+              <small style={{display:"block",marginTop:3,fontSize:10,color:"#AFC3D3",letterSpacing:1}}>OFFICIAL LISTING DATE</small>
+              <span style={{display:"flex",height:8,overflow:"hidden",gap:2,borderRadius:99,marginTop:15,background:"#263C4D"}}><span style={{width:"60%",background:"#D6A43A"}}/><span style={{width:"20%",background:"#318BE8"}}/><span style={{width:"13%",background:"#28A66A"}}/><span style={{width:"7%",background:"#A45ACB"}}/></span>
+              <span style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:11}}><strong style={{fontSize:12}}>60% to the community</strong><small style={{fontSize:10,color:"#B7C9D7"}}>EXPLORE TOKENOMICS →</small></span>
+            </button>
+            {foundersLaunchOpen&&<div role="dialog" aria-modal="true" aria-label="TONBYT token launch details" style={{position:"fixed",inset:0,zIndex:300,overflowY:"auto",overscrollBehavior:"contain",background:"#0D1925",color:"#F7F9FC",padding:"max(18px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))"}}>
+              <div style={{maxWidth:560,margin:"0 auto",paddingTop:8}}>
+                <button type="button" onClick={()=>setFoundersLaunchOpen(false)} style={{display:"inline-flex",alignItems:"center",gap:8,padding:"8px 0",border:0,background:"transparent",color:"#DCE8F1",fontSize:14,fontWeight:650,cursor:"pointer"}}><span aria-hidden="true" style={{fontSize:22}}>‹</span> BACK TO FOUNDERS</button>
+                <header style={{textAlign:"center",padding:"25px 8px 22px"}}>
+                  <span style={{display:"inline-grid",placeItems:"center",width:72,height:72,borderRadius:"50%",background:"#D6A43A",boxShadow:"0 0 0 5px rgba(214,164,58,.10)"}}><img src="/brand/tonbyt-logo-white.png" alt="TONBYT" style={{width:47,height:47,objectFit:"contain"}}/></span>
+                  <p style={{margin:"18px 0 7px",fontSize:10,fontWeight:750,letterSpacing:2,color:"#AFC3D3"}}>THE TONBYT TOKEN</p>
+                  <h2 style={{margin:0,fontSize:29,lineHeight:1.1,fontWeight:850,letterSpacing:"-.8px"}}>A community-built future.</h2>
+                  <p style={{margin:"9px 0 0",fontSize:13,color:"#B5C6D4"}}>One ecosystem. Shared momentum.</p>
+                </header>
+                <section style={{padding:18,borderRadius:20,background:"linear-gradient(145deg,#19364C,#132738)",border:"1px solid rgba(114,169,207,.35)"}}>
+                  <span style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><span style={{fontSize:10,fontWeight:750,letterSpacing:1.4,color:"#AFC3D3"}}>OFFICIAL LISTING</span><span style={{fontSize:10,fontWeight:750,color:"#F0C76B",letterSpacing:1}}>27 JAN 2027</span></span>
+                  <strong style={{display:"block",marginTop:12,fontSize:27,lineHeight:1.1}}>{(()=>{const ms=Math.max(0,new Date(2027,0,27).getTime()-foundersCountdownNow);const d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000);return d>0?d+"d "+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");})()}</strong>
+                  <small style={{display:"block",marginTop:6,color:"#AFC3D3",fontSize:11}}>Time remaining until the planned listing date</small>
+                </section>
+                <section style={{marginTop:14,padding:18,borderRadius:20,background:"#142536",border:"1px solid rgba(114,169,207,.24)"}}>
+                  <span style={{fontSize:10,fontWeight:750,letterSpacing:1.5,color:"#AFC3D3"}}>TOTAL TOKEN SUPPLY</span>
+                  <strong style={{display:"block",marginTop:7,fontSize:29,fontWeight:850,fontVariantNumeric:"tabular-nums"}}>6,000,000,000</strong><span style={{fontSize:11,color:"#AFC3D3",letterSpacing:1}}>TONBYT</span>
+                </section>
+                <section style={{marginTop:14,padding:18,borderRadius:20,background:"#142536",border:"1px solid rgba(114,169,207,.24)"}}>
+                  <span style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:15}}><strong style={{fontSize:14}}>Token distribution</strong><span style={{fontSize:10,color:"#AFC3D3"}}>100% ALLOCATION</span></span>
+                  <div aria-label="Token distribution: Community 60 percent, Liquidity 20 percent, Ecosystem 13 percent, Team 7 percent" style={{display:"flex",height:15,gap:2,overflow:"hidden",borderRadius:99,marginBottom:13}}><span style={{width:"60%",background:"#D6A43A"}}/><span style={{width:"20%",background:"#318BE8"}}/><span style={{width:"13%",background:"#28A66A"}}/><span style={{width:"7%",background:"#A45ACB"}}/></div>
+                  <div style={{display:"grid",gap:0}}>{([{name:"Community",pct:60,tokens:"3,600,000,000",color:"#D6A43A"},{name:"Liquidity",pct:20,tokens:"1,200,000,000",color:"#318BE8"},{name:"Ecosystem",pct:13,tokens:"780,000,000",color:"#28A66A"},{name:"Team",pct:7,tokens:"420,000,000",color:"#A45ACB"}] as const).map((item,index)=><div key={item.name} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"13px 0",borderBottom:index===3?"none":"1px solid rgba(181,201,217,.13)"}}>
+                    <span style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}><span style={{width:10,height:10,flex:"0 0 auto",borderRadius:3,background:item.color}}/><span style={{fontSize:13,fontWeight:600}}>{item.name}</span></span>
+                    <span style={{display:"grid",justifyItems:"end",gap:3}}><strong style={{fontSize:17,fontVariantNumeric:"tabular-nums"}}>{item.pct}%</strong><small style={{fontSize:10,color:"#AFC3D3",fontVariantNumeric:"tabular-nums"}}>{item.tokens}</small></span>
+                  </div>)}</div>
+                </section>
+                <p style={{margin:"16px 4px 0",fontSize:10,lineHeight:1.5,color:"#8FA5B7",textAlign:"center"}}>Planned listing date and token distribution as announced by TONBYT.</p>
+              </div>
+            </div>}
+
           </section>
           <section className="tasks-page" id="tasks-tab" aria-labelledby="tasks-title">
             <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>
