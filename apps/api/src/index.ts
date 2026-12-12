@@ -1689,10 +1689,9 @@ app.get("/tonbyt-icon.png",async c=>{
 });
 app.all("/api/*",c=>c.json({error:"Not found"},404));
 app.all("*",c=>c.env.ASSETS.fetch(c.req.raw));
-export default app;
 
 
-export async function scheduled(_controller: ScheduledController, env: Bindings, _ctx: ExecutionContext) {
+async function scheduled(_controller: ScheduledController, env: Bindings, _ctx: ExecutionContext) {
  const result=await processCoreAutoClaims(env.DB);
  console.log(JSON.stringify({level:"info",event:"core_auto_claim_scheduled",...result}));
  const meta=await env.DB.prepare("SELECT refreshed_at FROM leaderboard_snapshot_meta WHERE id=1").first<{refreshed_at:string}>();
@@ -1703,3 +1702,5 @@ export async function scheduled(_controller: ScheduledController, env: Bindings,
  await env.DB.batch([rankDelete,rankInsert,env.DB.prepare("INSERT INTO leaderboard_snapshot_meta(id,refreshed_at) VALUES(1,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(id) DO UPDATE SET refreshed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')")]);
  console.log(JSON.stringify({level:"info",event:"leaderboard_daily_snapshot_refreshed"}));
 }
+
+export default { fetch: app.fetch.bind(app), scheduled };
