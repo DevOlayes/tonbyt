@@ -83,9 +83,10 @@ function WelcomeClockMotion() {
 
 function WelcomeFootprintMotion() {
   const steps = [{left:7,top:70,rotate:24},{left:29,top:51,rotate:18},{left:52,top:33,rotate:14},{left:75,top:14,rotate:8}];
-  return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="Footprints moving along a path">
+  return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="Footprints walking forward along a path">
     <div className="welcome-footprints-trail">
-      {steps.map((step,index)=><motion.span key={index} style={{left:`${step.left}%`,top:`${step.top}%`,rotate:step.rotate}} initial={{opacity:0,scale:.42,y:15}} animate={{opacity:1,scale:1,y:0}} transition={{delay:index*.28,duration:.48,ease:[.16,1,.3,1]}}><Footprints size={36} strokeWidth={1.35}/></motion.span>)}
+      <motion.span className="welcome-footprints-path" initial={{scaleX:0,opacity:0}} animate={{scaleX:1,opacity:1}} transition={{duration:1.65,delay:.18,ease:[.16,1,.3,1]}}/>
+      {steps.map((step,index)=><motion.span key={index} style={{left:`${step.left}%`,top:`${step.top}%`}} initial={{opacity:0,scale:.5,x:-18,y:13,rotate:step.rotate-10}} animate={{opacity:1,scale:[.5,1.12,1],x:0,y:0,rotate:step.rotate}} transition={{delay:.22+index*.34,duration:.52,ease:[.16,1,.3,1]}}><Footprints size={34} strokeWidth={1.4}/></motion.span>)}
     </div>
   </div>;
 }
@@ -1608,8 +1609,8 @@ function App() {
             <motion.div className="welcome-founder-emblem" initial={{opacity:0,scale:.7,y:24}} animate={{opacity:1,scale:1,y:0}} transition={{duration:.85,type:"spring",stiffness:125,damping:17}}><img src="/brand/tonbyt-logo-white.png" alt="TONBYT logo"/></motion.div>
             <motion.p className="eyebrow" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:.2}}>YOUR NEXT CHAPTER</motion.p>
             <motion.h1 initial={{opacity:0,y:22}} animate={{opacity:1,y:0}} transition={{delay:.36,duration:.7}}>You've discovered your identity.<br/><span>Now build your legacy.</span></motion.h1>
-            <motion.p className="supporting-copy" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.54}}>Complete your Founder Whitelist tasks and invite friends to join your journey.</motion.p>
-            <motion.div className="welcome-founder-destination" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.7,duration:.6}}><span>YOUR DESTINATION</span><strong>TONBYT Founder Whitelist</strong></motion.div>
+            <motion.p className="supporting-copy" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.54}}>Complete your Founder Whitelist tasks to qualify, then invite friends to grow your TONBYT network.</motion.p>
+            <motion.div className="welcome-founder-destination" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.7,duration:.6}}><span>YOUR NEXT STEP</span><strong>Founder Whitelist</strong></motion.div>
             <motion.button className="primary-button welcome-story-button" type="button" onClick={()=>finishWelcomeStory("founders")} initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.9}}>Qualify for Founder Whitelist <span>→</span></motion.button>
             <motion.button className="text-button welcome-founder-secondary" type="button" onClick={()=>finishWelcomeStory("referrals")} initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:1.08}}>Invite friends <span>→</span></motion.button>
           </div>}
