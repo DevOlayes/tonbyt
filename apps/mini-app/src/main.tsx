@@ -85,11 +85,11 @@ function WelcomeFootprintMotion() {
   // Footprint artwork is sourced from the selected Visual Flow Lab LottieFiles asset preview.
   // The two sole silhouettes are revealed as five alternating, forward-facing steps.
   const steps = [
-    { left: 7, top: 62, side: "left", delay: .12, stays: false },
-    { left: 27, top: 43, side: "right", delay: .62, stays: false },
-    { left: 47, top: 24, side: "left", delay: 1.12, stays: false },
-    { left: 67, top: 5, side: "right", delay: 1.62, stays: false },
-    { left: 87, top: -14, side: "left", delay: 2.12, stays: true },
+    { left: 6, top: 90, side: "left", delay: .12, stays: false },
+    { left: 26, top: 66, side: "right", delay: .62, stays: false },
+    { left: 46, top: 42, side: "left", delay: 1.12, stays: false },
+    { left: 66, top: 18, side: "right", delay: 1.62, stays: false },
+    { left: 86, top: -6, side: "left", delay: 2.12, stays: true },
   ];
   return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="Five alternating human footprints walking diagonally upwards from left to right">
     <div className="welcome-footprints-trail">
