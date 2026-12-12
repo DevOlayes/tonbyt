@@ -2328,3 +2328,5 @@ if (rootElement) {
 } else {
   reportTonbytClientDiagnostic({ kind: "missing_root_element", message: "The root element was not found." });
 }
+
+// Home wallet refinements: compact gold TONBYT coin and tighter balance-to-switch spacing.
