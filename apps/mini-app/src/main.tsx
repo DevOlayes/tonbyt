@@ -82,15 +82,18 @@ function WelcomeClockMotion() {
 }
 
 function WelcomeFootprintMotion() {
+  // A compact, centred lower-left to upper-right walking line.
+  // The first two impressions lift away; the final pair remains as the landing pose.
   const steps = [
-    { left: 13, top: 67, rotate: -18, side: "left", delay: 0.18, stays: false },
-    { left: 34, top: 49, rotate: 14, side: "right", delay: 0.82, stays: false },
-    { left: 56, top: 30, rotate: -16, side: "left", delay: 1.46, stays: true },
-    { left: 77, top: 11, rotate: 13, side: "right", delay: 2.10, stays: true },
+    { left: 19, top: 70, rotate: -18, side: "left", delay: 0.12, stays: false },
+    { left: 39, top: 51, rotate: 14, side: "right", delay: 0.72, stays: false },
+    { left: 59, top: 32, rotate: -16, side: "left", delay: 1.32, stays: true },
+    { left: 79, top: 13, rotate: 13, side: "right", delay: 1.92, stays: true },
   ];
-  return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="Alternating footsteps pressing and lighting up as they walk forward">
+  return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="A bright, centred trail of alternating footsteps walking forward">
     <div className="welcome-footprints-trail">
-      {steps.map((step,index)=><motion.span key={index} className={"welcome-footprint-step welcome-footprint-step--" + step.side} style={{left:step.left + "%",top:step.top + "%",rotate:step.rotate}} initial={{opacity:0,scale:.82,y:7}} animate={step.stays?{opacity:[0,1,1],scale:[.82,1.08,1],y:[7,0,0]}:{opacity:[0,1,0],scale:[.82,1.12,.94],y:[7,0,-3]}} transition={{delay:step.delay,duration:.62,ease:[.16,1,.3,1],times:[0,.42,1]}}>
+      <motion.div className="welcome-footprints-path" initial={{opacity:0,scaleX:0}} animate={{opacity:1,scaleX:1}} transition={{duration:1.8,delay:.15,ease:[.16,1,.3,1]}}/>
+      {steps.map((step,index)=><motion.span key={index} className={"welcome-footprint-step welcome-footprint-step--" + step.side} style={{left:step.left + "%",top:step.top + "%",rotate:step.rotate}} initial={{opacity:0,scale:.72,y:9}} animate={step.stays?{opacity:[0,1,1],scale:[.72,1.16,1],y:[9,0,0]}:{opacity:[0,1,0],scale:[.72,1.2,.9],y:[9,0,-5]}} transition={{delay:step.delay,duration:.72,ease:[.16,1,.3,1],times:[0,.38,1]}}>
         <svg viewBox="0 0 40 58" aria-hidden="true">
           <ellipse cx="20" cy="38" rx="10.2" ry="17.2" />
           <circle cx="10" cy="17" r="4.1" /><circle cx="17" cy="10" r="4.6" /><circle cx="25" cy="11" r="4.2" /><circle cx="31" cy="17" r="3.4" />
@@ -1602,8 +1605,8 @@ function App() {
             <p className="supporting-copy">{welcomeGiftOpened?"A little something to begin your journey.":"A gift from TONBYT. Yours to unwrap."}</p>
             <WelcomeGiftBox opened={welcomeGiftOpened} onOpen={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}/>
             {welcomeGiftOpened&&welcomeRewardRevealed&&welcomeReward&&<motion.div className="welcome-reward-showcase" initial={{opacity:0,y:24,scale:.94}} animate={{opacity:1,y:0,scale:1}} transition={{duration:.72,delay:.12,ease:[.16,1,.3,1]}}>
-              <div className="welcome-reward-showcase-item welcome-reward-showcase-item--tonbyt"><strong>+{welcomeReward.amounts.TONBYT.toLocaleString()}</strong><span>TONBYT</span></div>
-              <div className="welcome-reward-showcase-item welcome-reward-showcase-item--points"><strong>+{welcomeReward.amounts.BYT_POINTS.toLocaleString()}</strong><span>BYT POINTS</span></div>
+              <div className="welcome-reward-showcase-item welcome-reward-showcase-item--tonbyt"><span>TONBYT</span><strong>+{welcomeReward.amounts.TONBYT.toLocaleString()}</strong><small>REWARD RECEIVED</small></div>
+              <div className="welcome-reward-showcase-item welcome-reward-showcase-item--points"><span>BYT POINTS</span><strong>+{welcomeReward.amounts.BYT_POINTS.toLocaleString()}</strong><small>REWARD RECEIVED</small></div>
             </motion.div>}
             {!welcomeGiftOpened&&<div className="welcome-gift-prompt"><span className="welcome-gift-prompt-pulse"></span><strong>TAP TO UNWRAP</strong><small>Your TONBYT welcome gift is waiting</small></div>}
             {error&&<p className="form-error" role="alert">{error}</p>}
