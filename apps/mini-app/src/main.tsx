@@ -90,7 +90,7 @@ function WelcomeFootprintMotion() {
   ];
   return <div className="welcome-reveal-symbol welcome-footsteps-symbol" role="img" aria-label="Alternating footsteps pressing and lighting up as they walk forward">
     <div className="welcome-footprints-trail">
-      {steps.map((step,index)=><motion.span key={index} className={"welcome-footprint-step welcome-footprint-step--" + step.side} style={{left:step.left + "%",top:step.top + "%",rotate:step.rotate}} initial={{opacity:0,scale:.82,y:7}} animate={step.stays?{opacity:[0,1],scale:[.82,1.08,1],y:[7,0,0]}:{opacity:[0,1,0],scale:[.82,1.12,.94],y:[7,0,-3]}} transition={{delay:step.delay,duration:.62,ease:[.16,1,.3,1],times:step.stays?[0,.55,1]:[0,.42,1]}}>
+      {steps.map((step,index)=><motion.span key={index} className={"welcome-footprint-step welcome-footprint-step--" + step.side} style={{left:step.left + "%",top:step.top + "%",rotate:step.rotate}} initial={{opacity:0,scale:.82,y:7}} animate={step.stays?{opacity:[0,1,1],scale:[.82,1.08,1],y:[7,0,0]}:{opacity:[0,1,0],scale:[.82,1.12,.94],y:[7,0,-3]}} transition={{delay:step.delay,duration:.62,ease:[.16,1,.3,1],times:[0,.42,1]}}>
         <svg viewBox="0 0 40 58" aria-hidden="true">
           <ellipse cx="20" cy="38" rx="10.2" ry="17.2" />
           <circle cx="10" cy="17" r="4.1" /><circle cx="17" cy="10" r="4.6" /><circle cx="25" cy="11" r="4.2" /><circle cx="31" cy="17" r="3.4" />
