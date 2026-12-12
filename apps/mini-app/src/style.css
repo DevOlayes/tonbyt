@@ -3100,13 +3100,13 @@ body { background: #151e27; }
 .app-shell[data-active-tab="home"] > .home-balance-strip {
   flex:0 0 auto;
   display:grid;
-  grid-template-columns:48px minmax(0,1fr);
+  grid-template-columns:42px minmax(0,1fr);
   grid-template-rows:auto auto auto;
   align-items:center;
   column-gap:10px;
   row-gap:1px;
-  min-height:66px;
-  margin:0 0 9px;
+  min-height:62px;
+  margin:0 0 4px;
   padding:1px 3px 2px;
 }
 .home-balance-label {
@@ -3126,27 +3126,27 @@ body { background: #151e27; }
   position:relative;
   display:grid;
   place-items:center;
-  width:44px;
-  height:44px;
+  width:38px;
+  height:38px;
   border-radius:50%;
   overflow:hidden;
   background:
     radial-gradient(circle at 34% 25%,rgba(255,255,255,.72),rgba(255,255,255,0) 28%),
-    radial-gradient(circle at 50% 38%,#65C8F4 0%,#2389C8 48%,#07518B 76%,#062E55 100%);
-  border:1px solid rgba(165,224,255,.95);
+    radial-gradient(circle at 50% 38%,#FFF0B2 0%,#E8B94F 34%,#B8791E 68%,#70420D 100%);
+  border:1px solid rgba(255,224,145,.96);
   box-shadow:
     inset 0 1px 3px rgba(255,255,255,.72),
     inset 0 -3px 6px rgba(0,22,55,.58),
-    0 0 0 2px rgba(87,173,225,.24),
-    0 3px 9px rgba(0,0,0,.38),
-    0 0 13px rgba(38,151,220,.22);
+    0 0 0 2px rgba(218,166,72,.2),
+    0 3px 8px rgba(0,0,0,.38),
+    0 0 10px rgba(222,168,70,.18);
 }
 .home-balance-coin::before {
   content:"";
   position:absolute;
   inset:3px;
   border-radius:50%;
-  border:1px solid rgba(225,247,255,.48);
+  border:1px solid rgba(255,246,211,.58);
   box-shadow:inset 0 0 0 1px rgba(2,48,89,.22);
   pointer-events:none;
 }
@@ -3162,8 +3162,8 @@ body { background: #151e27; }
   position:relative;
   z-index:1;
   display:block;
-  width:27px;
-  height:27px;
+  width:23px;
+  height:23px;
   object-fit:contain;
   filter:drop-shadow(0 1px 1px rgba(0,24,56,.4));
 }
@@ -5027,7 +5027,7 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .app-shell .checkin-button-copy strong { font-size:12px; }
 .app-shell .checkin-button-copy small { font-size:10px; }
 .app-shell .checkin-button-action { font-size:10px; }
-.app-shell .tonbyt-home-switch { margin:9px 0 8px; }
+.app-shell .tonbyt-home-switch { margin:4px 0 8px; }
 .app-shell .tonbyt-home-switch button { min-height:33px;font-size:12px; }
 /* Vertical level cards: retain the original scannable list presentation. */
 .app-shell[data-active-tab="home"][data-home-section="boosters"] .tonbyt-boosters-panel { overflow-x:hidden; }
