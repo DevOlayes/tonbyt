@@ -370,6 +370,7 @@ function App() {
   const [welcomeReward,setWelcomeReward]=useState<WelcomeRewardSummary|null>(null);
   const [welcomeRewardBusy,setWelcomeRewardBusy]=useState(false);
   const [welcomeGiftOpened,setWelcomeGiftOpened]=useState(false);
+  const [welcomeRewardRevealed,setWelcomeRewardRevealed]=useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [participation, setParticipation] = useState<ParticipationSummary | null>(null);
   const [rewards, setRewards] = useState<RewardSummary | null>(null);
@@ -1288,7 +1289,7 @@ function App() {
   };
 
   const moveWelcomeStage=(stage:OnboardingStage)=>{
-    setOnboardingStage(stage);setWelcomeGiftOpened(false);
+    setOnboardingStage(stage);setWelcomeGiftOpened(false);setWelcomeRewardRevealed(false);
     if(user?.id)localStorage.setItem("tonbyt:welcome-story:"+user.id,stage);
   };
 
@@ -1299,7 +1300,7 @@ function App() {
       const result=await request("/api/identity/claim-initial-reward",{method:"POST",body:JSON.stringify({})});
       const reward=result.welcomeReward as WelcomeRewardSummary|undefined;
       if(!reward?.amounts||!reward?.balances)throw new Error("Your welcome reward could not be confirmed. Please try again.");
-      setWelcomeReward(reward);setRewards({balances:reward.balances,ledger:rewards?.ledger??[]});setWelcomeGiftOpened(true);
+      setWelcomeReward(reward);setRewards({balances:reward.balances,ledger:rewards?.ledger??[]});setWelcomeGiftOpened(true);window.setTimeout(()=>setWelcomeRewardRevealed(true),1050);
       if(!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches){
         const colors=["#3298F0","#6AAAD8","#DDF2FF","#33C187","#E6BD68"];
         confetti({particleCount:112,spread:92,startVelocity:38,gravity:.78,ticks:210,scalar:.92,origin:{x:.5,y:.48},colors,zIndex:2000});
@@ -1531,12 +1532,16 @@ function App() {
             <button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("reward")}>Continue <span>→</span></button>
           </div>}
           {onboardingStage==="reward"&&<div className="welcome-story-content welcome-reward-content">
-            {!welcomeGiftOpened?<><p className="eyebrow">A LITTLE SOMETHING TO START</p><h1>Your welcome reward<br/><span>is ready.</span></h1><p className="supporting-copy">A gift from TONBYT. Yours to unwrap.</p>
-              <WelcomeGiftBox opened={false} onOpen={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}/>
-              {error&&<p className="form-error" role="alert">{error}</p>}
-              <button className="primary-button welcome-story-button" type="button" onClick={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}>{welcomeRewardBusy?"Opening your reward…":"Unwrap reward"} <span>✦</span></button>
-            </>:<>
-              <div className="welcome-reward-check"><CheckCircle2 size={30}/></div><p className="eyebrow">WELCOME REWARD CLAIMED</p><h1>It's yours.</h1>
+            <p className="eyebrow">{welcomeGiftOpened?"A GIFT FROM TONBYT":"A LITTLE SOMETHING TO START"}</p>
+            <h1>{welcomeGiftOpened?"Your reward is here.":<>Your welcome reward<br/><span>is ready.</span></>}</h1>
+            <p className="supporting-copy">{welcomeGiftOpened?"A little something to begin your journey.":"A gift from TONBYT. Yours to unwrap."}</p>
+            <WelcomeGiftBox opened={welcomeGiftOpened} onOpen={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}/>
+            {!welcomeGiftOpened&&<button className="primary-button welcome-story-button" type="button" onClick={()=>void unwrapWelcomeReward()} disabled={welcomeRewardBusy}>{welcomeRewardBusy?"Opening your reward…":"Unwrap reward"} <span>✦</span></button>}
+            {error&&<p className="form-error" role="alert">{error}</p>}
+            {welcomeGiftOpened&&!welcomeRewardRevealed&&<p className="welcome-story-footnote">Unwrapping your welcome reward…</p>}
+            {welcomeGiftOpened&&welcomeRewardRevealed&&<>
+              <div className="welcome-reward-check"><CheckCircle2 size={30}/></div>
+              <p className="eyebrow">WELCOME REWARD CLAIMED</p>
               <div className="welcome-reward-amounts"><div><strong>+{(welcomeReward?.amounts.TONBYT??0).toLocaleString()}</strong><span>TONBYT</span></div><div><strong>+{(welcomeReward?.amounts.BYT_POINTS??0).toLocaleString()}</strong><span>BYT Points</span></div></div>
               <p className="welcome-story-footnote">Your reward has been credited to your TONBYT balance.</p>
               <button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("founder")}>Continue <span>→</span></button>
