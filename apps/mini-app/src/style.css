@@ -8025,3 +8025,114 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .welcome-footprints-path{opacity:.75!important}
   .welcome-footprint-step{filter:none!important}
 }
+
+
+/* Final selected-footprint treatment: use the Visual Flow Lab footprint artwork,
+   recoloured with TONBYT blues and sequenced along the heading's 45-degree guide. */
+.welcome-activity-heading{
+  position:relative!important;
+  width:min(100%,380px)!important;
+  margin:0 auto!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  gap:0!important;
+}
+.welcome-activity-heading>h1{
+  position:relative!important;
+  z-index:1!important;
+  width:100%!important;
+  margin:0 auto!important;
+}
+.welcome-footsteps-symbol{
+  position:relative!important;
+  display:block!important;
+  width:100%!important;
+  max-width:350px!important;
+  height:clamp(64px,10vh,78px)!important;
+  margin:0 auto -2px!important;
+  overflow:visible!important;
+  filter:none!important;
+}
+.welcome-footprints-trail{
+  position:relative!important;
+  width:100%!important;
+  height:100%!important;
+  overflow:visible!important;
+}
+.welcome-footprints-path{
+  position:absolute!important;
+  z-index:0!important;
+  left:7%!important;
+  top:73%!important;
+  width:86%!important;
+  height:2px!important;
+  border-radius:999px!important;
+  transform-origin:left center!important;
+  rotate:-45deg!important;
+  background:linear-gradient(90deg,rgba(50,152,240,0),rgba(103,197,255,.85) 18%,rgba(205,240,255,.98) 76%,rgba(50,152,240,0))!important;
+  box-shadow:0 0 7px rgba(77,177,244,.9),0 0 16px rgba(50,152,240,.55)!important;
+}
+.welcome-footprints-trail>span.welcome-footprint-step{
+  position:absolute!important;
+  z-index:1!important;
+  display:block!important;
+  width:58px!important;
+  height:62px!important;
+  background:linear-gradient(145deg,#F0FAFF 0%,#A8DEFF 38%,#3298F0 100%)!important;
+  filter:drop-shadow(0 0 5px rgba(194,235,255,.9)) drop-shadow(0 0 13px rgba(50,152,240,.72))!important;
+  -webkit-mask-image:url("https://assets-v2.lottiefiles.com/a/13fc138d-5714-49ff-9419-0523804919e7/DRZ3PmzNXv.png")!important;
+  mask-image:url("https://assets-v2.lottiefiles.com/a/13fc138d-5714-49ff-9419-0523804919e7/DRZ3PmzNXv.png")!important;
+  -webkit-mask-repeat:no-repeat!important;
+  mask-repeat:no-repeat!important;
+  -webkit-mask-size:300px 300px!important;
+  mask-size:300px 300px!important;
+}
+.welcome-footprints-trail>span.welcome-footprint-step--left{
+  -webkit-mask-position:-103px -83px!important;
+  mask-position:-103px -83px!important;
+}
+.welcome-footprints-trail>span.welcome-footprint-step--right{
+  -webkit-mask-position:-145px -169px!important;
+  mask-position:-145px -169px!important;
+}
+.welcome-gift{position:relative!important}
+.welcome-gift-bounce{
+  position:relative!important;
+  z-index:1;
+  width:100%;
+  height:100%;
+  display:grid;
+  place-items:center;
+  transform-origin:50% 75%;
+}
+.welcome-gift-tap-hint{
+  position:absolute!important;
+  z-index:5!important;
+  top:clamp(3px,1.5vh,13px)!important;
+  left:50%!important;
+  transform:translateX(-50%)!important;
+  padding:7px 15px!important;
+  border:1px solid rgba(174,224,255,.78)!important;
+  border-radius:999px!important;
+  background:linear-gradient(135deg,rgba(50,152,240,.96),rgba(25,91,151,.96))!important;
+  color:#F7FCFF!important;
+  font-size:11px!important;
+  line-height:1!important;
+  font-weight:950!important;
+  letter-spacing:1.8px!important;
+  white-space:nowrap!important;
+  box-shadow:0 0 0 3px rgba(50,152,240,.12),0 0 18px rgba(50,152,240,.52),inset 0 1px 0 rgba(255,255,255,.3)!important;
+  pointer-events:none!important;
+}
+@media(max-height:700px){
+  .welcome-footsteps-symbol{height:62px!important}
+  .welcome-footprints-trail>span.welcome-footprint-step{width:52px!important;height:56px!important}
+  .welcome-gift-tap-hint{top:2px!important;padding:6px 13px!important}
+}
+@media(max-width:360px){
+  .welcome-footprints-trail>span.welcome-footprint-step{width:48px!important;height:52px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .welcome-gift-tap-hint{opacity:1!important;transform:translateX(-50%)!important}
+}
