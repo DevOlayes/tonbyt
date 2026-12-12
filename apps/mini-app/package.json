@@ -13,6 +13,7 @@
     "react-dom": "^19.0.0",
     "@tonconnect/ui-react": "^5.0.0",
     "lucide-react": "^1.88.0",
+    "motion": "^12.23.24",
     "@phaen/cyma": "^0.1.1",
     "canvas-confetti": "^1.9.4"
   },
