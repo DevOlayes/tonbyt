@@ -8171,3 +8171,51 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   .welcome-footprints-trail>span.welcome-footprint-step--left{-webkit-mask-position:-74px -60px!important;mask-position:-74px -60px!important}
   .welcome-footprints-trail>span.welcome-footprint-step--right{-webkit-mask-position:-104px -122px!important;mask-position:-104px -122px!important}
 }
+
+
+/* Reliable, high-visibility onboarding footsteps: local vector art, never a remote mask. */
+.welcome-footprints-trail>span.welcome-footprint-step{
+  position:absolute!important;
+  z-index:2!important;
+  display:block!important;
+  width:46px!important;
+  height:62px!important;
+  padding:0!important;
+  overflow:visible!important;
+  background:none!important;
+  -webkit-mask:none!important;
+  mask:none!important;
+  filter:drop-shadow(0 0 7px rgba(185,232,255,.95)) drop-shadow(0 0 17px rgba(50,152,240,.9))!important;
+  transform-origin:50% 50%!important;
+}
+.welcome-footprint-step svg{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  overflow:visible!important;
+}
+.welcome-footprint-step .welcome-footprint-sole{
+  fill:url(#welcomeFootprintFill)!important;
+  stroke:#EAF8FF!important;
+  stroke-width:1.5px!important;
+  paint-order:stroke fill!important;
+}
+.welcome-footprint-step .welcome-footprint-toe{
+  fill:#C8EDFF!important;
+  stroke:#F4FBFF!important;
+  stroke-width:1.25px!important;
+}
+.welcome-footprint-step--right svg{transform:scaleX(-1)}
+.welcome-footprint-step--right .welcome-footprint-sole{fill:#83CFFF!important}
+.welcome-footprint-step--right .welcome-footprint-toe{fill:#B8E5FF!important}
+.welcome-footprints-path{
+  opacity:.9!important;
+  height:3px!important;
+  box-shadow:0 0 9px rgba(130,211,255,1),0 0 22px rgba(50,152,240,.82)!important;
+}
+@media(max-height:700px){
+  .welcome-footprints-trail>span.welcome-footprint-step{width:42px!important;height:56px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .welcome-footprints-trail>span.welcome-footprint-step{opacity:.92!important;filter:drop-shadow(0 0 8px rgba(50,152,240,.8))!important}
+}
