@@ -8136,3 +8136,38 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 @media(prefers-reduced-motion:reduce){
   .welcome-gift-tap-hint{opacity:1!important;transform:translateX(-50%)!important}
 }
+
+
+/* Keep the five impressions on a true 45-degree line that spans the heading width. */
+.welcome-footsteps-symbol{
+  width:min(100%,240px)!important;
+  max-width:240px!important;
+  height:clamp(170px,28vh,205px)!important;
+  margin:0 auto -4px!important;
+}
+.welcome-footprints-path{
+  left:6%!important;
+  top:90%!important;
+  width:114%!important;
+  rotate:-45deg!important;
+}
+.welcome-footprints-trail>span.welcome-footprint-step{
+  width:42px!important;
+  height:45px!important;
+  -webkit-mask-size:216px 216px!important;
+  mask-size:216px 216px!important;
+}
+.welcome-footprints-trail>span.welcome-footprint-step--left{
+  -webkit-mask-position:-74px -60px!important;
+  mask-position:-74px -60px!important;
+}
+.welcome-footprints-trail>span.welcome-footprint-step--right{
+  -webkit-mask-position:-104px -122px!important;
+  mask-position:-104px -122px!important;
+}
+@media(max-height:700px){
+  .welcome-footsteps-symbol{height:clamp(150px,25vh,180px)!important}
+  .welcome-footprints-trail>span.welcome-footprint-step{width:38px!important;height:42px!important}
+  .welcome-footprints-trail>span.welcome-footprint-step--left{-webkit-mask-position:-74px -60px!important;mask-position:-74px -60px!important}
+  .welcome-footprints-trail>span.welcome-footprint-step--right{-webkit-mask-position:-104px -122px!important;mask-position:-104px -122px!important}
+}
