@@ -1465,7 +1465,7 @@ function App() {
       {screen !== "loading" && <header className="app-header">
         <img className="brand-logo-header" src="/brand/tonbyt-logo-white.png" alt="TONBYT" />
         <div className="brand-copy"><strong>TONBYT</strong><span>YOUR COMMUNITY. YOUR JOURNEY.</span></div>
-        {user && screen !== "error" && (
+        {user && screen !== "error" && screen !== "onboarding" && (
           <button className="header-avatar" aria-label="Open profile" onClick={() => { setError(""); setNotice(""); setScreen("profile"); }}>{user.photo_url ? <img src={user.photo_url} alt="" referrerPolicy="no-referrer" /> : <span>{initials}</span>}</button>
         )}
       </header>}

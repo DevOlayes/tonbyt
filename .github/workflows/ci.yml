@@ -180,6 +180,7 @@ jobs:
 
           // Identity and participation endpoints must exist and require a user session.
           await check("/api/identity/summary", 401, "Telegram identity endpoint authentication");
+          await check("/api/identity/claim-initial-reward", 401, "Initial welcome reward claim authentication", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
           await check("/api/participation/summary", 401, "TONBYT participation summary authentication");
           await check("/api/participation/activity?limit=8", 401, "TONBYT participation timeline authentication");
           await check("/api/telegram/webhook", 401, "Telegram webhook secret enforcement", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ update_id: 1 }) });
