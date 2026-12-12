@@ -1532,15 +1532,15 @@ function App() {
             <form className="welcome-story-action" onSubmit={saveProfile}><button className="primary-button" disabled={busy||name.trim().length<2}>{busy?"Preparing your identity…":"Discover my identity"} <span>→</span></button></form>
           </div>}
           {onboardingStage==="identity"&&<div className="welcome-story-content welcome-identity-content">
-            <div className="welcome-identity-emblem"><TonbytIcon name="identity" size={34} strokeWidth={1.55}/></div>
+            <div className="welcome-identity-mark"><TonbytIcon name="identity" size={48} strokeWidth={1.45}/></div>
             <p className="eyebrow">YOUR IDENTITY IS REVEALED</p>
-            <h1>{identity?.combinedTitle?.value??"Your Telegram Identity"}</h1>
-            <p className="supporting-copy">This is your TONBYT Telegram identity.</p>
+            <h1 className="welcome-identity-title">{identity?.combinedTitle?.value??"Your Telegram Identity"}</h1>
+            <p className="supporting-copy">Your TONBYT identity, shaped by your Telegram journey.</p>
             <div className="welcome-identity-results">
               <div className="welcome-identity-result welcome-identity-result--one"><span>TELEGRAM SENIORITY</span><strong>{identity?.seniority?.estimate?`${identity.seniority.estimate.estimatedAgeMonths} months`:"Unavailable"}</strong><small>{identity?.seniority?.estimate?"Estimated account age":"No reliable estimate"}</small></div>
               <div className="welcome-identity-result welcome-identity-result--two"><span>TELEGRAM ACTIVITY</span><strong>{identity?.activity?.category??"Pending"}</strong><small>Profile-footprint estimate</small></div>
             </div>
-            <p className="welcome-story-footnote">Seniority and activity are estimates based on available Telegram signals.</p>
+            <p className="welcome-story-footnote">Based on available Telegram signals.</p>
             {error&&<p className="form-error" role="alert">{error}</p>}
             {!identity?.combinedTitle?.value&&<button className="text-button" type="button" onClick={()=>void retryIdentityDiscovery()} disabled={busy}>{busy?"Checking…":"Retry identity discovery"}</button>}
             <button className="primary-button welcome-story-button" type="button" onClick={()=>moveWelcomeStage("reward")} disabled={!identity?.combinedTitle?.value}>Continue <span>→</span></button>
@@ -1554,7 +1554,7 @@ function App() {
             {error&&<p className="form-error" role="alert">{error}</p>}
             {welcomeGiftOpened&&!welcomeRewardRevealed&&<p className="welcome-story-footnote">Unwrapping your welcome reward…</p>}
             {welcomeGiftOpened&&welcomeRewardRevealed&&<>
-              <div className="welcome-reward-check"><CheckCircle2 size={30}/></div>
+              <div className="welcome-reward-check"><CheckCircle2 size={34}/></div>
               <p className="eyebrow">WELCOME REWARD CLAIMED</p>
               <div className="welcome-reward-amounts"><div><strong>+{(welcomeReward?.amounts.TONBYT??0).toLocaleString()}</strong><span>TONBYT</span></div><div><strong>+{(welcomeReward?.amounts.BYT_POINTS??0).toLocaleString()}</strong><span>BYT Points</span></div></div>
               <p className="welcome-story-footnote">Your reward has been credited to your TONBYT balance.</p>
@@ -1564,7 +1564,7 @@ function App() {
           {onboardingStage==="founder"&&<div className="welcome-story-content welcome-founder-content">
             <div className="welcome-founder-emblem"><img src="/brand/tonbyt-logo-white.png" alt="TONBYT logo"/></div>
             <p className="eyebrow">YOUR NEXT CHAPTER</p><h1>Your journey<br/><span>starts here.</span></h1>
-            <p className="supporting-copy">Complete the TONBYT Founder Whitelist task and get started.</p>
+            <p className="supporting-copy">Your next step in the TONBYT community.</p>
             <div className="welcome-founder-destination"><span>YOUR DESTINATION</span><strong>TONBYT Founder</strong><small>Founder Whitelist tasks</small></div>
             <button className="primary-button welcome-story-button" type="button" onClick={finishWelcomeStory}>Complete Founder Whitelist <span>→</span></button>
           </div>}
