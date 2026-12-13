@@ -82,7 +82,7 @@ describe("Telegram bot webhook", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const first = vi.fn().mockResolvedValue({ id: "share-link-2", user_id: "owner-2", telegram_id: "987654321" });
-    const prepare = vi.fn(() => ({ bind: vi.fn(() => ({ first })) }));
+    const prepare = vi.fn((_sql: string) => ({ bind: vi.fn(() => ({ first })) }));
     const batch = vi.fn();
     const db = { prepare, batch };
 
