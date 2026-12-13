@@ -78,6 +78,32 @@ describe("Telegram bot webhook", () => {
     expect(payload.reply_markup.inline_keyboard[0][0].web_app.url).toBe(env.MINI_APP_URL);
   });
 
+  it("attributes the new Telegram-ID referral deep link to its owner", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const first = vi.fn().mockResolvedValue({ id: "share-link-2", user_id: "owner-2", telegram_id: "987654321" });
+    const prepare = vi.fn(() => ({ bind: vi.fn(() => ({ first })) }));
+    const batch = vi.fn();
+    const db = { prepare, batch };
+
+    const response = await app.request("/api/telegram/webhook", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Telegram-Bot-Api-Secret-Token": env.TELEGRAM_WEBHOOK_SECRET,
+      },
+      body: JSON.stringify({
+        update_id: 46,
+        message: { text: "/start ref_987654321", chat: { id: 22222, type: "private" }, from: { id: 22222 } },
+      }),
+    }, { ...env, DB: db } as never);
+
+    expect(response.status).toBe(200);
+    expect(prepare).toHaveBeenCalledOnce();
+    expect(prepare.mock.calls[0][0]).toContain("u.telegram_id=?");
+    expect(batch).toHaveBeenCalledOnce();
+  });
+
   it("does not count the inviter opening their own tracked referral link", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
