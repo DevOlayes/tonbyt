@@ -277,9 +277,8 @@ app.post("/api/referrals/share-link",async c=>{
  const tokenHashBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("tonbyt-referral:"+token));
  const tokenHash=Array.from(new Uint8Array(tokenHashBytes),b=>b.toString(16).padStart(2,"0")).join("");
  let link=await c.env.DB.prepare("SELECT id FROM referral_share_links WHERE user_id=? AND revoked_at IS NULL LIMIT 1").bind(user.id).first<{id:string}>();
- if(link){
-  await c.env.DB.prepare("UPDATE referral_share_links SET token_hash=?,token_ciphertext=NULL,token_iv=NULL WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(tokenHash,link.id,user.id).run();
- }else{
+ if(!link){
+  // Preserve existing random-token hashes and ciphertext so previously issued links keep working.
   link=await c.env.DB.prepare("INSERT INTO referral_share_links(user_id,token_hash,token_ciphertext,token_iv) VALUES(?,?,NULL,NULL) RETURNING id").bind(user.id,tokenHash).first<{id:string}>();
  }
  if(!link)return c.json({error:"Unable to create a tracked invitation"},500);

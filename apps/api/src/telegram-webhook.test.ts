@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import app from "./index";
+import { createSessionToken } from "./session";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -135,6 +136,48 @@ describe("Telegram bot webhook", () => {
       values: ["owner-2", "123456789", "visitor-1", "share-link-2", "attributed"],
     });
     expect(batch).toHaveBeenCalled();
+  });
+
+  it("preserves previously issued referral tokens when returning a Telegram-ID link", async () => {
+    const sessionToken = await createSessionToken("987654321", "test-session-secret");
+    const preparedSql: string[] = [];
+    const prepare = vi.fn((sql: string) => {
+      preparedSql.push(sql);
+      return {
+        bind: vi.fn(() => ({
+          first: vi.fn(async () => {
+            if (sql.includes("SELECT session_version FROM users WHERE telegram_id=?")) return { session_version: 0 };
+            if (sql.includes("SELECT id FROM users WHERE telegram_id=?")) return { id: "owner-2" };
+            if (sql.includes("SELECT id FROM referral_share_links WHERE user_id=?")) return { id: "legacy-share-link" };
+            return null;
+          }),
+          all: vi.fn().mockResolvedValue({ results: [] }),
+          run: vi.fn().mockResolvedValue({ meta: { changes: 1 } }),
+        })),
+      };
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      ok: true,
+      result: { username: "TONBYTBot" },
+    }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await app.request("/api/referrals/share-link", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sessionToken}` },
+    }, {
+      ...env,
+      SESSION_SECRET: "test-session-secret",
+      DB: { prepare, batch: vi.fn() },
+    } as never);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      referralUrl: "https://t.me/TONBYTBot?start=ref_987654321",
+      linkId: "legacy-share-link",
+    });
+    expect(preparedSql.some((sql) => sql.startsWith("UPDATE referral_share_links SET token_hash"))).toBe(false);
+    expect(preparedSql.some((sql) => sql.startsWith("INSERT INTO referral_share_links"))).toBe(false);
   });
 
   it("does not count the inviter opening their own tracked referral link", async () => {
