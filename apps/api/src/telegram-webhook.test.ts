@@ -125,7 +125,7 @@ describe("Telegram bot webhook", () => {
     }, { ...env, DB: db } as never);
 
     expect(response.status).toBe(200);
-    expect(preparedSql).toContain(expect.stringContaining("FROM referral_share_links l JOIN users u"));
+    expect(preparedSql.some((sql) => sql.includes("FROM referral_share_links l JOIN users u"))).toBe(true);
     expect(boundQueries).toContainEqual({
       sql: expect.stringContaining("FROM referral_share_links l JOIN users u"),
       values: ["987654321"],
