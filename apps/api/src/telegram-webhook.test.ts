@@ -94,7 +94,7 @@ describe("Telegram bot webhook", () => {
       },
       body: JSON.stringify({
         update_id: 46,
-        message: { text: "/start ref_987654321", chat: { id: 987654321, type: "private" }, from: { id: 987654321 } },
+        message: { text: "/start ref_987654321", chat: { id: 123456789, type: "private" }, from: { id: 123456789 } },
       }),
     }, { ...env, DB: db } as never);
 
