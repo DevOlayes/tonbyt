@@ -81,8 +81,14 @@ describe("Telegram bot webhook", () => {
   it("attributes the new Telegram-ID referral deep link to its owner", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
-    const prepare = vi.fn((sql: string) => ({
-      bind: vi.fn((..._values: unknown[]) => ({
+    const preparedSql: string[] = [];
+    const boundQueries: Array<{ sql: string; values: unknown[] }> = [];
+    const prepare = vi.fn((sql: string) => {
+      preparedSql.push(sql);
+      return {
+      bind: vi.fn((...values: unknown[]) => {
+        boundQueries.push({ sql, values });
+        return {
         first: vi.fn(async () => {
           if (sql.includes("FROM referral_share_links l JOIN users u")) {
             return { id: "share-link-2", user_id: "owner-2", telegram_id: "987654321" };
@@ -99,8 +105,10 @@ describe("Telegram bot webhook", () => {
         }),
         run: vi.fn().mockResolvedValue({ meta: { changes: 1 } }),
         all: vi.fn().mockResolvedValue({ results: [] }),
-      })),
-    }));
+        };
+      }),
+      };
+    });
     const batch = vi.fn().mockResolvedValue([{ meta: { changes: 1 } }]);
     const db = { prepare, batch };
 
@@ -117,9 +125,16 @@ describe("Telegram bot webhook", () => {
     }, { ...env, DB: db } as never);
 
     expect(response.status).toBe(200);
-    expect(prepare).toHaveBeenCalledOnce();
-    expect(prepare.mock.calls[0][0]).toContain("u.telegram_id=?");
-    expect(batch).toHaveBeenCalledOnce();
+    expect(preparedSql).toContain(expect.stringContaining("FROM referral_share_links l JOIN users u"));
+    expect(boundQueries).toContainEqual({
+      sql: expect.stringContaining("FROM referral_share_links l JOIN users u"),
+      values: ["987654321"],
+    });
+    expect(boundQueries).toContainEqual({
+      sql: expect.stringContaining("INSERT OR IGNORE INTO referral_attributions"),
+      values: ["owner-2", "123456789", "visitor-1", "share-link-2", "attributed"],
+    });
+    expect(batch).toHaveBeenCalled();
   });
 
   it("does not count the inviter opening their own tracked referral link", async () => {
