@@ -120,7 +120,7 @@ app.post("/api/telegram/webhook",async c=>{
  if(startPayload.startsWith("ref_")&&message?.from?.id){
   const referralId=startPayload.slice(4);
   let link:{id:string;user_id:string;telegram_id:string}|null=null;
-  if(/^\\d{1,20}$/.test(referralId)){
+  if(/^[0-9]{1,20}$/.test(referralId)){
    link=await c.env.DB.prepare("SELECT l.id,l.user_id,u.telegram_id FROM referral_share_links l JOIN users u ON u.id=l.user_id WHERE u.telegram_id=? AND l.revoked_at IS NULL").bind(referralId).first<{id:string;user_id:string;telegram_id:string}>();
   }else if(/^[a-f0-9]{32}$/.test(referralId)){
    // Continue accepting previously issued random-token links during the transition.
