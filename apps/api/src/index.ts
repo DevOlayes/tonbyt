@@ -117,11 +117,17 @@ app.post("/api/telegram/webhook",async c=>{
  const command=parts[0].split("@")[0].toLowerCase();
  if(command!=="/start"&&command!=="/help")return c.json({ok:true});
  const startPayload=command==="/start"&&typeof parts[1]==="string"?parts[1]:"";
- if(startPayload.startsWith("ref_")&&/^ref_[a-f0-9]{32}$/.test(startPayload)&&message?.from?.id){
-  const token=startPayload.slice(4);
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
-  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-  const link=await c.env.DB.prepare("SELECT l.id,l.user_id,u.telegram_id FROM referral_share_links l JOIN users u ON u.id=l.user_id WHERE l.token_hash=? AND l.revoked_at IS NULL").bind(tokenHash).first<{id:string;user_id:string;telegram_id:string}>();
+ if(startPayload.startsWith("ref_")&&message?.from?.id){
+  const referralId=startPayload.slice(4);
+  let link:{id:string;user_id:string;telegram_id:string}|null=null;
+  if(/^\\d{1,20}$/.test(referralId)){
+   link=await c.env.DB.prepare("SELECT l.id,l.user_id,u.telegram_id FROM referral_share_links l JOIN users u ON u.id=l.user_id WHERE u.telegram_id=? AND l.revoked_at IS NULL").bind(referralId).first<{id:string;user_id:string;telegram_id:string}>();
+  }else if(/^[a-f0-9]{32}$/.test(referralId)){
+   // Continue accepting previously issued random-token links during the transition.
+   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(referralId));
+   const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+   link=await c.env.DB.prepare("SELECT l.id,l.user_id,u.telegram_id FROM referral_share_links l JOIN users u ON u.id=l.user_id WHERE l.token_hash=? AND l.revoked_at IS NULL").bind(tokenHash).first<{id:string;user_id:string;telegram_id:string}>();
+  }
   const visitorTelegramId=String(message.from.id);
   if(link&&link.telegram_id!==visitorTelegramId){
    await c.env.DB.batch([
@@ -267,22 +273,17 @@ app.post("/api/referrals/share-link",async c=>{
  const botData=await botResponse.json<{ok?:boolean;result?:{username?:string}}>();
  const username=botData.result?.username;
  if(!botData.ok||!username)return c.json({error:"Telegram bot username is unavailable"},502);
- let link=await c.env.DB.prepare("SELECT id,token_ciphertext,token_iv FROM referral_share_links WHERE user_id=? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(user.id).first<{id:string;token_ciphertext:string|null;token_iv:string|null}>();
- let token="";
- if(link?.token_ciphertext&&link.token_iv){
-  try{token=await openShareToken(c.env.SESSION_SECRET,link.token_ciphertext,link.token_iv);}catch{token="";}
- }
- if(!link||!token){
-  if(link)await c.env.DB.prepare("UPDATE referral_share_links SET revoked_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?").bind(link.id,user.id).run();
-  const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
-  token=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
-  const tokenHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-  const sealed=await sealShareToken(c.env.SESSION_SECRET,token);
-  link=await c.env.DB.prepare("INSERT INTO referral_share_links(user_id,token_hash,token_ciphertext,token_iv) VALUES(?,?,?,?) RETURNING id").bind(user.id,tokenHash,sealed.ciphertext,sealed.iv).first<{id:string;token_ciphertext:string|null;token_iv:string|null}>();
+ const token=String(telegramId);
+ const tokenHashBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("tonbyt-referral:"+token));
+ const tokenHash=Array.from(new Uint8Array(tokenHashBytes),b=>b.toString(16).padStart(2,"0")).join("");
+ let link=await c.env.DB.prepare("SELECT id FROM referral_share_links WHERE user_id=? AND revoked_at IS NULL LIMIT 1").bind(user.id).first<{id:string}>();
+ if(link){
+  await c.env.DB.prepare("UPDATE referral_share_links SET token_hash=?,token_ciphertext=NULL,token_iv=NULL WHERE id=? AND user_id=? AND revoked_at IS NULL").bind(tokenHash,link.id,user.id).run();
+ }else{
+  link=await c.env.DB.prepare("INSERT INTO referral_share_links(user_id,token_hash,token_ciphertext,token_iv) VALUES(?,?,NULL,NULL) RETURNING id").bind(user.id,tokenHash).first<{id:string}>();
  }
  if(!link)return c.json({error:"Unable to create a tracked invitation"},500);
- return c.json({referralUrl:"https://t.me/"+username+"?start=ref_"+token,linkId:link.id,tracking:"unique Telegram opens; self-clicks excluded"},200,{"Cache-Control":"no-store"});
+ return c.json({referralUrl:"https://t.me/"+username+"?start=ref_"+token,linkId:link.id,tracking:"Telegram ID attribution; unique Telegram opens; self-clicks excluded"},200,{"Cache-Control":"no-store"});
 });
 app.on(["GET","HEAD"],"/api/share/media/:token",async c=>{
  const token=c.req.param("token");
