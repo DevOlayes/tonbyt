@@ -81,9 +81,27 @@ describe("Telegram bot webhook", () => {
   it("attributes the new Telegram-ID referral deep link to its owner", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
-    const first = vi.fn().mockResolvedValue({ id: "share-link-2", user_id: "owner-2", telegram_id: "987654321" });
-    const prepare = vi.fn((_sql: string) => ({ bind: vi.fn(() => ({ first })) }));
-    const batch = vi.fn();
+    const prepare = vi.fn((sql: string) => ({
+      bind: vi.fn((..._values: unknown[]) => ({
+        first: vi.fn(async () => {
+          if (sql.includes("FROM referral_share_links l JOIN users u")) {
+            return { id: "share-link-2", user_id: "owner-2", telegram_id: "987654321" };
+          }
+          if (sql.includes("SELECT telegram_id FROM users WHERE id=?")) return { telegram_id: "987654321" };
+          if (sql.includes("SELECT created_at FROM users WHERE id=?")) return { created_at: "2026-12-12 06:00:00" };
+          if (sql.includes("SELECT created_at FROM referral_share_links WHERE id=?")) return { created_at: "2026-12-11 06:00:00" };
+          if (sql.includes("SELECT id FROM users WHERE telegram_id=?")) return { id: "visitor-1" };
+          if (sql.includes("INSERT OR IGNORE INTO referral_attributions")) return { id: "attribution-1" };
+          if (sql.includes("SELECT id,frequency,tonbyt_reward,byt_points_reward,qualifying_for_core FROM tasks")) {
+            return { id: "task-1", frequency: "once", tonbyt_reward: 0, byt_points_reward: 0, qualifying_for_core: 0 };
+          }
+          return null;
+        }),
+        run: vi.fn().mockResolvedValue({ meta: { changes: 1 } }),
+        all: vi.fn().mockResolvedValue({ results: [] }),
+      })),
+    }));
+    const batch = vi.fn().mockResolvedValue([{ meta: { changes: 1 } }]);
     const db = { prepare, batch };
 
     const response = await app.request("/api/telegram/webhook", {
