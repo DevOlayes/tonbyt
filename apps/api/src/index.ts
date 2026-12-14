@@ -1196,6 +1196,47 @@ app.post("/api/admin/notification-campaigns/:campaignId/dispatch",async c=>{
  return c.json({processed:(recipients.results??[]).length,sent,failed:failed,deliveredCount:delivered,failedCount,remaining,status});
 });
 
+
+app.get("/api/admin/channel-broadcasts",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ const rows=await c.env.DB.prepare("SELECT id,title,caption,media_type,media_url,target_chat,status,created_at,sent_at,telegram_message_id FROM admin_channel_broadcasts ORDER BY created_at DESC LIMIT 50").all();
+ return c.json({broadcasts:rows.results??[]});
+});
+app.post("/api/admin/channel-broadcasts",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ const body=await c.req.json<{title?:string;caption?:string;mediaType?:string;mediaUrl?:string;targetChat?:string}>().catch(()=>null);
+ const title=String(body?.title??"").trim(),caption=String(body?.caption??"").trim(),mediaType=String(body?.mediaType??"animation"),mediaUrl=String(body?.mediaUrl??"").trim(),targetChat=String(body?.targetChat??"").trim();
+ if(title.length<3||title.length>100||!caption||caption.length>1024||!["animation","photo"].includes(mediaType)||!/^https:\/\//i.test(mediaUrl)||mediaUrl.length>1000||targetChat!=="@tonbytoffcial")return c.json({error:"Enter a title, caption (up to 1,024 characters), valid HTTPS media URL, and the approved TONBYT channel."},400);
+ const id=crypto.randomUUID().replace(/-/g,"");
+ await c.env.DB.prepare("INSERT INTO admin_channel_broadcasts(id,title,caption,media_type,media_url,target_chat,created_by) VALUES(?,?,?,?,?,?,?)").bind(id,title,caption,mediaType,mediaUrl,targetChat,a.sub).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"channel_broadcast.create","channel_broadcast",id).run();
+ return c.json({created:true,id},201);
+});
+app.post("/api/admin/channel-broadcasts/:id/send",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot delivery is not configured."},503);
+ const id=c.req.param("id");
+ const item=await c.env.DB.prepare("SELECT id,title,caption,media_type,media_url,target_chat,status FROM admin_channel_broadcasts WHERE id=?").bind(id).first<any>();
+ if(!item||item.status!=="draft")return c.json({error:"Broadcast not found or already sent."},404);
+ await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET status='sending' WHERE id=? AND status='draft'").bind(id).run();
+ const method=item.media_type==="animation"?"sendAnimation":"sendPhoto";
+ const payload={chat_id:item.target_chat,[item.media_type==="animation"?"animation":"photo"]:item.media_url,caption:item.caption,parse_mode:"HTML"};
+ let telegram:{ok?:boolean;description?:string;result?:{message_id?:number}}={};
+ try{
+  const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  telegram=await response.json() as typeof telegram;
+  if(!response.ok||telegram.ok!==true)throw new Error(telegram.description??"Telegram rejected the channel post.");
+ }catch(cause){
+  const error=(cause instanceof Error?cause.message:"Telegram delivery failed").slice(0,500);
+  await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET status='failed',last_error=? WHERE id=?").bind(error,id).run();
+  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"channel_broadcast.failed","channel_broadcast",id).run();
+  return c.json({error:"Telegram could not publish the post: "+error},502);
+ }
+ await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET status='sent',sent_at=CURRENT_TIMESTAMP,telegram_message_id=?,last_error=NULL WHERE id=?").bind(telegram.result?.message_id??null,id).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"channel_broadcast.sent","channel_broadcast",id).run();
+ return c.json({sent:true,messageId:telegram.result?.message_id??null,targetChat:item.target_chat});
+});
+
 app.get("/api/admin/users",async c=>{const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"users.read"))return c.json({error:"Forbidden"},403);const limit=Math.min(100,Math.max(1,Number(c.req.query("limit")??25)||25));const offset=Math.max(0,Number(c.req.query("offset")??0)||0);const result=await c.env.DB.prepare("SELECT id,first_name,last_name,username,display_name,onboarding_completed_at,created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?").bind(limit,offset).all();return c.json({users:result.results??[],limit,offset});});
 
 
