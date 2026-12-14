@@ -1717,8 +1717,13 @@ app.get("/api/admin/marketing/overview",async c=>{
   c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS commission_minor FROM marketing_commissions WHERE status<>'reversed' GROUP BY currency,decimals").all<any>(),
   c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS paid_minor FROM marketing_payouts GROUP BY currency,decimals").all<any>()
  ]);
- const available=await c.env.DB.prepare("SELECT c.currency,c.decimals,SUM(c.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM marketing_payout_allocations a WHERE a.commission_id=c.id),0)) AS ready_minor FROM marketing_commissions c WHERE c.status='available' GROUP BY c.currency,c.decimals").all<any>();
- return c.json({settings,marketers:marketers.results??[],sales:sales.results??[],totals:totals.results??[],payouts:payouts.results??[],available:available.results??[]},200,{"Cache-Control":"no-store"});
+ const [available,balances,payoutHistory,salesTotals]=await Promise.all([
+  c.env.DB.prepare("SELECT c.currency,c.decimals,SUM(c.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM marketing_payout_allocations a WHERE a.commission_id=c.id),0)) AS ready_minor FROM marketing_commissions c WHERE c.status='available' GROUP BY c.currency,c.decimals").all<any>(),
+  c.env.DB.prepare("SELECT m.id AS marketer_id,m.telegram_id,u.first_name,u.username,c.currency,c.decimals,SUM(c.amount_minor) AS earned_minor,SUM(COALESCE(a.allocated,0)) AS paid_minor,SUM(c.amount_minor-COALESCE(a.allocated,0)) AS ready_minor FROM marketing_members m JOIN marketing_commissions c ON c.marketer_user_id=m.user_id AND c.status='available' LEFT JOIN users u ON u.id=m.user_id LEFT JOIN (SELECT commission_id,SUM(amount_minor) AS allocated FROM marketing_payout_allocations GROUP BY commission_id) a ON a.commission_id=c.id GROUP BY m.id,c.currency,c.decimals ORDER BY m.created_at DESC").all<any>(),
+  c.env.DB.prepare("SELECT p.id,p.amount_minor,p.currency,p.decimals,p.destination_wallet,p.transaction_hash,p.paid_at,p.note,m.telegram_id,u.first_name,u.username FROM marketing_payouts p JOIN marketing_members m ON m.user_id=p.marketer_user_id JOIN users u ON u.id=p.marketer_user_id ORDER BY p.paid_at DESC LIMIT 50").all<any>(),
+  c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS sales_minor,COUNT(*) AS sales_count FROM marketing_sales WHERE status='settled' GROUP BY currency,decimals").all<any>()
+ ]);
+ return c.json({settings,marketers:marketers.results??[],sales:sales.results??[],totals:totals.results??[],payouts:payouts.results??[],available:available.results??[],balances:balances.results??[],payoutHistory:payoutHistory.results??[],salesTotals:salesTotals.results??[]},200,{"Cache-Control":"no-store"});
 });
 
 app.post("/api/admin/marketing/marketers",async c=>{
@@ -1755,7 +1760,7 @@ app.put("/api/admin/marketing/settings",async c=>{
  if(mode!=="marketer_activation"&&mode!=="programme_launch")return c.json({error:"Choose when the introductory commission period begins."},400);
  const old=await c.env.DB.prepare("SELECT enabled,programme_started_at FROM marketing_program_settings WHERE id='default'").first<any>();
  const enabled=body?.enabled===true;
- await c.env.DB.prepare("UPDATE marketing_program_settings SET enabled=?,intro_rate_bps=?,standard_rate_bps=?,intro_window_hours=?,intro_window_mode=?,programme_started_at=CASE WHEN ?=1 AND ?=0 AND ?='programme_launch' THEN CURRENT_TIMESTAMP ELSE programme_started_at END,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id='default'").bind(enabled?1:0,Math.round(introRate*100),Math.round(standardRate*100),introHours,mode,enabled?1:0,old?.enabled??0,mode,auth.admin!.sub).run();
+ await c.env.DB.prepare("UPDATE marketing_program_settings SET enabled=?,intro_rate_bps=?,standard_rate_bps=?,intro_window_hours=?,intro_window_mode=?,programme_started_at=CASE WHEN ?=1 AND ?='programme_launch' THEN COALESCE(programme_started_at,CURRENT_TIMESTAMP) ELSE programme_started_at END,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id='default'").bind(enabled?1:0,Math.round(introRate*100),Math.round(standardRate*100),introHours,mode,enabled?1:0,mode,auth.admin!.sub).run();
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,'marketing.settings.update','marketing_settings')").bind(auth.admin!.sub).run();
  return c.json({saved:true});
 });
