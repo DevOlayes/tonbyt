@@ -1714,7 +1714,7 @@ function App() {
             </div>
           </section>
           {friendsView==="marketing"&&marketerData&&<MarketerDashboard data={marketerData} request={request} onRefresh={async()=>{const result=await request("/api/marketer/dashboard");setMarketerData(result);}}/>}
-          <section className="founders-page" id="founders-tab" aria-labelledby="founders-title">
+          <section className="founders-page" id="founders-tab" aria-labelledby="founders-title" style={friendsView==="marketing"?{display:"none"}:undefined}>
             <header className="founders-masthead">
               <h2 id="founders-title">TONBYT Founder Whitelist Pass</h2>
             </header>
