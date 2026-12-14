@@ -11,6 +11,7 @@ import type { TonbytShareCardData } from "./share-card";
 import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
 import { TonbytIcon } from "./components/visual/TonbytIcon";
 import { GiftReveal } from "./components/visual/gift-reveal/GiftReveal";
+import { MarketerDashboard } from "./MarketerDashboard";
 
 declare global {
   interface Window {
@@ -447,6 +448,8 @@ function App() {
   const [taskStoryMediaUrl,setTaskStoryMediaUrl]=useState("");
   const [foundersStoryMediaUrl,setFoundersStoryMediaUrl]=useState("");
   const [referralData,setReferralData]=useState<any>(null);
+  const [marketerData,setMarketerData]=useState<any>(null);
+  const [friendsView,setFriendsView]=useState<"friends"|"marketing">("friends");
   const [foundersData,setFoundersData]=useState<any>(null);
   const [foundersBusy,setFoundersBusy]=useState(false);
   const [foundersLaunchOpen,setFoundersLaunchOpen]=useState(false);
@@ -885,6 +888,7 @@ function App() {
           request("/api/rewards/summary").then(result => setRewards(result.rewards ?? null)).catch(() => setRewards(null)),
           request("/api/tasks").then(result => setTasks(result.tasks ?? [])).catch(() => setTasks([])),
           request("/api/challenges").then(result => setChallenges(result.challenges ?? [])).catch(() => setChallenges([])),
+          request("/api/marketer/dashboard").then(result=>setMarketerData(result)).catch(()=>setMarketerData(null)),
           Promise.all([request("/api/referrals/dashboard"), request("/api/founders/status")]).then(async ([referralResult, foundersResult]) => {
             setReferralData(referralResult.referrals ?? null);
             const founderState = foundersResult.founders ?? null;
@@ -1647,6 +1651,8 @@ function App() {
             <div className="participation-card-heading page-title-heading">
               <h2 id="referrals-title">Friends</h2>
             </div>
+            {marketerData?.marketer?.status==="active"&&<nav className="friends-view-switch" aria-label="Friends and marketing"><button type="button" className={friendsView==="friends"?"is-active":""} aria-pressed={friendsView==="friends"} onClick={()=>setFriendsView("friends")}>Friends</button><button type="button" className={friendsView==="marketing"?"is-active":""} aria-pressed={friendsView==="marketing"} onClick={()=>setFriendsView("marketing")}>Marketing</button></nav>}
+            <div className="friends-content" style={friendsView==="marketing"?{display:"none"}:undefined}>
             <p className="friends-intro">Invite friends. Earn more together.</p>
 
             {referralData?.nextMilestone&&<section className="friends-next-milestone" aria-label="Next referral milestone">
@@ -1806,6 +1812,8 @@ function App() {
               </div>
             </div>}
 
+            </div>
+            {friendsView==="marketing"&&marketerData&&<MarketerDashboard data={marketerData} request={request} onRefresh={async()=>{const result=await request("/api/marketer/dashboard");setMarketerData(result);}}/>}
           </section>
           <section className="tasks-page" id="tasks-tab" aria-labelledby="tasks-title">
             <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>

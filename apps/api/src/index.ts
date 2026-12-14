@@ -18,7 +18,7 @@ import { getMysteryBoxCatalogue, getMysteryBoxHistory, getMysteryBoxPurchases, p
 type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;MYSTERY_BOX_TEST_MODE?:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
-const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","users.export","admins.manage","settings.manage","audit.read","support.manage"],admin:["dashboard.read","users.read","users.export","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
+const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","users.export","admins.manage","settings.manage","audit.read","support.manage","marketing.manage"],admin:["dashboard.read","users.read","users.export","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
 const hasPermission=(admin:AdminClaims,permission:string)=>permissions[admin.role]?.includes(permission)??false;
 const app=new Hono<{Bindings:Bindings}>();
 async function sealShareToken(secret:string,token:string):Promise<{ciphertext:string;iv:string}>{
@@ -1674,6 +1674,141 @@ app.put("/api/admin/social-tasks/:key",async c=>{
   }catch{webhookActivated=false;}
  }
  return c.json({saved:true,enabled,destinationUrl:url||null,webhookActivated});
+});
+
+
+const marketingAdmin = async (c:any) => {
+ const a=await getAdmin(c);
+ if(!a)return {response:c.json({error:"Unauthorized"},401),admin:null};
+ if(!hasPermission(a,"marketing.manage"))return {response:c.json({error:"Forbidden"},403),admin:null};
+ return {response:null,admin:a};
+};
+app.get("/api/marketer/dashboard",async c=>{
+ const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id,telegram_id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string;telegram_id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ let member=await c.env.DB.prepare("SELECT id,status,user_id,activated_at FROM marketing_members WHERE telegram_id=?").bind(telegramId).first<{id:string;status:string;user_id:string|null;activated_at:string|null}>();
+ if(!member)return c.json({error:"Marketer access is not enabled"},404);
+ if(member.status==="pending"&&!member.user_id){
+  await c.env.DB.prepare("UPDATE marketing_members SET user_id=?,status='active',activated_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending' AND user_id IS NULL").bind(user.id,member.id).run();
+  member=await c.env.DB.prepare("SELECT id,status,user_id,activated_at FROM marketing_members WHERE id=?").bind(member.id).first<{id:string;status:string;user_id:string|null;activated_at:string|null}>();
+ }
+ if(member?.status!=="active"||member.user_id!==user.id)return c.json({error:"Marketer access is not active"},403);
+ const [settings,totals,payoutTotals,referrals,sales,payouts]=await Promise.all([
+  c.env.DB.prepare("SELECT enabled,intro_rate_bps,standard_rate_bps,intro_window_hours,intro_window_mode FROM marketing_program_settings WHERE id='default'").first<any>(),
+  c.env.DB.prepare("SELECT c.currency,c.decimals,SUM(CASE WHEN c.status<>'reversed' THEN c.amount_minor ELSE 0 END) AS total_earned_minor,SUM(CASE WHEN c.status='pending' THEN c.amount_minor ELSE 0 END) AS pending_minor,SUM(CASE WHEN c.status='available' THEN c.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM marketing_payout_allocations a WHERE a.commission_id=c.id),0) ELSE 0 END) AS ready_minor FROM marketing_commissions c WHERE c.marketer_user_id=? GROUP BY c.currency,c.decimals").bind(user.id).all<any>(),
+  c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS total_paid_minor FROM marketing_payouts WHERE marketer_user_id=? GROUP BY currency,decimals").bind(user.id).all<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN attribution_status='attributed' THEN 1 ELSE 0 END) AS attributed, SUM(CASE WHEN qualified_at IS NOT NULL THEN 1 ELSE 0 END) AS qualified FROM referral_attributions WHERE referrer_user_id=?").bind(user.id).first<any>(),
+  c.env.DB.prepare("SELECT s.id,s.feature_key,s.amount_minor,s.currency,s.decimals,s.settled_at,c.amount_minor AS commission_minor,c.rate_bps,c.commission_window FROM marketing_sales s LEFT JOIN marketing_commissions c ON c.sale_id=s.id WHERE s.marketer_user_id=? AND s.status='settled' ORDER BY s.settled_at DESC LIMIT 30").bind(user.id).all<any>(),
+  c.env.DB.prepare("SELECT id,amount_minor,currency,decimals,destination_wallet,transaction_hash,paid_at,note FROM marketing_payouts WHERE marketer_user_id=? ORDER BY paid_at DESC LIMIT 30").bind(user.id).all<any>()
+ ]);
+ const paidMap=new Map((payoutTotals.results??[]).map((row:any)=>[row.currency+":"+row.decimals,row.total_paid_minor]));
+ const currencies=(totals.results??[]).map((row:any)=>({...row,total_paid_minor:paidMap.get(row.currency+":"+row.decimals)??0}));
+ for(const row of payoutTotals.results??[])if(!currencies.some((item:any)=>item.currency===row.currency&&item.decimals===row.decimals))currencies.push({currency:row.currency,decimals:row.decimals,total_earned_minor:0,pending_minor:0,ready_minor:0,total_paid_minor:row.total_paid_minor});
+ return c.json({marketer:{status:member.status,activatedAt:member.activated_at},settings:{introRateBps:settings?.intro_rate_bps??8000,standardRateBps:settings?.standard_rate_bps??3500,introWindowHours:settings?.intro_window_hours??24},referrals:{total:referrals?.total??0,attributed:referrals?.attributed??0,qualified:referrals?.qualified??0},currencies,sales:sales.results??[],payouts:payouts.results??[]},200,{"Cache-Control":"no-store"});
+});
+
+app.get("/api/admin/marketing/overview",async c=>{
+ const auth=await marketingAdmin(c);if(auth.response)return auth.response;
+ const [settings,marketers,sales,totals,payouts]=await Promise.all([
+  c.env.DB.prepare("SELECT * FROM marketing_program_settings WHERE id='default'").first<any>(),
+  c.env.DB.prepare("SELECT m.id,m.telegram_id,m.status,m.activated_at,m.created_at,u.id AS user_id,u.first_name,u.last_name,u.username,COALESCE((SELECT COUNT(*) FROM referral_attributions r WHERE r.referrer_user_id=m.user_id),0) AS referrals,COALESCE((SELECT COUNT(*) FROM marketing_sales s WHERE s.marketer_user_id=m.user_id AND s.status='settled'),0) AS sales_count FROM marketing_members m LEFT JOIN users u ON u.id=m.user_id ORDER BY CASE m.status WHEN 'active' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END,m.created_at DESC").all<any>(),
+  c.env.DB.prepare("SELECT s.id,s.feature_key,s.amount_minor,s.currency,s.decimals,s.external_reference,s.settled_at,u.first_name,u.username,m.telegram_id,c.amount_minor AS commission_minor,c.rate_bps,c.commission_window FROM marketing_sales s JOIN users u ON u.id=s.customer_user_id JOIN marketing_members m ON m.user_id=s.marketer_user_id LEFT JOIN marketing_commissions c ON c.sale_id=s.id WHERE s.status='settled' ORDER BY s.settled_at DESC LIMIT 50").all<any>(),
+  c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS commission_minor FROM marketing_commissions WHERE status<>'reversed' GROUP BY currency,decimals").all<any>(),
+  c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS paid_minor FROM marketing_payouts GROUP BY currency,decimals").all<any>()
+ ]);
+ const available=await c.env.DB.prepare("SELECT c.currency,c.decimals,SUM(c.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM marketing_payout_allocations a WHERE a.commission_id=c.id),0)) AS ready_minor FROM marketing_commissions c WHERE c.status='available' GROUP BY c.currency,c.decimals").all<any>();
+ return c.json({settings,marketers:marketers.results??[],sales:sales.results??[],totals:totals.results??[],payouts:payouts.results??[],available:available.results??[]},200,{"Cache-Control":"no-store"});
+});
+
+app.post("/api/admin/marketing/marketers",async c=>{
+ const auth=await marketingAdmin(c);if(auth.response)return auth.response;
+ const body=await c.req.json<{telegramId?:string}>().catch(()=>null);
+ const telegramId=String(body?.telegramId??"").trim();
+ if(!/^[0-9]{1,24}$/.test(telegramId))return c.json({error:"Enter a valid Telegram ID."},400);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
+ await c.env.DB.prepare("INSERT OR IGNORE INTO marketing_members(id,telegram_id,user_id,status,added_by,activated_at) VALUES(?,?,?, ?,?,CASE WHEN ? IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END)").bind(crypto.randomUUID(),telegramId,user?.id??null,user?"active":"pending",auth.admin!.sub,user?.id??null).run();
+ const member=await c.env.DB.prepare("SELECT id,telegram_id,status,user_id FROM marketing_members WHERE telegram_id=?").bind(telegramId).first<any>();
+ if(member?.status==="pending"&&user?.id){await c.env.DB.prepare("UPDATE marketing_members SET user_id=?,status='active',activated_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(user.id,member.id).run();}
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'marketing.marketer.add','marketing_member',?)").bind(auth.admin!.sub,member?.id??null).run();
+ return c.json({member},201);
+});
+
+app.patch("/api/admin/marketing/marketers/:id/status",async c=>{
+ const auth=await marketingAdmin(c);if(auth.response)return auth.response;
+ const body=await c.req.json<{status?:string}>().catch(()=>null);
+ if(!["active","suspended"].includes(String(body?.status)))return c.json({error:"Choose active or suspended."},400);
+ const current=await c.env.DB.prepare("SELECT id,user_id,status FROM marketing_members WHERE id=?").bind(c.req.param("id")).first<any>();
+ if(!current)return c.json({error:"Marketer not found."},404);
+ if(body!.status==="active"&&!current.user_id)return c.json({error:"This Telegram account has not registered yet. Access will activate automatically when they join."},409);
+ await c.env.DB.prepare("UPDATE marketing_members SET status=?,activated_at=CASE WHEN ?='active' THEN COALESCE(activated_at,CURRENT_TIMESTAMP) ELSE activated_at END,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(body!.status,body!.status,current.id).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?, 'marketing_member',?)").bind(auth.admin!.sub,"marketing.marketer."+body!.status,current.id).run();
+ return c.json({saved:true});
+});
+
+app.put("/api/admin/marketing/settings",async c=>{
+ const auth=await marketingAdmin(c);if(auth.response)return auth.response;
+ const body=await c.req.json<{enabled?:boolean;introRate?:number;standardRate?:number;introHours?:number;introWindowMode?:string}>().catch(()=>null);
+ const introRate=Number(body?.introRate),standardRate=Number(body?.standardRate),introHours=Number(body?.introHours);
+ const mode=body?.introWindowMode;
+ if(!Number.isFinite(introRate)||introRate<0||introRate>100||!Number.isFinite(standardRate)||standardRate<0||standardRate>100||!Number.isInteger(introHours)||introHours<1||introHours>168)return c.json({error:"Enter valid commission rates and an introductory period between 1 and 168 hours."},400);
+ if(mode!=="marketer_activation"&&mode!=="programme_launch")return c.json({error:"Choose when the introductory commission period begins."},400);
+ const old=await c.env.DB.prepare("SELECT enabled,programme_started_at FROM marketing_program_settings WHERE id='default'").first<any>();
+ const enabled=body?.enabled===true;
+ await c.env.DB.prepare("UPDATE marketing_program_settings SET enabled=?,intro_rate_bps=?,standard_rate_bps=?,intro_window_hours=?,intro_window_mode=?,programme_started_at=CASE WHEN ?=1 AND ?=0 AND ?='programme_launch' THEN CURRENT_TIMESTAMP ELSE programme_started_at END,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id='default'").bind(enabled?1:0,Math.round(introRate*100),Math.round(standardRate*100),introHours,mode,enabled?1:0,old?.enabled??0,mode,auth.admin!.sub).run();
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,'marketing.settings.update','marketing_settings')").bind(auth.admin!.sub).run();
+ return c.json({saved:true});
+});
+
+app.post("/api/admin/marketing/sales",async c=>{
+ const auth=await marketingAdmin(c);if(auth.response)return auth.response;
+ const body=await c.req.json<{customerTelegramId?:string;featureKey?:string;amountMinor?:number;currency?:string;decimals?:number;externalReference?:string;idempotencyKey?:string}>().catch(()=>null);
+ const telegramId=String(body?.customerTelegramId??"").trim(),featureKey=String(body?.featureKey??"").trim(),currency=String(body?.currency??"").trim().toUpperCase(),decimals=Number(body?.decimals),amountMinor=Number(body?.amountMinor),idempotencyKey=String(body?.idempotencyKey??"").trim();
+ if(!/^[0-9]{1,24}$/.test(telegramId)||!/^[a-z0-9_-]{2,48}$/i.test(featureKey)||!/^[A-Z0-9_-]{2,12}$/.test(currency)||!Number.isInteger(decimals)||decimals<0||decimals>12||!Number.isSafeInteger(amountMinor)||amountMinor<=0||idempotencyKey.length<8||idempotencyKey.length>120)return c.json({error:"Transaction details are incomplete or invalid."},400);
+ const prior=await c.env.DB.prepare("SELECT id FROM marketing_sales WHERE idempotency_key=?").bind(idempotencyKey).first<{id:string}>();
+ if(prior)return c.json({error:"This transaction has already been recorded.",saleId:prior.id},409);
+ const settings=await c.env.DB.prepare("SELECT enabled,intro_rate_bps,standard_rate_bps,intro_window_hours,intro_window_mode,programme_started_at FROM marketing_program_settings WHERE id='default'").first<any>();
+ if(settings?.enabled!==1||!settings.intro_window_mode)return c.json({error:"Enable the Marketing Programme and save its commission rules before recording transactions."},409);
+ const customer=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
+ if(!customer)return c.json({error:"The customer has not registered on TONBYT yet."},404);
+ const attribution=await c.env.DB.prepare("SELECT r.referrer_user_id,m.activated_at,m.status FROM referral_attributions r JOIN marketing_members m ON m.user_id=r.referrer_user_id WHERE r.referred_user_id=? AND r.attribution_status='attributed'").bind(customer.id).first<any>();
+ if(!attribution||attribution.status!=="active")return c.json({error:"This customer is not attributed to an active TONBYT marketer."},409);
+ const startValue=settings.intro_window_mode==="marketer_activation"?attribution.activated_at:settings.programme_started_at;
+ if(!startValue)return c.json({error:"The introductory commission window has not started."},409);
+ const startMs=Date.parse(String(startValue).includes("T")?String(startValue):String(startValue).replace(" ","T")+"Z");
+ const now=Date.now(),introEnd=startMs+Number(settings.intro_window_hours)*3600000;
+ const inIntro=Number.isFinite(startMs)&&now>=startMs&&now<introEnd;
+ const rateBps=inIntro?Number(settings.intro_rate_bps):Number(settings.standard_rate_bps);
+ const commissionMinor=Math.round(amountMinor*rateBps/10000);
+ if(commissionMinor<=0)return c.json({error:"The configured commission for this transaction is zero."},409);
+ const saleId=crypto.randomUUID(),commissionId=crypto.randomUUID();
+ const statements=[
+  c.env.DB.prepare("INSERT INTO marketing_sales(id,customer_user_id,marketer_user_id,feature_key,amount_minor,currency,decimals,external_reference,idempotency_key,status,settled_at) VALUES(?,?,?,?,?,?,?,?,?,'settled',CURRENT_TIMESTAMP)").bind(saleId,customer.id,attribution.referrer_user_id,featureKey,amountMinor,currency,decimals,String(body?.externalReference??"").slice(0,160)||null,idempotencyKey),
+  c.env.DB.prepare("INSERT INTO marketing_commissions(id,marketer_user_id,sale_id,amount_minor,currency,decimals,rate_bps,commission_window,status) VALUES(?,?,?,?,?,?,?,?, 'available')").bind(commissionId,attribution.referrer_user_id,saleId,commissionMinor,currency,decimals,rateBps,inIntro?"intro":"standard")
+ ];
+ await c.env.DB.batch(statements);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'marketing.sale.record','marketing_sale',?)").bind(auth.admin!.sub,saleId).run();
+ return c.json({saved:true,saleId,commission:{amountMinor:commissionMinor,currency,decimals,rateBps,window:inIntro?"intro":"standard"}},201);
+});
+
+app.post("/api/admin/marketing/marketers/:id/payouts",async c=>{
+ const auth=await marketingAdmin(c);if(auth.response)return auth.response;
+ const body=await c.req.json<{amountMinor?:number;currency?:string;decimals?:number;destinationWallet?:string;transactionHash?:string;note?:string}>().catch(()=>null);
+ const amountMinor=Number(body?.amountMinor),currency=String(body?.currency??"").trim().toUpperCase(),decimals=Number(body?.decimals),wallet=String(body?.destinationWallet??"").trim(),txHash=String(body?.transactionHash??"").trim();
+ if(!Number.isSafeInteger(amountMinor)||amountMinor<=0||!/^[A-Z0-9_-]{2,12}$/.test(currency)||!Number.isInteger(decimals)||decimals<0||decimals>12||wallet.length<8||wallet.length>160||txHash.length<16||txHash.length>180)return c.json({error:"Enter a valid payout amount, asset, destination wallet and transaction hash."},400);
+ const member=await c.env.DB.prepare("SELECT user_id FROM marketing_members WHERE id=? AND status='active' AND user_id IS NOT NULL").bind(c.req.param("id")).first<{user_id:string}>();
+ if(!member)return c.json({error:"Active marketer not found."},404);
+ const commissions=await c.env.DB.prepare("SELECT c.id,c.amount_minor,COALESCE((SELECT SUM(a.amount_minor) FROM marketing_payout_allocations a WHERE a.commission_id=c.id),0) AS allocated FROM marketing_commissions c WHERE c.marketer_user_id=? AND c.currency=? AND c.decimals=? AND c.status='available' ORDER BY c.created_at ASC").bind(member.user_id,currency,decimals).all<any>();
+ let remaining=amountMinor;
+ const allocations:Array<{commissionId:string;amount:number}>=[];
+ for(const row of commissions.results??[]){const available=Number(row.amount_minor)-Number(row.allocated);if(available<=0)continue;const take=Math.min(available,remaining);allocations.push({commissionId:row.id,amount:take});remaining-=take;if(remaining===0)break;}
+ if(remaining>0)return c.json({error:"The payout exceeds this marketer's available balance for the selected asset."},409);
+ const payoutId=crypto.randomUUID();
+ const statements=[c.env.DB.prepare("INSERT INTO marketing_payouts(id,marketer_user_id,amount_minor,currency,decimals,destination_wallet,transaction_hash,paid_by,note) VALUES(?,?,?,?,?,?,?,?,?)").bind(payoutId,member.user_id,amountMinor,currency,decimals,wallet,txHash,auth.admin!.sub,String(body?.note??"").slice(0,240)||null)];
+ for(const allocation of allocations)statements.push(c.env.DB.prepare("INSERT INTO marketing_payout_allocations(id,payout_id,commission_id,amount_minor) VALUES(?,?,?,?)").bind(crypto.randomUUID(),payoutId,allocation.commissionId,allocation.amount));
+ try{await c.env.DB.batch(statements);}catch{return c.json({error:"Payout could not be recorded. Check that the transaction hash has not already been used."},409);}
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'marketing.payout.record','marketing_payout',?)").bind(auth.admin!.sub,payoutId).run();
+ return c.json({saved:true,payoutId});
 });
 
 app.get("/admin",c=>c.redirect("/admin/",308));
