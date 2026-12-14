@@ -73,7 +73,8 @@ function App() {
   const [notificationBusy,setNotificationBusy]=useState(false);
   const [channelBroadcasts,setChannelBroadcasts]=useState<any[]>([]);
   const [channelBroadcastDraft,setChannelBroadcastDraft]=useState({title:"TONBYT — Official introduction",caption:'👀 <b>Well, well, well...</b>\n\nSomething new is happening on Telegram.\n\nSay hello to <a href="https://t.me/Tonbytbot?start=ref_840031222">TONBYT</a>. 💙\n\nEver wondered what your Telegram history says about you?\n\nIt’s time to discover your identity.\n\nNo long speeches. No big promises.\n\nJust a new journey, and we’d love to have you along for it.\n\n<b>Welcome aboard!</b> 🚀',mediaType:"animation",mediaUrl:"https://tonbyt-api-dev.kyledicks2002.workers.dev/welcome.gif",targetChat:"@tonbytoffcial"});
-  const [channelBroadcastBusy,setChannelBroadcastBusy]=useState(false);\n  const [selectedChannelBroadcastId,setSelectedChannelBroadcastId]=useState<string|null>(null);
+  const [channelBroadcastBusy,setChannelBroadcastBusy]=useState(false);
+  const [selectedChannelBroadcastId,setSelectedChannelBroadcastId]=useState<string|null>(null);
   const [userDetail,setUserDetail]=useState<any>(null);
   const [resetBusy,setResetBusy]=useState(false);
   const [newAdmin,setNewAdmin]=useState({email:"",password:"",role:"support"});
