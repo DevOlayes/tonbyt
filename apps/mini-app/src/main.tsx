@@ -12,6 +12,7 @@ import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
 import { TonbytIcon } from "./components/visual/TonbytIcon";
 import { GiftReveal } from "./components/visual/gift-reveal/GiftReveal";
 import { MarketerDashboard } from "./MarketerDashboard";
+import { developmentLeaderboard } from "./dev/leaderboard-fixture";
 
 declare global {
   interface Window {
@@ -902,7 +903,7 @@ function App() {
             }
             try { const boxes=await request("/api/mystery-boxes"); setMysteryBoxes(boxes); const sealed=(boxes.purchases??[]).find((purchase:any)=>purchase.status==="sealed"); if(sealed){const tier=(boxes.catalogue?.tiers??[]).find((item:any)=>item.tier_key===sealed.tier_key); if(tier)setVaultPurchase({purchase:sealed,tier});} } catch { setMysteryBoxes(null); }
           }).catch(() => { setReferralData(null); setFoundersData(null); }),
-          request("/api/leaderboards/weekly-community").then(result=>{setLeaderboard({rows:result.leaderboard??[],current:result.currentUser??null,total:result.totalParticipants??0,refreshedAt:result.refreshedAt??null});setLeaderboardVisible(10);}).catch(()=>setLeaderboard({rows:[],current:null,total:0,refreshedAt:null})),
+          request("/api/leaderboards/weekly-community").then(result=>{const useDevelopmentFixture=import.meta.env.DEV;setLeaderboard(useDevelopmentFixture?{rows:[...developmentLeaderboard],current:null,total:developmentLeaderboard.length,refreshedAt:null}:{rows:result.leaderboard??[],current:result.currentUser??null,total:result.totalParticipants??0,refreshedAt:result.refreshedAt??null});setLeaderboardVisible(10);}).catch(()=>{if(import.meta.env.DEV){setLeaderboard({rows:[...developmentLeaderboard],current:null,total:developmentLeaderboard.length,refreshedAt:null});}else{setLeaderboard({rows:[],current:null,total:0,refreshedAt:null});}}),
           request("/api/core/summary").then(result => setCore(result.core ?? null)).catch(() => setCore(null)),
           request("/api/checkins/calendar").then(result => setCheckins(result.checkins ?? null)).catch(() => setCheckins(null)),
           request("/api/core/auto-claim/pricing").then(result => { setAutoClaimPricing(result.pricing ?? []); setAutoClaimActive(result.active ?? null); }).catch(() => { setAutoClaimPricing([]); setAutoClaimActive(null); }),
