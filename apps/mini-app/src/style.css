@@ -8550,3 +8550,7 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
     font-size: 13px;
   }
 }
+
+
+/* Clearly identify simulated Rank entries without changing the member-name styling. */
+.rank-demo-note{margin:10px 2px 0;color:#91a8bc;font-size:10px;line-height:1.45;font-weight:550;letter-spacing:.01em;text-align:left;}
