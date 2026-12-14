@@ -1694,18 +1694,19 @@ app.get("/api/marketer/dashboard",async c=>{
   member=await c.env.DB.prepare("SELECT id,status,user_id,activated_at FROM marketing_members WHERE id=?").bind(member.id).first<{id:string;status:string;user_id:string|null;activated_at:string|null}>();
  }
  if(member?.status!=="active"||member.user_id!==user.id)return c.json({error:"Marketer access is not active"},403);
- const [settings,totals,payoutTotals,referrals,sales,payouts]=await Promise.all([
+ const [settings,totals,payoutTotals,referrals,sales,payouts,salesTotals]=await Promise.all([
   c.env.DB.prepare("SELECT enabled,intro_rate_bps,standard_rate_bps,intro_window_hours,intro_window_mode FROM marketing_program_settings WHERE id='default'").first<any>(),
   c.env.DB.prepare("SELECT c.currency,c.decimals,SUM(CASE WHEN c.status<>'reversed' THEN c.amount_minor ELSE 0 END) AS total_earned_minor,SUM(CASE WHEN c.status='pending' THEN c.amount_minor ELSE 0 END) AS pending_minor,SUM(CASE WHEN c.status='available' THEN c.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM marketing_payout_allocations a WHERE a.commission_id=c.id),0) ELSE 0 END) AS ready_minor FROM marketing_commissions c WHERE c.marketer_user_id=? GROUP BY c.currency,c.decimals").bind(user.id).all<any>(),
   c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS total_paid_minor FROM marketing_payouts WHERE marketer_user_id=? GROUP BY currency,decimals").bind(user.id).all<any>(),
   c.env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN attribution_status='attributed' THEN 1 ELSE 0 END) AS attributed, SUM(CASE WHEN qualified_at IS NOT NULL THEN 1 ELSE 0 END) AS qualified FROM referral_attributions WHERE referrer_user_id=?").bind(user.id).first<any>(),
   c.env.DB.prepare("SELECT s.id,s.feature_key,s.amount_minor,s.currency,s.decimals,s.settled_at,c.amount_minor AS commission_minor,c.rate_bps,c.commission_window FROM marketing_sales s LEFT JOIN marketing_commissions c ON c.sale_id=s.id WHERE s.marketer_user_id=? AND s.status='settled' ORDER BY s.settled_at DESC LIMIT 30").bind(user.id).all<any>(),
-  c.env.DB.prepare("SELECT id,amount_minor,currency,decimals,destination_wallet,transaction_hash,paid_at,note FROM marketing_payouts WHERE marketer_user_id=? ORDER BY paid_at DESC LIMIT 30").bind(user.id).all<any>()
+  c.env.DB.prepare("SELECT id,amount_minor,currency,decimals,destination_wallet,transaction_hash,paid_at,note FROM marketing_payouts WHERE marketer_user_id=? ORDER BY paid_at DESC LIMIT 30").bind(user.id).all<any>(),
+  c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS revenue_minor FROM marketing_sales WHERE marketer_user_id=? AND status='settled' GROUP BY currency,decimals").bind(user.id).all<any>()
  ]);
  const paidMap=new Map((payoutTotals.results??[]).map((row:any)=>[row.currency+":"+row.decimals,row.total_paid_minor]));
  const currencies=(totals.results??[]).map((row:any)=>({...row,total_paid_minor:paidMap.get(row.currency+":"+row.decimals)??0}));
  for(const row of payoutTotals.results??[])if(!currencies.some((item:any)=>item.currency===row.currency&&item.decimals===row.decimals))currencies.push({currency:row.currency,decimals:row.decimals,total_earned_minor:0,pending_minor:0,ready_minor:0,total_paid_minor:row.total_paid_minor});
- return c.json({marketer:{status:member.status,activatedAt:member.activated_at},settings:{introRateBps:settings?.intro_rate_bps??8000,standardRateBps:settings?.standard_rate_bps??3500,introWindowHours:settings?.intro_window_hours??24},referrals:{total:referrals?.total??0,attributed:referrals?.attributed??0,qualified:referrals?.qualified??0},currencies,sales:sales.results??[],payouts:payouts.results??[]},200,{"Cache-Control":"no-store"});
+ return c.json({marketer:{status:member.status,activatedAt:member.activated_at},settings:{introRateBps:settings?.intro_rate_bps??8000,standardRateBps:settings?.standard_rate_bps??3500,introWindowHours:settings?.intro_window_hours??24},referrals:{total:referrals?.total??0,attributed:referrals?.attributed??0,qualified:referrals?.qualified??0},currencies,sales:sales.results??[],salesTotals:salesTotals.results??[],payouts:payouts.results??[]},200,{"Cache-Control":"no-store"});
 });
 
 app.get("/api/admin/marketing/overview",async c=>{
