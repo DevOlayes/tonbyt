@@ -1649,9 +1649,10 @@ function App() {
           {error && <div className="home-error-banner" role="alert">{error}</div>}
           <section className="friends-page" id="referrals-tab" aria-labelledby="referrals-title">
             <div className="participation-card-heading page-title-heading">
-              <h2 id="referrals-title">Friends</h2>
+              <h2 id="referrals-title">{friendsView==="marketing"?"Marketing":"Friends"}</h2>
             </div>
             {marketerData?.marketer?.status==="active"&&<nav className="friends-view-switch" aria-label="Friends and marketing"><button type="button" className={friendsView==="friends"?"is-active":""} aria-pressed={friendsView==="friends"} onClick={()=>setFriendsView("friends")}>Friends</button><button type="button" className={friendsView==="marketing"?"is-active":""} aria-pressed={friendsView==="marketing"} onClick={()=>setFriendsView("marketing")}>Marketing</button></nav>}
+            {friendsView==="marketing"&&marketerData&&<MarketerDashboard data={marketerData} request={request} onRefresh={async()=>{const result=await request("/api/marketer/dashboard");setMarketerData(result);}}/>}
             <div className="friends-content" style={friendsView==="marketing"?{display:"none"}:undefined}>
             <p className="friends-intro">Invite friends. Earn more together.</p>
 
@@ -1713,7 +1714,6 @@ function App() {
             </details>
             </div>
           </section>
-          {friendsView==="marketing"&&activeTab==="referrals"&&marketerData&&<MarketerDashboard data={marketerData} request={request} onRefresh={async()=>{const result=await request("/api/marketer/dashboard");setMarketerData(result);}}/>}
           <section className="founders-page" id="founders-tab" aria-labelledby="founders-title" style={friendsView==="marketing"?{display:"none"}:undefined}>
             <header className="founders-masthead">
               <h2 id="founders-title">TONBYT Founder Whitelist Pass</h2>
