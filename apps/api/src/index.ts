@@ -1228,7 +1228,7 @@ app.post("/api/admin/channel-broadcasts/:id/send",async c=>{
  const id=c.req.param("id");
  const item=await c.env.DB.prepare("SELECT id,title,caption,media_type,media_url,target_chat,status FROM admin_channel_broadcasts WHERE id=?").bind(id).first<any>();
  if(!item||item.status!=="draft")return c.json({error:"Broadcast not found or already sent."},404);
- await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET status='sending' WHERE id=? AND status='draft'").bind(id).run();
+ const claimed=await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET status='sending' WHERE id=? AND status='draft'").bind(id).run();\n if(!claimed.meta.changes)return c.json({error:"This broadcast is already being sent or has already been processed."},409);
  const method=item.media_type==="animation"?"sendAnimation":"sendPhoto";
  const payload={chat_id:item.target_chat,[item.media_type==="animation"?"animation":"photo"]:item.media_url,caption:item.caption,parse_mode:"HTML"};
  let telegram:{ok?:boolean;description?:string;result?:{message_id?:number}}={};
