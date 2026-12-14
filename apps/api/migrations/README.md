@@ -26,3 +26,5 @@ Verified on 7 December 2026 against the exact `tonbyt-dev` D1 database: migratio
 Migration 0043 adds per-user session-version revocation. Incrementing a member's version invalidates all previously issued member tokens without deleting their profile, rewards, referrals, or activity records.
 
 Migration 0061 adds encrypted reusable referral and identity share tokens, one active referral link per user, one active link per identity-card variant, and an expiry-aware Telegram prepared-message cache. Identity links are revoked when a newer identity result is shared. CI applies and tests this migration locally before development deployment.
+
+Migration 0067 adds the owner-managed marketer and influencer programme: Telegram-ID invitations, isolated marketer dashboards, settled-sale commission records, and auditable manual payout allocations. The programme starts disabled and requires an administrator to select the introductory commission-window rule before enabling it. CI applies and validates this migration locally before any development deployment.
