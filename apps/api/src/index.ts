@@ -1727,6 +1727,15 @@ app.get("/api/admin/marketing/overview",async c=>{
  return c.json({settings,marketers:marketers.results??[],sales:sales.results??[],totals:totals.results??[],payouts:payouts.results??[],available:available.results??[],balances:balances.results??[],payoutHistory:payoutHistory.results??[],salesTotals:salesTotals.results??[],dailyEarnings:dailyEarnings.results??[]},200,{"Cache-Control":"no-store"});
 });
 
+app.get("/api/admin/marketing/user-search",async c=>{
+ const auth=await marketingAdmin(c);if(auth.response)return auth.response;
+ const raw=String(c.req.query("username")??"").trim().replace(/^@/,"");
+ if(raw.length<2)return c.json({users:[]},200,{"Cache-Control":"no-store"});
+ if(!/^[A-Za-z0-9_]{2,32}$/.test(raw))return c.json({error:"Enter a valid Telegram username."},400);
+ const users=await c.env.DB.prepare("SELECT u.id,u.telegram_id,u.first_name,u.last_name,u.username,CASE WHEN m.id IS NULL THEN 0 ELSE 1 END AS already_marketer FROM users u LEFT JOIN marketing_members m ON m.telegram_id=u.telegram_id WHERE lower(u.username)=lower(?) OR lower(u.username) LIKE lower(?) ORDER BY CASE WHEN lower(u.username)=lower(?) THEN 0 ELSE 1 END,u.username LIMIT 12").bind(raw,raw+"%",raw).all<any>();
+ return c.json({users:users.results??[]},200,{"Cache-Control":"no-store"});
+});
+
 app.post("/api/admin/marketing/marketers",async c=>{
  const auth=await marketingAdmin(c);if(auth.response)return auth.response;
  const body=await c.req.json<{telegramId?:string}>().catch(()=>null);
