@@ -1212,6 +1212,16 @@ app.post("/api/admin/channel-broadcasts",async c=>{
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"channel_broadcast.create","channel_broadcast",id).run();
  return c.json({created:true,id},201);
 });
+app.patch("/api/admin/channel-broadcasts/:id",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ const id=c.req.param("id"),body=await c.req.json<{title?:string;caption?:string;mediaType?:string;mediaUrl?:string;targetChat?:string}>().catch(()=>null);
+ const title=String(body?.title??"").trim(),caption=String(body?.caption??"").trim(),mediaType=String(body?.mediaType??"animation"),mediaUrl=String(body?.mediaUrl??"").trim(),targetChat=String(body?.targetChat??"").trim();
+ if(title.length<3||title.length>100||!caption||caption.length>1024||!["animation","photo"].includes(mediaType)||!/^https:\/\//i.test(mediaUrl)||mediaUrl.length>1000||targetChat!=="@tonbytoffcial")return c.json({error:"Enter a title, caption (up to 1,024 characters), valid HTTPS media URL, and the approved TONBYT channel."},400);
+ const result=await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET title=?,caption=?,media_type=?,media_url=?,target_chat=? WHERE id=? AND status='draft'").bind(title,caption,mediaType,mediaUrl,targetChat,id).run();
+ if(!result.meta.changes)return c.json({error:"Draft not found or already sent."},404);
+ await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"channel_broadcast.update","channel_broadcast",id).run();
+ return c.json({updated:true,id});
+});
 app.post("/api/admin/channel-broadcasts/:id/send",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
  if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot delivery is not configured."},503);
