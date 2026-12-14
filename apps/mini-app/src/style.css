@@ -8508,45 +8508,45 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
   }
 }
 
-/* Use the spare lower-home viewport space on standard-height phones to give
-   the Core and check-in content a more balanced, comfortable scale. */
+/* Mildly use the spare space without pushing the Collect action below the
+   visible Home viewport on standard-height phones. */
 @media (min-height: 701px) and (max-height: 820px) {
   .app-shell[data-active-tab="home"] .checkin-card--compact .checkin-day {
-    min-height: 46px;
-    height: 46px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+    min-height: 44px;
+    height: 44px;
+    padding-top: 5px;
+    padding-bottom: 5px;
   }
   .app-shell[data-active-tab="home"] .checkin-compact-button {
-    min-height: 46px;
-    height: 46px;
+    min-height: 44px;
+    height: 44px;
   }
   .app-shell[data-active-tab="home"] .tonbyt-core-vessel {
-    width: min(100%, 24dvh, 240px);
-    max-height: 194px;
+    width: min(100%, 23dvh, 230px);
+    max-height: 184px;
   }
   .app-shell[data-active-tab="home"] .tonbyt-core-clock {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
   }
   .app-shell[data-active-tab="home"] .tonbyt-core-countdown strong {
-    font-size: clamp(24px, 5.4vw, 30px);
+    font-size: clamp(23px, 5.2vw, 28px);
   }
   .app-shell[data-active-tab="home"] .tonbyt-core-earnings {
-    padding: 8px 10px;
+    padding: 7px 9px;
   }
   .app-shell[data-active-tab="home"] .tonbyt-core-progress {
-    height: 7px;
+    height: 6px;
   }
   .app-shell[data-active-tab="home"] .tonbyt-core-earnings-meta {
-    font-size: 11px;
+    font-size: 10px;
   }
   .app-shell[data-active-tab="home"] .tonbyt-core-encouragement {
-    font-size: 13px;
+    font-size: 12px;
   }
   .app-shell[data-active-tab="home"] .tonbyt-core-action {
-    min-height: 46px !important;
-    padding: 9px 12px;
-    font-size: 14px;
+    min-height: 43px !important;
+    padding: 8px 11px;
+    font-size: 13px;
   }
 }
