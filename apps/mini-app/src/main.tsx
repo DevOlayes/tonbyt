@@ -12,6 +12,7 @@ import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
 import { TonbytIcon } from "./components/visual/TonbytIcon";
 import { GiftReveal } from "./components/visual/gift-reveal/GiftReveal";
 import { MarketerDashboard } from "./MarketerDashboard";
+import { launchPreviewProfiles } from "./launch-preview-profiles";
 
 declare global {
   interface Window {
@@ -1964,6 +1965,16 @@ function App() {
                 {leaderboard.rows.length>0&&leaderboard.rows.length<=3&&<div className="rank-empty-state">More ranked members will appear here.</div>}
               </div>
               {leaderboard.rows.length>10&&<div className="rank-pagination"><span>{Math.min(leaderboardVisible,leaderboard.rows.length)} of {Math.min(100,leaderboard.rows.length)}</span>{leaderboardVisible<50&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(v=>Math.min(50,v+10))}>View more <ChevronRight size={15}/></button>}{leaderboardVisible>=50&&leaderboardVisible<100&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(100)}>View top 100 <ChevronRight size={15}/></button>}{leaderboardVisible>=100&&<span className="rank-limit-note">TOP 100</span>}</div>}
+            </section>
+            <section className="rank-preview-section" aria-labelledby="rank-preview-title">
+              <div className="rank-preview-heading"><div><h3 id="rank-preview-title">Launch preview</h3><p>Preview profiles · not included in verified rankings</p></div><span>50 PROFILES</span></div>
+              <div className="rank-preview-list">
+                {launchPreviewProfiles.map((profile,index)=><div className="rank-preview-row" key={profile.name}>
+                  <img src={profile.avatar} alt="" loading="lazy"/>
+                  <span className="rank-preview-name">{profile.name}<small>Launch preview</small></span>
+                  <span className="rank-preview-tag">PREVIEW</span>
+                </div>)}
+              </div>
             </section>
           </section>
           {activeTab === "home" && (
