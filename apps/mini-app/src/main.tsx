@@ -12,6 +12,7 @@ import { TonbytFeatureArt } from "./components/visual/TonbytFeatureArt";
 import { TonbytIcon } from "./components/visual/TonbytIcon";
 import { GiftReveal } from "./components/visual/gift-reveal/GiftReveal";
 import { MarketerDashboard } from "./MarketerDashboard";
+import { developmentLeaderboard } from "./dev/leaderboard-fixture";
 
 declare global {
   interface Window {
@@ -902,7 +903,7 @@ function App() {
             }
             try { const boxes=await request("/api/mystery-boxes"); setMysteryBoxes(boxes); const sealed=(boxes.purchases??[]).find((purchase:any)=>purchase.status==="sealed"); if(sealed){const tier=(boxes.catalogue?.tiers??[]).find((item:any)=>item.tier_key===sealed.tier_key); if(tier)setVaultPurchase({purchase:sealed,tier});} } catch { setMysteryBoxes(null); }
           }).catch(() => { setReferralData(null); setFoundersData(null); }),
-          request("/api/leaderboards/weekly-community").then(result=>{setLeaderboard({rows:result.leaderboard??[],current:result.currentUser??null,total:result.totalParticipants??0,refreshedAt:result.refreshedAt??null});setLeaderboardVisible(10);}).catch(()=>setLeaderboard({rows:[],current:null,total:0,refreshedAt:null})),
+          request("/api/leaderboards/weekly-community").then(result=>{const liveRows=result.leaderboard??[];const demoRows=developmentLeaderboard.map((row:any,index:number)=>({...row,isDemo:true,rank:liveRows.length+index+1}));setLeaderboard({rows:[...liveRows,...demoRows].slice(0,100),current:result.currentUser??null,total:(result.totalParticipants??liveRows.length)+developmentLeaderboard.length,refreshedAt:result.refreshedAt??null});setLeaderboardVisible(10);}).catch(()=>{const demoRows=developmentLeaderboard.map((row:any,index:number)=>({...row,isDemo:true,rank:index+1}));setLeaderboard({rows:demoRows,current:null,total:demoRows.length,refreshedAt:null});setLeaderboardVisible(10);}),
           request("/api/core/summary").then(result => setCore(result.core ?? null)).catch(() => setCore(null)),
           request("/api/checkins/calendar").then(result => setCheckins(result.checkins ?? null)).catch(() => setCheckins(null)),
           request("/api/core/auto-claim/pricing").then(result => { setAutoClaimPricing(result.pricing ?? []); setAutoClaimActive(result.active ?? null); }).catch(() => { setAutoClaimPricing([]); setAutoClaimActive(null); }),
@@ -1943,7 +1944,7 @@ function App() {
                       <span className="rank-podium-medal">{place}</span>
                       {row?<img className="rank-podium-avatar" src={row.photoUrl||"/brand/default-avatar.svg"} alt={row.displayName+" profile"} loading="lazy" referrerPolicy="no-referrer" onError={(event:any)=>{event.currentTarget.onerror=null;event.currentTarget.src="/brand/default-avatar.svg";}}/>:<span className="rank-podium-avatar rank-podium-avatar--empty">—</span>}
                       <strong>{row?row.displayName:"Open"}</strong>
-                      <small>{row?row.tasksCount.toLocaleString()+" tasks · "+row.referralsCount.toLocaleString()+" referrals":" "}</small>
+                      <small>{row?row.tasksCount.toLocaleString()+(row.isDemo?"*":"")+" tasks · "+row.referralsCount.toLocaleString()+(row.isDemo?"*":"")+" referrals":" "}</small>
                     </div>
                     <div className="rank-podium-base"><strong>{place}</strong><span>{suffix}</span></div>
                   </div>;
@@ -1958,11 +1959,12 @@ function App() {
                   <span className="rank-member-position">#{row.rank}</span>
                   <img className="rank-member-avatar" src={row.photoUrl||"/brand/default-avatar.svg"} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event:any)=>{event.currentTarget.onerror=null;event.currentTarget.src="/brand/default-avatar.svg";}}/>
                   <span className="rank-member-name">{row.displayName}</span>
-                  <strong><span className="rank-member-metrics"><span>{row.tasksCount.toLocaleString()} <small>tasks</small></span><span>{row.referralsCount.toLocaleString()} <small>referrals</small></span></span></strong>
+                  <strong><span className="rank-member-metrics"><span>{row.tasksCount.toLocaleString()}{row.isDemo?"*":""} <small>tasks</small></span><span>{row.referralsCount.toLocaleString()}{row.isDemo?"*":""} <small>referrals</small></span></span></strong>
                 </div>)}
                 {leaderboard.rows.length===0&&<div className="rank-empty-state">The leaderboard will appear here.</div>}
                 {leaderboard.rows.length>0&&leaderboard.rows.length<=3&&<div className="rank-empty-state">More ranked members will appear here.</div>}
               </div>
+              <div className="rank-demo-note">* Demo account and simulated activity.</div>
               {leaderboard.rows.length>10&&<div className="rank-pagination"><span>{Math.min(leaderboardVisible,leaderboard.rows.length)} of {Math.min(100,leaderboard.rows.length)}</span>{leaderboardVisible<50&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(v=>Math.min(50,v+10))}>View more <ChevronRight size={15}/></button>}{leaderboardVisible>=50&&leaderboardVisible<100&&leaderboard.rows.length>leaderboardVisible&&<button type="button" onClick={()=>setLeaderboardVisible(100)}>View top 100 <ChevronRight size={15}/></button>}{leaderboardVisible>=100&&<span className="rank-limit-note">TOP 100</span>}</div>}
             </section>
 </section>
