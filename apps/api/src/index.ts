@@ -1717,13 +1717,14 @@ app.get("/api/admin/marketing/overview",async c=>{
   c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS commission_minor FROM marketing_commissions WHERE status<>'reversed' GROUP BY currency,decimals").all<any>(),
   c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS paid_minor FROM marketing_payouts GROUP BY currency,decimals").all<any>()
  ]);
- const [available,balances,payoutHistory,salesTotals]=await Promise.all([
+ const [available,balances,payoutHistory,salesTotals,dailyEarnings]=await Promise.all([
   c.env.DB.prepare("SELECT c.currency,c.decimals,SUM(c.amount_minor-COALESCE((SELECT SUM(a.amount_minor) FROM marketing_payout_allocations a WHERE a.commission_id=c.id),0)) AS ready_minor FROM marketing_commissions c WHERE c.status='available' GROUP BY c.currency,c.decimals").all<any>(),
   c.env.DB.prepare("SELECT m.id AS marketer_id,m.telegram_id,u.first_name,u.username,c.currency,c.decimals,SUM(c.amount_minor) AS earned_minor,SUM(COALESCE(a.allocated,0)) AS paid_minor,SUM(c.amount_minor-COALESCE(a.allocated,0)) AS ready_minor FROM marketing_members m JOIN marketing_commissions c ON c.marketer_user_id=m.user_id AND c.status='available' LEFT JOIN users u ON u.id=m.user_id LEFT JOIN (SELECT commission_id,SUM(amount_minor) AS allocated FROM marketing_payout_allocations GROUP BY commission_id) a ON a.commission_id=c.id GROUP BY m.id,c.currency,c.decimals ORDER BY m.created_at DESC").all<any>(),
   c.env.DB.prepare("SELECT p.id,p.amount_minor,p.currency,p.decimals,p.destination_wallet,p.transaction_hash,p.paid_at,p.note,m.telegram_id,u.first_name,u.username FROM marketing_payouts p JOIN marketing_members m ON m.user_id=p.marketer_user_id JOIN users u ON u.id=p.marketer_user_id ORDER BY p.paid_at DESC LIMIT 50").all<any>(),
-  c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS sales_minor,COUNT(*) AS sales_count FROM marketing_sales WHERE status='settled' GROUP BY currency,decimals").all<any>()
+  c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS sales_minor,COUNT(*) AS sales_count FROM marketing_sales WHERE status='settled' GROUP BY currency,decimals").all<any>(),
+  c.env.DB.prepare("SELECT m.id AS marketer_id,m.telegram_id,u.first_name,u.username,date(s.settled_at) AS sale_day,c.currency,c.decimals,SUM(c.amount_minor) AS commission_minor,COUNT(*) AS sales_count FROM marketing_sales s JOIN marketing_commissions c ON c.sale_id=s.id JOIN marketing_members m ON m.user_id=s.marketer_user_id JOIN users u ON u.id=m.user_id WHERE s.status='settled' AND c.status<>'reversed' GROUP BY m.id,date(s.settled_at),c.currency,c.decimals ORDER BY sale_day DESC LIMIT 60").all<any>()
  ]);
- return c.json({settings,marketers:marketers.results??[],sales:sales.results??[],totals:totals.results??[],payouts:payouts.results??[],available:available.results??[],balances:balances.results??[],payoutHistory:payoutHistory.results??[],salesTotals:salesTotals.results??[]},200,{"Cache-Control":"no-store"});
+ return c.json({settings,marketers:marketers.results??[],sales:sales.results??[],totals:totals.results??[],payouts:payouts.results??[],available:available.results??[],balances:balances.results??[],payoutHistory:payoutHistory.results??[],salesTotals:salesTotals.results??[],dailyEarnings:dailyEarnings.results??[]},200,{"Cache-Control":"no-store"});
 });
 
 app.post("/api/admin/marketing/marketers",async c=>{
