@@ -71,6 +71,9 @@ function App() {
   const [notificationCampaigns,setNotificationCampaigns]=useState<any[]>([]);
   const [notificationDraft,setNotificationDraft]=useState({title:"",message:""});
   const [notificationBusy,setNotificationBusy]=useState(false);
+  const [channelBroadcasts,setChannelBroadcasts]=useState<any[]>([]);
+  const [channelBroadcastDraft,setChannelBroadcastDraft]=useState({title:"TONBYT — Official introduction",caption:'👀 <b>Well, well, well...</b>\n\nSomething new is happening on Telegram.\n\nSay hello to <a href="https://t.me/Tonbytbot?start=ref_840031222">TONBYT</a>. 💙\n\nEver wondered what your Telegram history says about you?\n\nIt’s time to discover your identity.\n\nNo long speeches. No big promises.\n\nJust a new journey, and we’d love to have you along for it.\n\n<b>Welcome aboard!</b> 🚀',mediaType:"animation",mediaUrl:"https://tonbyt-api-dev.kyledicks2002.workers.dev/welcome.gif",targetChat:"@tonbytoffcial"});
+  const [channelBroadcastBusy,setChannelBroadcastBusy]=useState(false);
   const [userDetail,setUserDetail]=useState<any>(null);
   const [resetBusy,setResetBusy]=useState(false);
   const [newAdmin,setNewAdmin]=useState({email:"",password:"",role:"support"});
@@ -105,6 +108,7 @@ function App() {
     setUsers(usersData.users);
     await refreshAnalytics(session,analyticsFrom,analyticsTo);
     if(adminData.admin.role==="owner"){const campaignsResponse=await fetch(API+"/api/admin/notification-campaigns",{headers});if(campaignsResponse.ok){const campaignData=await campaignsResponse.json();setNotificationCampaigns(campaignData.campaigns??[]);}}
+    if(adminData.admin.role==="owner")await loadChannelBroadcasts(session);
     if (["owner","admin","support"].includes(adminData.admin.role)) {
       const queueResponse=await fetch(API+"/api/admin/tasks/submissions?status=under_review",{headers});
       if(queueResponse.ok){const queueData=await queueResponse.json() as {submissions:TaskSubmission[]};setTaskSubmissions(queueData.submissions);}
@@ -187,6 +191,21 @@ function App() {
     try{const response=await fetch(API+"/api/admin/notification-campaigns/"+encodeURIComponent(item.id)+"/dispatch",{method:"POST",headers:{Authorization:"Bearer "+token}});const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to dispatch campaign.");await loadNotificationCampaigns();setNotice("Campaign batch processed: "+data.sent+" sent, "+data.failed+" failed, "+data.remaining+" remaining.");}
     catch(cause){setError(cause instanceof Error?cause.message:"Unable to dispatch campaign.");}
     finally{setNotificationBusy(false);}
+  };
+  const loadChannelBroadcasts=async(session=token)=>{
+    const response=await fetch(API+"/api/admin/channel-broadcasts",{headers:{Authorization:"Bearer "+session}});
+    if(response.ok){const data=await response.json();setChannelBroadcasts(data.broadcasts??[]);}
+  };
+  const saveChannelBroadcast=async()=>{
+    setChannelBroadcastBusy(true);setError("");setNotice("");
+    try{const response=await fetch(API+"/api/admin/channel-broadcasts",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(channelBroadcastDraft)});const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to save broadcast template.");await loadChannelBroadcasts();setNotice("Broadcast template saved as a draft. Nothing has been published yet.");}
+    catch(cause){setError(cause instanceof Error?cause.message:"Unable to save broadcast template.");}finally{setChannelBroadcastBusy(false);}
+  };
+  const sendChannelBroadcast=async(item:any)=>{
+    if(!window.confirm("Publish this GIF/image and caption to @tonbytoffcial now? This sends one live channel post."))return;
+    setChannelBroadcastBusy(true);setError("");setNotice("");
+    try{const response=await fetch(API+"/api/admin/channel-broadcasts/"+encodeURIComponent(item.id)+"/send",{method:"POST",headers:{Authorization:"Bearer "+token}});const data=await response.json();if(!response.ok)throw new Error(data.error??"Telegram could not publish the post.");await loadChannelBroadcasts();setNotice("Published successfully to @tonbytoffcial. Telegram message ID: "+(data.messageId??"confirmed")+".");}
+    catch(cause){setError(cause instanceof Error?cause.message:"Unable to publish channel post.");}finally{setChannelBroadcastBusy(false);}
   };
   const reviewAdminAccess=async(item:any)=>{
     const notes=window.prompt("Record access-review notes for "+item.email+" (minimum 5 characters):");
@@ -765,6 +784,21 @@ function App() {
           <details className="admin-editor"><summary>Open a manual risk review</summary><div className="core-setting-grid"><label>Subject type<select value={riskDraft.subjectType} onChange={e=>setRiskDraft(old=>({...old,subjectType:e.target.value}))}><option value="user">User</option><option value="referral">Referral</option><option value="task_submission">Task submission</option><option value="reward">Reward</option></select></label><label>Subject ID<input value={riskDraft.subjectId} onChange={e=>setRiskDraft(old=>({...old,subjectId:e.target.value}))} placeholder="Internal record ID"/></label><label>Reason<input value={riskDraft.reason} onChange={e=>setRiskDraft(old=>({...old,reason:e.target.value}))} placeholder="Explain the signal or concern"/></label></div>
           <button className="integration-action" disabled={!riskDraft.subjectId.trim()||riskDraft.reason.trim().length<5} onClick={()=>void createRiskReview()}>Open risk review</button></details>
           {!riskReviews.length?<p className="muted">No open risk reviews.</p>:<div className="review-queue">{riskReviews.map((item:any)=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.subject_type} · {item.subject_id}</strong><p className="muted">{item.reason} · opened by {item.created_by_email}</p></div><span className="status status-pending">OPEN</span></div><div className="review-actions"><button onClick={()=>void resolveRisk(item,"cleared")}>Clear review</button><button className="secondary-button" onClick={()=>void resolveRisk(item,"actioned")}>Mark actioned</button></div></section>)}</div>}
+        </article>}
+        {admin.role==="owner"&&<article data-admin-section="operations" className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">OWNER ONLY · TELEGRAM CHANNEL</p><h2>Telegram broadcasts</h2><p className="muted">Prepare a reusable media-and-caption post, preview it, then publish one post directly to the official channel.</p></div><span className="count-pill">{channelBroadcasts.length} saved</span></div>
+          <div className="broadcast-composer">
+            <div className="core-setting-grid">
+              <label>Template title<input maxLength={100} value={channelBroadcastDraft.title} onChange={e=>setChannelBroadcastDraft(old=>({...old,title:e.target.value}))}/></label>
+              <label>Channel<input value={channelBroadcastDraft.targetChat} readOnly/></label>
+              <label>Media type<select value={channelBroadcastDraft.mediaType} onChange={e=>setChannelBroadcastDraft(old=>({...old,mediaType:e.target.value}))}><option value="animation">GIF / animation</option><option value="photo">Image</option></select></label>
+              <label>Media URL<input value={channelBroadcastDraft.mediaUrl} onChange={e=>setChannelBroadcastDraft(old=>({...old,mediaUrl:e.target.value}))} placeholder="HTTPS media URL"/></label>
+            </div>
+            <label>Caption (Telegram HTML supported; maximum 1,024 characters)<textarea rows={9} maxLength={1024} value={channelBroadcastDraft.caption} onChange={e=>setChannelBroadcastDraft(old=>({...old,caption:e.target.value}))}/></label>
+            <div className="broadcast-preview"><p className="eyebrow">MEDIA PREVIEW</p><img src={channelBroadcastDraft.mediaUrl} alt="Selected broadcast media preview" onError={e=>{e.currentTarget.style.display="none";}}/><p className="muted">The selected media will be sent with the caption as a single Telegram post.</p></div>
+            <button className="integration-action" disabled={channelBroadcastBusy||channelBroadcastDraft.title.trim().length<3||!channelBroadcastDraft.caption.trim()||!channelBroadcastDraft.mediaUrl.startsWith("https://")} onClick={()=>void saveChannelBroadcast()}>{channelBroadcastBusy?"Saving…":"Save broadcast template"}</button>
+          </div>
+          <div className="table-wrap"><table><thead><tr><th>TEMPLATE</th><th>MEDIA</th><th>STATUS</th><th>CREATED</th><th>ACTION</th></tr></thead><tbody>{channelBroadcasts.map((item:any)=><tr key={item.id}><td><strong>{item.title}</strong><small>{item.target_chat}</small></td><td>{item.media_type}</td><td>{item.status}</td><td>{item.created_at}</td><td>{item.status==="draft"&&<button className="secondary-button" disabled={channelBroadcastBusy} onClick={()=>void sendChannelBroadcast(item)}>Preview & send</button>}</td></tr>)}{!channelBroadcasts.length&&<tr><td colSpan={5} className="empty-state">No channel broadcast templates saved yet.</td></tr>}</tbody></table></div>
         </article>}
         {admin.role==="owner"&&<article data-admin-section="administration" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">GOVERNANCE</p><h2>Audit and configuration history</h2><p className="muted">Recent administrator actions and recorded configuration changes.</p></div><span className="count-pill">{auditEntries.length} records</span></div>
