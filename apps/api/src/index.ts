@@ -1340,13 +1340,13 @@ app.patch("/api/admin/challenges/:challengeId",async c=>{
 
 app.get("/api/mystery-boxes",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const user=await c.env.DB.prepare("SELECT id,username FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string;username:string|null}>();if(!user)return c.json({error:"User not found"},404);if((user.username??"").toLowerCase()!=="coderushdev")return c.json({error:"Gift Boxes are not available for this account"},404);
  const [catalogue,history,purchases,balance]=await Promise.all([getMysteryBoxCatalogue(c.env.DB),getMysteryBoxHistory(c.env.DB,user.id),getMysteryBoxPurchases(c.env.DB,user.id),c.env.DB.prepare("SELECT balance FROM wallet_balances WHERE user_id=? AND currency='BYT_POINTS'").bind(user.id).first<{balance:number}>()]);
  return c.json({catalogue:{...catalogue,tiers:catalogue.tiers.filter(t=>t.enabled===1)},testMode:c.env.MYSTERY_BOX_TEST_MODE==="true",history,purchases,bytPoints:balance?.balance??0},200,{"Cache-Control":"no-store"});
 });
 app.post("/api/mystery-boxes/purchase",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const user=await c.env.DB.prepare("SELECT id,username FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string;username:string|null}>();if(!user)return c.json({error:"User not found"},404);if((user.username??"").toLowerCase()!=="coderushdev")return c.json({error:"Gift Boxes are not available for this account"},404);
  const body=await c.req.json<{tierKey?:string;idempotencyKey?:string}>().catch(()=>null);
  if(!body||!["basic","plus","premium","elite"].includes(body.tierKey??"")||typeof body.idempotencyKey!=="string"||body.idempotencyKey.length<8||body.idempotencyKey.length>120)return c.json({error:"A supported tier and valid idempotencyKey are required"},400);
  const result=await purchaseMysteryBox(c.env.DB,{userId:user.id,tierKey:body.tierKey as MysteryBoxTierKey,idempotencyKey:body.idempotencyKey,allowTestMode:c.env.MYSTERY_BOX_TEST_MODE==="true"});
@@ -1356,7 +1356,7 @@ app.post("/api/mystery-boxes/purchase",async c=>{
 });
 app.post("/api/mystery-boxes/unwrap",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
- const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
+ const user=await c.env.DB.prepare("SELECT id,username FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string;username:string|null}>();if(!user)return c.json({error:"User not found"},404);if((user.username??"").toLowerCase()!=="coderushdev")return c.json({error:"Gift Boxes are not available for this account"},404);
  const body=await c.req.json<{purchaseId?:string}>().catch(()=>null);
  if(!body||typeof body.purchaseId!=="string"||body.purchaseId.length<8||body.purchaseId.length>120)return c.json({error:"A valid purchaseId is required"},400);
  const result=await unwrapMysteryBox(c.env.DB,{userId:user.id,purchaseId:body.purchaseId});
