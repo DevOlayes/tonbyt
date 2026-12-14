@@ -1714,7 +1714,7 @@ app.get("/api/admin/marketing/overview",async c=>{
  const [settings,marketers,sales,totals,payouts]=await Promise.all([
   c.env.DB.prepare("SELECT * FROM marketing_program_settings WHERE id='default'").first<any>(),
   c.env.DB.prepare("SELECT m.id,m.telegram_id,m.status,m.activated_at,m.created_at,u.id AS user_id,u.first_name,u.last_name,u.username,COALESCE((SELECT COUNT(*) FROM referral_attributions r WHERE r.referrer_user_id=m.user_id),0) AS referrals,COALESCE((SELECT COUNT(*) FROM marketing_sales s WHERE s.marketer_user_id=m.user_id AND s.status='settled'),0) AS sales_count FROM marketing_members m LEFT JOIN users u ON u.id=m.user_id ORDER BY CASE m.status WHEN 'active' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END,m.created_at DESC").all<any>(),
-  c.env.DB.prepare("SELECT s.id,s.feature_key,s.amount_minor,s.currency,s.decimals,s.external_reference,s.settled_at,u.first_name,u.username,m.telegram_id,c.amount_minor AS commission_minor,c.rate_bps,c.commission_window FROM marketing_sales s JOIN users u ON u.id=s.customer_user_id JOIN marketing_members m ON m.user_id=s.marketer_user_id LEFT JOIN marketing_commissions c ON c.sale_id=s.id WHERE s.status='settled' ORDER BY s.settled_at DESC LIMIT 50").all<any>(),
+  c.env.DB.prepare("SELECT s.id,s.feature_key,s.amount_minor,s.currency,s.decimals,s.referral_depth,s.external_reference,s.settled_at,u.first_name,u.username,m.telegram_id,c.amount_minor AS commission_minor,c.rate_bps,c.commission_window FROM marketing_sales s JOIN users u ON u.id=s.customer_user_id JOIN marketing_members m ON m.user_id=s.marketer_user_id LEFT JOIN marketing_commissions c ON c.sale_id=s.id WHERE s.status='settled' ORDER BY s.settled_at DESC LIMIT 50").all<any>(),
   c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS commission_minor FROM marketing_commissions WHERE status<>'reversed' GROUP BY currency,decimals").all<any>(),
   c.env.DB.prepare("SELECT currency,decimals,SUM(amount_minor) AS paid_minor FROM marketing_payouts GROUP BY currency,decimals").all<any>()
  ]);
@@ -1764,14 +1764,13 @@ app.patch("/api/admin/marketing/marketers/:id/status",async c=>{
 
 app.put("/api/admin/marketing/settings",async c=>{
  const auth=await marketingAdmin(c);if(auth.response)return auth.response;
- const body=await c.req.json<{enabled?:boolean;introRate?:number;standardRate?:number;introHours?:number;introWindowMode?:string}>().catch(()=>null);
- const introRate=Number(body?.introRate),standardRate=Number(body?.standardRate),introHours=Number(body?.introHours);
+ const body=await c.req.json<{enabled?:boolean;introRate?:number;standardRate?:number;indirectIntroRate?:number;indirectStandardRate?:number;introHours?:number;introWindowMode?:string}>().catch(()=>null);
+ const introRate=Number(body?.introRate),standardRate=Number(body?.standardRate),indirectIntroRate=Number(body?.indirectIntroRate),indirectStandardRate=Number(body?.indirectStandardRate),introHours=Number(body?.introHours);
  const mode=body?.introWindowMode;
- if(!Number.isFinite(introRate)||introRate<0||introRate>100||!Number.isFinite(standardRate)||standardRate<0||standardRate>100||!Number.isInteger(introHours)||introHours<1||introHours>168)return c.json({error:"Enter valid commission rates and an introductory period between 1 and 168 hours."},400);
+ if(![introRate,standardRate,indirectIntroRate,indirectStandardRate].every(rate=>Number.isFinite(rate)&&rate>=0&&rate<=100)||!Number.isInteger(introHours)||introHours<1||introHours>168)return c.json({error:"Enter valid direct and indirect commission rates and an introductory period between 1 and 168 hours."},400);
  if(mode!=="marketer_activation"&&mode!=="programme_launch")return c.json({error:"Choose when the introductory commission period begins."},400);
- const old=await c.env.DB.prepare("SELECT enabled,programme_started_at FROM marketing_program_settings WHERE id='default'").first<any>();
  const enabled=body?.enabled===true;
- await c.env.DB.prepare("UPDATE marketing_program_settings SET enabled=?,intro_rate_bps=?,standard_rate_bps=?,intro_window_hours=?,intro_window_mode=?,programme_started_at=CASE WHEN ?=1 AND ?='programme_launch' THEN COALESCE(programme_started_at,CURRENT_TIMESTAMP) ELSE programme_started_at END,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id='default'").bind(enabled?1:0,Math.round(introRate*100),Math.round(standardRate*100),introHours,mode,enabled?1:0,mode,auth.admin!.sub).run();
+ await c.env.DB.prepare("UPDATE marketing_program_settings SET enabled=?,intro_rate_bps=?,standard_rate_bps=?,indirect_intro_rate_bps=?,indirect_standard_rate_bps=?,intro_window_hours=?,intro_window_mode=?,programme_started_at=CASE WHEN ?=1 AND ?='programme_launch' THEN COALESCE(programme_started_at,CURRENT_TIMESTAMP) ELSE programme_started_at END,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id='default'").bind(enabled?1:0,Math.round(introRate*100),Math.round(standardRate*100),Math.round(indirectIntroRate*100),Math.round(indirectStandardRate*100),introHours,mode,enabled?1:0,mode,auth.admin!.sub).run();
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type) VALUES(?,'marketing.settings.update','marketing_settings')").bind(auth.admin!.sub).run();
  return c.json({saved:true});
 });
@@ -1783,28 +1782,43 @@ app.post("/api/admin/marketing/sales",async c=>{
  if(!/^[0-9]{1,24}$/.test(telegramId)||!/^[a-z0-9_-]{2,48}$/i.test(featureKey)||!/^[A-Z0-9_-]{2,12}$/.test(currency)||!Number.isInteger(decimals)||decimals<0||decimals>12||!Number.isSafeInteger(amountMinor)||amountMinor<=0||idempotencyKey.length<8||idempotencyKey.length>120)return c.json({error:"Transaction details are incomplete or invalid."},400);
  const prior=await c.env.DB.prepare("SELECT id FROM marketing_sales WHERE idempotency_key=?").bind(idempotencyKey).first<{id:string}>();
  if(prior)return c.json({error:"This transaction has already been recorded.",saleId:prior.id},409);
- const settings=await c.env.DB.prepare("SELECT enabled,intro_rate_bps,standard_rate_bps,intro_window_hours,intro_window_mode,programme_started_at FROM marketing_program_settings WHERE id='default'").first<any>();
+ const settings=await c.env.DB.prepare("SELECT enabled,intro_rate_bps,standard_rate_bps,indirect_intro_rate_bps,indirect_standard_rate_bps,intro_window_hours,intro_window_mode,programme_started_at FROM marketing_program_settings WHERE id='default'").first<any>();
  if(settings?.enabled!==1||!settings.intro_window_mode)return c.json({error:"Enable the Marketing Programme and save its commission rules before recording transactions."},409);
  const customer=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
  if(!customer)return c.json({error:"The customer has not registered on TONBYT yet."},404);
- const attribution=await c.env.DB.prepare("SELECT r.referrer_user_id,m.activated_at,m.status FROM referral_attributions r JOIN marketing_members m ON m.user_id=r.referrer_user_id WHERE r.referred_user_id=? AND r.attribution_status='attributed'").bind(customer.id).first<any>();
- if(!attribution||attribution.status!=="active")return c.json({error:"This customer is not attributed to an active TONBYT marketer."},409);
- const startValue=settings.intro_window_mode==="marketer_activation"?attribution.activated_at:settings.programme_started_at;
+ const attribution=await c.env.DB.prepare(`WITH RECURSIVE marketer_network(marketer_user_id,user_id,depth,path) AS (
+  SELECT m.user_id,r.referred_user_id,1,'|'||m.user_id||'|'||r.referred_user_id||'|'
+  FROM marketing_members m JOIN referral_attributions r ON r.referrer_user_id=m.user_id
+  WHERE m.status='active' AND m.user_id IS NOT NULL AND r.referred_user_id IS NOT NULL AND r.attribution_status='attributed'
+  UNION ALL
+  SELECT n.marketer_user_id,r.referred_user_id,n.depth+1,n.path||r.referred_user_id||'|'
+  FROM referral_attributions r JOIN marketer_network n ON r.referrer_user_id=n.user_id
+  WHERE r.referred_user_id IS NOT NULL AND r.attribution_status='attributed'
+   AND n.depth<100 AND instr(n.path,'|'||r.referred_user_id||'|')=0
+ )
+ SELECT marketer_user_id,depth FROM marketer_network WHERE user_id=? ORDER BY depth ASC LIMIT 1`).bind(customer.id).first<{marketer_user_id:string;depth:number}>();
+ if(!attribution)return c.json({error:"This customer is not in the referral network of an active TONBYT marketer."},409);
+ const marketer=await c.env.DB.prepare("SELECT activated_at,status FROM marketing_members WHERE user_id=?").bind(attribution.marketer_user_id).first<any>();
+ if(!marketer||marketer.status!=="active")return c.json({error:"The attributed marketer is not active."},409);
+ const startValue=settings.intro_window_mode==="marketer_activation"?marketer.activated_at:settings.programme_started_at;
  if(!startValue)return c.json({error:"The introductory commission window has not started."},409);
  const startMs=Date.parse(String(startValue).includes("T")?String(startValue):String(startValue).replace(" ","T")+"Z");
  const now=Date.now(),introEnd=startMs+Number(settings.intro_window_hours)*3600000;
  const inIntro=Number.isFinite(startMs)&&now>=startMs&&now<introEnd;
- const rateBps=inIntro?Number(settings.intro_rate_bps):Number(settings.standard_rate_bps);
+ const direct=Number(attribution.depth)===1;
+ const rateBps=direct
+  ?(inIntro?Number(settings.intro_rate_bps):Number(settings.standard_rate_bps))
+  :(inIntro?Number(settings.indirect_intro_rate_bps??500):Number(settings.indirect_standard_rate_bps??200));
  const commissionMinor=Math.round(amountMinor*rateBps/10000);
  if(commissionMinor<=0)return c.json({error:"The configured commission for this transaction is zero."},409);
  const saleId=crypto.randomUUID(),commissionId=crypto.randomUUID();
  const statements=[
-  c.env.DB.prepare("INSERT INTO marketing_sales(id,customer_user_id,marketer_user_id,feature_key,amount_minor,currency,decimals,external_reference,idempotency_key,status,settled_at) VALUES(?,?,?,?,?,?,?,?,?,'settled',CURRENT_TIMESTAMP)").bind(saleId,customer.id,attribution.referrer_user_id,featureKey,amountMinor,currency,decimals,String(body?.externalReference??"").slice(0,160)||null,idempotencyKey),
-  c.env.DB.prepare("INSERT INTO marketing_commissions(id,marketer_user_id,sale_id,amount_minor,currency,decimals,rate_bps,commission_window,status) VALUES(?,?,?,?,?,?,?,?, 'available')").bind(commissionId,attribution.referrer_user_id,saleId,commissionMinor,currency,decimals,rateBps,inIntro?"intro":"standard")
+  c.env.DB.prepare("INSERT INTO marketing_sales(id,customer_user_id,marketer_user_id,feature_key,amount_minor,currency,decimals,external_reference,idempotency_key,status,settled_at,referral_depth) VALUES(?,?,?,?,?,?,?,?,?,'settled',CURRENT_TIMESTAMP,?)").bind(saleId,customer.id,attribution.marketer_user_id,featureKey,amountMinor,currency,decimals,String(body?.externalReference??"").slice(0,160)||null,idempotencyKey,Number(attribution.depth)),
+  c.env.DB.prepare("INSERT INTO marketing_commissions(id,marketer_user_id,sale_id,amount_minor,currency,decimals,rate_bps,commission_window,status) VALUES(?,?,?,?,?,?,?,?, 'available')").bind(commissionId,attribution.marketer_user_id,saleId,commissionMinor,currency,decimals,rateBps,inIntro?"intro":"standard")
  ];
  await c.env.DB.batch(statements);
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'marketing.sale.record','marketing_sale',?)").bind(auth.admin!.sub,saleId).run();
- return c.json({saved:true,saleId,commission:{amountMinor:commissionMinor,currency,decimals,rateBps,window:inIntro?"intro":"standard"}},201);
+ return c.json({saved:true,saleId,commission:{amountMinor:commissionMinor,currency,decimals,rateBps,window:inIntro?"intro":"standard",referralType:direct?"direct":"indirect",referralDepth:Number(attribution.depth)}},201);
 });
 
 app.post("/api/admin/marketing/marketers/:id/payouts",async c=>{
