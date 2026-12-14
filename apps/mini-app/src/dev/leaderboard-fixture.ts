@@ -1,4 +1,4 @@
-// Local development-only Rank preview data. Never imported into production builds.
+// Rank demo profiles. Their simulated activity is visibly marked in the Rank interface.
 export const developmentLeaderboard = [
   {
     "isDemo": true,
