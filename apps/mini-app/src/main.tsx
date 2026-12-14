@@ -1817,7 +1817,7 @@ function App() {
           </section>
           <section className="tasks-page" id="tasks-tab" aria-labelledby="tasks-title">
             <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>
-            <nav className="tonbyt-home-switch tasks-vault-switch" data-interface="tasks-vault-switch" aria-label="Tasks and Gift Box">
+            {user?.username?.toLowerCase()==="coderushdev"&&<nav className="tonbyt-home-switch tasks-vault-switch" data-interface="tasks-vault-switch" aria-label="Tasks and Gift Box">
               <button type="button" className={taskSection==="tasks"?"is-active":""} aria-pressed={taskSection==="tasks"} onClick={()=>setTaskSection("tasks")}><TonbytIcon name="tasks" size={15}/>Tasks <span>{tasks.filter(task=>!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).length}</span></button>
               <button type="button" className={taskSection==="vault"?"is-active":""} aria-pressed={taskSection==="vault"} onClick={()=>setTaskSection("vault")}><TonbytIcon name="vault" size={15}/>Gift Box <span className="gift-box-active-count" aria-label={`${(mysteryBoxes?.catalogue?.tiers??[]).filter((tier:any)=>tier.enabled===1).length} active Gift Box types`}>{(mysteryBoxes?.catalogue?.tiers??[]).filter((tier:any)=>tier.enabled===1).length}</span></button>
             </nav>
@@ -1897,7 +1897,7 @@ function App() {
                 </section>;
               })}
             </div>}
-            {taskSection==="vault"&&<div className="tasks-vault-view">
+            {user?.username?.toLowerCase()==="coderushdev"&&taskSection==="vault"&&<div className="tasks-vault-view">
               <div className="tasks-section-intro"><div><p className="eyebrow">MYSTERY GIFT BOXES</p><h3>Gift Boxes</h3><p>Pick a box. Unwrap your TONBYT reward.</p></div><span className="tasks-points-balance">{(mysteryBoxes?.bytPoints??0).toLocaleString()} BP</span></div>
               {(!mysteryBoxes?.catalogue?.tiers?.length)&&<div className="tasks-empty"><TonbytIcon name="vault" size={24}/><strong>The Mystery Vault is being prepared</strong><p>Gift Boxes will appear here when available.</p></div>}
               <div className="vault-tier-grid">{(mysteryBoxes?.catalogue?.tiers??[]).map((tier:any)=>{
