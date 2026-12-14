@@ -1711,7 +1711,9 @@ function App() {
               {(referralData?.weeklyLeaderboard??[]).slice(0,10).map((row:any)=><div className="friends-rank-row" key={row.userId}><span>#{row.rank} · {row.name}</span><strong>{row.total} qualified</strong></div>)}
               {(referralData?.weeklyLeaderboard??[]).length===0&&<p className="participation-disclaimer">The ranking updates as friends qualify.</p>}
             </details>
+            </div>
           </section>
+          {friendsView==="marketing"&&marketerData&&<MarketerDashboard data={marketerData} request={request} onRefresh={async()=>{const result=await request("/api/marketer/dashboard");setMarketerData(result);}}/>}
           <section className="founders-page" id="founders-tab" aria-labelledby="founders-title">
             <header className="founders-masthead">
               <h2 id="founders-title">TONBYT Founder Whitelist Pass</h2>
@@ -1812,8 +1814,6 @@ function App() {
               </div>
             </div>}
 
-            </div>
-            {friendsView==="marketing"&&marketerData&&<MarketerDashboard data={marketerData} request={request} onRefresh={async()=>{const result=await request("/api/marketer/dashboard");setMarketerData(result);}}/>}
           </section>
           <section className="tasks-page" id="tasks-tab" aria-labelledby="tasks-title">
             <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>
