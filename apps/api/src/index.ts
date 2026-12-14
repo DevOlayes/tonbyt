@@ -1263,7 +1263,7 @@ app.get("/api/leaderboards/weekly-community",async c=>{
    SELECT referrer_user_id AS user_id,COUNT(*) AS referrals_count FROM referral_attributions
    WHERE attribution_status='attributed' AND qualified_at IS NOT NULL GROUP BY referrer_user_id
  ), members AS (
-   SELECT u.id AS user_id,COALESCE(NULLIF(u.display_name,''),NULLIF(trim(u.first_name||' '||COALESCE(u.last_name,'')),''),u.username,'TONBYT Member') AS display_name,
+   SELECT u.id AS user_id,CASE WHEN lower(COALESCE(u.username,''))='coderushdev' THEN 'Malta🎉' ELSE COALESCE(NULLIF(u.display_name,''),NULLIF(trim(u.first_name||' '||COALESCE(u.last_name,'')),''),u.username,'TONBYT Member') END AS display_name,
      COALESCE(t.tasks_count,0) AS tasks_count,COALESCE(r.referrals_count,0) AS referrals_count,u.photo_url
    FROM users u LEFT JOIN task_counts t ON t.user_id=u.id LEFT JOIN referral_counts r ON r.user_id=u.id
    WHERE COALESCE(t.tasks_count,0)>0 OR COALESCE(r.referrals_count,0)>0
