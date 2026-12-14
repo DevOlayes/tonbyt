@@ -1802,7 +1802,7 @@ app.post("/api/admin/marketing/marketers/:id/payouts",async c=>{
  const body=await c.req.json<{amountMinor?:number;currency?:string;decimals?:number;destinationWallet?:string;transactionHash?:string;note?:string}>().catch(()=>null);
  const amountMinor=Number(body?.amountMinor),currency=String(body?.currency??"").trim().toUpperCase(),decimals=Number(body?.decimals),wallet=String(body?.destinationWallet??"").trim(),txHash=String(body?.transactionHash??"").trim();
  if(!Number.isSafeInteger(amountMinor)||amountMinor<=0||!/^[A-Z0-9_-]{2,12}$/.test(currency)||!Number.isInteger(decimals)||decimals<0||decimals>12||wallet.length<8||wallet.length>160||txHash.length<16||txHash.length>180)return c.json({error:"Enter a valid payout amount, asset, destination wallet and transaction hash."},400);
- const member=await c.env.DB.prepare("SELECT user_id FROM marketing_members WHERE id=? AND status='active' AND user_id IS NOT NULL").bind(c.req.param("id")).first<{user_id:string}>();
+ const member=await c.env.DB.prepare("SELECT user_id FROM marketing_members WHERE id=? AND status IN ('active','suspended') AND user_id IS NOT NULL").bind(c.req.param("id")).first<{user_id:string}>();
  if(!member)return c.json({error:"Active marketer not found."},404);
  const commissions=await c.env.DB.prepare("SELECT c.id,c.amount_minor,COALESCE((SELECT SUM(a.amount_minor) FROM marketing_payout_allocations a WHERE a.commission_id=c.id),0) AS allocated FROM marketing_commissions c WHERE c.marketer_user_id=? AND c.currency=? AND c.decimals=? AND c.status='available' ORDER BY c.created_at ASC").bind(member.user_id,currency,decimals).all<any>();
  let remaining=amountMinor;
