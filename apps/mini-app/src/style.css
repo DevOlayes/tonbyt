@@ -8396,7 +8396,10 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 @media (max-height: 820px) {
   .app-shell[data-active-tab="home"] {
     padding-top: max(10px, env(safe-area-inset-top));
-    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+    /* Reserve only the actual floating navigation footprint; let the page
+       background continue behind the Core action instead of clipping it. */
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    overflow: visible;
     gap: 0;
   }
   .app-shell[data-active-tab="home"] > .app-header {
