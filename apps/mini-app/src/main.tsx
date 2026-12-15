@@ -510,6 +510,19 @@ function App() {
     return data;
   }, []);
 
+  const refreshFoundersData = useCallback(async () => {
+    try {
+      const [foundersResult, referralResult] = await Promise.all([
+        request("/api/founders/status"),
+        request("/api/referrals/dashboard"),
+      ]);
+      setFoundersData(foundersResult.founders ?? null);
+      setReferralData(referralResult.referrals ?? null);
+    } catch {
+      // Keep the last successfully loaded status visible if a refresh is interrupted.
+    }
+  }, [request]);
+
   const prepareTonProofRequest = useCallback(async () => {
     const challenge = await request("/api/ton-proof/payload", { method: "POST" });
     if (typeof challenge.payload !== "string" || !challenge.payload) {
@@ -2240,7 +2253,7 @@ function App() {
 
       {screen === "home" && user && (
         <nav className="main-tab-nav" aria-label="Main navigation">
-          {([["home","Home","home"],["tasks","Tasks","tasks"],["referrals","Friends","referrals"],["leaderboard","Rank","leaderboard"],["founders","Founders","founders"]] as const).map(([key,label,icon])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);setNotice("");setError("");}}><TonbytIcon name={icon} size={17}/><span>{label}</span></button>)}
+          {([["home","Home","home"],["tasks","Tasks","tasks"],["referrals","Friends","referrals"],["leaderboard","Rank","leaderboard"],["founders","Founders","founders"]] as const).map(([key,label,icon])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);setNotice("");setError("");if(key==="founders")void refreshFoundersData();}}><TonbytIcon name={icon} size={17}/><span>{label}</span></button>)}
         </nav>
       )}
 
