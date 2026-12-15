@@ -8552,4 +8552,24 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 }
 
 
+
+ 
+/* Cross-device Home/Core overflow safeguard.
+   The Core panel must size to its real content instead of shrinking into the
+   remaining flex space and clipping its lower action on short Telegram WebViews.
+   The document can scroll when a device has insufficient vertical room; the
+   fixed five-tab navigation remains in place and the reserved bottom space
+   keeps the final action reachable. No artwork, typography or reward sizing
+   is changed by this fallback. */
+.app-shell[data-active-tab="home"] {
+  overflow: visible;
+}
+.app-shell[data-active-tab="home"] > #core-tab.tonbyt-core-redesign {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: max-content;
+  max-height: none;
+  overflow: visible;
+}
+
 /* Clearly identify simulated Rank entries without changing the member-name styling. */
