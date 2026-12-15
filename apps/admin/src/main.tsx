@@ -59,6 +59,7 @@ function App() {
   const [platformControls,setPlatformControls]=useState<any[]>([]);
   const [controlReasons,setControlReasons]=useState<Record<string,string>>({});
   const [adminAnalytics,setAdminAnalytics]=useState<any>(null);
+  const [acquisitionOverview,setAcquisitionOverview]=useState<any>(null);
   const [analyticsFrom,setAnalyticsFrom]=useState(()=>new Date(Date.now()-30*86400000).toISOString().slice(0,10));
   const [analyticsTo,setAnalyticsTo]=useState(()=>new Date().toISOString().slice(0,10));
   const [auditEntries,setAuditEntries]=useState<any[]>([]);
@@ -108,6 +109,7 @@ function App() {
     setMetrics(overviewData.metrics);
     setUsers(usersData.users);
     await refreshAnalytics(session,analyticsFrom,analyticsTo);
+    const acquisitionResponse=await fetch(API+"/api/admin/acquisition/overview",{headers});if(acquisitionResponse.ok){setAcquisitionOverview(await acquisitionResponse.json());}
     if(adminData.admin.role==="owner"){const campaignsResponse=await fetch(API+"/api/admin/notification-campaigns",{headers});if(campaignsResponse.ok){const campaignData=await campaignsResponse.json();setNotificationCampaigns(campaignData.campaigns??[]);}}
     if(adminData.admin.role==="owner")await loadChannelBroadcasts(session);
     if (["owner","admin","support"].includes(adminData.admin.role)) {
@@ -742,6 +744,34 @@ function App() {
           <div className="panel-heading"><div><p className="eyebrow">AUTOMATED · REVIEW ONLY</p><h2>Risk signals</h2><p className="muted">Signals flag patterns for human review. They are not fraud findings and never trigger automatic penalties.</p></div>{["owner","admin"].includes(admin.role)&&<button className="integration-action" onClick={()=>void scanRiskSignals()}>Run signal scan</button>}</div>
           {!riskSignals.length?<p className="muted">No open automated risk signals.</p>:<div className="review-queue">{riskSignals.map((item:any)=><section className="review-item" key={item.id}><div className="panel-heading"><div><strong>{item.signal_type.replaceAll("_"," ")} · {item.first_name??item.subject_id}</strong><p className="muted">{item.details}</p><small>{item.created_at}</small></div><span className="status status-pending">{item.severity.toUpperCase()}</span></div><div className="review-actions"><button onClick={()=>void resolveRiskSignal(item,"reviewed")}>Mark reviewed</button><button className="secondary-button" onClick={()=>void resolveRiskSignal(item,"dismissed")}>Dismiss signal</button></div></section>)}</div>}
         </article>}
+        <article data-admin-section="reports" className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">ACQUISITION · GROWTH TRACKING</p><h2>Onboarding & whitelist conversion</h2><p className="muted">Live account totals and members who have completed every Founding Whitelist requirement.</p></div><button className="integration-action" onClick={()=>void fetch(API+"/api/admin/acquisition/overview",{headers:{Authorization:"Bearer "+token}}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to refresh acquisition data.");setAcquisitionOverview(data);setNotice("Acquisition data refreshed.");}).catch(cause=>setError(cause instanceof Error?cause.message:"Unable to refresh acquisition data."))}>Refresh data</button></div>
+          <div className="metrics">
+            <div className="metric"><div className="metric-top"><span>Telegram accounts</span></div><strong>{acquisitionOverview?.users?.total??"—"}</strong><small>Accounts registered with TONBYT</small></div>
+            <div className="metric"><div className="metric-top"><span>Onboarding completed</span></div><strong>{acquisitionOverview?.users?.onboarded??"—"}</strong><small>Completed onboarding separately</small></div>
+            <div className="metric"><div className="metric-top"><span>Whitelist qualified</span></div><strong>{acquisitionOverview?.waitlist?.qualified??"—"}</strong><small>All mandatory checks and tier referral threshold met</small></div>
+            <div className="metric"><div className="metric-top"><span>Approved</span></div><strong>{acquisitionOverview?.waitlist?.approved??"—"}</strong><small>{acquisitionOverview?.waitlist?.pending??0} pending review · {acquisitionOverview?.waitlist?.applicants??0} applications</small></div>
+          </div>
+          <h3>Founding Whitelist · Qualified members</h3>
+          <p className="muted">A member appears here only after identity discovery, official-channel verification, TON wallet verification and the required qualified direct referrals for a tier. Approval is tracked separately.</p>
+          <div className="table-wrap"><table><thead><tr><th>MEMBER</th><th>TELEGRAM</th><th>TIER</th><th>QUALIFIED REFERRALS</th><th>REVIEW STATUS</th><th>JOINED</th></tr></thead><tbody>
+            {(acquisitionOverview?.waitlist?.users??[]).map((item:any)=><tr key={item.id}><td>{item.display_name||[item.first_name,item.last_name].filter(Boolean).join(" ")||"Member"}</td><td>{item.username?"@"+item.username:item.telegram_id}</td><td>{item.tier_name}</td><td>{item.qualified_referrals}</td><td><span className={item.review_status==="approved"?"status status-complete":item.review_status==="pending"?"status status-pending":"status"}>{item.review_status?item.review_status.replaceAll("_"," ").toUpperCase():"QUALIFIED · NOT SUBMITTED"}</span></td><td>{new Date(item.created_at+"Z").toLocaleDateString()}</td></tr>)}
+            {!(acquisitionOverview?.waitlist?.users??[]).length&&<tr><td colSpan={6}>No members have completed all Founding Whitelist requirements yet.</td></tr>}
+          </tbody></table></div>
+        </article>
+        <article data-admin-section="reports" className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">REFERRAL PERFORMANCE · GROWTH TRACKING</p><h2>Top referral contributors</h2><p className="muted">Ranked by qualified referrals, then joined referrals and total invitations. Counts show referral quality, not just link clicks.</p></div></div>
+          <div className="metrics">
+            <div className="metric"><div className="metric-top"><span>Invitations tracked</span></div><strong>{acquisitionOverview?.referrals?.totals?.invitations??"—"}</strong><small>Unique attributed invitation records</small></div>
+            <div className="metric"><div className="metric-top"><span>Joined</span></div><strong>{acquisitionOverview?.referrals?.totals?.joined??"—"}</strong><small>Attribution attached to a TONBYT account</small></div>
+            <div className="metric"><div className="metric-top"><span>Qualified</span></div><strong>{acquisitionOverview?.referrals?.totals?.qualified??"—"}</strong><small>Identity discovery completed</small></div>
+            <div className="metric"><div className="metric-top"><span>Active referrals</span></div><strong>{acquisitionOverview?.referrals?.totals?.active??"—"}</strong><small>Returned and completed qualifying activity</small></div>
+          </div>
+          <div className="table-wrap"><table><thead><tr><th>RANK</th><th>REFERRER</th><th>TELEGRAM</th><th>INVITATIONS</th><th>JOINED</th><th>QUALIFIED</th><th>ACTIVATED</th><th>ACTIVE</th></tr></thead><tbody>
+            {(acquisitionOverview?.referrals?.topReferrers??[]).map((item:any,index:number)=><tr key={item.user_id}><td>{index+1}</td><td>{item.display_name||[item.first_name,item.last_name].filter(Boolean).join(" ")||"Member"}</td><td>{item.username?"@"+item.username:item.telegram_id}</td><td>{item.invitations}</td><td>{item.joined}</td><td>{item.qualified}</td><td>{item.activated}</td><td>{item.active}</td></tr>)}
+            {!(acquisitionOverview?.referrals?.topReferrers??[]).length&&<tr><td colSpan={8}>No tracked referral activity yet.</td></tr>}
+          </tbody></table></div>
+        </article>
         <article data-admin-section="reports" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">PHASE 8 · PLATFORM OPERATIONS</p><h2>Operational analytics</h2><p className="muted">Aggregated figures from the server-side ledgers and feature records.</p></div>{["owner","admin"].includes(admin.role)&&<button className="integration-action" onClick={()=>void exportUsers()}>Export users CSV</button>}</div>
           <div className="core-setting-grid">
