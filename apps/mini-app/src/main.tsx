@@ -1061,43 +1061,58 @@ function App() {
   const createReferralShareLink = async (task?:TaskItem) => {
     if(task)setTaskBusy(task.id);
     setError("");setNotice("");setShareActionBusy(true);setShareProgress("CONNECTING");
-    const pendingFile = new File([], "tonbyt-invitation.png", {type:"image/png"});
-    setShareDialog({kind:"invite",title:"Join TONBYT",caption:"Preparing your invitation…",text:"Join me on TONBYT and discover your Telegram identity.",url:"",buttonText:"Join TONBYT",preparedMessageId:"",mediaUrl:"",file:pendingFile,taskKey:task?"first_referral_share":undefined,shareLinkId:""});
+    const caption="What’s your Telegram identity? Find out on TONBYT.";
+    const pendingFile = new File([], "tonbyt-identity-card.jpg", {type:"image/jpeg"});
+    setShareDialog({kind:"identity",title:"My TONBYT Identity",caption:"Preparing your identity card…",text:caption,url:"",buttonText:"Discover your identity",preparedMessageId:"",mediaUrl:"",file:pendingFile,taskKey:task?"first_referral_share":undefined,shareLinkId:""});
     try {
+      if(!shareConsent){
+        await request("/api/identity/share-consent",{method:"POST",body:JSON.stringify({accepted:true})});
+        setShareConsent(true);
+      }
       setShareProgress("BUILDING");
-      const result=await request("/api/referrals/share-link",{method:"POST"});
+      const [result,telegramPhotoUrl]=await Promise.all([
+        request("/api/referrals/share-link",{method:"POST"}),
+        loadTelegramPhotoDataUrl(),
+      ]);
       if(!result.referralUrl||!result.linkId)throw new Error("Tracked referral link was not returned.");
       setReferralShareUrl(result.referralUrl);
-      const inviteData = {
-        kind:"founders" as const,displayName,title:"Join TONBYT",
-        subtitle:"Discover your Telegram identity and become part of our growing community.",
-        metricOneLabel:"INVITED BY",metricOneValue:displayName,
-        metricTwoLabel:"YOUR INVITATION",metricTwoValue:"Your place in TONBYT",
-        footer:"Open TONBYT on Telegram · Your personal invitation",
+      const latestIdentity=identityHistory[0];
+      const cardData:TonbytShareCardData={
+        kind:"identity",
+        displayName,
+        telegramUsername:user?.username??"",
+        telegramName:[user?.first_name,user?.last_name].filter(Boolean).join(" ")||displayName,
+        telegramPhotoUrl,
+        title:latestIdentity?.combined_title??identity?.combinedTitle?.value??"Your Telegram identity",
+        subtitle:"A snapshot of your Telegram seniority and activity.",
+        metricOneLabel:"TELEGRAM SENIORITY",
+        metricOneValue:latestIdentity?.seniority_category??"Seniority pending",
+        metricTwoLabel:"TELEGRAM ACTIVITY",
+        metricTwoValue:latestIdentity?.activity_category??identity?.activity?.category??"Activity pending",
+        footer:"Full Identity Card · TONBYT",
         referralUrl:result.referralUrl,
       };
       setShareProgress("RENDERING");
-      const [inviteCard, inviteStoryCard] = await Promise.all([
-        createTonbytShareCard(inviteData),
-        createTonbytStoryCard(inviteData),
+      const [identityCard,storyCard]=await Promise.all([
+        createTonbytShareCard(cardData),
+        createTonbytStoryCard(cardData),
       ]);
-      const caption=displayName+" invited you to join TONBYT and discover your Telegram identity.";
       setShareProgress("FINALISING");
-      const [prepared, storyPrepared]=await Promise.all([
-        prepareTonbytShareCard(inviteCard,{caption,buttonText:"Join TONBYT",url:result.referralUrl}),
-        prepareTonbytStoryMedia(inviteStoryCard),
+      const [prepared,storyPrepared]=await Promise.all([
+        prepareTonbytShareCard(identityCard,{caption,buttonText:"Discover your identity",url:result.referralUrl}),
+        prepareTonbytStoryMedia(storyCard),
       ]);
       setTaskStoryMediaUrl(storyPrepared.mediaUrl);
       setShareDialog({
-        kind:"invite",title:"Join TONBYT",caption,text:"Join me on TONBYT and discover your Telegram identity.",
-        url:result.referralUrl,buttonText:"Join TONBYT",preparedMessageId:prepared.preparedMessageId,
-        mediaUrl:prepared.mediaUrl,storyMediaUrl:storyPrepared.mediaUrl,file:inviteCard,taskKey:task?"first_referral_share":undefined,shareLinkId:result.linkId,
+        kind:"identity",title:"My TONBYT Identity",caption,text:caption,
+        url:result.referralUrl,buttonText:"Discover your identity",preparedMessageId:prepared.preparedMessageId,
+        mediaUrl:prepared.mediaUrl,storyMediaUrl:storyPrepared.mediaUrl,file:identityCard,
+        taskKey:task?"first_referral_share":undefined,shareLinkId:result.linkId,
       });
       setShareTaskProgress({completed:task?.share_completed??0,required:task?.share_required??3,methods:(task?.share_methods??"").split(",").filter(Boolean)});
-    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral invitation.");}
+    } catch(cause){setError(cause instanceof Error?cause.message:"Unable to create referral identity card.");}
     finally{if(task)setTaskBusy(null);setShareActionBusy(false);setShareProgress("READY");}
   };
-
   const createFoundersShare = async () => {
     setFoundersBusy(true);setError("");setNotice("");setShareDialog(null);
     try {
@@ -1430,24 +1445,25 @@ function App() {
         ]).then(([link, photo]) => [link, photo] as const);
         if (cancelled) return;
 
-        const inviteData = {
-          kind: "founders" as const, displayName, title: "Join TONBYT",
-          subtitle: "Discover your Telegram identity and become part of our growing community.",
-          metricOneLabel: "INVITED BY", metricOneValue: displayName,
-          metricTwoLabel: "YOUR INVITATION", metricTwoValue: "Your place in TONBYT",
-          footer: "Open TONBYT on Telegram · Your personal invitation",
-          referralUrl: referral.referralUrl,
+        const identityShareData = {
+          kind: "identity" as const, displayName, telegramUsername: user.username ?? "",
+          telegramName: [user.first_name, user.last_name].filter(Boolean).join(" ") || displayName,
+          telegramPhotoUrl, title: latestIdentity?.combined_title ?? identity?.combinedTitle?.value ?? "Your Telegram identity",
+          subtitle: "A snapshot of your Telegram seniority and activity.",
+          metricOneLabel: "TELEGRAM SENIORITY", metricOneValue: latestIdentity?.seniority_category ?? "Seniority pending",
+          metricTwoLabel: "TELEGRAM ACTIVITY", metricTwoValue: latestIdentity?.activity_category ?? identity?.activity?.category ?? "Activity pending",
+          footer: "Full Identity Card · TONBYT", referralUrl: referral.referralUrl,
         };
 
         const warmReferral = async () => {
           if (!referral.referralUrl || !referral.linkId) return;
           const [landscape, story] = await Promise.all([
-            createTonbytShareCard(inviteData),
-            createTonbytStoryCard(inviteData),
+            createTonbytShareCard(identityShareData),
+            createTonbytStoryCard(identityShareData),
           ]);
-          const caption = displayName + " invited you to join TONBYT and discover your Telegram identity.";
+          const caption = "What’s your Telegram identity? Find out on TONBYT.";
           await Promise.all([
-            prepareTonbytShareCard(landscape, { caption, buttonText: "Join TONBYT", url: referral.referralUrl }),
+            prepareTonbytShareCard(landscape, { caption, buttonText: "Discover your identity", url: referral.referralUrl }),
             prepareTonbytStoryMedia(story),
           ]);
         };
