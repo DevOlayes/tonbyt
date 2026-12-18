@@ -1,0 +1,54 @@
+import React,{useCallback,useEffect,useMemo,useState} from "react";
+import "./email.css";
+const API=import.meta.env.VITE_API_BASE_URL??"";
+type Contact={id:string;email:string;first_name:string|null;status:string;consent_source:string;consent_at:string};
+type Campaign={id:string;name:string;subject:string;status:string;total_count:number;sent_count:number;delivered_count:number;failed_count:number;open_count:number;click_count:number;queued_count:number;created_at:string};
+export function EmailBroadcastPanel({token}:{token:string}){
+ const headers=useMemo(()=>({Authorization:"Bearer "+token,"Content-Type":"application/json"}),[token]);
+ const [overview,setOverview]=useState<any>(null),[contacts,setContacts]=useState<Contact[]>([]),[campaigns,setCampaigns]=useState<Campaign[]>([]);
+ const [loading,setLoading]=useState(true),[busy,setBusy]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [contact,setContact]=useState({email:"",firstName:"",consentSource:"TONBYT website signup"});
+ const [draft,setDraft]=useState({name:"",subject:"",html:"<h1>Hello from TONBYT</h1><p>Write your update here.</p>"});
+ const [lastRate,setLastRate]=useState(0);
+ const call=useCallback(async(path:string,method="GET",body?:any)=>{const r=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error??"Request failed.");return d;},[headers]);
+ const load=useCallback(async()=>{setLoading(true);try{const [o,c,p]=await Promise.all([call("/api/email-broadcast/overview"),call("/api/email-broadcast/contacts"),call("/api/email-broadcast/campaigns")]);setOverview(o);setContacts(c.contacts??[]);setCampaigns(p.campaigns??[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load Email Centre.");}finally{setLoading(false);}},[call]);
+ useEffect(()=>{void load();},[load]);
+ const run=async(key:string,fn:()=>Promise<any>,message:string)=>{setBusy(key);setError("");setNotice("");try{const result=await fn();setNotice(typeof message==="function"?message(result):message);await load();return result;}catch(e){setError(e instanceof Error?e.message:"Action failed.");return null;}finally{setBusy("");}};
+ const addContact=(e:React.FormEvent)=>{e.preventDefault();void run("contact",()=>call("/api/email-broadcast/contacts","POST",contact),"Contact added with consent record.");setContact({email:"",firstName:"",consentSource:"TONBYT website signup"});};
+ const createCampaign=(e:React.FormEvent)=>{e.preventDefault();void run("campaign",()=>call("/api/email-broadcast/campaigns","POST",draft),"Campaign draft created and audience snapshot saved.");};
+ const sendBatch=(campaign:Campaign)=>void run("send-"+campaign.id,async()=>{const start=performance.now();const r=await call("/api/email-broadcast/campaigns/"+campaign.id+"/send-batch","POST",{});const seconds=Math.max((performance.now()-start)/1000,.1);setLastRate(Math.round(r.sent/seconds*60));return r;},(r:any)=>"Batch complete: "+r.sent+" sent, "+r.failed+" failed, "+r.remaining+" remaining.");
+ const pause=(campaign:Campaign)=>void run("pause-"+campaign.id,()=>call("/api/email-broadcast/campaigns/"+campaign.id+"/pause","POST",{}),"Campaign paused.");
+ const resume=(campaign:Campaign)=>void run("resume-"+campaign.id,()=>call("/api/email-broadcast/campaigns/"+campaign.id+"/resume","POST",{}),"Campaign resumed.");
+ const pct=(c:Campaign)=>c.total_count?Math.min(100,Math.round(((c.sent_count+c.failed_count)/c.total_count)*100)):0;
+ if(loading&&!overview)return <section data-admin-section="email" className="email-panel"><p>Loading Email Centre…</p></section>;
+ return <section data-admin-section="email" className="email-panel">
+  <div className="email-hero"><div><p className="eyebrow">OWNER ONLY · RESEND</p><h2>Email Centre</h2><p>Manage opted-in contacts, campaigns and delivery health.</p></div><span className={"email-live "+(overview?.configured?"on":"")}>{overview?.configured?"SENDING API CONNECTED":"API KEY MISSING"}</span></div>
+  {error&&<p className="email-alert error">{error}</p>}{notice&&<p className="email-alert">{notice}</p>}
+  <div className="email-stats">
+   {[["Contacts",overview?.contacts??0],["Active subscribers",overview?.activeContacts??0],["Campaigns",overview?.campaigns??0],["Queued",overview?.queued??0],["Sent",overview?.sent??0],["Delivered",overview?.delivered??0],["Failed",overview?.failed??0],["Unique opens",overview?.opened??0],["Unique clicks",overview?.clicked??0]].map(([label,value])=><article key={String(label)}><span>{label}</span><strong>{Number(value).toLocaleString()}</strong></article>)}
+  </div>
+  {lastRate>0&&<p className="email-note">Most recent batch speed: approximately {lastRate} emails/minute. Batch size is capped at 10 recipients.</p>}
+  <div className="email-grid">
+   <section className="email-card"><header><div><p className="eyebrow">AUDIENCE</p><h3>Add opted-in contact</h3><p>Only add people who have explicitly agreed to receive TONBYT email updates.</p></div></header>
+    <form onSubmit={addContact} className="email-form"><label>Email address<input type="email" required value={contact.email} onChange={e=>setContact(x=>({...x,email:e.target.value}))}/></label><label>First name (optional)<input value={contact.firstName} onChange={e=>setContact(x=>({...x,firstName:e.target.value}))}/></label><label>Consent source<input required value={contact.consentSource} onChange={e=>setContact(x=>({...x,consentSource:e.target.value}))}/></label><button disabled={busy==="contact"||!contact.email.includes("@")||!contact.consentSource.trim()}>{busy==="contact"?"Adding…":"Add contact"}</button></form>
+    <p className="email-note">Unsubscribed, bounced and complained addresses are excluded from future campaigns.</p>
+   </section>
+   <section className="email-card"><header><div><p className="eyebrow">CAMPAIGN BUILDER</p><h3>Create broadcast</h3><p>New campaigns start as drafts. Audience is captured when the draft is created.</p></div></header>
+    <form onSubmit={createCampaign} className="email-form"><label>Campaign name<input required minLength={3} maxLength={120} value={draft.name} onChange={e=>setDraft(x=>({...x,name:e.target.value}))}/></label><label>Email subject<input required minLength={3} maxLength={180} value={draft.subject} onChange={e=>setDraft(x=>({...x,subject:e.target.value}))}/></label><label>Email HTML<textarea required rows={8} value={draft.html} onChange={e=>setDraft(x=>({...x,html:e.target.value}))}/></label><button disabled={busy==="campaign"||!draft.name.trim()||!draft.subject.trim()||draft.html.trim().length<20}>{busy==="campaign"?"Saving…":"Save campaign draft"}</button></form>
+    <p className="email-note">Sender: TONBYT &lt;updates@tonbyt.xyz&gt;. Each send action processes up to 10 recipients.</p>
+   </section>
+  </div>
+  <section className="email-card"><header><div><p className="eyebrow">CAMPAIGN ACTIVITY</p><h3>Broadcasts</h3><p>Progress updates after every batch and Resend webhook event.</p></div><button className="email-secondary" type="button" onClick={()=>void load()}>Refresh</button></header>
+   <div className="email-campaign-list">{campaigns.map(c=><article className="email-campaign" key={c.id}>
+    <div className="email-campaign-head"><div><strong>{c.name}</strong><small>{c.subject} · {new Date(c.created_at.includes("T")?c.created_at:c.created_at.replace(" ","T")+"Z").toLocaleString()}</small></div><span className={"email-status "+c.status}>{c.status}</span></div>
+    <div className="email-progress"><i style={{width:pct(c)+"%"}}/></div>
+    <div className="email-counts"><span>{c.sent_count??0} sent</span><span>{c.delivered_count??0} delivered</span><span>{c.failed_count??0} failed</span><span>{c.queued_count??0} remaining</span><span>{c.open_count??0} opens</span><span>{c.click_count??0} clicks</span></div>
+    <div className="email-actions">{(c.status==="draft"||c.status==="sending")&&<button disabled={Boolean(busy)} onClick={()=>sendBatch(c)}>{busy==="send-"+c.id?"Sending batch…":"Send next batch (10 max)"}</button>}{c.status==="sending"&&<button className="email-secondary" disabled={Boolean(busy)} onClick={()=>pause(c)}>Pause</button>}{c.status==="paused"&&<button className="email-secondary" disabled={Boolean(busy)} onClick={()=>resume(c)}>Resume</button>}</div>
+   </article>)}{!campaigns.length&&<p className="email-empty">No campaigns yet. Create your first draft above.</p>}</div>
+  </section>
+  <section className="email-card"><header><div><p className="eyebrow">CONTACTS</p><h3>Recent subscribers</h3></div><span className="email-count">{contacts.length} shown</span></header>
+   <div className="email-table-wrap"><table><thead><tr><th>EMAIL</th><th>NAME</th><th>STATUS</th><th>CONSENT SOURCE</th></tr></thead><tbody>{contacts.slice(0,100).map(c=><tr key={c.id}><td>{c.email}</td><td>{c.first_name??"—"}</td><td><span className={"email-status "+c.status}>{c.status}</span></td><td>{c.consent_source}</td></tr>)}{!contacts.length&&<tr><td colSpan={4} className="email-empty">No contacts added yet.</td></tr>}</tbody></table></div>
+  </section>
+  <p className="email-note">Open tracking is approximate because some email providers prefetch or block tracking pixels. Delivered means the recipient's mail server accepted the message, not that it reached the inbox.</p>
+ </section>;
+}
