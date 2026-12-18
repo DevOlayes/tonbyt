@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { verifyAdminSession, type AdminClaims } from "../admin-auth";
+import { verifyAdminSession, type AdminClaims } from "./admin-auth";
 
 type Env = {
   DB: D1Database;
@@ -23,7 +23,7 @@ async function getOwner(c: any): Promise<AdminClaims | null> {
   if (!match) return null;
   const claims = await verifyAdminSession(match[1], c.env.SESSION_SECRET);
   if (!claims || claims.role !== "owner") return null;
-  const row = await c.env.DB.prepare("SELECT role,is_active FROM admin_users WHERE id=?").bind(claims.sub).first<{role:string;is_active:number}>();
+  const row = await c.env.DB.prepare("SELECT role,is_active FROM admin_users WHERE id=?").bind(claims.sub).first() as {role:string;is_active:number}|null;
   return row?.role === "owner" && row.is_active === 1 ? claims : null;
 }
 async function auth(c: any) {
@@ -117,7 +117,7 @@ facebookCampaign.post("/groups",async c=>{
 facebookCampaign.post("/groups/import",async c=>{
   const a=await auth(c);if(a.response)return a.response;const b=await c.req.json<{groups?:any[]}>().catch(()=>null);
   if(!Array.isArray(b?.groups)||b.groups.length<1||b.groups.length>100)return fail(c,"Import 1–100 groups at a time.");
-  let imported=0,skipped=0;for(const g of b.groups){const name=text(g?.name,140),url=groupUrl(String(g?.url??""));if(!name||!url){skipped++;continue;}
+  let imported=0,skipped=0;for(const g of b.groups){const name=text(g?.name,140),url=normalizeFacebookGroupUrl(String(g?.url??""));if(!name||!url){skipped++;continue;}
     try{await c.env.DB.prepare("INSERT INTO facebook_campaign_groups(id,owner_admin_id,name,url,category,member_count,promotion_status,notes) VALUES(?,?,?,?,?,?,?,?)").bind(uid(),a.admin!.sub,name,url,text(g?.category,80)||"Imported",Number.isSafeInteger(g?.memberCount)?g.memberCount:null,["permitted","approval_required","unknown","prohibited"].includes(g?.promotionStatus)?g.promotionStatus:"unknown",text(g?.notes,1000)||null).run();imported++;}catch{skipped++;}}
   return c.json({imported,skipped});
 });
@@ -183,7 +183,7 @@ facebookCampaign.post("/campaigns",async c=>{
   const title=text(b?.title,140);if(!title)return fail(c,"Give your campaign a title.");
   const templates=Array.isArray(b?.templateIds)?b.templateIds.filter((x:unknown)=>typeof x==="string").slice(0,20):[];
   const assets=Array.isArray(b?.assetIds)?b.assetIds.filter((x:unknown)=>typeof x==="string").slice(0,20):[];
-  const links=Array.isArray(b?.links)?b.links.map((x:unknown)=>safeLink(String(x))).filter(Boolean).slice(0,10):[];
+  const links=Array.isArray(b?.links)?b.links.map((x:unknown)=>normalizeCampaignLink(String(x))).filter(Boolean).slice(0,10):[];
   const campaignId=uid();
   await c.env.DB.prepare("INSERT INTO facebook_campaigns(id,owner_admin_id,title,objective,source_text,template_ids_json,asset_ids_json,source_links_json,status) VALUES(?,?,?,?,?,?,?,?, 'draft')")
     .bind(campaignId,a.admin!.sub,title,text(b?.objective,500),text(b?.sourceText,8000),JSON.stringify(templates),JSON.stringify(assets),JSON.stringify(links)).run();
@@ -203,7 +203,7 @@ facebookCampaign.post("/campaigns/:id/generate",async c=>{
   const templates=templateIds.length?await c.env.DB.prepare("SELECT title,body,links_json,tone FROM facebook_campaign_templates WHERE owner_admin_id=? AND id IN ("+templateIds.map(()=>"?").join(",")+")").bind(a.admin!.sub,...templateIds).all<any>():{results:[]};
   const assets=assetIds.length?await c.env.DB.prepare("SELECT filename,alt_text,analysis_text FROM facebook_campaign_assets WHERE owner_admin_id=? AND id IN ("+assetIds.map(()=>"?").join(",")+")").bind(a.admin!.sub,...assetIds).all<any>():{results:[]};
   const links=JSON.parse(campaign.source_links_json||"[]") as string[];for(const t of templates.results??[]){try{links.push(...JSON.parse(t.links_json||"[]"));}catch{}}
-  const approvedLinks=[...new Set(links.map(safeLink).filter(Boolean) as string[])].slice(0,10);
+  const approvedLinks=[...new Set(links.map(normalizeCampaignLink).filter(Boolean) as string[])].slice(0,10);
   const source=(templates.results??[]).map((t:any)=>"SOURCE TEMPLATE: "+t.title+" | TONE: "+t.tone+"\n"+t.body+"\nLINKS: "+t.links_json).join("\n\n");
   const visuals=(assets.results??[]).map((x:any)=>x.filename+": "+(x.analysis_text||x.alt_text||"Image available")).join("\n");
   const prompt=["Create exactly 10 distinct, truthful Facebook campaign post versions for TONBYT.","Use supplied material as factual authority. Do not invent features, guarantees, earnings, token prices, partnerships, user counts or deadlines.","Write natural, useful, community-appropriate posts with genuinely different angles. Avoid keyword stuffing, repetitive promotion, false urgency and guaranteed-virality claims.","Each post must be self-contained, respectful and clear. Return only a JSON object with a variants array containing exactly 10 objects. Every object must have title, angle, body and cta string fields.","Campaign: "+campaign.title,"Objective: "+campaign.objective,"User source text: "+campaign.source_text,"Approved templates: "+source,"Approved links: "+JSON.stringify(approvedLinks),"Image descriptions: "+visuals].join("\n\n");
@@ -240,7 +240,7 @@ facebookCampaign.post("/destinations/:id/publish",async c=>{
 });
 facebookCampaign.post("/destinations/:id/confirm",async c=>{
   const a=await auth(c);if(a.response)return a.response;const d=await c.env.DB.prepare("SELECT d.id,d.campaign_id,d.destination_type FROM facebook_campaign_destinations d JOIN facebook_campaigns c ON c.id=d.campaign_id WHERE d.id=? AND c.owner_admin_id=?").bind(c.req.param("id"),a.admin!.sub).first<any>();
-  if(!d||d.destination_type!=="group")return fail(c,"Group destination not found.",404);const b=await c.req.json<{postUrl?:string}>().catch(()=>null),postUrl=b?.postUrl?safeLink(b.postUrl):null;
+  if(!d||d.destination_type!=="group")return fail(c,"Group destination not found.",404);const b=await c.req.json<{postUrl?:string}>().catch(()=>null),postUrl=b?.postUrl?normalizeCampaignLink(b.postUrl):null;
   await c.env.DB.prepare("UPDATE facebook_campaign_destinations SET status='published',published_at=CURRENT_TIMESTAMP,external_post_id=?,last_error=NULL WHERE id=?").bind(postUrl,d.id).run();await c.env.DB.prepare("INSERT INTO facebook_campaign_events(id,campaign_id,destination_id,event_type,payload_json) VALUES(?,?,?,'group_post_confirmed',?)").bind(uid(),d.campaign_id,d.id,JSON.stringify({postUrl})).run();return c.json({confirmed:true});
 });
 facebookCampaign.post("/destinations/:id/schedule",async c=>{
@@ -285,7 +285,7 @@ facebookCampaign.get("/campaigns/:id/analytics",async c=>{
   ]);return c.json({statuses:statuses.results??[],clicks:clicks?.count??0,events:events.results??[]});
 });
 facebookCampaign.get("/track/:variantId",async c=>{
-  const v=await c.env.DB.prepare("SELECT v.id,v.link_url,v.campaign_id FROM facebook_campaign_variants v WHERE v.id=?").bind(c.req.param("variantId")).first<any>();if(!v||!v.link_url)return c.text("Campaign link not found.",404);const target=safeLink(v.link_url);if(!target)return c.text("Invalid campaign link.",400);
+  const v=await c.env.DB.prepare("SELECT v.id,v.link_url,v.campaign_id FROM facebook_campaign_variants v WHERE v.id=?").bind(c.req.param("variantId")).first<any>();if(!v||!v.link_url)return c.text("Campaign link not found.",404);const target=normalizeCampaignLink(v.link_url);if(!target)return c.text("Invalid campaign link.",400);
   await c.env.DB.prepare("INSERT INTO facebook_campaign_events(id,campaign_id,event_type,payload_json) VALUES(?,?,'link_click',?)").bind(uid(),v.campaign_id,JSON.stringify({variantId:v.id,referer:text(c.req.header("Referer"),300)})).run();const url=new URL(target);url.searchParams.set("utm_source","facebook");url.searchParams.set("utm_medium","community");url.searchParams.set("utm_campaign",v.campaign_id);url.searchParams.set("utm_content",v.id);return c.redirect(url.toString(),302);
 });
 
