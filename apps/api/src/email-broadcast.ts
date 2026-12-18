@@ -23,7 +23,7 @@ async function sendResend(env:Env,to:string,subject:string,html:string,recipient
  const token=await unsubscribeToken(env.SESSION_SECRET,recipientId+"."+to.toLowerCase());
  const link="https://tonbyt.xyz/api/email-broadcast/unsubscribe/"+recipientId+"?token="+token;
  const body=html.replace(/<\\/body>/i,"")+'<hr style="border:0;border-top:1px solid #ddd;margin:28px 0"><p style="font:12px Arial;color:#666">You are receiving this email because you opted in to TONBYT updates. <a href="'+link+'">Unsubscribe</a></p>';
- let response:Response;let data:any;
+ let response:Response|undefined;let data:any;
  for(let attempt=0;attempt<3;attempt++){
   response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":recipientId},body:JSON.stringify({from:"TONBYT <updates@tonbyt.xyz>",to:[to],subject,html:body,headers:{"List-Unsubscribe":"<"+link+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})});
   data=await response.json().catch(()=>({}));
@@ -31,7 +31,7 @@ async function sendResend(env:Env,to:string,subject:string,html:string,recipient
   if(![429,500,502,503,504].includes(response.status)||attempt===2)throw new Error(data.message??data.name??"Resend send failed.");
   await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));
  }
- if(!response!.ok)throw new Error(data?.message??"Resend send failed.");
+ if(!response?.ok)throw new Error(data?.message??"Resend send failed.");
  return String(data?.id);
 }
 emailBroadcast.get("/overview",async c=>{
