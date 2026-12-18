@@ -1,15 +1,15 @@
 import { completeAutomaticTask } from "./tasks";
 export const CORE_CYCLE_SECONDS = 8 * 60 * 60;
-export const CORE_STARTER_RATE = 380;
+export const CORE_STARTER_RATE = 323;
 
 
 export const CORE_LEVELS = [
- { name:"Starter", rate:380, checkins:0, tasks:0, referrals:0 },
- { name:"Active", rate:428, checkins:7, tasks:5, referrals:0 },
- { name:"Advanced", rate:475, checkins:14, tasks:15, referrals:3 },
- { name:"Elite", rate:546, checkins:30, tasks:30, referrals:10 },
- { name:"Master", rate:618, checkins:60, tasks:60, referrals:25 },
- { name:"Legend / OG", rate:760, checkins:0, tasks:0, referrals:1000 }
+ { name:"Starter", rate:323, checkins:0, tasks:0, referrals:0 },
+ { name:"Active", rate:364, checkins:7, tasks:5, referrals:0 },
+ { name:"Advanced", rate:404, checkins:14, tasks:15, referrals:3 },
+ { name:"Elite", rate:464, checkins:30, tasks:30, referrals:10 },
+ { name:"Master", rate:525, checkins:60, tasks:60, referrals:25 },
+ { name:"Legend / OG", rate:646, checkins:0, tasks:0, referrals:1000 }
 ] as const;
 export async function getCoreProgress(db: D1Database, userId: string) {
  const row = await db.prepare("SELECT checkin_count,qualifying_task_count,verified_direct_referral_count FROM core_user_progress WHERE user_id=?").bind(userId).first<{checkin_count:number;qualifying_task_count:number;verified_direct_referral_count:number}>();

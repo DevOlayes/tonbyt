@@ -1,16 +1,16 @@
 export const CHECKIN_SCHEDULE = [
-  { day: 1, tonbyt: 95, bytPoints: 0 },
-  { day: 2, tonbyt: 119, bytPoints: 0 },
-  { day: 3, tonbyt: 143, bytPoints: 24 },
-  { day: 4, tonbyt: 119, bytPoints: 0 },
-  { day: 5, tonbyt: 143, bytPoints: 0 },
-  { day: 6, tonbyt: 166, bytPoints: 0 },
-  { day: 7, tonbyt: 190, bytPoints: 95 },
+  { day: 1, tonbyt: 81, bytPoints: 0 },
+  { day: 2, tonbyt: 101, bytPoints: 0 },
+  { day: 3, tonbyt: 122, bytPoints: 24 },
+  { day: 4, tonbyt: 101, bytPoints: 0 },
+  { day: 5, tonbyt: 122, bytPoints: 0 },
+  { day: 6, tonbyt: 141, bytPoints: 0 },
+  { day: 7, tonbyt: 162, bytPoints: 95 },
 ] as const;
 
 export const CHECKIN_MILESTONES: Record<number, { tonbyt: number; bytPoints: number }> = {
-  14: { tonbyt: 285, bytPoints: 143 },
-  30: { tonbyt: 713, bytPoints: 285 },
+  14: { tonbyt: 242, bytPoints: 143 },
+  30: { tonbyt: 606, bytPoints: 285 },
 };
 
 export function getCheckinMilestoneReward(streak: number) {
@@ -37,25 +37,25 @@ export function resolveCheckinRewardSettings(
   settings: Array<{ setting_key: string; setting_value: string }> = [],
 ): CheckinRewardSettings {
   const values = new Map(settings.map((setting) => [setting.setting_key, setting.setting_value]));
-  const readReward = (key: string, fallback: number) => {
+  const readReward = (key: string, fallback: number, reduceTonbyt = false) => {
     const raw = values.get(key);
     if (raw === undefined || raw.trim() === "") return fallback;
     const parsed = Number(raw);
-    return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1_000_000 ? parsed : fallback;
+    return Number.isSafeInteger(parsed) && parsed >= 0 && parsed <= 1_000_000 ? (reduceTonbyt ? Math.round(parsed * 0.85) : parsed) : fallback;
   };
   return {
     schedule: CHECKIN_SCHEDULE.map((day) => ({
       day: day.day,
-      tonbyt: readReward(`checkin_day_${day.day}_tonbyt`, day.tonbyt),
+      tonbyt: readReward(`checkin_day_${day.day}_tonbyt`, day.tonbyt, true),
       bytPoints: readReward(`checkin_day_${day.day}_byt_points`, day.bytPoints),
     })),
     milestones: {
       14: {
-        tonbyt: readReward("checkin_milestone_14_tonbyt", CHECKIN_MILESTONES[14].tonbyt),
+        tonbyt: readReward("checkin_milestone_14_tonbyt", CHECKIN_MILESTONES[14].tonbyt, true),
         bytPoints: readReward("checkin_milestone_14_byt_points", CHECKIN_MILESTONES[14].bytPoints),
       },
       30: {
-        tonbyt: readReward("checkin_milestone_30_tonbyt", CHECKIN_MILESTONES[30].tonbyt),
+        tonbyt: readReward("checkin_milestone_30_tonbyt", CHECKIN_MILESTONES[30].tonbyt, true),
         bytPoints: readReward("checkin_milestone_30_byt_points", CHECKIN_MILESTONES[30].bytPoints),
       },
     },

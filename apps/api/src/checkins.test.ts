@@ -4,18 +4,18 @@ import { CHECKIN_SCHEDULE, getCheckinMilestoneReward, calculateCheckinTransition
 describe("TONBYT daily check-in blueprint rewards", () => {
   it("uses the published seven-day final reward schedule", () => {
     expect(CHECKIN_SCHEDULE).toEqual([
-      {day:1,tonbyt:95,bytPoints:0},
-      {day:2,tonbyt:119,bytPoints:0},
-      {day:3,tonbyt:143,bytPoints:24},
-      {day:4,tonbyt:119,bytPoints:0},
-      {day:5,tonbyt:143,bytPoints:0},
-      {day:6,tonbyt:166,bytPoints:0},
-      {day:7,tonbyt:190,bytPoints:95},
+      {day:1,tonbyt:81,bytPoints:0},
+      {day:2,tonbyt:101,bytPoints:0},
+      {day:3,tonbyt:122,bytPoints:24},
+      {day:4,tonbyt:101,bytPoints:0},
+      {day:5,tonbyt:122,bytPoints:0},
+      {day:6,tonbyt:141,bytPoints:0},
+      {day:7,tonbyt:162,bytPoints:95},
     ]);
   });
   it("awards the Day 14 and Day 30 streak milestones", () => {
-    expect(getCheckinMilestoneReward(14)).toEqual({tonbyt:285,bytPoints:143});
-    expect(getCheckinMilestoneReward(30)).toEqual({tonbyt:713,bytPoints:285});
+    expect(getCheckinMilestoneReward(14)).toEqual({tonbyt:242,bytPoints:143});
+    expect(getCheckinMilestoneReward(30)).toEqual({tonbyt:606,bytPoints:285});
   });
   it("does not award a milestone on other streak days", () => {
     expect(getCheckinMilestoneReward(13)).toEqual({tonbyt:0,bytPoints:0});
@@ -46,7 +46,7 @@ describe("TONBYT configurable check-in rewards", () => {
   it("uses the blueprint defaults when no admin overrides exist", () => {
     const configured = resolveCheckinRewardSettings([]);
     expect(configured.schedule).toEqual(CHECKIN_SCHEDULE);
-    expect(configured.milestones[14]).toEqual({ tonbyt: 285, bytPoints: 143 });
+    expect(configured.milestones[14]).toEqual({ tonbyt: 242, bytPoints: 143 });
   });
 
   it("applies valid zero and positive admin overrides to daily and milestone rewards", () => {
@@ -56,7 +56,7 @@ describe("TONBYT configurable check-in rewards", () => {
       { setting_key: "checkin_milestone_14_tonbyt", setting_value: "400" },
     ]);
     expect(configured.schedule[0]).toEqual({ day: 1, tonbyt: 0, bytPoints: 50 });
-    expect(configured.milestones[14]).toEqual({ tonbyt: 400, bytPoints: 143 });
+    expect(configured.milestones[14]).toEqual({ tonbyt: 340, bytPoints: 143 });
   });
 
   it("falls back to blueprint values for malformed or out-of-range settings", () => {
@@ -65,9 +65,9 @@ describe("TONBYT configurable check-in rewards", () => {
       { setting_key: "checkin_day_2_byt_points", setting_value: "1.5" },
       { setting_key: "checkin_milestone_30_tonbyt", setting_value: "1000001" },
     ]);
-    expect(configured.schedule[0].tonbyt).toBe(95);
+    expect(configured.schedule[0].tonbyt).toBe(81);
     expect(configured.schedule[1].bytPoints).toBe(0);
-    expect(configured.milestones[30].tonbyt).toBe(713);
+    expect(configured.milestones[30].tonbyt).toBe(606);
   });
 });
 

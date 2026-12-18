@@ -23,20 +23,20 @@ describe("TONBYT Core progression",()=>{
   it("uses Starter when there is no verified progress",async()=>{
     const result=await getCoreProgress(mockDb({progress:null}),"u1");
     expect(result.level).toBe("Starter");
-    expect(result.ratePerCycle).toBe(380);
+    expect(result.ratePerCycle).toBe(323);
   });
   it("advances only when all level requirements are met",async()=>{
     const result=await getCoreProgress(mockDb({progress:{checkin_count:14,qualifying_task_count:15,verified_direct_referral_count:2}}),"u1");
     expect(result.level).toBe("Active");
-    expect(result.ratePerCycle).toBe(428);
+    expect(result.ratePerCycle).toBe(364);
   });
   it("selects Legend / OG from the verified direct referral threshold",async()=>{
     const result=await getCoreProgress(mockDb({progress:{checkin_count:0,qualifying_task_count:0,verified_direct_referral_count:1000}}),"u1");
     expect(result.level).toBe("Legend / OG");
-    expect(result.ratePerCycle).toBe(760);
+    expect(result.ratePerCycle).toBe(646);
   });
   it("keeps the published level rate table ordered",()=>{
-    expect(CORE_LEVELS.map(level=>level.rate)).toEqual([380,428,475,546,618,760]);
+    expect(CORE_LEVELS.map(level=>level.rate)).toEqual([323,364,404,464,525,646]);
   });
 });
 
@@ -61,7 +61,7 @@ describe("TONBYT Core boosts and Auto-Claim configuration",()=>{
 
 describe("TONBYT Core cycle timing", () => {
   const cycle = {
-    rate_per_cycle: 380,
+    rate_per_cycle: 323,
     activated_at: "2026-12-05 00:00:00",
     completes_at: "2026-12-05 08:00:00",
   };
@@ -74,13 +74,13 @@ describe("TONBYT Core cycle timing", () => {
 
   it("calculates proportional accumulation halfway through an eight-hour cycle", () => {
     expect(calculateCoreCycleProgress(cycle, Date.parse("2026-12-05T04:00:00Z"))).toMatchObject({
-      status: "active", canCollect: false, progressSeconds: 14400, remainingSeconds: 14400, accumulated: 190,
+      status: "active", canCollect: false, progressSeconds: 14400, remainingSeconds: 14400, accumulated: 162,
     });
   });
 
   it("makes the full cycle collectible at completion and caps progress thereafter", () => {
     expect(calculateCoreCycleProgress(cycle, Date.parse("2026-12-05T08:00:00Z"))).toMatchObject({
-      status: "ready", canCollect: true, progressSeconds: 28800, remainingSeconds: 0, accumulated: 380,
+      status: "ready", canCollect: true, progressSeconds: 28800, remainingSeconds: 0, accumulated: 323,
     });
     expect(calculateCoreCycleProgress(cycle, Date.parse("2026-12-05T10:00:00Z"))).toMatchObject({
       status: "ready", canCollect: true, progressSeconds: 28800, remainingSeconds: 0, accumulated: 380,
