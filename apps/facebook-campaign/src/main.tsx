@@ -60,6 +60,9 @@ function App(){
   const [imagePrompt,setImagePrompt]=useState("");
   const [prepared,setPrepared]=useState<{destinationId:string;groupUrl:string;message:string;postingIdentity:string}|null>(null);
   const [postUrl,setPostUrl]=useState("");
+  const [queueIds,setQueueIds]=useState<string[]>([]);
+  const [queueIndex,setQueueIndex]=useState(0);
+  const [queueActive,setQueueActive]=useState(false);
   const [mobileNav,setMobileNav]=useState(false);
 
   const refresh=async(session=token)=>{
@@ -170,9 +173,46 @@ function App(){
     if(result.mode==="assisted"){setPrepared({destinationId:destination.id,groupUrl:result.groupUrl,message:result.message,postingIdentity:result.postingIdentity||"profile"});setPostUrl("");}
     else{await loadDetail(detail!.campaign.id);await refresh();setNotice("Facebook Page post published.");}
   });
-  const confirmGroupPost=()=>run(async()=>{
-    if(!prepared)return;await api("/destinations/"+prepared.destinationId+"/confirm",token,{method:"POST",body:JSON.stringify({postUrl})});setPrepared(null);await loadDetail(detail!.campaign.id);await refresh();setNotice("Group post marked as published.");
+  const prepareQueueItem=async(destinationId:string)=>{
+    const result=await api("/destinations/"+destinationId+"/publish",token,{method:"POST"});
+    if(result.mode!=="assisted")throw new Error("This queue only supports assisted Facebook group posts.");
+    setPrepared({destinationId,groupUrl:result.groupUrl,message:result.message,postingIdentity:result.postingIdentity||"profile"});
+    setPostUrl("");
+  };
+  const startGroupQueue=()=>run(async()=>{
+    if(!detail)throw new Error("Select a campaign first.");
+    const pending=detail.destinations.filter(d=>d.destination_type==="group"&&d.status!=="published").map(d=>d.id);
+    if(!pending.length)throw new Error("There are no unpublished group posts in this campaign.");
+    setQueueIds(pending);setQueueIndex(0);setQueueActive(true);
+    sessionStorage.setItem("tonbyt_campaign_queue_"+detail.campaign.id,JSON.stringify({ids:pending,index:0}));
+    await prepareQueueItem(pending[0]);
   });
+  const confirmGroupPost=()=>run(async()=>{
+    if(!prepared||!detail)return;
+    await api("/destinations/"+prepared.destinationId+"/confirm",token,{method:"POST",body:JSON.stringify({postUrl})});
+    await loadDetail(detail.campaign.id);await refresh();
+    if(queueActive){
+      const nextIndex=queueIndex+1;
+      const nextId=queueIds[nextIndex];
+      if(nextId){
+        setQueueIndex(nextIndex);
+        sessionStorage.setItem("tonbyt_campaign_queue_"+detail.campaign.id,JSON.stringify({ids:queueIds,index:nextIndex}));
+        await prepareQueueItem(nextId);
+        setNotice("Post confirmed. The next group is ready.");
+      }else{
+        setPrepared(null);setQueueActive(false);setQueueIds([]);setQueueIndex(0);
+        sessionStorage.removeItem("tonbyt_campaign_queue_"+detail.campaign.id);
+        setNotice("Campaign group queue completed.");
+      }
+    }else{
+      setPrepared(null);setNotice("Group post marked as published.");
+    }
+  });
+  const openPreparedGroup=()=>{
+    if(!prepared)return;
+    if(prepared.groupUrl)window.open(prepared.groupUrl,"_blank","noopener,noreferrer");
+    navigator.clipboard?.writeText(prepared.message).then(()=>setNotice("Post copied. Facebook group opened in a new tab."),()=>setNotice("Facebook group opened. Use Copy post if clipboard access is unavailable."));
+  };
   const scheduleDestination=(destination:Destination)=>run(async()=>{
     if(!scheduleAt)throw new Error("Choose a publishing time.");await api("/destinations/"+destination.id+"/schedule",token,{method:"POST",body:JSON.stringify({scheduledFor:new Date(scheduleAt).toISOString()})});await loadDetail(detail!.campaign.id);setNotice("Page post scheduled.");
   });
@@ -225,7 +265,7 @@ function App(){
         <div className="campaign-detail">{detail&&selectedCampaign===detail.campaign.id?<><div className="panel"><div className="panel-head"><div><p className="eyebrow">SELECTED CAMPAIGN</p><h3>{detail.campaign.title}</h3><p className="muted">{detail.campaign.objective}</p></div><span className="status good">{detail.variants.length} versions</span></div><div className="variant-grid">{detail.variants.map(v=><div className="variant-card" key={v.id}><div className="variant-top"><span>VERSION {String(v.variant_number).padStart(2,"0")}</span><small>{v.angle}</small></div>{editingVariant===v.id?<div className="variant-edit"><label>Version title<input value={variantDraft.title} onChange={e=>setVariantDraft({...variantDraft,title:e.target.value})}/></label><label>Post text<textarea value={variantDraft.body} onChange={e=>setVariantDraft({...variantDraft,body:e.target.value})}/></label><label>Call to action<input value={variantDraft.cta} onChange={e=>setVariantDraft({...variantDraft,cta:e.target.value})}/></label><label>Link<input value={variantDraft.linkUrl} onChange={e=>setVariantDraft({...variantDraft,linkUrl:e.target.value})} placeholder="https://tonbyt.xyz"/></label><div className="variant-actions"><button className="primary small-btn" disabled={busy} onClick={()=>saveVariant(v)}>Save version</button><button className="secondary small-btn" onClick={()=>setEditingVariant("")}>Cancel</button></div></div>:<><div className="variant-title-row"><h4>{v.title}</h4><button className="text-btn" onClick={()=>editVariant(v)}>Edit</button></div><p>{v.body}</p>{v.link_url&&<small className="link-note"><Link2 size={12}/> Tracked link attached</small>}</>}</div>)}</div></div>
         <div className="panel"><div className="panel-head"><div><p className="eyebrow">GROUP DISTRIBUTION</p><h3>Assign versions to permitted groups</h3></div><span className="count-pill">{permittedGroups.length} eligible</span></div><p className="muted">Each selected group receives one version. The assignment cycles through your 10 versions if you select more than 10 groups.</p><div className="select-list">{permittedGroups.map(g=><label className="check-row" key={g.id}><input type="checkbox" checked={selectedGroups.includes(g.id)} onChange={e=>setSelectedGroups(e.target.checked?[...selectedGroups,g.id]:selectedGroups.filter(x=>x!==g.id))}/><span><strong>{g.name}</strong><small>{g.category}</small></span></label>)}</div><button className="secondary" disabled={busy||!selectedGroups.length||!detail.variants.length} onClick={assignGroups}>Assign {selectedGroups.length||""} groups <ArrowUpRight size={15}/></button></div>
         <div className="panel"><div className="panel-head"><div><p className="eyebrow">FACEBOOK PAGE</p><h3>Assign a Page post</h3></div></div><div className="form-grid"><label>Facebook Page<select value={selectedPage} onChange={e=>setSelectedPage(e.target.value)}><option value="">Choose a Page</option>{meta.pages.map(p=><option key={p.page_id} value={p.page_id}>{p.page_name}</option>)}</select></label><label>Optional schedule time<input type="datetime-local" value={scheduleAt} onChange={e=>setScheduleAt(e.target.value)}/></label><button className="secondary" disabled={busy||!selectedPage||!detail.variants.length} onClick={assignPage}>Add Page destination</button></div></div>
-        <div className="panel"><div className="panel-head"><div><p className="eyebrow">PUBLISHING QUEUE</p><h3>Destination status</h3></div><button className="text-btn" onClick={()=>run(()=>loadDetail(detail.campaign.id))}>Refresh <RefreshCw size={14}/></button></div>{detail.destinations.length?detail.destinations.map(d=><div className="destination-row" key={d.id}><div className="destination-type">{d.destination_type==="group"?<Users size={17}/>:<Send size={17}/>}</div><div className="list-copy"><strong>{d.group_name||d.page_name||"Facebook destination"}</strong><small>Version {d.variant_number} · {d.destination_type==="group"?"Group post":"Page post"} {d.scheduled_for?"· "+new Date(d.scheduled_for).toLocaleString():""}</small>{d.last_error&&<small className="error">{d.last_error}</small>}</div><span className={"status "+(d.status==="published"?"good":d.status==="failed"?"bad":"")}>{d.status}</span>{d.status!=="published"&&d.status!=="scheduled"&&<button className="small-btn" disabled={busy} onClick={()=>prepareDestination(d)}>{d.destination_type==="group"?"Prepare":"Publish"}</button>}{d.status==="scheduled"&&<span className="muted small">Auto Page publish</span>}</div>):<p className="empty">Assign groups or a Page to add destinations to this campaign.</p>}</div></>:<div className="panel empty-state"><Layers3 size={28}/><h3>Select a campaign</h3><p className="muted">Choose a campaign to assign destinations and review its publishing queue.</p></div>}</div></div>}
+        <div className="panel"><div className="panel-head"><div><p className="eyebrow">PUBLISHING QUEUE</p><h3>Destination status</h3><p className="muted">Prepare once, then work through each group with Next Group.</p></div><div className="variant-actions"><button className="primary small-btn" disabled={busy||!detail.destinations.some(d=>d.destination_type==="group"&&d.status!=="published")} onClick={startGroupQueue}><Send size={14}/> Start group queue</button><button className="text-btn" onClick={()=>run(()=>loadDetail(detail.campaign.id))}>Refresh <RefreshCw size={14}/></button></div></div>{detail.destinations.length?detail.destinations.map(d=><div className="destination-row" key={d.id}><div className="destination-type">{d.destination_type==="group"?<Users size={17}/>:<Send size={17}/>}</div><div className="list-copy"><strong>{d.group_name||d.page_name||"Facebook destination"}</strong><small>Version {d.variant_number} · {d.destination_type==="group"?"Group post":"Page post"} {d.scheduled_for?"· "+new Date(d.scheduled_for).toLocaleString():""}</small>{d.last_error&&<small className="error">{d.last_error}</small>}</div><span className={"status "+(d.status==="published"?"good":d.status==="failed"?"bad":"")}>{d.status}</span>{d.status!=="published"&&d.status!=="scheduled"&&<button className="small-btn" disabled={busy} onClick={()=>prepareDestination(d)}>{d.destination_type==="group"?"Prepare":"Publish"}</button>}{d.status==="scheduled"&&<span className="muted small">Auto Page publish</span>}</div>):<p className="empty">Assign groups or a Page to add destinations to this campaign.</p>}</div></>:<div className="panel empty-state"><Layers3 size={28}/><h3>Select a campaign</h3><p className="muted">Choose a campaign to assign destinations and review its publishing queue.</p></div>}</div></div>}
       </section>}
 
       {section==="analytics"&&<section className="view">
@@ -246,7 +286,7 @@ function App(){
         <div className="panel"><div className="panel-head"><h3>Publishing permissions</h3><ShieldCheck size={18}/></div><div className="permission-row"><strong>Facebook Pages</strong><span className="status good">Official API publishing</span></div><div className="permission-row"><strong>Personal profile groups</strong><span className="status">Assisted publishing</span></div><p className="micro">Meta does not provide an official API for publishing to arbitrary groups or personal profile feeds. Group posts are prepared for your review and confirmation in Facebook.</p></div>
       </section>}
     </main>
-    {prepared&&<div className="modal-backdrop" onClick={()=>setPrepared(null)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">GROUP POST READY</p><h3>Review and publish in Facebook</h3></div><button className="icon-btn" onClick={()=>setPrepared(null)}><X size={18}/></button></div><p className="muted">The post is prepared for your {prepared.postingIdentity==="page"?"Facebook Page":"personal profile"}. Check the Facebook identity selector before publishing, then confirm here.</p><textarea className="large-area" readOnly value={prepared.message}/><div className="modal-actions"><button className="secondary" onClick={()=>navigator.clipboard.writeText(prepared.message).then(()=>setNotice("Post copied to clipboard."))}>Copy post</button><a className="primary link-button" href={prepared.groupUrl} target="_blank" rel="noreferrer">Open Facebook group <ArrowUpRight size={15}/></a></div><label>Optional Facebook post URL<input value={postUrl} onChange={e=>setPostUrl(e.target.value)} placeholder="Paste the published post URL"/></label><button className="primary wide" disabled={busy} onClick={confirmGroupPost}><Check size={16}/> Confirm posted</button></div></div>}
+    {prepared&&<div className="modal-backdrop" onClick={()=>setPrepared(null)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><p className="eyebrow">GROUP POST READY</p><h3>Review and publish in Facebook</h3></div><button className="icon-btn" onClick={()=>setPrepared(null)}><X size={18}/></button></div><p className="muted">{queueActive?"Campaign queue · "+(queueIndex+1)+" of "+queueIds.length+" groups.":"The post is prepared for your "+(prepared.postingIdentity==="page"?"Facebook Page":"personal profile")+"."} Check the Facebook identity selector before publishing, then confirm here.</p><textarea className="large-area" readOnly value={prepared.message}/><div className="modal-actions"><button className="secondary" onClick={()=>navigator.clipboard.writeText(prepared.message).then(()=>setNotice("Post copied to clipboard."))}>Copy post</button><button className="primary link-button" onClick={openPreparedGroup}>Open group + copy post <ArrowUpRight size={15}/></button></div><label>Optional Facebook post URL<input value={postUrl} onChange={e=>setPostUrl(e.target.value)} placeholder="Paste the published post URL"/></label><button className="primary wide" disabled={busy} onClick={confirmGroupPost}><Check size={16}/> {queueActive&&queueIndex<queueIds.length-1?"Confirm posted · Next group":"Confirm posted"}</button></div></div>}
   </div>;
 }
 ReactDOM.createRoot(document.getElementById("root")!).render(<App/>);
