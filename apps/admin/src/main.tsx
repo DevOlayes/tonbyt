@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import "./style.css";
 import { MarketingPanel } from "./MarketingPanel";
+import { EmailBroadcastPanel } from "./EmailBroadcastPanel";
 
 const parseCampaignTimestamp = (value: string) => Date.parse(value.includes("T") ? value : value.replace(" ","T")+"Z");
 
@@ -527,7 +528,7 @@ function App() {
         <div className="brand-row"><div className="brand small">T</div><div><strong>TONBYT</strong><small>CONTROL CENTRE</small></div></div>
         <p className="nav-label">WORKSPACE</p>
         <nav className={"workspace-nav"+(mobileNavOpen?" is-open":"")} aria-label="Admin sections">{[
-          ["overview","▦","Overview"],["community","♙","Community"],["engagement","◈","Engagement"],["rewards","✦","Rewards & Core"],["operations","⌁","Operations"],["trust","◇","Trust & Security"],["reports","▤","Reports"],["marketing","◎","Marketing"],["administration","⚙","Administration"]
+          ["overview","▦","Overview"],["community","♙","Community"],["engagement","◈","Engagement"],["rewards","✦","Rewards & Core"],["operations","⌁","Operations"],["trust","◇","Trust & Security"],["reports","▤","Reports"],["marketing","◎","Marketing"],["email","✉","Email"],["administration","⚙","Administration"]
         ].filter(([key])=>key==="overview"||admin.role==="owner"||(["community","trust","reports"].includes(key)&&["admin","support"].includes(admin.role))).map(([key,icon,label])=><button type="button" key={key} className={"nav-item"+(activeSection===key?" active":"")} onClick={()=>{setError("");setNotice("");setActiveSection(key);setMobileNavOpen(false);window.scrollTo({top:0,behavior:"smooth"});}}><span className="nav-icon">{icon}</span><span>{label}</span>{activeSection===key&&<i/>}</button>)}</nav>
         <button className="mobile-nav-toggle" type="button" onClick={()=>setMobileNavOpen(v=>!v)} aria-expanded={mobileNavOpen}>☰ <span>{activeSection.replaceAll("_"," ")}</span></button>
         <div className="sidebar-bottom">
@@ -538,10 +539,11 @@ function App() {
       </aside>
       <section className="content" data-active-section={activeSection}>
         <header className="topbar">
-          <div><p className="eyebrow">CONTROL CENTRE <span className="eyebrow-separator">/</span> {activeSection.replaceAll("_"," ").toUpperCase()}</p><h1>{({overview:"Overview",community:"Community",engagement:"Engagement",rewards:"Rewards & Core",operations:"Operations",trust:"Trust & Security",reports:"Reports",marketing:"Marketing",administration:"Administration"} as Record<string,string>)[activeSection]}</h1><p className="muted">Manage TONBYT {activeSection==="overview"?"operations and platform health":activeSection.replaceAll("_"," ")}.</p></div>
+          <div><p className="eyebrow">CONTROL CENTRE <span className="eyebrow-separator">/</span> {activeSection.replaceAll("_"," ").toUpperCase()}</p><h1>{({overview:"Overview",community:"Community",engagement:"Engagement",rewards:"Rewards & Core",operations:"Operations",trust:"Trust & Security",reports:"Reports",marketing:"Marketing",email:"Email",administration:"Administration"} as Record<string,string>)[activeSection]}</h1><p className="muted">Manage TONBYT {activeSection==="overview"?"operations and platform health":activeSection.replaceAll("_"," ")}.</p></div>
           <div className="topbar-meta"><span className="live-indicator"><i /> SYSTEM ONLINE</span><div className="role-pill">{admin.role}</div></div>
         </header>
         <MarketingPanel token={token} />
+        {admin.role==="owner"&&<EmailBroadcastPanel token={token} />}
         <section className="welcome-strip">
           <div><p className="eyebrow">WORKSPACE SUMMARY</p><h2>Welcome back.</h2><p>Here’s the latest snapshot of your TONBYT community.</p></div>
           <div className="welcome-symbol" aria-hidden="true">✦</div>
