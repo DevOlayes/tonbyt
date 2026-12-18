@@ -12,7 +12,7 @@ async function owner(c:any){
  if(!c.env.SESSION_SECRET)return null;
  const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");if(!m)return null;
  const claims=await verifyAdminSession(m[1],c.env.SESSION_SECRET);if(!claims||claims.role!=="owner")return null;
- const row=await c.env.DB.prepare("SELECT role,is_active FROM admin_users WHERE id=?").bind(claims.sub).first<{role:string;is_active:number}>();
+ const row=await c.env.DB.prepare("SELECT role,is_active FROM admin_users WHERE id=?").bind(claims.sub).first() as {role:string;is_active:number}|null;
  return row?.role==="owner"&&row.is_active===1?claims:null;
 }
 async function auth(c:any){const a=await owner(c);return a?{admin:a}:{response:fail(c,"Owner access required.",401)};}
@@ -121,7 +121,7 @@ emailBroadcast.post("/webhook",async c=>{
  if(!eventId||!timestamp||!signature||Math.abs(Date.now()/1000-Number(timestamp))>300)return fail(c,"Invalid webhook signature headers.",401);
  const secret=c.env.RESEND_WEBHOOK_SECRET.replace(/^whsec_/,"");
  let keyBytes:Uint8Array;try{keyBytes=Uint8Array.from(atob(secret),x=>x.charCodeAt(0));}catch{return fail(c,"Invalid webhook secret.",503);}
- const key=await crypto.subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const key=await crypto.subtle.importKey("raw",new Uint8Array(keyBytes).buffer,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
  const digest=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(eventId+"."+timestamp+"."+raw)))));
  const valid=signature.split(" ").some(part=>{const [version,value]=part.split(",");return version==="v1"&&value===digest;});
  if(!valid)return fail(c,"Invalid webhook signature.",401);
