@@ -215,6 +215,21 @@ facebookCampaign.post("/campaigns/:id/generate",async c=>{
   await c.env.DB.prepare("UPDATE facebook_campaigns SET updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(campaign.id).run();
   const rows=await c.env.DB.prepare("SELECT id,variant_number,title,body,cta,link_url,asset_id,angle FROM facebook_campaign_variants WHERE campaign_id=? ORDER BY variant_number").bind(campaign.id).all();return c.json({variants:rows.results??[]});
 });
+facebookCampaign.patch("/campaigns/:id/variants/:variantId",async c=>{
+  const a=await auth(c);if(a.response)return a.response;
+  const campaign=await c.env.DB.prepare("SELECT id FROM facebook_campaigns WHERE id=? AND owner_admin_id=?").bind(c.req.param("id"),a.admin!.sub).first();
+  if(!campaign)return fail(c,"Campaign not found.",404);
+  const b=await c.req.json<any>().catch(()=>null);
+  const title=text(b?.title,120),body=text(b?.body,1800);
+  const link=b?.linkUrl?normalizeCampaignLink(String(b.linkUrl)):null;
+  if(!title||!body||(b?.linkUrl&&!link))return fail(c,"A valid title, post text and optional HTTP(S) link are required.");
+  const variant=await c.env.DB.prepare("SELECT id FROM facebook_campaign_variants WHERE id=? AND campaign_id=?").bind(c.req.param("variantId"),campaign.id).first();
+  if(!variant)return fail(c,"Campaign version not found.",404);
+  await c.env.DB.prepare("UPDATE facebook_campaign_variants SET title=?,body=?,cta=?,link_url=? WHERE id=? AND campaign_id=?")
+    .bind(title,body,text(b?.cta,180)||null,link,c.req.param("variantId"),campaign.id).run();
+  await c.env.DB.prepare("UPDATE facebook_campaigns SET updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(campaign.id).run();
+  return c.json({updated:true});
+});
 facebookCampaign.post("/campaigns/:id/destinations",async c=>{
   const a=await auth(c);if(a.response)return a.response;const campaign=await c.env.DB.prepare("SELECT id FROM facebook_campaigns WHERE id=? AND owner_admin_id=?").bind(c.req.param("id"),a.admin!.sub).first();if(!campaign)return fail(c,"Campaign not found.",404);
   const b=await c.req.json<{destinations?:any[]}>().catch(()=>null);if(!Array.isArray(b?.destinations)||b.destinations.length<1||b.destinations.length>100)return fail(c,"Select 1–100 destinations.");

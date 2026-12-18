@@ -174,7 +174,7 @@ jobs:
             return asset.text();
           }));
           const campaignJs = campaignBundles.join("\\n");
-          for (const marker of ["Facebook Campaigns", "Group library", "Content studio", "Generate image", "Connect Facebook"]) {
+          for (const marker of ["Facebook Campaigns", "Group library", "Content studio", "Campaigns", "Analytics", "Save version", "Generate image", "Connect Facebook"]) {
             if (!campaignJs.includes(marker)) throw new Error("Facebook Campaign Studio bundle is missing: " + marker);
           }
 
