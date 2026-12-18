@@ -58,7 +58,7 @@ emailBroadcast.post("/contacts",async c=>{
  const a=await auth(c);if(a.response)return a.response;
  const b=await c.req.json<any>().catch(()=>null);const email=clean(b?.email,254).toLowerCase();const source=clean(b?.consentSource,120);
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail(c,"Enter a valid email address.");
- if(!source)return fail(c,"Record where and how this person opted in before adding them.");
+ if(!source||b?.confirmedConsent!==true)return fail(c,"Confirm explicit opt-in and record where it was collected.");
  try{await c.env.DB.prepare("INSERT INTO email_contacts(id,email,first_name,consent_source) VALUES(?,?,?,?)").bind(uid(),email,clean(b?.firstName,80)||null,source).run();}
  catch{return fail(c,"That email address is already in the contact list.",409);}
  return c.json({created:true},201);
