@@ -74,7 +74,7 @@ describe("TONBYT Core cycle timing", () => {
 
   it("calculates proportional accumulation halfway through an eight-hour cycle", () => {
     expect(calculateCoreCycleProgress(cycle, Date.parse("2026-12-05T04:00:00Z"))).toMatchObject({
-      status: "active", canCollect: false, progressSeconds: 14400, remainingSeconds: 14400, accumulated: 162,
+      status: "active", canCollect: false, progressSeconds: 14400, remainingSeconds: 14400, accumulated: 161,
     });
   });
 
@@ -83,7 +83,7 @@ describe("TONBYT Core cycle timing", () => {
       status: "ready", canCollect: true, progressSeconds: 28800, remainingSeconds: 0, accumulated: 323,
     });
     expect(calculateCoreCycleProgress(cycle, Date.parse("2026-12-05T10:00:00Z"))).toMatchObject({
-      status: "ready", canCollect: true, progressSeconds: 28800, remainingSeconds: 0, accumulated: 380,
+      status: "ready", canCollect: true, progressSeconds: 28800, remainingSeconds: 0, accumulated: 323,
     });
   });
 });
