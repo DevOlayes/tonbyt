@@ -12,7 +12,7 @@ describe("Phase 6 blueprint referral and Founders rules", () => {
     expect(REFERRAL_STAGES.qualified).toEqual({ tonbyt: 202, bytPoints: 24 });
     expect(REFERRAL_STAGES.first_activation).toEqual({ tonbyt: 283, bytPoints: 48 });
     expect(REFERRAL_STAGES.active_referral).toEqual({ tonbyt: 323, bytPoints: 71 });
-    expect(Object.values(REFERRAL_STAGES).reduce((n, x) => n + x.tonbyt, 0)).toBe(951);
+    expect(Object.values(REFERRAL_STAGES).reduce((n, x) => n + x.tonbyt, 0)).toBe(808);
     expect(Object.values(REFERRAL_STAGES).reduce((n, x) => n + x.bytPoints, 0)).toBe(143);
   });
 
