@@ -33,7 +33,7 @@ emailBroadcast.get("/overview",async c=>{
   c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaigns").first<any>(),
   c.env.DB.prepare("SELECT COUNT(*) count FROM email_contacts WHERE status='active'").first<any>(),
   c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE status='queued'").first<any>(),
-  c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE status IN ('sent','delivered','opened','clicked')").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE status IN ('sent','delivered','opened','clicked','bounced','complained')").first<any>(),
   c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE delivered_at IS NOT NULL").first<any>(),
   c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE status='failed'").first<any>(),
   c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE opened_at IS NOT NULL").first<any>(),
@@ -68,7 +68,7 @@ emailBroadcast.post("/campaigns",async c=>{
 });
 emailBroadcast.get("/campaigns",async c=>{
  const a=await auth(c);if(a.response)return a.response;
- const rows=await c.env.DB.prepare("SELECT c.*,SUM(CASE WHEN r.status='queued' THEN 1 ELSE 0 END) queued_count FROM email_campaigns c LEFT JOIN email_campaign_recipients r ON r.campaign_id=c.id GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100").all();
+ const rows=await c.env.DB.prepare("SELECT c.*,SUM(CASE WHEN r.status='queued' THEN 1 ELSE 0 END) queued_count,SUM(CASE WHEN r.delivered_at IS NOT NULL THEN 1 ELSE 0 END) delivered_count,SUM(CASE WHEN r.opened_at IS NOT NULL THEN 1 ELSE 0 END) open_count,SUM(CASE WHEN r.clicked_at IS NOT NULL THEN 1 ELSE 0 END) click_count FROM email_campaigns c LEFT JOIN email_campaign_recipients r ON r.campaign_id=c.id GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100").all();
  return c.json({campaigns:rows.results??[]});
 });
 emailBroadcast.post("/campaigns/:id/send-batch",async c=>{
@@ -111,7 +111,7 @@ emailBroadcast.post("/unsubscribe/:id",async c=>{
  const id=c.req.param("id");const row=await c.env.DB.prepare("SELECT r.id,c.id contact_id,c.email FROM email_campaign_recipients r JOIN email_contacts c ON c.id=r.contact_id WHERE r.id=?").bind(id).first<any>();
  if(!row)return c.text("Invalid link.",404);
  const body=await c.req.parseBody();const expected=await unsubscribeToken(c.env.SESSION_SECRET,id+"."+row.email.toLowerCase());
- if(body.token!==expected)return c.text("Invalid unsubscribe link.",403);
+ if((body.token??c.req.query("token"))!==expected)return c.text("Invalid unsubscribe link.",403);
  await c.env.DB.prepare("UPDATE email_contacts SET status='unsubscribed',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(row.contact_id).run();
  return c.html('<main style="font:16px Arial;max-width:520px;margin:60px auto;padding:24px"><h1>You are unsubscribed</h1><p>You will no longer receive TONBYT marketing emails.</p></main>');
 });
