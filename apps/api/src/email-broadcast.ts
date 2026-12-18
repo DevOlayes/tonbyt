@@ -22,9 +22,17 @@ async function sendResend(env:Env,to:string,subject:string,html:string,recipient
  if(!env.RESEND_API_KEY)throw new Error("RESEND_API_KEY is not configured on this Worker.");
  const token=await unsubscribeToken(env.SESSION_SECRET,recipientId+"."+to.toLowerCase());
  const link="https://tonbyt.xyz/api/email-broadcast/unsubscribe/"+recipientId+"?token="+token;
- const body=html.replace(/<\/body>/i,"")+'<hr style="border:0;border-top:1px solid #ddd;margin:28px 0"><p style="font:12px Arial;color:#666">You are receiving this email because you opted in to TONBYT updates. <a href="'+link+'">Unsubscribe</a></p>';
- const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:"TONBYT <updates@tonbyt.xyz>",to:[to],subject,html:body,headers:{"List-Unsubscribe":"<"+link+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})});
- const d=await r.json() as any;if(!r.ok)throw new Error(d.message??d.name??"Resend send failed.");return String(d.id);
+ const body=html.replace(/<\\/body>/i,"")+'<hr style="border:0;border-top:1px solid #ddd;margin:28px 0"><p style="font:12px Arial;color:#666">You are receiving this email because you opted in to TONBYT updates. <a href="'+link+'">Unsubscribe</a></p>';
+ let response:Response;let data:any;
+ for(let attempt=0;attempt<3;attempt++){
+  response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":recipientId},body:JSON.stringify({from:"TONBYT <updates@tonbyt.xyz>",to:[to],subject,html:body,headers:{"List-Unsubscribe":"<"+link+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})});
+  data=await response.json().catch(()=>({}));
+  if(response.ok)break;
+  if(![429,500,502,503,504].includes(response.status)||attempt===2)throw new Error(data.message??data.name??"Resend send failed.");
+  await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));
+ }
+ if(!response!.ok)throw new Error(data?.message??"Resend send failed.");
+ return String(data?.id);
 }
 emailBroadcast.get("/overview",async c=>{
  const a=await auth(c);if(a.response)return a.response;
@@ -85,10 +93,11 @@ emailBroadcast.post("/campaigns/:id/send-batch",async c=>{
  for(const row of rows.results??[]){
   try{const resendId=await sendResend(c.env,row.email,campaign.subject,campaign.html,row.id);await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='sent',resend_email_id=?,sent_at=CURRENT_TIMESTAMP WHERE id=? AND status='queued'").bind(resendId,row.id).run();sent++;}
   catch(e){await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='failed',error=? WHERE id=?").bind(String(e).slice(0,500),row.id).run();failed++;}
+  await new Promise(resolve=>setTimeout(resolve,500));
  }
  const remaining=await c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE campaign_id=? AND status='queued'").bind(id).first<any>();
  const nextStatus=(remaining?.count??0)===0?"sent":"sending";
- await c.env.DB.prepare("UPDATE email_campaigns SET status=?,sent_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status IN ('sent','delivered','opened','clicked')),failed_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status='failed'),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(nextStatus,id,id,id).run();
+ await c.env.DB.prepare("UPDATE email_campaigns SET status=?,sent_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status IN ('sent','delivered','opened','clicked','bounced','complained')),failed_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status='failed'),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(nextStatus,id,id,id).run();
  return c.json({sent,failed,remaining:remaining?.count??0,status:nextStatus,batchSize:10});
 });
 emailBroadcast.post("/campaigns/:id/pause",async c=>{
@@ -134,6 +143,8 @@ emailBroadcast.post("/webhook",async c=>{
    if(type==="email.delivered"){await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='delivered',delivered_at=COALESCE(delivered_at,CURRENT_TIMESTAMP) WHERE id=?").bind(rec.id).run();}
    if(type==="email.opened"){await c.env.DB.prepare("UPDATE email_campaign_recipients SET status=CASE WHEN status IN ('clicked','opened') THEN status ELSE 'opened' END,opened_at=COALESCE(opened_at,CURRENT_TIMESTAMP) WHERE id=?").bind(rec.id).run();}
    if(type==="email.clicked"){await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='clicked',clicked_at=COALESCE(clicked_at,CURRENT_TIMESTAMP) WHERE id=?").bind(rec.id).run();}
+   if(type==="email.failed"){await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='failed' WHERE id=?").bind(rec.id).run();}
+   if(type==="email.suppressed"){await c.env.DB.prepare("UPDATE email_contacts SET status='bounced',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(rec.contact_id).run();await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='suppressed' WHERE id=?").bind(rec.id).run();}
    if(type==="email.bounced"||type==="email.complained"){const status=type==="email.bounced"?"bounced":"complained";await c.env.DB.prepare("UPDATE email_contacts SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,rec.contact_id).run();await c.env.DB.prepare("UPDATE email_campaign_recipients SET status=? WHERE id=?").bind(status,rec.id).run();}
   }
  }
