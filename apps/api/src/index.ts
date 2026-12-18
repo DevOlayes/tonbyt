@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { facebookCampaign, processScheduledFacebookPagePosts } from "./facebook-campaign";
 import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
 import { grantInitialReward, getRewardSummary, createInitialRewardPolicyVersion } from "./rewards";
@@ -15,7 +16,7 @@ import { buildCsv } from "./admin-export";
 import { getRewardReconciliation, getMonthlyRewardBudgetStatus, setMonthlyRewardBudget } from "./reward-audit";
 import { createReferralAttribution, attachPendingReferral, evaluateReferralForUser, creditReferralCommission, getReferralDashboard, getFoundersStatus, requestFoundersReview, reviewFoundersQualification } from "./referrals";
 import { getMysteryBoxCatalogue, getMysteryBoxHistory, getMysteryBoxPurchases, purchaseMysteryBox, unwrapMysteryBox, configureMysteryBoxes, type MysteryBoxTierKey, type MysteryBoxOutcomeKey } from "./mystery-boxes";
-type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;MYSTERY_BOX_TEST_MODE?:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string};
+type Bindings={DB:D1Database;ASSETS:Fetcher;TELEGRAM_BOT_TOKEN:string;MYSTERY_BOX_TEST_MODE?:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string;AI?:{run(model:string,input:Record<string,unknown>):Promise<unknown>};META_APP_ID?:string;META_APP_SECRET?:string;META_REDIRECT_URI?:string;META_GRAPH_VERSION?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
 const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","users.export","admins.manage","settings.manage","audit.read","support.manage","marketing.manage"],admin:["dashboard.read","users.read","users.export","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
@@ -1917,12 +1918,15 @@ app.get("/tonbyt-icon.png",async c=>{
  headers.set("Access-Control-Allow-Origin","*");
  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 });
+app.route("/api/facebook-campaign",facebookCampaign);
 app.all("/api/*",c=>c.json({error:"Not found"},404));
 app.all("*",c=>c.env.ASSETS.fetch(c.req.raw));
 
 
 async function scheduled(_controller: ScheduledController, env: Bindings, _ctx: ExecutionContext) {
  const result=await processCoreAutoClaims(env.DB);
+ const campaignResult=await processScheduledFacebookPagePosts(env);
+ console.log(JSON.stringify({level:"info",event:"facebook_campaign_scheduled_posts",...campaignResult}));
  console.log(JSON.stringify({level:"info",event:"core_auto_claim_scheduled",...result}));
  const meta=await env.DB.prepare("SELECT refreshed_at FROM leaderboard_snapshot_meta WHERE id=1").first<{refreshed_at:string}>();
  const stale=!meta?.refreshed_at||Date.now()-Date.parse(meta.refreshed_at)>=24*60*60*1000;

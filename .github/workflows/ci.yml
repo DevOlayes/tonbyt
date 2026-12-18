@@ -164,6 +164,19 @@ jobs:
 
           await check("/", 200, "Mini App document");
           await check("/admin/", 200, "Admin document");
+          const campaignShell = await check("/facebook-campaign/", 200, "Facebook Campaign Studio document");
+          if (!campaignShell.body.includes("TONBYT Facebook Campaigns")) throw new Error("Facebook Campaign Studio HTML title is missing.");
+          const campaignScripts = [...campaignShell.body.matchAll(/<script[^>]+src=["']([^"']+\.js)["']/g)].map(m => m[1]);
+          if (!campaignScripts.length) throw new Error("Facebook Campaign Studio has no built JavaScript bundle.");
+          const campaignBundles = await Promise.all(campaignScripts.map(async path => {
+            const asset = await fetch(new URL(path, base));
+            if (!asset.ok) throw new Error("Facebook Campaign Studio bundle failed: " + path);
+            return asset.text();
+          }));
+          const campaignJs = campaignBundles.join("\\n");
+          for (const marker of ["Facebook Campaigns", "Group library", "Content studio", "Generate image", "Connect Facebook"]) {
+            if (!campaignJs.includes(marker)) throw new Error("Facebook Campaign Studio bundle is missing: " + marker);
+          }
 
           // Invalid credentials/data deliberately test that required runtime
           // secrets are present without exposing or using real credentials.
@@ -179,6 +192,9 @@ jobs:
           });
 
           // Identity and participation endpoints must exist and require a user session.
+          await check("/api/facebook-campaign/overview", 401, "Facebook Campaign owner authentication");
+          await check("/api/facebook-campaign/groups", 401, "Facebook Campaign group library authentication");
+          await check("/api/facebook-campaign/meta/status", 401, "Facebook Campaign Meta connection authentication");
           await check("/api/identity/summary", 401, "Telegram identity endpoint authentication");
           await check("/api/identity/claim-initial-reward", 401, "Initial welcome reward claim authentication", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
           await check("/api/participation/summary", 401, "TONBYT participation summary authentication");
