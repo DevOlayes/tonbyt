@@ -1,0 +1,140 @@
+import { Hono } from "hono";
+import { verifyAdminSession } from "./admin-auth";
+
+type Env={DB:D1Database;SESSION_SECRET:string;RESEND_API_KEY?:string;RESEND_WEBHOOK_SECRET?:string};
+type Contact={id:string;email:string;first_name:string|null;status:string};
+type Recipient={id:string;email:string;first_name:string|null;resend_email_id:string|null;campaign_id:string;subject:string;html:string};
+export const emailBroadcast=new Hono<{Bindings:Env}>();
+const uid=()=>crypto.randomUUID();
+const clean=(v:unknown,max:number)=>typeof v==="string"?v.trim().slice(0,max):"";
+const fail=(c:any,message:string,status=400)=>c.json({error:message},status);
+async function owner(c:any){
+ if(!c.env.SESSION_SECRET)return null;
+ const m=/^Bearer ([A-Za-z0-9._-]+)$/.exec(c.req.header("Authorization")??"");if(!m)return null;
+ const claims=await verifyAdminSession(m[1],c.env.SESSION_SECRET);if(!claims||claims.role!=="owner")return null;
+ const row=await c.env.DB.prepare("SELECT role,is_active FROM admin_users WHERE id=?").bind(claims.sub).first<{role:string;is_active:number}>();
+ return row?.role==="owner"&&row.is_active===1?claims:null;
+}
+async function auth(c:any){const a=await owner(c);return a?{admin:a}:{response:fail(c,"Owner access required.",401)};}
+const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
+async function unsubscribeToken(secret:string,value:string){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return hex(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(value)));}
+async function sendResend(env:Env,to:string,subject:string,html:string,recipientId:string){
+ if(!env.RESEND_API_KEY)throw new Error("RESEND_API_KEY is not configured on this Worker.");
+ const token=await unsubscribeToken(env.SESSION_SECRET,recipientId+"."+to.toLowerCase());
+ const link="https://tonbyt.xyz/api/email-broadcast/unsubscribe/"+recipientId+"?token="+token;
+ const body=html.replace(/<\/body>/i,"")+'<hr style="border:0;border-top:1px solid #ddd;margin:28px 0"><p style="font:12px Arial;color:#666">You are receiving this email because you opted in to TONBYT updates. <a href="'+link+'">Unsubscribe</a></p>';
+ const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:"TONBYT <updates@tonbyt.xyz>",to:[to],subject,html:body,headers:{"List-Unsubscribe":"<"+link+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})});
+ const d=await r.json() as any;if(!r.ok)throw new Error(d.message??d.name??"Resend send failed.");return String(d.id);
+}
+emailBroadcast.get("/overview",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ const [contacts,campaigns,active,queued,sent,delivered,failed,opens,clicks]=await Promise.all([
+  c.env.DB.prepare("SELECT COUNT(*) count FROM email_contacts").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaigns").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) count FROM email_contacts WHERE status='active'").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE status='queued'").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE status IN ('sent','delivered','opened','clicked')").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE delivered_at IS NOT NULL").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE status='failed'").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE opened_at IS NOT NULL").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE clicked_at IS NOT NULL").first<any>()
+ ]);
+ return c.json({contacts:contacts?.count??0,activeContacts:active?.count??0,campaigns:campaigns?.count??0,queued:queued?.count??0,sent:sent?.count??0,delivered:delivered?.count??0,failed:failed?.count??0,opened:opens?.count??0,clicked:clicks?.count??0,configured:Boolean(c.env.RESEND_API_KEY)});
+});
+emailBroadcast.get("/contacts",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ const rows=await c.env.DB.prepare("SELECT id,email,first_name,status,consent_source,consent_at,created_at FROM email_contacts ORDER BY created_at DESC LIMIT 500").all();
+ return c.json({contacts:rows.results??[]});
+});
+emailBroadcast.post("/contacts",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ const b=await c.req.json<any>().catch(()=>null);const email=clean(b?.email,254).toLowerCase();const source=clean(b?.consentSource,120);
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail(c,"Enter a valid email address.");
+ if(!source)return fail(c,"Record where and how this person opted in before adding them.");
+ try{await c.env.DB.prepare("INSERT INTO email_contacts(id,email,first_name,consent_source) VALUES(?,?,?,?)").bind(uid(),email,clean(b?.firstName,80)||null,source).run();}
+ catch{return fail(c,"That email address is already in the contact list.",409);}
+ return c.json({created:true},201);
+});
+emailBroadcast.post("/campaigns",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ const b=await c.req.json<any>().catch(()=>null);const name=clean(b?.name,120),subject=clean(b?.subject,180),html=clean(b?.html,50000);
+ if(name.length<3||subject.length<3||html.length<20)return fail(c,"Campaign name, subject and email content are required.");
+ if(/<script|javascript:|onerror\s*=|onload\s*=/i.test(html))return fail(c,"Email HTML contains unsupported active content.");
+ const id=uid();
+ await c.env.DB.prepare("INSERT INTO email_campaigns(id,name,subject,html,created_by) VALUES(?,?,?,?,?)").bind(id,name,subject,html,a.admin!.sub).run();
+ await c.env.DB.prepare("INSERT INTO email_campaign_recipients(id,campaign_id,contact_id) SELECT lower(hex(randomblob(16))),?,id FROM email_contacts WHERE status='active'").bind(id).run();
+ await c.env.DB.prepare("UPDATE email_campaigns SET total_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=?) WHERE id=?").bind(id,id).run();
+ return c.json({created:true,id},201);
+});
+emailBroadcast.get("/campaigns",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ const rows=await c.env.DB.prepare("SELECT c.*,SUM(CASE WHEN r.status='queued' THEN 1 ELSE 0 END) queued_count FROM email_campaigns c LEFT JOIN email_campaign_recipients r ON r.campaign_id=c.id GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100").all();
+ return c.json({campaigns:rows.results??[]});
+});
+emailBroadcast.post("/campaigns/:id/send-batch",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ if(!c.env.RESEND_API_KEY)return fail(c,"Resend API key is not configured.",503);
+ const id=c.req.param("id");
+ const campaign=await c.env.DB.prepare("SELECT id,subject,html,status FROM email_campaigns WHERE id=?").bind(id).first<any>();
+ if(!campaign)return fail(c,"Campaign not found.",404);
+ if(campaign.status==="paused"||campaign.status==="sent")return fail(c,"Resume or create a new campaign before sending.",409);
+ await c.env.DB.prepare("UPDATE email_campaigns SET status='sending',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
+ const rows=await c.env.DB.prepare("SELECT r.id,r.resend_email_id,c.email,c.first_name FROM email_campaign_recipients r JOIN email_contacts c ON c.id=r.contact_id WHERE r.campaign_id=? AND r.status='queued' AND c.status='active' ORDER BY r.rowid LIMIT 10").bind(id).all<any>();
+ let sent=0,failed=0;
+ for(const row of rows.results??[]){
+  try{const resendId=await sendResend(c.env,row.email,campaign.subject,campaign.html,row.id);await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='sent',resend_email_id=?,sent_at=CURRENT_TIMESTAMP WHERE id=? AND status='queued'").bind(resendId,row.id).run();sent++;}
+  catch(e){await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='failed',error=? WHERE id=?").bind(String(e).slice(0,500),row.id).run();failed++;}
+ }
+ const remaining=await c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE campaign_id=? AND status='queued'").bind(id).first<any>();
+ const nextStatus=(remaining?.count??0)===0?"sent":"sending";
+ await c.env.DB.prepare("UPDATE email_campaigns SET status=?,sent_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status IN ('sent','delivered','opened','clicked')),failed_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status='failed'),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(nextStatus,id,id,id).run();
+ return c.json({sent,failed,remaining:remaining?.count??0,status:nextStatus,batchSize:10});
+});
+emailBroadcast.post("/campaigns/:id/pause",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ await c.env.DB.prepare("UPDATE email_campaigns SET status='paused',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'").bind(c.req.param("id")).run();
+ return c.json({paused:true});
+});
+emailBroadcast.post("/campaigns/:id/resume",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ await c.env.DB.prepare("UPDATE email_campaigns SET status='draft',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='paused'").bind(c.req.param("id")).run();
+ return c.json({resumed:true});
+});
+emailBroadcast.get("/unsubscribe/:id",async c=>{
+ const id=c.req.param("id");const row=await c.env.DB.prepare("SELECT r.id,c.email FROM email_campaign_recipients r JOIN email_contacts c ON c.id=r.contact_id WHERE r.id=?").bind(id).first<any>();
+ if(!row)return c.text("This unsubscribe link is no longer valid.",404);
+ const expected=await unsubscribeToken(c.env.SESSION_SECRET,id+"."+row.email.toLowerCase());
+ if(c.req.query("token")!==expected)return c.text("Invalid unsubscribe link.",403);
+ return c.html('<!doctype html><meta name="viewport" content="width=device-width"><title>TONBYT unsubscribe</title><main style="font:16px Arial;max-width:520px;margin:60px auto;padding:24px;color:#243447"><h1>Unsubscribe from TONBYT emails</h1><p>Confirm that you no longer want to receive email updates.</p><form method="post"><input type="hidden" name="token" value="'+expected+'"><button style="padding:12px 18px">Unsubscribe</button></form></main>');
+});
+emailBroadcast.post("/unsubscribe/:id",async c=>{
+ const id=c.req.param("id");const row=await c.env.DB.prepare("SELECT r.id,c.id contact_id,c.email FROM email_campaign_recipients r JOIN email_contacts c ON c.id=r.contact_id WHERE r.id=?").bind(id).first<any>();
+ if(!row)return c.text("Invalid link.",404);
+ const body=await c.req.parseBody();const expected=await unsubscribeToken(c.env.SESSION_SECRET,id+"."+row.email.toLowerCase());
+ if(body.token!==expected)return c.text("Invalid unsubscribe link.",403);
+ await c.env.DB.prepare("UPDATE email_contacts SET status='unsubscribed',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(row.contact_id).run();
+ return c.html('<main style="font:16px Arial;max-width:520px;margin:60px auto;padding:24px"><h1>You are unsubscribed</h1><p>You will no longer receive TONBYT marketing emails.</p></main>');
+});
+emailBroadcast.post("/webhook",async c=>{
+ if(!c.env.RESEND_WEBHOOK_SECRET)return fail(c,"Webhook secret is not configured.",503);
+ const raw=await c.req.text();const eventId=c.req.header("svix-id")??"";const timestamp=c.req.header("svix-timestamp")??"";const signature=c.req.header("svix-signature")??"";
+ if(!eventId||!timestamp||!signature||Math.abs(Date.now()/1000-Number(timestamp))>300)return fail(c,"Invalid webhook signature headers.",401);
+ const secret=c.env.RESEND_WEBHOOK_SECRET.replace(/^whsec_/,"");
+ let keyBytes:Uint8Array;try{keyBytes=Uint8Array.from(atob(secret),x=>x.charCodeAt(0));}catch{return fail(c,"Invalid webhook secret.",503);}
+ const key=await crypto.subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const digest=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(eventId+"."+timestamp+"."+raw)))));
+ const valid=signature.split(" ").some(part=>{const [version,value]=part.split(",");return version==="v1"&&value===digest;});
+ if(!valid)return fail(c,"Invalid webhook signature.",401);
+ const event=JSON.parse(raw) as any;const type=clean(event.type,80);const emailId=clean(event.data?.email_id,120);
+ try{await c.env.DB.prepare("INSERT INTO email_events(id,event_type,resend_email_id,payload) VALUES(?,?,?,?)").bind(eventId,type,emailId,raw).run();}catch{return c.json({received:true,duplicate:true});}
+ if(emailId){
+  const rec=await c.env.DB.prepare("SELECT id,contact_id FROM email_campaign_recipients WHERE resend_email_id=?").bind(emailId).first<any>();
+  if(rec){
+   if(type==="email.delivered"){await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='delivered',delivered_at=COALESCE(delivered_at,CURRENT_TIMESTAMP) WHERE id=?").bind(rec.id).run();}
+   if(type==="email.opened"){await c.env.DB.prepare("UPDATE email_campaign_recipients SET status=CASE WHEN status IN ('clicked','opened') THEN status ELSE 'opened' END,opened_at=COALESCE(opened_at,CURRENT_TIMESTAMP) WHERE id=?").bind(rec.id).run();}
+   if(type==="email.clicked"){await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='clicked',clicked_at=COALESCE(clicked_at,CURRENT_TIMESTAMP) WHERE id=?").bind(rec.id).run();}
+   if(type==="email.bounced"||type==="email.complained"){const status=type==="email.bounced"?"bounced":"complained";await c.env.DB.prepare("UPDATE email_contacts SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,rec.contact_id).run();await c.env.DB.prepare("UPDATE email_campaign_recipients SET status=? WHERE id=?").bind(status,rec.id).run();}
+  }
+ }
+ return c.json({received:true});
+});
