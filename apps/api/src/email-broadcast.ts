@@ -68,7 +68,7 @@ emailBroadcast.post("/campaigns",async c=>{
 });
 emailBroadcast.get("/campaigns",async c=>{
  const a=await auth(c);if(a.response)return a.response;
- const rows=await c.env.DB.prepare("SELECT c.*,SUM(CASE WHEN r.status='queued' THEN 1 ELSE 0 END) queued_count,SUM(CASE WHEN r.delivered_at IS NOT NULL THEN 1 ELSE 0 END) delivered_count,SUM(CASE WHEN r.opened_at IS NOT NULL THEN 1 ELSE 0 END) open_count,SUM(CASE WHEN r.clicked_at IS NOT NULL THEN 1 ELSE 0 END) click_count FROM email_campaigns c LEFT JOIN email_campaign_recipients r ON r.campaign_id=c.id GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100").all();
+ const rows=await c.env.DB.prepare("SELECT c.*,SUM(CASE WHEN r.status='queued' THEN 1 ELSE 0 END) queued_count,SUM(CASE WHEN r.delivered_at IS NOT NULL THEN 1 ELSE 0 END) actual_delivered_count,SUM(CASE WHEN r.opened_at IS NOT NULL THEN 1 ELSE 0 END) unique_open_count,SUM(CASE WHEN r.clicked_at IS NOT NULL THEN 1 ELSE 0 END) unique_click_count FROM email_campaigns c LEFT JOIN email_campaign_recipients r ON r.campaign_id=c.id GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100").all();
  return c.json({campaigns:rows.results??[]});
 });
 emailBroadcast.post("/campaigns/:id/send-batch",async c=>{
@@ -78,6 +78,7 @@ emailBroadcast.post("/campaigns/:id/send-batch",async c=>{
  const campaign=await c.env.DB.prepare("SELECT id,subject,html,status FROM email_campaigns WHERE id=?").bind(id).first<any>();
  if(!campaign)return fail(c,"Campaign not found.",404);
  if(campaign.status==="paused"||campaign.status==="sent")return fail(c,"Resume or create a new campaign before sending.",409);
+ await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='suppressed' WHERE campaign_id=? AND status='queued' AND contact_id IN (SELECT id FROM email_contacts WHERE status<>'active')").bind(id).run();
  await c.env.DB.prepare("UPDATE email_campaigns SET status='sending',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
  const rows=await c.env.DB.prepare("SELECT r.id,r.resend_email_id,c.email,c.first_name FROM email_campaign_recipients r JOIN email_contacts c ON c.id=r.contact_id WHERE r.campaign_id=? AND r.status='queued' AND c.status='active' ORDER BY r.rowid LIMIT 10").bind(id).all<any>();
  let sent=0,failed=0;
