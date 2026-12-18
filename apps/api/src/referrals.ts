@@ -1,22 +1,22 @@
 export const REFERRAL_STAGES = {
- qualified: { tonbyt: 238, bytPoints: 24 },
- first_activation: { tonbyt: 333, bytPoints: 48 },
- active_referral: { tonbyt: 380, bytPoints: 71 },
+ qualified: { tonbyt: 202, bytPoints: 24 },
+ first_activation: { tonbyt: 283, bytPoints: 48 },
+ active_referral: { tonbyt: 323, bytPoints: 71 },
 } as const;
 export const REFERRAL_MILESTONES = [
- { count:3, tonbyt:285, bytPoints:24 },
- { count:10, tonbyt:713, bytPoints:71 },
- { count:25, tonbyt:1425, bytPoints:143 },
- { count:50, tonbyt:2850, bytPoints:238 },
- { count:100, tonbyt:4750, bytPoints:285 },
- { count:250, tonbyt:9500, bytPoints:285 },
- { count:500, tonbyt:19000, bytPoints:285 },
- { count:1000, tonbyt:47500, bytPoints:285 },
+ { count:3, tonbyt:242, bytPoints:24 },
+ { count:10, tonbyt:606, bytPoints:71 },
+ { count:25, tonbyt:1211, bytPoints:143 },
+ { count:50, tonbyt:2423, bytPoints:238 },
+ { count:100, tonbyt:4038, bytPoints:285 },
+ { count:250, tonbyt:8075, bytPoints:285 },
+ { count:500, tonbyt:16150, bytPoints:285 },
+ { count:1000, tonbyt:40375, bytPoints:285 },
 ] as const;
 export const FOUNDERS_TIERS = [
- { key:"early_supporter", name:"Early Supporter", referrals:3, tonbyt:475, bytPoints:95 },
- { key:"growth_supporter", name:"Growth Supporter", referrals:20, tonbyt:1900, bytPoints:380 },
- { key:"founding_ambassador", name:"Founding Ambassador", referrals:1000, tonbyt:4750, bytPoints:950 },
+ { key:"early_supporter", name:"Early Supporter", referrals:3, tonbyt:404, bytPoints:95 },
+ { key:"growth_supporter", name:"Growth Supporter", referrals:20, tonbyt:1615, bytPoints:380 },
+ { key:"founding_ambassador", name:"Founding Ambassador", referrals:1000, tonbyt:4038, bytPoints:950 },
 ] as const;
 
 type Db = D1Database;
@@ -175,7 +175,7 @@ export async function getFoundersStatus(db:Db,userId:string) {
  const eligible=(tiers.results??[]).filter((t:any)=>t.enabled&&qualified>=t.qualified_referrals_required).sort((a:any,b:any)=>b.qualified_referrals_required-a.qualified_referrals_required)[0]??null;
  const review=eligible?await db.prepare("SELECT id,tier_key,status,review_reason FROM founders_qualification_reviews WHERE user_id=? AND tier_key=?").bind(userId,eligible.tier_key).first():null;
  const requirements={identityDiscovery:!!identity,officialChannel:!!channel,tonWallet:!!wallet,referralRequirement:!!eligible};
- return {campaign:{name:campaign?.campaign_name??"TONBYT Founding Whitelist",enabled:campaign?.enabled===1,startsAt:campaign?.starts_at??null,endsAt:campaign?.ends_at??null,open:campaignOpen},qualifiedReferrals:qualified,requirements,eligibleTier:eligible?{key:eligible.tier_key,name:eligible.display_name,referralsRequired:eligible.qualified_referrals_required,tonbytReward:eligible.tonbyt_reward,bytPointsReward:eligible.byt_points_reward}:null,tiers:tiers.results??[],review:review??null,canRequestReview:campaignOpen&&!!eligible&&Object.values(requirements).every(Boolean)&&(!review||review.status==="rejected")};
+ return {campaign:{name:campaign?.campaign_name??"TONBYT Founding Whitelist",enabled:campaign?.enabled===1,startsAt:campaign?.starts_at??null,endsAt:campaign?.ends_at??null,open:campaignOpen},qualifiedReferrals:qualified,requirements,eligibleTier:eligible?{key:eligible.tier_key,name:eligible.display_name,referralsRequired:eligible.qualified_referrals_required,tonbytReward:Math.round(eligible.tonbyt_reward*0.85),bytPointsReward:eligible.byt_points_reward}:null,tiers:(tiers.results??[]).map((tier:any)=>({...tier,tonbyt_reward:Math.round(tier.tonbyt_reward*0.85)})),review:review??null,canRequestReview:campaignOpen&&!!eligible&&Object.values(requirements).every(Boolean)&&(!review||review.status==="rejected")};
 }
 
 export async function requestFoundersReview(db:Db,userId:string) {
@@ -205,10 +205,11 @@ export async function reviewFoundersQualification(db:Db,reviewId:string,adminId:
  const now=Date.now(),starts=campaign?.starts_at?parseCampaignDate(campaign.starts_at):-Infinity,ends=campaign?.ends_at?parseCampaignDate(campaign.ends_at):Infinity;
  if(!campaign||campaign.enabled!==1||now<starts||now>ends||!tierRow||tierRow.enabled!==1||(count?.total??0)<tierRow.qualified_referrals_required||!identity||!channel||!wallet)return {ok:false as const,reason:"founders_requirements_changed" as const};
  const key="founders-tier:"+row.user_id+":"+row.tier_key;
+ const tonbytReward=Math.round(tierRow.tonbyt_reward*0.85);
  await db.batch([
   db.prepare("UPDATE founders_qualification_reviews SET status='approved',reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,reward_idempotency_key=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(adminId,key,reviewId),
-  db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'TONBYT', ?, 'founders_tier', ?, ?, ? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING") .bind(row.user_id,tierRow.tonbyt_reward,reviewId,key+":TONBYT",JSON.stringify({tier:row.tier_key})),
-  db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?, 'TONBYT', ? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(row.user_id,tierRow.tonbyt_reward),
+  db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'TONBYT', ?, 'founders_tier', ?, ?, ? WHERE changes()=1 ON CONFLICT(idempotency_key) DO NOTHING") .bind(row.user_id,tonbytReward,reviewId,key+":TONBYT",JSON.stringify({tier:row.tier_key})),
+  db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?, 'TONBYT', ? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(row.user_id,tonbytReward),
   db.prepare("INSERT INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'BYT_POINTS', ?, 'founders_tier', ?, ?, ? WHERE changes()=1 AND ?>0 ON CONFLICT(idempotency_key) DO NOTHING").bind(row.user_id,tierRow.byt_points_reward,reviewId,key+":BYT_POINTS",JSON.stringify({tier:row.tier_key}),tierRow.byt_points_reward),
   db.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?, 'BYT_POINTS', ? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(row.user_id,tierRow.byt_points_reward)
  ]);

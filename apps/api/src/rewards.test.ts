@@ -19,14 +19,14 @@ function policyDb(policyAmount:number|null=null) {
 describe("Phase 3 effective-dated initial reward policies",()=>{
  it("keeps blueprint reward values as the fallback when no policy version is active",async()=>{
   const db=policyDb();
-  await expect(getInitialRewardAmount(db,"onboarding_completed","TONBYT",new Date("2026-12-05T00:00:00Z"))).resolves.toBe(48);
-  await expect(getInitialRewardAmount(db,"identity_discovery_completed","TONBYT",new Date("2026-12-05T00:00:00Z"))).resolves.toBe(238);
+  await expect(getInitialRewardAmount(db,"onboarding_completed","TONBYT",new Date("2026-12-05T00:00:00Z"))).resolves.toBe(41);
+  await expect(getInitialRewardAmount(db,"identity_discovery_completed","TONBYT",new Date("2026-12-05T00:00:00Z"))).resolves.toBe(202);
   await expect(getInitialRewardAmount(db,"identity_discovery_completed","BYT_POINTS",new Date("2026-12-05T00:00:00Z"))).resolves.toBe(24);
  });
 
- it("uses an active policy version without applying the global adjustment twice",async()=>{
+ it("applies the global 15% reduction to active TONBYT policy versions",async()=>{
   const db=policyDb(50);
-  await expect(getInitialRewardAmount(db,"onboarding_completed","TONBYT",new Date("2026-12-05T00:00:00Z"))).resolves.toBe(50);
+  await expect(getInitialRewardAmount(db,"onboarding_completed","TONBYT",new Date("2026-12-05T00:00:00Z"))).resolves.toBe(43);
  });
 
  it("rejects invalid amounts and invalid effective date windows",async()=>{

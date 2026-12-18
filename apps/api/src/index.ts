@@ -1300,13 +1300,13 @@ app.post("/api/challenges/:challengeId/claim",async c=>{
  const progress=await getChallengeProgress(c.env.DB,user.id,challenge.id,challenge.starts_at,challenge.ends_at,objectives);
  if(!progress.every(x=>x.complete))return c.json({error:"Complete every challenge objective before claiming"},409);
  const tonbyt=applyGlobalReduction(challenge.tonbyt_reward);
- const points=applyGlobalReduction(challenge.byt_points_reward);
+ const points=challenge.byt_points_reward;
  const claimId=crypto.randomUUID();
  const statements:D1PreparedStatement[]=[
   c.env.DB.prepare("INSERT OR IGNORE INTO challenge_claims(id,challenge_id,user_id,tonbyt_amount,byt_points_amount) VALUES(?,?,?,?,?)").bind(claimId,challenge.id,user.id,tonbyt,points)
  ];
  if(tonbyt>0)statements.push(
-  c.env.DB.prepare("INSERT OR IGNORE INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'TONBYT', ?, 'special_challenge', ?, ?, ? WHERE EXISTS(SELECT 1 FROM challenge_claims WHERE challenge_id=? AND user_id=? AND id=?)").bind(user.id,tonbyt,challenge.id,"challenge:"+challenge.id+":"+user.id+":TONBYT",JSON.stringify({challengeType:challenge.challenge_type,globalReduction:0.95}),challenge.id,user.id,claimId),
+  c.env.DB.prepare("INSERT OR IGNORE INTO reward_ledger(user_id,currency,amount,reward_type,source_reference,idempotency_key,metadata) SELECT ?, 'TONBYT', ?, 'special_challenge', ?, ?, ? WHERE EXISTS(SELECT 1 FROM challenge_claims WHERE challenge_id=? AND user_id=? AND id=?)").bind(user.id,tonbyt,challenge.id,"challenge:"+challenge.id+":"+user.id+":TONBYT",JSON.stringify({challengeType:challenge.challenge_type,globalReduction:0.85}),challenge.id,user.id,claimId),
   c.env.DB.prepare("INSERT INTO wallet_balances(user_id,currency,balance) SELECT ?, 'TONBYT', ? WHERE changes()=1 ON CONFLICT(user_id,currency) DO UPDATE SET balance=wallet_balances.balance+excluded.balance,updated_at=CURRENT_TIMESTAMP").bind(user.id,tonbyt)
  );
  if(points>0)statements.push(
@@ -1385,7 +1385,7 @@ app.post("/api/admin/challenges",async c=>{
   ...objectives.map((o:any,i:number)=>c.env.DB.prepare("INSERT INTO challenge_objectives(id,challenge_id,objective_key,title,description,event_type,required_count,sort_order) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,"objective-"+(i+1),String(o.title).trim().slice(0,120),String(o.description).trim().slice(0,500),o.eventType,o.requiredCount,i))
  ]);
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,'challenge.create','challenge',?)").bind(a.sub,id).run();
- return c.json({created:true,id,challengeKey:key,rewards:{TONBYT:applyGlobalReduction(tonbyt),BYT_POINTS:applyGlobalReduction(points)}},201);
+ return c.json({created:true,id,challengeKey:key,rewards:{TONBYT:applyGlobalReduction(tonbyt),BYT_POINTS:points}},201);
 });
 app.patch("/api/admin/challenges/:challengeId",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"settings.manage"))return c.json({error:"Forbidden"},403);

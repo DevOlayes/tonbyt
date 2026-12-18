@@ -9,7 +9,8 @@ export type RewardBalances = { TONBYT: number; BYT_POINTS: number };
 export async function getInitialRewardAmount(db:D1Database,rewardType:InitialRewardType,currency:RewardCurrency,now=new Date()) {
  const policy=await db.prepare("SELECT amount FROM reward_policy_versions WHERE reward_type=? AND currency=? AND datetime(effective_from)<=datetime(?) AND (effective_until IS NULL OR datetime(effective_until)>datetime(?)) ORDER BY datetime(effective_from) DESC,created_at DESC LIMIT 1")
   .bind(rewardType,currency,now.toISOString(),now.toISOString()).first<{amount:number}>();
- return policy?.amount ?? REWARDS[rewardType][currency] ?? 0;
+ const amount = policy?.amount ?? REWARDS[rewardType][currency] ?? 0;
+ return currency === "TONBYT" && amount > 0 ? Math.round(amount * 0.85) : amount;
 }
 
 export async function createInitialRewardPolicyVersion(db:D1Database,input:{

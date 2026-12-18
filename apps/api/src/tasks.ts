@@ -9,20 +9,19 @@ export function hasTonbytNameSuffix(name:string):boolean {
  return /TONBYT/i.test(name);
 }
 export function applyGlobalReduction(amount:number):number {
- return amount>0?Math.round(amount*0.95):0;
+ return amount>0?Math.round(amount*0.85):0;
 }
 export function calculateTaskRewardAmounts(taskKey:string,tonbytReward:number,bytPointsReward:number,bonus:{tonbyt:number;bytPoints:number}={tonbyt:0,bytPoints:0}) {
  const {tonbyt,bytPoints}=bonus;
  if(!Number.isSafeInteger(tonbyt)||!Number.isSafeInteger(bytPoints)||tonbyt<0||bytPoints<0||
    ((tonbyt>0||bytPoints>0)&&taskKey!=="reproduced_bug_report")||
    tonbytReward+tonbyt>950||bytPointsReward+bytPoints>150) return null;
- if(["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(taskKey)) return {TONBYT:tonbytReward+tonbyt,BYT_POINTS:bytPointsReward+bytPoints};
- return {TONBYT:applyGlobalReduction(tonbytReward+tonbyt),BYT_POINTS:applyGlobalReduction(bytPointsReward+bytPoints)};
+ return {TONBYT:applyGlobalReduction(tonbytReward+tonbyt),BYT_POINTS:bytPointsReward+bytPoints};
 }
 export async function listTasks(db:D1Database,userId:string) {
  const result=await db.prepare(`
  SELECT t.id,t.task_key,t.category,t.title,t.description,t.instructions,
- CASE t.task_key WHEN 'complete_onboarding' THEN 48 WHEN 'identity_discovery' THEN 238 ELSE t.tonbyt_reward END AS tonbyt_reward,
+ CAST(ROUND((CASE t.task_key WHEN 'complete_onboarding' THEN 48 WHEN 'identity_discovery' THEN 238 ELSE t.tonbyt_reward END)*0.85) AS INTEGER) AS tonbyt_reward,
  CASE t.task_key WHEN 'identity_discovery' THEN 24 ELSE t.byt_points_reward END AS byt_points_reward,
  t.frequency,t.verification_method,t.qualifying_for_core,t.destination_url,t.enabled,
  (SELECT COUNT(*) FROM task_share_progress p WHERE p.user_id=? AND p.task_key=t.task_key) AS share_completed,
@@ -110,8 +109,7 @@ export async function completeAutomaticTask(db:D1Database,userId:string,taskKey:
   db.prepare("INSERT OR IGNORE INTO task_submissions(id,user_id,task_id,status,idempotency_key,submitted_at,reviewed_at) VALUES(?,?,?,'reward_credited',?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").bind(submissionId,userId,task.id,idem)
  ];
  if(task.frequency==="daily") statements.push(db.prepare("INSERT OR IGNORE INTO task_daily_claims(user_id,task_id,claim_date,submission_id) SELECT ?,?,?,? WHERE changes()=1").bind(userId,task.id,date,submissionId));
- const exactReward=["add_tonbyt_to_telegram_name","first_identity_share","first_referral_share"].includes(taskKey);
- const tonbyt=exactReward?task.tonbyt_reward:applyGlobalReduction(task.tonbyt_reward),points=exactReward?task.byt_points_reward:applyGlobalReduction(task.byt_points_reward);
+ const tonbyt=applyGlobalReduction(task.tonbyt_reward),points=task.byt_points_reward;
  if(!options.suppressReward) for(const [currency,amount] of [["TONBYT",tonbyt],["BYT_POINTS",points]] as const) {
   if(!amount)continue;
   statements.push(

@@ -15,38 +15,38 @@ describe("Telegram profile-name task", () => {
 });
 
 describe("Phase 5 task reward calculations", () => {
-  it("applies the blueprint's 5% reduction and rounds to whole units", () => {
-    expect(applyGlobalReduction(48)).toBe(46);
-    expect(applyGlobalReduction(238)).toBe(226);
-    expect(applyGlobalReduction(24)).toBe(23);
+  it("applies the 15% TONBYT reduction and rounds to whole tokens", () => {
+    expect(applyGlobalReduction(48)).toBe(41);
+    expect(applyGlobalReduction(238)).toBe(202);
+    expect(applyGlobalReduction(24)).toBe(20);
     expect(applyGlobalReduction(0)).toBe(0);
   });
 
   it("credits normal community task rewards after the reduction", () => {
     expect(calculateTaskRewardAmounts("useful_feedback", 190, 24)).toEqual({
-      TONBYT: 181,
-      BYT_POINTS: 23,
+      TONBYT: 162,
+      BYT_POINTS: 24,
     });
   });
 
   it("credits the TON Connect wallet task at 90 TONBYT after the global reduction", () => {
     expect(calculateTaskRewardAmounts("connect_ton_wallet", 95, 0)).toEqual({
-      TONBYT: 90,
+      TONBYT: 81,
       BYT_POINTS: 0,
     });
   });
 
 
-  it("credits the Telegram profile-name task at its exact approved reward, without the global reduction", () => {
+  it("applies the global TONBYT reduction to the Telegram profile-name task", () => {
     expect(calculateTaskRewardAmounts("add_tonbyt_to_telegram_name", 550, 150)).toEqual({
-      TONBYT: 550,
+      TONBYT: 468,
       BYT_POINTS: 150,
     });
   });
 
-  it("credits identity and referral share tasks at their exact updated rewards", () => {
-    expect(calculateTaskRewardAmounts("first_identity_share", 125, 0)).toEqual({ TONBYT: 125, BYT_POINTS: 0 });
-    expect(calculateTaskRewardAmounts("first_referral_share", 95, 0)).toEqual({ TONBYT: 95, BYT_POINTS: 0 });
+  it("applies the global TONBYT reduction to identity and referral share tasks", () => {
+    expect(calculateTaskRewardAmounts("first_identity_share", 125, 0)).toEqual({ TONBYT: 106, BYT_POINTS: 0 });
+    expect(calculateTaskRewardAmounts("first_referral_share", 95, 0)).toEqual({ TONBYT: 81, BYT_POINTS: 0 });
   });
 
 
@@ -56,7 +56,7 @@ describe("Phase 5 task reward calculations", () => {
     expect(calculateTaskRewardAmounts("reproduced_bug_report", 475, 71, {
       tonbyt: 475,
       bytPoints: 72,
-    })).toEqual({ TONBYT: 903, BYT_POINTS: 136 });
+    })).toEqual({ TONBYT: 808, BYT_POINTS: 143 });
     expect(calculateTaskRewardAmounts("reproduced_bug_report", 475, 71, {
       tonbyt: 476,
       bytPoints: 0,
