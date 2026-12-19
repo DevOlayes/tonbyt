@@ -63,7 +63,27 @@ emailBroadcast.post("/contacts",async c=>{
  catch{return fail(c,"That email address is already in the contact list.",409);}
  return c.json({created:true},201);
 });
-emailBroadcast.post("/campaigns",async c=>{
+
+emailBroadcast.post("/contacts/import",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ const b=await c.req.json<any>().catch(()=>null);const csv=typeof b?.csv==="string"?b.csv:"";const source=clean(b?.consentSource,120);
+ if(b?.confirmedConsent!==true||!source)return fail(c,"Confirm that every imported contact opted in and provide the consent source.");
+ if(!csv||csv.length>2_000_000)return fail(c,"Upload a CSV file smaller than 2 MB.");
+ let rows:string[][];try{rows=parseCsv(csv);}catch(e){return fail(c,e instanceof Error?e.message:"Unable to read CSV.");}
+ if(rows.length<2)return fail(c,"CSV must include a header row and at least one contact.");
+ const headers=rows[0].map(x=>x.trim().toLowerCase().replace(/^\\uFEFF/,""));const emailIndex=headers.indexOf("email");const nameIndex=headers.findIndex(x=>["first_name","firstname","name"].includes(x));
+ if(emailIndex<0)return fail(c,"CSV needs an email column. A first_name column is optional.");
+ if(rows.length-1>5000)return fail(c,"Import is limited to 5,000 contacts per file.");
+ let imported=0,duplicates=0,invalid=0;const statements:any[]=[];
+ for(const values of rows.slice(1)){
+  const email=clean(values[emailIndex],254).toLowerCase();if(!email)continue;
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){invalid++;continue;}
+  const id=uid();statements.push(c.env.DB.prepare("INSERT OR IGNORE INTO email_contacts(id,email,first_name,consent_source) VALUES(?,?,?,?)").bind(id,email,nameIndex>=0?clean(values[nameIndex],80)||null:null,source));
+ }
+ for(let i=0;i<statements.length;i+=100){const result=await c.env.DB.batch(statements.slice(i,i+100));for(const item of result){const changes=Number((item as any)?.meta?.changes??0);if(changes>0)imported++;else duplicates++;}}
+ return c.json({imported,duplicates,invalid,processed:imported+duplicates+invalid});
+});
+\nemailBroadcast.post("/campaigns",async c=>{
  const a=await auth(c);if(a.response)return a.response;
  const b=await c.req.json<any>().catch(()=>null);const name=clean(b?.name,120),subject=clean(b?.subject,180),html=clean(b?.html,50000);
  if(name.length<3||subject.length<3||html.length<20)return fail(c,"Campaign name, subject and email content are required.");
