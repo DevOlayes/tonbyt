@@ -163,7 +163,18 @@ jobs:
           JSON.parse(config.body);
 
           await check("/", 200, "Mini App document");
-          await check("/admin/", 200, "Admin document");
+          const adminShell = await check("/admin/", 200, "Admin document");
+          const adminScripts = [...adminShell.body.matchAll(/<script[^>]+src=["']([^"']+\.js)["']/g)].map(m => m[1]);
+          if (!adminScripts.length) throw new Error("Admin has no built JavaScript bundle.");
+          const adminBundles = await Promise.all(adminScripts.map(async path => {
+            const asset = await fetch(new URL(path, base));
+            if (!asset.ok) throw new Error("Admin JavaScript bundle failed: " + path);
+            return asset.text();
+          }));
+          const adminJs = adminBundles.join("\\n");
+          for (const marker of ["Email Centre", "Preview email", "LIVE CAMPAIGN PREVIEW", "Rendered TONBYT campaign email", "Mobile"]) {
+            if (!adminJs.includes(marker)) throw new Error("Deployed Admin email preview is missing: " + marker);
+          }
           const campaignShell = await check("/facebook-campaign/", 200, "Facebook Campaign Studio document");
           if (!campaignShell.body.includes("TONBYT Facebook Campaigns")) throw new Error("Facebook Campaign Studio HTML title is missing.");
           const campaignScripts = [...campaignShell.body.matchAll(/<script[^>]+src=["']([^"']+\.js)["']/g)].map(m => m[1]);
@@ -190,6 +201,12 @@ jobs:
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: "", password: "" }),
           });
+
+          // Email broadcast endpoints must exist and remain owner-only.
+          await check("/api/email-broadcast/overview", 401, "Email broadcast overview owner authentication");
+          await check("/api/email-broadcast/contacts", 401, "Email broadcast contacts owner authentication");
+          await check("/api/email-broadcast/campaigns", 401, "Email broadcast campaigns owner authentication");
+          await check("/api/email-broadcast/contacts/import/start", 401, "Email CSV import owner authentication", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
 
           // Identity and participation endpoints must exist and require a user session.
           await check("/api/facebook-campaign/overview", 401, "Facebook Campaign owner authentication");
