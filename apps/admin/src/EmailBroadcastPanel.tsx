@@ -65,12 +65,12 @@ export function EmailBroadcastPanel({token}:{token:string}){
   if(emailIndex<0)throw new Error("CSV needs an email column. A first_name column is optional.");
   const records=rows.slice(1).map(values=>({email:values[emailIndex]??"",firstName:nameIndex>=0?(values[nameIndex]??""):""}));
   if(records.length>100_000)throw new Error("A single import can contain up to 100,000 data rows.");
-  const key="tonbyt-email-import-session";let session:any=null;
+  const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await csvFile.arrayBuffer()))).map(value=>value.toString(16).padStart(2,"0")).join("");const key="tonbyt-email-import-session";let session:any=null;
   try{session=JSON.parse(localStorage.getItem(key)??"null");}catch{session=null;}
-  const canResume=session&&session.fileName===csvFile.name&&session.fileSize===csvFile.size&&session.totalRows===records.length&&session.consentSource===importSource;
+  const canResume=session&&session.fileName===csvFile.name&&session.fileSize===csvFile.size&&session.totalRows===records.length&&session.consentSource===importSource&&session.fingerprint===fingerprint;
   if(!canResume){
    const started=await call("/api/email-broadcast/contacts/import/start","POST",{fileName:csvFile.name,fileSize:csvFile.size,totalRows:records.length,consentSource:importSource,confirmedConsent:importConsent});
-   session={importId:started.importId,fileName:csvFile.name,fileSize:csvFile.size,totalRows:records.length,consentSource:importSource};
+   session={importId:started.importId,fileName:csvFile.name,fileSize:csvFile.size,totalRows:records.length,consentSource:importSource,fingerprint};
    localStorage.setItem(key,JSON.stringify(session));
   }
   const state=await call("/api/email-broadcast/contacts/import/"+session.importId+"/batches");
