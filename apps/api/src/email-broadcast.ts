@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { verifyAdminSession } from "./admin-auth";
 
-type Env={DB:D1Database;SESSION_SECRET:string;RESEND_API_KEY?:string;RESEND_WEBHOOK_SECRET?:string};
+type Env={DB:D1Database;SESSION_SECRET:string;RESEND_API_KEY?:string;RESEND_WEBHOOK_SECRET?:string;EMAIL_BROADCAST_QUEUE:Queue<{campaignId:string}>};
 type Contact={id:string;email:string;first_name:string|null;status:string};
 type Recipient={id:string;email:string;first_name:string|null;resend_email_id:string|null;campaign_id:string;subject:string;html:string};
 export const emailBroadcast=new Hono<{Bindings:Env}>();
@@ -53,7 +53,7 @@ async function sendResend(env:Env,to:string,subject:string,html:string,recipient
   response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json","Idempotency-Key":recipientId},body:JSON.stringify({from:"TONBYT <updates@tonbyt.xyz>",to:[to],subject,html:body,headers:{"List-Unsubscribe":"<"+link+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}})});
   data=await response.json().catch(()=>({}));
   if(response.ok)break;
-  if(![429,500,502,503,504].includes(response.status)||attempt===2)throw new Error(data.message??data.name??"Resend send failed.");
+  if(![429,500,502,503,504].includes(response.status)||attempt===2)throw Object.assign(new Error(data.message??data.name??"Resend send failed."),{status:response.status});
   await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));
  }
  if(!response?.ok)throw new Error(data?.message??"Resend send failed.");
@@ -129,22 +129,14 @@ emailBroadcast.post("/campaigns/:id/send-batch",async c=>{
  const a=await auth(c);if(a.response)return a.response;
  if(!c.env.RESEND_API_KEY)return fail(c,"Resend API key is not configured.",503);
  const id=c.req.param("id");
- const campaign=await c.env.DB.prepare("SELECT id,subject,html,status FROM email_campaigns WHERE id=?").bind(id).first<any>();
+ const campaign=await c.env.DB.prepare("SELECT id,status,total_count FROM email_campaigns WHERE id=?").bind(id).first<any>();
  if(!campaign)return fail(c,"Campaign not found.",404);
- if(campaign.status==="paused"||campaign.status==="sent")return fail(c,"Resume or create a new campaign before sending.",409);
- await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='suppressed' WHERE campaign_id=? AND status='queued' AND contact_id IN (SELECT id FROM email_contacts WHERE status<>'active')").bind(id).run();
+ if(campaign.status==="paused"||campaign.status==="sent"||campaign.status==="sending")return fail(c,"This campaign is already active, paused or complete.",409);
+ const pending=await c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE campaign_id=? AND status='queued'").bind(id).first<any>();
+ if(!(pending?.count??0))return fail(c,"There are no queued recipients for this campaign.",409);
  await c.env.DB.prepare("UPDATE email_campaigns SET status='sending',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
- const rows=await c.env.DB.prepare("SELECT r.id,r.resend_email_id,c.email,c.first_name FROM email_campaign_recipients r JOIN email_contacts c ON c.id=r.contact_id WHERE r.campaign_id=? AND r.status='queued' AND c.status='active' ORDER BY r.rowid LIMIT 10").bind(id).all<any>();
- let sent=0,failed=0;
- for(const row of rows.results??[]){
-  try{const resendId=await sendResend(c.env,row.email,campaign.subject,campaign.html,row.id);await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='sent',resend_email_id=?,sent_at=CURRENT_TIMESTAMP WHERE id=? AND status='queued'").bind(resendId,row.id).run();sent++;}
-  catch(e){await c.env.DB.prepare("UPDATE email_campaign_recipients SET status='failed',error=? WHERE id=?").bind(String(e).slice(0,500),row.id).run();failed++;}
-  await new Promise(resolve=>setTimeout(resolve,500));
- }
- const remaining=await c.env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE campaign_id=? AND status='queued'").bind(id).first<any>();
- const nextStatus=(remaining?.count??0)===0?"sent":"sending";
- await c.env.DB.prepare("UPDATE email_campaigns SET status=?,sent_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status IN ('sent','delivered','opened','clicked','bounced','complained')),failed_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status='failed'),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(nextStatus,id,id,id).run();
- return c.json({sent,failed,remaining:remaining?.count??0,status:nextStatus,batchSize:10});
+ await c.env.EMAIL_BROADCAST_QUEUE.send({campaignId:id});
+ return c.json({queued:true,remaining:pending.count,status:"sending",automatic:true});
 });
 emailBroadcast.post("/campaigns/:id/pause",async c=>{
  const a=await auth(c);if(a.response)return a.response;
@@ -153,8 +145,11 @@ emailBroadcast.post("/campaigns/:id/pause",async c=>{
 });
 emailBroadcast.post("/campaigns/:id/resume",async c=>{
  const a=await auth(c);if(a.response)return a.response;
- await c.env.DB.prepare("UPDATE email_campaigns SET status='draft',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='paused'").bind(c.req.param("id")).run();
- return c.json({resumed:true});
+ const id=c.req.param("id");
+ const result=await c.env.DB.prepare("UPDATE email_campaigns SET status='sending',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='paused'").bind(id).run();
+ if(!Number(result.meta?.changes??0))return fail(c,"Campaign is not paused.",409);
+ await c.env.EMAIL_BROADCAST_QUEUE.send({campaignId:id});
+ return c.json({resumed:true,automatic:true});
 });
 emailBroadcast.get("/unsubscribe/:id",async c=>{
  const id=c.req.param("id");const row=await c.env.DB.prepare("SELECT r.id,c.email FROM email_campaign_recipients r JOIN email_contacts c ON c.id=r.contact_id WHERE r.id=?").bind(id).first<any>();
@@ -196,3 +191,33 @@ emailBroadcast.post("/webhook",async c=>{
  }
  return c.json({received:true});
 });
+
+export async function processEmailBroadcastQueue(batch:MessageBatch<{campaignId:string}>,env:Env):Promise<void>{
+ for(const message of batch.messages){
+  const campaignId=message.body?.campaignId;
+  if(typeof campaignId!=="string"||!campaignId){message.ack();continue;}
+  const campaign=await env.DB.prepare("SELECT id,subject,html,status FROM email_campaigns WHERE id=?").bind(campaignId).first<any>();
+  if(!campaign||campaign.status!=="sending"){message.ack();continue;}
+  await env.DB.prepare("UPDATE email_campaign_recipients SET status='suppressed' WHERE campaign_id=? AND status='queued' AND contact_id IN (SELECT id FROM email_contacts WHERE status<>'active')").bind(campaignId).run();
+  const row=await env.DB.prepare("SELECT r.id,c.email FROM email_campaign_recipients r JOIN email_contacts c ON c.id=r.contact_id WHERE r.campaign_id=? AND r.status='queued' AND c.status='active' ORDER BY r.rowid LIMIT 1").bind(campaignId).first<any>();
+  if(!row){
+   await env.DB.prepare("UPDATE email_campaigns SET status='sent',sent_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status IN ('sent','delivered','opened','clicked','bounced','complained')),failed_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status='failed'),updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'").bind(campaignId,campaignId,campaignId).run();
+   message.ack();continue;
+  }
+  try{
+   const resendId=await sendResend(env,row.email,campaign.subject,campaign.html,row.id);
+   await env.DB.prepare("UPDATE email_campaign_recipients SET status='sent',resend_email_id=?,sent_at=CURRENT_TIMESTAMP WHERE id=? AND status='queued'").bind(resendId,row.id).run();
+  }catch(error){
+   const status=Number((error as any)?.status??0);
+   if(status===429||status>=500||status===0){message.retry({delaySeconds:Math.min(300,30*Math.max(1,message.attempts))});continue;}
+   await env.DB.prepare("UPDATE email_campaign_recipients SET status='failed',error=? WHERE id=? AND status='queued'").bind(String(error).slice(0,500),row.id).run();
+  }
+  const remaining=await env.DB.prepare("SELECT COUNT(*) count FROM email_campaign_recipients WHERE campaign_id=? AND status='queued'").bind(campaignId).first<any>();
+  if((remaining?.count??0)>0){
+   await env.EMAIL_BROADCAST_QUEUE.send({campaignId},{delaySeconds:1});
+  }else{
+   await env.DB.prepare("UPDATE email_campaigns SET status='sent',sent_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status IN ('sent','delivered','opened','clicked','bounced','complained')),failed_count=(SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id=? AND status='failed'),updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'").bind(campaignId,campaignId,campaignId).run();
+  }
+  message.ack();
+ }
+}
