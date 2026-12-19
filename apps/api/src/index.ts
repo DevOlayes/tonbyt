@@ -157,7 +157,7 @@ app.post("/api/telegram/webhook",async c=>{
  }else{
   // Telegram fetches the public Worker GIF asset directly so the bot
   // welcome uses the approved animated TONBYT artwork.
-  const animationUrl="https://tonbyt-api-dev.kyledicks2002.workers.dev/welcome.gif";
+  const animationUrl=new URL("welcome.gif",miniAppUrl).toString();
   response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/sendAnimation",{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({chat_id:chatId,animation:animationUrl,caption:welcome,reply_markup:replyMarkup})
