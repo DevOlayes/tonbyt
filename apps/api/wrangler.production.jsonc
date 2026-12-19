@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tonbyt-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/health",
+      "/admin",
+      "/admin/*",
+      "/tonconnect-manifest.json",
+      "/tonbyt-icon.png"
+    ]
+  },
+  "ai": { "binding": "AI" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tonbyt-production",
+      "database_id": "7df3e711-e355-4611-8b3b-abc9ade23e5f",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
