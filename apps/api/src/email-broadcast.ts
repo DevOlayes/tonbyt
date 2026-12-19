@@ -162,7 +162,7 @@ emailBroadcast.post("/campaigns",async c=>{
 });
 emailBroadcast.get("/campaigns",async c=>{
  const a=await auth(c);if(a.response)return a.response;
- const rows=await c.env.DB.prepare("SELECT c.*,SUM(CASE WHEN r.status='queued' THEN 1 ELSE 0 END) queued_count,SUM(CASE WHEN r.delivered_at IS NOT NULL THEN 1 ELSE 0 END) actual_delivered_count,SUM(CASE WHEN r.opened_at IS NOT NULL THEN 1 ELSE 0 END) unique_open_count,SUM(CASE WHEN r.clicked_at IS NOT NULL THEN 1 ELSE 0 END) unique_click_count FROM email_campaigns c LEFT JOIN email_campaign_recipients r ON r.campaign_id=c.id GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100").all();
+ const rows=await c.env.DB.prepare("SELECT c.*,SUM(CASE WHEN r.status='queued' THEN 1 ELSE 0 END) queued_count,SUM(CASE WHEN r.status IN ('sent','delivered','opened','clicked','bounced','complained','failed','suppressed') THEN 1 ELSE 0 END) processed_count,SUM(CASE WHEN r.status IN ('sent','delivered','opened','clicked','bounced','complained') THEN 1 ELSE 0 END) sent_live_count,SUM(CASE WHEN r.status='failed' THEN 1 ELSE 0 END) failed_live_count,SUM(CASE WHEN r.delivered_at IS NOT NULL THEN 1 ELSE 0 END) actual_delivered_count,SUM(CASE WHEN r.opened_at IS NOT NULL THEN 1 ELSE 0 END) unique_open_count,SUM(CASE WHEN r.clicked_at IS NOT NULL THEN 1 ELSE 0 END) unique_click_count FROM email_campaigns c LEFT JOIN email_campaign_recipients r ON r.campaign_id=c.id GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100").all();
  return c.json({campaigns:rows.results??[]});
 });
 emailBroadcast.post("/campaigns/:id/send-batch",async c=>{
