@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { facebookCampaign, processScheduledFacebookPagePosts } from "./facebook-campaign";
-import { emailBroadcast } from "./email-broadcast";
+import { emailBroadcast, processEmailBroadcastQueue } from "./email-broadcast";
 import { validateTelegramInitData } from "./telegram-auth";
 import { recordActivityEvent } from "./activity";
 import { grantInitialReward, getRewardSummary, createInitialRewardPolicyVersion } from "./rewards";
@@ -17,7 +17,7 @@ import { buildCsv } from "./admin-export";
 import { getRewardReconciliation, getMonthlyRewardBudgetStatus, setMonthlyRewardBudget } from "./reward-audit";
 import { createReferralAttribution, attachPendingReferral, evaluateReferralForUser, creditReferralCommission, getReferralDashboard, getFoundersStatus, requestFoundersReview, reviewFoundersQualification } from "./referrals";
 import { getMysteryBoxCatalogue, getMysteryBoxHistory, getMysteryBoxPurchases, purchaseMysteryBox, unwrapMysteryBox, configureMysteryBoxes, type MysteryBoxTierKey, type MysteryBoxOutcomeKey } from "./mystery-boxes";
-type Bindings={DB:D1Database;ASSETS:Fetcher;RESEND_API_KEY?:string;RESEND_WEBHOOK_SECRET?:string;TELEGRAM_BOT_TOKEN:string;MYSTERY_BOX_TEST_MODE?:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string;AI?:{run(model:string,input:Record<string,unknown>):Promise<unknown>};META_APP_ID?:string;META_APP_SECRET?:string;META_REDIRECT_URI?:string;META_GRAPH_VERSION?:string};
+type Bindings={DB:D1Database;EMAIL_BROADCAST_QUEUE:Queue<{campaignId:string}>;ASSETS:Fetcher;RESEND_API_KEY?:string;RESEND_WEBHOOK_SECRET?:string;TELEGRAM_BOT_TOKEN:string;MYSTERY_BOX_TEST_MODE?:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string;AI?:{run(model:string,input:Record<string,unknown>):Promise<unknown>};META_APP_ID?:string;META_APP_SECRET?:string;META_REDIRECT_URI?:string;META_GRAPH_VERSION?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
 type AdminRow={id:string;email:string;password_hash:string;role:AdminRole;is_active:number};
 const permissions:Record<AdminRole,string[]>={owner:["dashboard.read","users.read","users.export","admins.manage","settings.manage","audit.read","support.manage","marketing.manage"],admin:["dashboard.read","users.read","users.export","support.manage"],support:["dashboard.read","users.read","support.manage"],viewer:["dashboard.read","users.read"]};
@@ -1939,5 +1939,5 @@ async function scheduled(_controller: ScheduledController, env: Bindings, _ctx: 
  console.log(JSON.stringify({level:"info",event:"leaderboard_daily_snapshot_refreshed"}));
 }
 
-const worker = Object.assign(app, { scheduled });
+const worker = Object.assign(app, { scheduled, queue: processEmailBroadcastQueue });
 export default worker;
