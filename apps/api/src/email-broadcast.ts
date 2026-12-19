@@ -127,6 +127,11 @@ emailBroadcast.post("/contacts/import/:id/chunk",async c=>{
  ]);
  return c.json({imported,duplicates,invalid,processed:contacts.length});
 });
+emailBroadcast.get("/contacts/import/:id/batches",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ const rows=await c.env.DB.prepare("SELECT batch_index FROM email_import_batches WHERE import_id=? ORDER BY batch_index").bind(c.req.param("id")).all<any>();
+ return c.json({batches:(rows.results??[]).map((row:any)=>Number(row.batch_index))});
+});
 emailBroadcast.get("/contacts/import/:id",async c=>{
  const a=await auth(c);if(a.response)return a.response;
  const row=await c.env.DB.prepare("SELECT id,file_name,total_rows,processed,imported,duplicates,invalid,status,created_at,updated_at FROM email_import_jobs WHERE id=?").bind(c.req.param("id")).first<any>();
