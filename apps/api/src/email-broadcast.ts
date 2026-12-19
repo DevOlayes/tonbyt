@@ -83,7 +83,8 @@ emailBroadcast.post("/contacts/import",async c=>{
  for(let i=0;i<statements.length;i+=100){const result=await c.env.DB.batch(statements.slice(i,i+100));for(const item of result){const changes=Number((item as any)?.meta?.changes??0);if(changes>0)imported++;else duplicates++;}}
  return c.json({imported,duplicates,invalid,processed:imported+duplicates+invalid});
 });
-\nemailBroadcast.post("/campaigns",async c=>{
+
+emailBroadcast.post("/campaigns",async c=>{
  const a=await auth(c);if(a.response)return a.response;
  const b=await c.req.json<any>().catch(()=>null);const name=clean(b?.name,120),subject=clean(b?.subject,180),html=clean(b?.html,50000);
  if(name.length<3||subject.length<3||html.length<20)return fail(c,"Campaign name, subject and email content are required.");
