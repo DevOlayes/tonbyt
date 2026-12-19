@@ -56,7 +56,7 @@ export function EmailBroadcastPanel({token}:{token:string}){
  const addContact=(e:React.FormEvent)=>{e.preventDefault();void run("contact",()=>call("/api/email-broadcast/contacts","POST",contact),"Contact added with consent record.");};
  const importContacts=async(e:React.FormEvent)=>{
  e.preventDefault();if(!csvFile||!importConsent)return;
- await run("import",async()=>{
+ const completed=await run("import",async()=>{
   if(csvFile.size>10_000_000)throw new Error("CSV files must be smaller than 10 MB.");
   const rows=parseUploadCsv((await csvFile.text()).replace(/^\uFEFF/,""));
   if(rows.length<2)throw new Error("CSV must include a header row and at least one contact.");
@@ -90,7 +90,7 @@ export function EmailBroadcastPanel({token}:{token:string}){
   const result=await call("/api/email-broadcast/contacts/import/"+session.importId+"/complete","POST",{});
   localStorage.removeItem(key);return result;
  },(r:any)=>`Import complete: ${Number(r.imported??0).toLocaleString()} added, ${Number(r.duplicates??0).toLocaleString()} duplicates skipped, ${Number(r.invalid??0).toLocaleString()} invalid.`);
- setCsvFile(null);setImportConsent(false);setResumeAvailable(false);
+ if(completed){setCsvFile(null);setImportConsent(false);setResumeAvailable(false);}
 };
  const createCampaign=(e:React.FormEvent)=>{e.preventDefault();void run("campaign",()=>call("/api/email-broadcast/campaigns","POST",draft),"Campaign draft created and audience snapshot saved.");};
  const sendBatch=(campaign:Campaign)=>void run("send-"+campaign.id,()=>call("/api/email-broadcast/campaigns/"+campaign.id+"/send-batch","POST",{}),(r:any)=>"Campaign started automatically: "+Number(r.remaining??0).toLocaleString()+" recipients queued. TONBYT will continue until completion.");
