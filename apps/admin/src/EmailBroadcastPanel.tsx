@@ -23,17 +23,39 @@ const TONBYT_WELCOME_HTML = `<!DOCTYPE html>
 </table></td></tr></table></body></html>`;
 const EMAIL_TEMPLATES = [{id:"tonbyt-welcome",label:"TONBYT — Welcome",name:"TONBYT Welcome",subject:"👀 Well, well, well... Something new is happening on Telegram.",html:TONBYT_WELCOME_HTML}];
 
+function detectCsvDelimiter(input:string):string {
+ const sample=input.split(/\r?\n/).filter(line=>line.trim()).slice(0,8),candidates=[",",";","\t","|"];
+ const score=(delimiter:string)=>sample.reduce((total,line)=>{let quoted=false,count=0;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){if(quoted&&line[i+1]==='"')i++;else quoted=!quoted;}else if(ch===delimiter&&!quoted)count++;}return total+count;},0);
+ const ranked=candidates.map(delimiter=>({delimiter,value:score(delimiter)})).sort((a,b)=>b.value-a.value);
+ return ranked[0]?.value?ranked[0].delimiter:",";
+}
 function parseUploadCsv(input:string):string[][] {
- const rows:string[][]=[];let row:string[]=[];let field="";let quoted=false;
+ const delimiter=detectCsvDelimiter(input),rows:string[][]=[];let row:string[]=[];let field="";let quoted=false;
  for(let i=0;i<input.length;i++){const ch=input[i];
   if(quoted){if(ch==='"'&&input[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;}
   else if(ch==='"'&&field.length===0)quoted=true;
-  else if(ch===","){row.push(field);field="";}
-  else if(ch==="\\n"||ch==="\\r"){if(ch==="\\r"&&input[i+1]==="\\n")i++;row.push(field);field="";if(row.some(v=>v.trim()))rows.push(row);row=[];}
+  else if(ch===delimiter){row.push(field);field="";}
+  else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&input[i+1]==="\n")i++;row.push(field);field="";if(row.some(v=>v.trim()))rows.push(row);row=[];}
   else field+=ch;
  }
  if(quoted)throw new Error("CSV contains an unclosed quoted field.");
  row.push(field);if(row.some(v=>v.trim()))rows.push(row);return rows;
+}
+const EMAIL_PATTERN=/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/i;
+function normaliseColumn(value:string):string{return value.trim().toLowerCase().replace(/[\uFEFF]/g,"").replace(/[\s_-]+/g," ").replace(/[^a-z0-9 ]/g,"").trim();}
+function extractCsvContacts(rows:string[][]):{email:string;firstName:string}[] {
+ if(!rows.length)return [];
+ const first=rows[0].map(normaliseColumn);
+ const emailColumn=first.findIndex(value=>value.includes("email")||["mail","e mail"].includes(value));
+ const nameColumn=first.findIndex(value=>["first name","firstname","name","full name","contact name","subscriber name"].includes(value));
+ const firstRowHasEmail=rows[0].some(value=>EMAIL_PATTERN.test(value.trim()));
+ const headerWords=["name","phone","wallet","username","date","status","verified","first name","last name","email"];
+ const hasHeader=emailColumn>=0||nameColumn>=0||(!firstRowHasEmail&&first.some(value=>headerWords.includes(value)));
+ return (hasHeader?rows.slice(1):rows).map(values=>{
+  let email=emailColumn>=0?(values[emailColumn]??"").trim():"";
+  if(!EMAIL_PATTERN.test(email))email=(values.find(value=>EMAIL_PATTERN.test(value.trim()))??"").trim();
+  return {email,firstName:nameColumn>=0?(values[nameColumn]??"").trim():""};
+ });
 }
 
 
@@ -61,11 +83,9 @@ export function EmailBroadcastPanel({token}:{token:string}){
  const completed=await run("import",async()=>{
   if(csvFile.size>10_000_000)throw new Error("CSV files must be smaller than 10 MB.");
   const rows=parseUploadCsv((await csvFile.text()).replace(/^\uFEFF/,""));
-  if(rows.length<2)throw new Error("CSV must include a header row and at least one contact.");
-  const headers=rows[0].map(x=>x.trim().toLowerCase());const emailIndex=headers.indexOf("email");
-  const nameIndex=headers.findIndex(x=>["first_name","firstname","name"].includes(x));
-  if(emailIndex<0)throw new Error("CSV needs an email column. A first_name column is optional.");
-  const records=rows.slice(1).map(values=>({email:values[emailIndex]??"",firstName:nameIndex>=0?(values[nameIndex]??""):""}));
+  if(!rows.length)throw new Error("This CSV file appears to be empty. Please choose a file containing contact data.");
+  const records=extractCsvContacts(rows);
+  if(!records.length||!records.some(record=>record.email))throw new Error("I couldn't find any email addresses in this file. The importer accepts different headers and column layouts, but the CSV still needs to contain email addresses.");
   if(records.length>100_000)throw new Error("A single import can contain up to 100,000 data rows.");
   const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await csvFile.arrayBuffer()))).map(value=>value.toString(16).padStart(2,"0")).join("");const key="tonbyt-email-import-session";let session:any=null;
   try{session=JSON.parse(localStorage.getItem(key)??"null");}catch{session=null;}
@@ -108,7 +128,7 @@ export function EmailBroadcastPanel({token}:{token:string}){
   </div>
   {lastRate>0&&<p className="email-note">Most recent batch speed: approximately {lastRate} emails/minute. Batch size is capped at 10 recipients.</p>}
   <div className="email-grid">
-   <section className="email-card"><header><div><p className="eyebrow">AUDIENCE IMPORT</p><h3>Import email addresses</h3><p>Upload a CSV file. Use an <strong>email</strong> column and an optional <strong>first_name</strong> column.</p></div></header>
+   <section className="email-card"><header><div><p className="eyebrow">AUDIENCE IMPORT</p><h3>Import email addresses</h3><p>Upload a CSV file in almost any column layout. We’ll scan its contents to find email addresses, with or without a header row.</p></div></header>
     <form onSubmit={importContacts} className="email-form"><label>CSV file<input type="file" accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0]??null;setCsvFile(file);setImportSummary("");let saved:any=null;try{saved=JSON.parse(localStorage.getItem("tonbyt-email-import-session")??"null");}catch{}setResumeAvailable(Boolean(file&&saved&&saved.fileName===file.name&&saved.fileSize===file.size));}}/></label><label>Consent source<input required value={importSource} onChange={e=>setImportSource(e.target.value)}/></label><label className="email-consent"><input type="checkbox" checked={importConsent} onChange={e=>setImportConsent(e.target.checked)}/> I confirm every address in this file explicitly opted in to TONBYT email updates.</label><button disabled={busy==="import"||!csvFile||!importConsent||!importSource.trim()}>{busy==="import"?"Importing…":"Import contacts"}</button></form>
     <p className="email-note">{csvFile&&<span className="email-upload-meta">{csvFile.name} · {(csvFile.size/1024/1024).toFixed(2)} MB</span>}{resumeAvailable&&<strong className="email-upload-resume">An unfinished import for this file was found. It will resume from the last completed batch.</strong>}{busy==="import"&&<div className="email-upload-progress"><div><span>Uploading contacts</span><strong>{importProgress.total?Math.round(importProgress.done/importProgress.total*100):0}%</strong></div><i><b style={{width:(importProgress.total?importProgress.done/importProgress.total*100:0)+"%"}}/></i><small>{importProgress.done.toLocaleString()} of {importProgress.total.toLocaleString()} batches completed</small></div>}Maximum 10 MB and 100,000 contacts per file. Uploads in resumable batches of 250. Duplicate addresses are skipped. Importing never sends an email.</p>
    </section>
