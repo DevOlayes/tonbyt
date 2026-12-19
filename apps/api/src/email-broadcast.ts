@@ -5,6 +5,31 @@ type Env={DB:D1Database;SESSION_SECRET:string;RESEND_API_KEY?:string;RESEND_WEBH
 type Contact={id:string;email:string;first_name:string|null;status:string};
 type Recipient={id:string;email:string;first_name:string|null;resend_email_id:string|null;campaign_id:string;subject:string;html:string};
 export const emailBroadcast=new Hono<{Bindings:Env}>();
+function parseCsv(input:string):string[][] {
+ const rows:string[][]=[];
+ let row:string[]=[];
+ let field="";
+ let quoted=false;
+ for(let i=0;i<input.length;i++){
+  const ch=input[i];
+  if(quoted){
+   if(ch==='"'&&input[i+1]==='"'){field+='"';i++;}
+   else if(ch==='"')quoted=false;
+   else field+=ch;
+  }else if(ch==='"'&&field.length===0){quoted=true;}
+  else if(ch===","){row.push(field);field="";}
+  else if(ch==="\n"||ch==="\r"){
+   if(ch==="\r"&&input[i+1]==="\n")i++;
+   row.push(field);field="";
+   if(row.some(value=>value.trim()!==""))rows.push(row);
+   row=[];
+  }else field+=ch;
+ }
+ if(quoted)throw new Error("CSV contains an unclosed quoted field.");
+ row.push(field);
+ if(row.some(value=>value.trim()!==""))rows.push(row);
+ return rows;
+}
 const uid=()=>crypto.randomUUID();
 const clean=(v:unknown,max:number)=>typeof v==="string"?v.trim().slice(0,max):"";
 const fail=(c:any,message:string,status=400)=>c.json({error:message},status);
