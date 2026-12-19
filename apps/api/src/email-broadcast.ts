@@ -89,24 +89,58 @@ emailBroadcast.post("/contacts",async c=>{
  return c.json({created:true},201);
 });
 
-emailBroadcast.post("/contacts/import",async c=>{
+emailBroadcast.post("/contacts/import/start",async c=>{
  const a=await auth(c);if(a.response)return a.response;
- const b=await c.req.json<any>().catch(()=>null);const csv=typeof b?.csv==="string"?b.csv:"";const source=clean(b?.consentSource,120);
+ const b=await c.req.json<any>().catch(()=>null);const source=clean(b?.consentSource,120);
+ const fileName=clean(b?.fileName,180);const fileSize=Number(b?.fileSize??0);const totalRows=Number(b?.totalRows??0);
  if(b?.confirmedConsent!==true||!source)return fail(c,"Confirm that every imported contact opted in and provide the consent source.");
- if(!csv||csv.length>2_000_000)return fail(c,"Upload a CSV file smaller than 2 MB.");
- let rows:string[][];try{rows=parseCsv(csv);}catch(e){return fail(c,e instanceof Error?e.message:"Unable to read CSV.");}
- if(rows.length<2)return fail(c,"CSV must include a header row and at least one contact.");
- const headers=rows[0].map(x=>x.trim().toLowerCase().replace(/^\\uFEFF/,""));const emailIndex=headers.indexOf("email");const nameIndex=headers.findIndex(x=>["first_name","firstname","name"].includes(x));
- if(emailIndex<0)return fail(c,"CSV needs an email column. A first_name column is optional.");
- if(rows.length-1>5000)return fail(c,"Import is limited to 5,000 contacts per file.");
+ if(!fileName||!Number.isFinite(fileSize)||fileSize<1||fileSize>10_000_000)return fail(c,"CSV files must be smaller than 10 MB.");
+ if(!Number.isInteger(totalRows)||totalRows<1||totalRows>100_000)return fail(c,"The import must contain between 1 and 100,000 data rows.");
+ const id=uid();
+ await c.env.DB.prepare("INSERT INTO email_import_jobs(id,file_name,consent_source,total_rows,status,created_by) VALUES(?,?,?,?,'uploading',?)").bind(id,fileName,source,totalRows,a.admin!.sub).run();
+ return c.json({importId:id,chunkSize:250});
+});
+emailBroadcast.post("/contacts/import/:id/chunk",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ const id=c.req.param("id");const b=await c.req.json<any>().catch(()=>null);
+ const batchIndex=Number(b?.batchIndex);const contacts=Array.isArray(b?.contacts)?b.contacts:[];
+ if(!Number.isInteger(batchIndex)||batchIndex<0||contacts.length<1||contacts.length>250)return fail(c,"Invalid import batch.");
+ const job=await c.env.DB.prepare("SELECT id,consent_source,status FROM email_import_jobs WHERE id=?").bind(id).first<any>();
+ if(!job)return fail(c,"Import session not found.",404);
+ if(job.status!=="uploading")return fail(c,"This import is no longer accepting batches.",409);
+ const previous=await c.env.DB.prepare("SELECT imported,duplicates,invalid FROM email_import_batches WHERE import_id=? AND batch_index=?").bind(id,batchIndex).first<any>();
+ if(previous)return c.json({duplicateBatch:true,...previous});
  let imported=0,duplicates=0,invalid=0;const statements:any[]=[];
- for(const values of rows.slice(1)){
-  const email=clean(values[emailIndex],254).toLowerCase();if(!email)continue;
+ for(const item of contacts){
+  const email=clean(item?.email,254).toLowerCase();
+  if(!email)continue;
   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){invalid++;continue;}
-  const id=uid();statements.push(c.env.DB.prepare("INSERT OR IGNORE INTO email_contacts(id,email,first_name,consent_source) VALUES(?,?,?,?)").bind(id,email,nameIndex>=0?clean(values[nameIndex],80)||null:null,source));
+  statements.push(c.env.DB.prepare("INSERT OR IGNORE INTO email_contacts(id,email,first_name,consent_source) VALUES(?,?,?,?)").bind(uid(),email,clean(item?.firstName,80)||null,job.consent_source));
  }
- for(let i=0;i<statements.length;i+=100){const result=await c.env.DB.batch(statements.slice(i,i+100));for(const item of result){const changes=Number((item as any)?.meta?.changes??0);if(changes>0)imported++;else duplicates++;}}
- return c.json({imported,duplicates,invalid,processed:imported+duplicates+invalid});
+ for(let i=0;i<statements.length;i+=100){
+  const result=await c.env.DB.batch(statements.slice(i,i+100));
+  for(const item of result){if(Number((item as any)?.meta?.changes??0)>0)imported++;else duplicates++;}
+ }
+ await c.env.DB.batch([
+  c.env.DB.prepare("INSERT INTO email_import_batches(import_id,batch_index,imported,duplicates,invalid) VALUES(?,?,?,?,?)").bind(id,batchIndex,imported,duplicates,invalid),
+  c.env.DB.prepare("UPDATE email_import_jobs SET imported=imported+?,duplicates=duplicates+?,invalid=invalid+?,processed=processed+?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(imported,duplicates,invalid,contacts.length,id)
+ ]);
+ return c.json({imported,duplicates,invalid,processed:contacts.length});
+});
+emailBroadcast.get("/contacts/import/:id",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ const row=await c.env.DB.prepare("SELECT id,file_name,total_rows,processed,imported,duplicates,invalid,status,created_at,updated_at FROM email_import_jobs WHERE id=?").bind(c.req.param("id")).first<any>();
+ return row?c.json({job:row}):fail(c,"Import session not found.",404);
+});
+emailBroadcast.post("/contacts/import/:id/complete",async c=>{
+ const a=await auth(c);if(a.response)return a.response;
+ const id=c.req.param("id");const row=await c.env.DB.prepare("SELECT total_rows,processed,status FROM email_import_jobs WHERE id=?").bind(id).first<any>();
+ if(!row)return fail(c,"Import session not found.",404);
+ if(row.status==="completed")return c.json({completed:true});
+ if(Number(row.processed)<Number(row.total_rows))return fail(c,"Some batches have not arrived yet. Resume the upload to finish.",409);
+ await c.env.DB.prepare("UPDATE email_import_jobs SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
+ const totals=await c.env.DB.prepare("SELECT imported,duplicates,invalid,processed FROM email_import_jobs WHERE id=?").bind(id).first<any>();
+ return c.json({completed:true,...totals});
 });
 
 emailBroadcast.post("/campaigns",async c=>{
