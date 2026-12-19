@@ -235,6 +235,14 @@ emailBroadcast.post("/webhook",async c=>{
 export async function processEmailBroadcastQueue(batch:MessageBatch<{campaignId:string}>,env:Env):Promise<void>{
  for(const message of batch.messages){
   const campaignId=message.body?.campaignId;
+  if(batch.queue==="tonbyt-email-broadcast-dlq"){
+   if(typeof campaignId==="string"&&campaignId){
+    await env.DB.prepare("UPDATE email_campaigns SET status='paused',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'").bind(campaignId).run();
+    console.error(JSON.stringify({level:"error",event:"email_broadcast_dead_lettered",campaignId}));
+   }
+   message.ack();
+   continue;
+  }
   if(typeof campaignId!=="string"||!campaignId){message.ack();continue;}
   const campaign=await env.DB.prepare("SELECT id,subject,html,status FROM email_campaigns WHERE id=?").bind(campaignId).first<any>();
   if(!campaign||campaign.status!=="sending"){message.ack();continue;}
