@@ -23,6 +23,20 @@ const TONBYT_WELCOME_HTML = `<!DOCTYPE html>
 </table></td></tr></table></body></html>`;
 const EMAIL_TEMPLATES = [{id:"tonbyt-welcome",label:"TONBYT — Welcome",name:"TONBYT Welcome",subject:"👀 Well, well, well... Something new is happening on Telegram.",html:TONBYT_WELCOME_HTML}];
 
+function parseUploadCsv(input:string):string[][] {
+ const rows:string[][]=[];let row:string[]=[];let field="";let quoted=false;
+ for(let i=0;i<input.length;i++){const ch=input[i];
+  if(quoted){if(ch==='"'&&input[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;}
+  else if(ch==='"'&&field.length===0)quoted=true;
+  else if(ch===","){row.push(field);field="";}
+  else if(ch==="\\n"||ch==="\\r"){if(ch==="\\r"&&input[i+1]==="\\n")i++;row.push(field);field="";if(row.some(v=>v.trim()))rows.push(row);row=[];}
+  else field+=ch;
+ }
+ if(quoted)throw new Error("CSV contains an unclosed quoted field.");
+ row.push(field);if(row.some(v=>v.trim()))rows.push(row);return rows;
+}
+
+
 type Contact={id:string;email:string;first_name:string|null;status:string;consent_source:string;consent_at:string};
 type Campaign={id:string;name:string;subject:string;status:string;total_count:number;sent_count:number;delivered_count:number;actual_delivered_count:number;failed_count:number;open_count:number;unique_open_count:number;click_count:number;unique_click_count:number;queued_count:number;created_at:string};
 export function EmailBroadcastPanel({token}:{token:string}){
@@ -33,14 +47,51 @@ export function EmailBroadcastPanel({token}:{token:string}){
  const [selectedTemplate,setSelectedTemplate]=useState("tonbyt-welcome");
  const [draft,setDraft]=useState({name:EMAIL_TEMPLATES[0].name,subject:EMAIL_TEMPLATES[0].subject,html:EMAIL_TEMPLATES[0].html});
  const chooseTemplate=(id:string)=>{const template=EMAIL_TEMPLATES.find(item=>item.id===id);setSelectedTemplate(id);if(template)setDraft({name:template.name,subject:template.subject,html:template.html});};
- const [lastRate,setLastRate]=useState(0),[csvFile,setCsvFile]=useState<File|null>(null),[importConsent,setImportConsent]=useState(false),[importSource,setImportSource]=useState("TONBYT opted-in mailing list"),[importSummary,setImportSummary]=useState("");
+ const [lastRate,setLastRate]=useState(0),[csvFile,setCsvFile]=useState<File|null>(null),[importConsent,setImportConsent]=useState(false),[importSource,setImportSource]=useState("TONBYT opted-in mailing list"),[importSummary,setImportSummary]=useState(""),[importProgress,setImportProgress]=useState({done:0,total:0}),[resumeAvailable,setResumeAvailable]=useState(false);
  const call=useCallback(async(path:string,method="GET",body?:any)=>{const r=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error??"Request failed.");return d;},[headers]);
  const load=useCallback(async()=>{setLoading(true);try{const [o,c,p]=await Promise.all([call("/api/email-broadcast/overview"),call("/api/email-broadcast/contacts"),call("/api/email-broadcast/campaigns")]);setOverview(o);setContacts(c.contacts??[]);setCampaigns(p.campaigns??[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load Email Centre.");}finally{setLoading(false);}},[call]);
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{if(!campaigns.some(c=>c.status==="sending"))return;const timer=window.setInterval(()=>{void load();},5000);return()=>window.clearInterval(timer);},[campaigns,load]);
  const run=async(key:string,fn:()=>Promise<any>,message:string|((result:any)=>string))=>{setBusy(key);setError("");setNotice("");try{const result=await fn();setNotice(typeof message==="function"?message(result):message);await load();return result;}catch(e){setError(e instanceof Error?e.message:"Action failed.");return null;}finally{setBusy("");}};
  const addContact=(e:React.FormEvent)=>{e.preventDefault();void run("contact",()=>call("/api/email-broadcast/contacts","POST",contact),"Contact added with consent record.");};
- const importContacts=async(e:React.FormEvent)=>{e.preventDefault();if(!csvFile||!importConsent)return;await run("import",async()=>{const csv=await csvFile.text();return call("/api/email-broadcast/contacts/import","POST",{csv,consentSource:importSource,confirmedConsent:importConsent});},(r:any)=>`Import complete: ${r.imported} added, ${r.duplicates} duplicates skipped, ${r.invalid} invalid.`);setCsvFile(null);setImportConsent(false);setImportSummary("");};
+ const importContacts=async(e:React.FormEvent)=>{
+ e.preventDefault();if(!csvFile||!importConsent)return;
+ await run("import",async()=>{
+  if(csvFile.size>10_000_000)throw new Error("CSV files must be smaller than 10 MB.");
+  const rows=parseUploadCsv((await csvFile.text()).replace(/^\\uFEFF/,""));
+  if(rows.length<2)throw new Error("CSV must include a header row and at least one contact.");
+  const headers=rows[0].map(x=>x.trim().toLowerCase());const emailIndex=headers.indexOf("email");
+  const nameIndex=headers.findIndex(x=>["first_name","firstname","name"].includes(x));
+  if(emailIndex<0)throw new Error("CSV needs an email column. A first_name column is optional.");
+  const records=rows.slice(1).map(values=>({email:values[emailIndex]??"",firstName:nameIndex>=0?(values[nameIndex]??""):""}));
+  if(records.length>100_000)throw new Error("A single import can contain up to 100,000 data rows.");
+  const key="tonbyt-email-import-session";let session:any=null;
+  try{session=JSON.parse(localStorage.getItem(key)??"null");}catch{session=null;}
+  const canResume=session&&session.fileName===csvFile.name&&session.fileSize===csvFile.size&&session.totalRows===records.length&&session.consentSource===importSource;
+  if(!canResume){
+   const started=await call("/api/email-broadcast/contacts/import/start","POST",{fileName:csvFile.name,fileSize:csvFile.size,totalRows:records.length,consentSource:importSource,confirmedConsent:importConsent});
+   session={importId:started.importId,fileName:csvFile.name,fileSize:csvFile.size,totalRows:records.length,consentSource:importSource};
+   localStorage.setItem(key,JSON.stringify(session));
+  }
+  const state=await call("/api/email-broadcast/contacts/import/"+session.importId+"/batches");
+  const completed=new Set<number>(state.batches??[]);const chunkSize=250;const total=Math.ceil(records.length/chunkSize);
+  setImportProgress({done:completed.size,total});
+  for(let batchIndex=0;batchIndex<total;batchIndex++){
+   if(completed.has(batchIndex))continue;
+   const contacts=records.slice(batchIndex*chunkSize,(batchIndex+1)*chunkSize);
+   let lastError:any=null;
+   for(let attempt=0;attempt<3;attempt++){
+    try{await call("/api/email-broadcast/contacts/import/"+session.importId+"/chunk","POST",{batchIndex,contacts});lastError=null;break;}
+    catch(error){lastError=error;if(attempt<2)await new Promise(resolve=>window.setTimeout(resolve,800*(attempt+1)));}
+   }
+   if(lastError)throw new Error("Upload paused at batch "+(batchIndex+1)+" of "+total+". Select the same file again and resume. "+(lastError instanceof Error?lastError.message:""));
+   completed.add(batchIndex);setImportProgress({done:completed.size,total});
+  }
+  const result=await call("/api/email-broadcast/contacts/import/"+session.importId+"/complete","POST",{});
+  localStorage.removeItem(key);return result;
+ },(r:any)=>`Import complete: ${Number(r.imported??0).toLocaleString()} added, ${Number(r.duplicates??0).toLocaleString()} duplicates skipped, ${Number(r.invalid??0).toLocaleString()} invalid.`);
+ setCsvFile(null);setImportConsent(false);setResumeAvailable(false);
+};
  const createCampaign=(e:React.FormEvent)=>{e.preventDefault();void run("campaign",()=>call("/api/email-broadcast/campaigns","POST",draft),"Campaign draft created and audience snapshot saved.");};
  const sendBatch=(campaign:Campaign)=>void run("send-"+campaign.id,()=>call("/api/email-broadcast/campaigns/"+campaign.id+"/send-batch","POST",{}),(r:any)=>"Campaign started automatically: "+Number(r.remaining??0).toLocaleString()+" recipients queued. TONBYT will continue until completion.");
  const pause=(campaign:Campaign)=>void run("pause-"+campaign.id,()=>call("/api/email-broadcast/campaigns/"+campaign.id+"/pause","POST",{}),"Campaign paused.");
@@ -56,8 +107,8 @@ export function EmailBroadcastPanel({token}:{token:string}){
   {lastRate>0&&<p className="email-note">Most recent batch speed: approximately {lastRate} emails/minute. Batch size is capped at 10 recipients.</p>}
   <div className="email-grid">
    <section className="email-card"><header><div><p className="eyebrow">AUDIENCE IMPORT</p><h3>Import email addresses</h3><p>Upload a CSV file. Use an <strong>email</strong> column and an optional <strong>first_name</strong> column.</p></div></header>
-    <form onSubmit={importContacts} className="email-form"><label>CSV file<input type="file" accept=".csv,text/csv" onChange={e=>{setCsvFile(e.target.files?.[0]??null);setImportSummary("");}}/></label><label>Consent source<input required value={importSource} onChange={e=>setImportSource(e.target.value)}/></label><label className="email-consent"><input type="checkbox" checked={importConsent} onChange={e=>setImportConsent(e.target.checked)}/> I confirm every address in this file explicitly opted in to TONBYT email updates.</label><button disabled={busy==="import"||!csvFile||!importConsent||!importSource.trim()}>{busy==="import"?"Importing…":"Import contacts"}</button></form>
-    <p className="email-note">Maximum 5,000 contacts and 2 MB per file. Duplicate addresses are skipped. Invalid addresses are reported. Importing never sends an email.</p>
+    <form onSubmit={importContacts} className="email-form"><label>CSV file<input type="file" accept=".csv,text/csv" onChange={e=>{const file=e.target.files?.[0]??null;setCsvFile(file);setImportSummary("");let saved:any=null;try{saved=JSON.parse(localStorage.getItem("tonbyt-email-import-session")??"null");}catch{}setResumeAvailable(Boolean(file&&saved&&saved.fileName===file.name&&saved.fileSize===file.size));}}/></label><label>Consent source<input required value={importSource} onChange={e=>setImportSource(e.target.value)}/></label><label className="email-consent"><input type="checkbox" checked={importConsent} onChange={e=>setImportConsent(e.target.checked)}/> I confirm every address in this file explicitly opted in to TONBYT email updates.</label><button disabled={busy==="import"||!csvFile||!importConsent||!importSource.trim()}>{busy==="import"?"Importing…":"Import contacts"}</button></form>
+    <p className="email-note">{csvFile&&<span className="email-upload-meta">{csvFile.name} · {(csvFile.size/1024/1024).toFixed(2)} MB</span>}{resumeAvailable&&<strong className="email-upload-resume">An unfinished import for this file was found. It will resume from the last completed batch.</strong>}{busy==="import"&&<div className="email-upload-progress"><div><span>Uploading contacts</span><strong>{importProgress.total?Math.round(importProgress.done/importProgress.total*100):0}%</strong></div><i><b style={{width:(importProgress.total?importProgress.done/importProgress.total*100:0)+"%"}}/></i><small>{importProgress.done.toLocaleString()} of {importProgress.total.toLocaleString()} batches completed</small></div>}Maximum 10 MB and 100,000 contacts per file. Uploads in resumable batches of 250. Duplicate addresses are skipped. Importing never sends an email.</p>
    </section>
 
    <section className="email-card"><header><div><p className="eyebrow">AUDIENCE</p><h3>Add opted-in contact</h3><p>Only add people who have explicitly agreed to receive TONBYT email updates.</p></div></header>
