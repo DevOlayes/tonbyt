@@ -4,6 +4,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-04",
   "observability": { "enabled": true },
+  "vars": { "MINI_APP_URL": "https://tonbyt.xyz/" },
   "triggers": { "crons": ["*/5 * * * *"] },
   "assets": {
     "directory": "./public",
