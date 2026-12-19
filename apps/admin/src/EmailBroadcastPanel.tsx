@@ -58,7 +58,7 @@ export function EmailBroadcastPanel({token}:{token:string}){
  e.preventDefault();if(!csvFile||!importConsent)return;
  await run("import",async()=>{
   if(csvFile.size>10_000_000)throw new Error("CSV files must be smaller than 10 MB.");
-  const rows=parseUploadCsv((await csvFile.text()).replace(/^\\uFEFF/,""));
+  const rows=parseUploadCsv((await csvFile.text()).replace(/^\uFEFF/,""));
   if(rows.length<2)throw new Error("CSV must include a header row and at least one contact.");
   const headers=rows[0].map(x=>x.trim().toLowerCase());const emailIndex=headers.indexOf("email");
   const nameIndex=headers.findIndex(x=>["first_name","firstname","name"].includes(x));
