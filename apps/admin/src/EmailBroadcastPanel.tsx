@@ -38,7 +38,7 @@ function parseUploadCsv(input:string):string[][] {
 
 
 type Contact={id:string;email:string;first_name:string|null;status:string;consent_source:string;consent_at:string};
-type Campaign={id:string;name:string;subject:string;status:string;total_count:number;sent_count:number;delivered_count:number;actual_delivered_count:number;failed_count:number;open_count:number;unique_open_count:number;click_count:number;unique_click_count:number;queued_count:number;created_at:string};
+type Campaign={id:string;name:string;subject:string;status:string;total_count:number;sent_count:number;sent_live_count?:number;processed_count?:number;delivered_count:number;actual_delivered_count:number;failed_count:number;failed_live_count?:number;open_count:number;unique_open_count:number;click_count:number;unique_click_count:number;queued_count:number;created_at:string};
 export function EmailBroadcastPanel({token}:{token:string}){
  const headers=useMemo(()=>({Authorization:"Bearer "+token,"Content-Type":"application/json"}),[token]);
  const [overview,setOverview]=useState<any>(null),[contacts,setContacts]=useState<Contact[]>([]),[campaigns,setCampaigns]=useState<Campaign[]>([]);
@@ -98,7 +98,7 @@ export function EmailBroadcastPanel({token}:{token:string}){
  const sendBatch=(campaign:Campaign)=>void run("send-"+campaign.id,()=>call("/api/email-broadcast/campaigns/"+campaign.id+"/send-batch","POST",{}),(r:any)=>"Campaign started automatically: "+Number(r.remaining??0).toLocaleString()+" recipients queued. TONBYT will continue until completion.");
  const pause=(campaign:Campaign)=>void run("pause-"+campaign.id,()=>call("/api/email-broadcast/campaigns/"+campaign.id+"/pause","POST",{}),"Campaign paused.");
  const resume=(campaign:Campaign)=>void run("resume-"+campaign.id,()=>call("/api/email-broadcast/campaigns/"+campaign.id+"/resume","POST",{}),"Campaign resumed.");
- const pct=(c:Campaign)=>c.total_count?Math.min(100,Math.round(((c.sent_count+c.failed_count)/c.total_count)*100)):0;
+ const pct=(c:Campaign)=>c.total_count?Math.min(100,Math.round(((c.processed_count??(c.sent_count+c.failed_count))/c.total_count)*100)):0;
  if(loading&&!overview)return <section data-admin-section="email" className="email-panel"><p>Loading Email Centre…</p></section>;
  return <section data-admin-section="email" className="email-panel">
   <div className="email-hero"><div><p className="eyebrow">OWNER ONLY · RESEND</p><h2>Email Centre</h2><p>Manage opted-in contacts, campaigns and delivery health.</p></div><span className={"email-live "+(overview?.configured?"on":"")}>{overview?.configured?"SENDING API CONNECTED":"API KEY MISSING"}</span></div>
@@ -126,7 +126,7 @@ export function EmailBroadcastPanel({token}:{token:string}){
    <div className="email-campaign-list">{campaigns.map(c=><article className="email-campaign" key={c.id}>
     <div className="email-campaign-head"><div><strong>{c.name}</strong><small>{c.subject} · {new Date(c.created_at.includes("T")?c.created_at:c.created_at.replace(" ","T")+"Z").toLocaleString()}</small></div><span className={"email-status "+c.status}>{c.status}</span></div>
     <div className="email-progress"><i style={{width:pct(c)+"%"}}/></div>
-    <div className="email-counts"><span>{c.sent_count??0} sent</span><span>{c.actual_delivered_count??0} delivered</span><span>{c.failed_count??0} failed</span><span>{c.queued_count??0} remaining</span><span>{c.unique_open_count??0} opens</span><span>{c.unique_click_count??0} clicks</span></div>
+    <div className="email-counts"><span>{c.sent_live_count??c.sent_count??0} sent</span><span>{c.actual_delivered_count??0} delivered</span><span>{c.failed_live_count??c.failed_count??0} failed</span><span>{c.queued_count??0} remaining</span><span>{c.unique_open_count??0} opens</span><span>{c.unique_click_count??0} clicks</span></div>
     <div className="email-actions">{c.status==="draft"&&<button disabled={Boolean(busy)} onClick={()=>sendBatch(c)}>{busy==="send-"+c.id?"Sending batch…":"Send campaign automatically"}</button>}{c.status==="sending"&&<button className="email-secondary" disabled={Boolean(busy)} onClick={()=>pause(c)}>Pause</button>}{c.status==="paused"&&<button className="email-secondary" disabled={Boolean(busy)} onClick={()=>resume(c)}>Resume</button>}</div>
    </article>)}{!campaigns.length&&<p className="email-empty">No campaigns yet. Create your first draft above.</p>}</div>
   </section>
