@@ -113,8 +113,8 @@ emailBroadcast.post("/contacts/import/:id/chunk",async c=>{
  let imported=0,duplicates=0,invalid=0;const statements:any[]=[];
  for(const item of contacts){
   const email=clean(item?.email,254).toLowerCase();
-  if(!email)continue;
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){invalid++;continue;}
+  if(!email){invalid++;continue;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){invalid++;continue;}
   statements.push(c.env.DB.prepare("INSERT OR IGNORE INTO email_contacts(id,email,first_name,consent_source) VALUES(?,?,?,?)").bind(uid(),email,clean(item?.firstName,80)||null,job.consent_source));
  }
  for(let i=0;i<statements.length;i+=100){
