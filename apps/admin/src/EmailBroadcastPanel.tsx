@@ -1,6 +1,28 @@
 import React,{useCallback,useEffect,useMemo,useState} from "react";
 import "./email.css";
 const API=import.meta.env.VITE_API_BASE_URL??"";
+const TONBYT_WELCOME_HTML = `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Welcome to TONBYT</title></head>
+<body style="margin:0;padding:0;background:#151E27;font-family:Arial,Helvetica,sans-serif;color:#F8F8F8;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#151E27;padding:28px 12px;"><tr><td align="center">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background:#1D2733;border-radius:18px;overflow:hidden;">
+<tr><td align="center" style="padding:28px 24px 20px;"><div style="font-size:28px;font-weight:800;letter-spacing:3px;color:#F8F8F8;">TONBYT</div><div style="font-size:11px;letter-spacing:2px;color:#6AAAD8;margin-top:8px;">WELCOME TO THE JOURNEY</div></td></tr>
+<tr><td><img src="https://tonbyt-api-dev.kyledicks2002.workers.dev/welcome.gif" width="560" alt="TONBYT welcome animation" style="display:block;width:100%;max-width:560px;height:auto;border:0;"></td></tr>
+<tr><td style="padding:30px 28px 12px;">
+<h1 style="margin:0 0 16px;font-size:29px;line-height:1.25;color:#F8F8F8;">👀 Well, well, well...</h1>
+<h2 style="margin:0 0 22px;font-size:20px;line-height:1.45;color:#6AAAD8;font-weight:600;">Something new is happening on Telegram.</h2>
+<p style="font-size:17px;line-height:1.6;color:#F8F8F8;margin:0 0 18px;">Say hello to TONBYT. 💙</p>
+<p style="font-size:16px;line-height:1.75;color:#D5DEE8;margin:0 0 18px;">Ever wondered what your Telegram history says about you?</p>
+<p style="font-size:16px;line-height:1.75;color:#D5DEE8;margin:0 0 22px;">It’s time to discover your identity.</p>
+<p style="font-size:15px;line-height:1.7;color:#AAB8C7;margin:0 0 8px;">No long speeches. No big promises.</p>
+<p style="font-size:15px;line-height:1.7;color:#AAB8C7;margin:0 0 26px;">Just a new journey, and we’d love to have you along for it.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" bgcolor="#3298F0" style="border-radius:10px;"><a href="https://t.me/Tonbytbot?start=ref_840031222" style="display:block;padding:16px 20px;color:#FFFFFF;text-decoration:none;font-size:16px;font-weight:bold;">Discover your TONBYT identity →</a></td></tr></table>
+<p style="font-size:17px;font-weight:bold;color:#6AAAD8;text-align:center;margin:28px 0 12px;">Welcome aboard! 🚀</p>
+</td></tr><tr><td align="center" style="padding:20px 24px;border-top:1px solid #344454;"><p style="font-size:12px;color:#8795A4;margin:0;">TONBYT · Your Telegram journey, your identity.</p></td></tr>
+</table></td></tr></table></body></html>`;
+const EMAIL_TEMPLATES = [{id:"tonbyt-welcome",label:"TONBYT — Welcome",name:"TONBYT Welcome",subject:"👀 Well, well, well... Something new is happening on Telegram.",html:TONBYT_WELCOME_HTML}];
+
 type Contact={id:string;email:string;first_name:string|null;status:string;consent_source:string;consent_at:string};
 type Campaign={id:string;name:string;subject:string;status:string;total_count:number;sent_count:number;delivered_count:number;actual_delivered_count:number;failed_count:number;open_count:number;unique_open_count:number;click_count:number;unique_click_count:number;queued_count:number;created_at:string};
 export function EmailBroadcastPanel({token}:{token:string}){
@@ -8,7 +30,9 @@ export function EmailBroadcastPanel({token}:{token:string}){
  const [overview,setOverview]=useState<any>(null),[contacts,setContacts]=useState<Contact[]>([]),[campaigns,setCampaigns]=useState<Campaign[]>([]);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [contact,setContact]=useState({email:"",firstName:"",consentSource:"TONBYT website signup",confirmedConsent:false});
- const [draft,setDraft]=useState({name:"",subject:"",html:"<h1>Hello from TONBYT</h1><p>Write your update here.</p>"});
+ const [selectedTemplate,setSelectedTemplate]=useState("tonbyt-welcome");
+ const [draft,setDraft]=useState({name:EMAIL_TEMPLATES[0].name,subject:EMAIL_TEMPLATES[0].subject,html:EMAIL_TEMPLATES[0].html});
+ const chooseTemplate=(id:string)=>{const template=EMAIL_TEMPLATES.find(item=>item.id===id);setSelectedTemplate(id);if(template)setDraft({name:template.name,subject:template.subject,html:template.html});};
  const [lastRate,setLastRate]=useState(0),[csvFile,setCsvFile]=useState<File|null>(null),[importConsent,setImportConsent]=useState(false),[importSource,setImportSource]=useState("TONBYT opted-in mailing list"),[importSummary,setImportSummary]=useState("");
  const call=useCallback(async(path:string,method="GET",body?:any)=>{const r=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error??"Request failed.");return d;},[headers]);
  const load=useCallback(async()=>{setLoading(true);try{const [o,c,p]=await Promise.all([call("/api/email-broadcast/overview"),call("/api/email-broadcast/contacts"),call("/api/email-broadcast/campaigns")]);setOverview(o);setContacts(c.contacts??[]);setCampaigns(p.campaigns??[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load Email Centre.");}finally{setLoading(false);}},[call]);
@@ -41,7 +65,7 @@ export function EmailBroadcastPanel({token}:{token:string}){
     <p className="email-note">Unsubscribed, bounced and complained addresses are excluded from future campaigns.</p>
    </section>
    <section className="email-card"><header><div><p className="eyebrow">CAMPAIGN BUILDER</p><h3>Create broadcast</h3><p>New campaigns start as drafts. Audience is captured when the draft is created.</p></div></header>
-    <form onSubmit={createCampaign} className="email-form"><label>Campaign name<input required minLength={3} maxLength={120} value={draft.name} onChange={e=>setDraft(x=>({...x,name:e.target.value}))}/></label><label>Email subject<input required minLength={3} maxLength={180} value={draft.subject} onChange={e=>setDraft(x=>({...x,subject:e.target.value}))}/></label><label>Email HTML<textarea required rows={8} value={draft.html} onChange={e=>setDraft(x=>({...x,html:e.target.value}))}/></label><button disabled={busy==="campaign"||!draft.name.trim()||!draft.subject.trim()||draft.html.trim().length<20}>{busy==="campaign"?"Saving…":"Save campaign draft"}</button></form>
+    <form onSubmit={createCampaign} className="email-form"><label>Saved email template<select value={selectedTemplate} onChange={e=>chooseTemplate(e.target.value)}>{EMAIL_TEMPLATES.map(template=><option key={template.id} value={template.id}>{template.label}</option>)}</select></label><label>Campaign name<input required minLength={3} maxLength={120} value={draft.name} onChange={e=>setDraft(x=>({...x,name:e.target.value}))}/></label><label>Email subject<input required minLength={3} maxLength={180} value={draft.subject} onChange={e=>setDraft(x=>({...x,subject:e.target.value}))}/></label><label>Email HTML<textarea required rows={8} value={draft.html} onChange={e=>setDraft(x=>({...x,html:e.target.value}))}/></label><button disabled={busy==="campaign"||!draft.name.trim()||!draft.subject.trim()||draft.html.trim().length<20}>{busy==="campaign"?"Saving…":"Save campaign draft"}</button></form>
     <p className="email-note">Sender: TONBYT &lt;updates@tonbyt.xyz&gt;. Start once. The queue processes recipients automatically and recovers temporary failures.</p>
    </section>
   </div>
