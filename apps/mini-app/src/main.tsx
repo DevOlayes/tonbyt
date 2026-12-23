@@ -450,6 +450,8 @@ function App() {
   const [foundersStoryMediaUrl,setFoundersStoryMediaUrl]=useState("");
   const [referralData,setReferralData]=useState<any>(null);
   const [gramPreview,setGramPreview]=useState<any>(null);
+  const [gramPreviewError,setGramPreviewError]=useState("");
+  const [friendsRefreshing,setFriendsRefreshing]=useState(false);
   const [marketerData,setMarketerData]=useState<any>(null);
   const [friendsView,setFriendsView]=useState<"friends"|"marketing">("friends");
   const [foundersData,setFoundersData]=useState<any>(null);
@@ -510,6 +512,36 @@ function App() {
     }
     return data;
   }, []);
+
+  const refreshFriendsPage = useCallback(async () => {
+    if (!user) return;
+    const isPrivateTester = String(user.username ?? "").toLowerCase() === "coderushdev";
+    setFriendsRefreshing(true);
+    if (isPrivateTester) setGramPreviewError("");
+    try {
+      // Refresh the canonical referral dashboard first. It also reconciles
+      // existing referral stages and the private GRAM qualification ledger.
+      const referrals = await request("/api/referrals/dashboard");
+      setReferralData(referrals.referrals ?? null);
+      try {
+        const gram = await request("/api/gram/preview");
+        setGramPreview(gram.preview ?? null);
+        setGramPreviewError("");
+      } catch (cause) {
+        setGramPreview(null);
+        if (isPrivateTester) setGramPreviewError(cause instanceof Error ? cause.message : "The private GRAM preview could not be loaded.");
+      }
+    } catch (cause) {
+      if (isPrivateTester) setGramPreviewError(cause instanceof Error ? cause.message : "The Friends data could not be refreshed.");
+    } finally {
+      setFriendsRefreshing(false);
+    }
+  }, [request, user]);
+
+  useEffect(() => {
+    if (activeTab !== "referrals" || !user) return;
+    void refreshFriendsPage();
+  }, [activeTab, user?.id, refreshFriendsPage]);
 
   const refreshFoundersData = useCallback(async () => {
     try {
@@ -1687,6 +1719,11 @@ function App() {
             {friendsView==="marketing"&&marketerData&&<MarketerDashboard data={marketerData} request={request} onRefresh={async()=>{const result=await request("/api/marketer/dashboard");setMarketerData(result);}}/>}
             <div className="friends-content" style={friendsView==="marketing"?{display:"none"}:undefined}>
             <p className="friends-intro">Invite friends. Earn more together.</p>
+            {!gramPreview && String(user?.username ?? "").toLowerCase() === "coderushdev" && <section className="gram-preview-panel" aria-label="Private GRAM campaign preview status">
+              <div className="gram-preview-heading"><div><span className="gram-preview-kicker">PRIVATE DEVELOPER PREVIEW</span><h3>GRAM rewards</h3></div><span className="gram-preview-lock">TEST MODE</span></div>
+              <p className="gram-preview-note">{friendsRefreshing ? "Loading your private GRAM preview and checking referral activity…" : gramPreviewError || "The private preview has not loaded yet."}</p>
+              <button className="text-button" type="button" disabled={friendsRefreshing} onClick={() => void refreshFriendsPage()}>{friendsRefreshing ? "Refreshing…" : "Refresh GRAM preview"}</button>
+            </section>}
             {gramPreview&&<section className="gram-preview-panel" aria-label="Private GRAM campaign preview">
               <div className="gram-preview-heading"><div><span className="gram-preview-kicker">PRIVATE DEVELOPER PREVIEW</span><h3>GRAM rewards</h3></div><span className="gram-preview-lock">TEST MODE</span></div>
               <p className="gram-preview-note">Only CodeRush Dev can see this preview. Campaigns are not public and no cryptocurrency withdrawals are enabled.</p>
