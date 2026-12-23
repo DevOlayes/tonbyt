@@ -72,6 +72,11 @@ async function creditGram(
   return (results[0]?.meta.changes ?? 0) > 0 ? amount : 0;
 }
 
+export async function getGramCampaignUserStatus(db: GramDb, userId: string) {
+  const state = await getRequirementState(db,userId);
+  return { requirements: { identity: state.identity, officialChannel: state.channel, tonWallet: state.wallet, threeQualifiedFriends: state.referrals }, requirementsMet: [state.identity,state.channel,state.wallet,state.referrals].filter(Boolean).length, growthCheckins: state.checkins, growthSprintCheckinsRequired: 3 };
+}
+
 /**
  * Evaluates one referred user's four Founder Whitelist requirements.
  * GRAM is credited to the direct referrer, never to the referred user.
