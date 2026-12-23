@@ -19,7 +19,7 @@ declare global {
     Telegram?: {
       WebApp?: {
         initData: string;
-        initDataUnsafe?: { user?: { id?: number; is_premium?: boolean } };
+        initDataUnsafe?: { user?: { id?: number; is_premium?: boolean }; start_param?: string };
         ready: () => void;
         expand: () => void;
         setHeaderColor?: (value: string) => void;
@@ -528,7 +528,7 @@ function App() {
 
   const refreshFriendsPage = useCallback(async () => {
     if (!user) return;
-    const isPrivateTester = telegramUserId === "840031222";
+    const isPrivateTester = false;
     setFriendsRefreshing(true);
     setFriendsDataError("");
     if (isPrivateTester) setGramPreviewError("");
@@ -541,13 +541,12 @@ function App() {
       setFriendsDataError(cause instanceof Error ? cause.message : "Your referral data could not be refreshed.");
     }
     try {
-      if (!isPrivateTester) { setGramPreview(null); return; }
       const gram = await request("/api/gram/preview");
       setGramPreview(gram.preview ?? null);
       setGramPreviewError("");
     } catch (cause) {
       setGramPreview(null);
-      if (isPrivateTester) setGramPreviewError(cause instanceof Error ? cause.message : "The private GRAM preview could not be loaded.");
+      setGramPreviewError(cause instanceof Error ? cause.message : "GRAM campaign data could not be loaded.");
     } finally {
       setFriendsRefreshing(false);
     }
@@ -962,12 +961,8 @@ function App() {
         // first screen behind a long chain of unrelated API requests.
         void Promise.all([
           request("/api/rewards/summary").then(result => setRewards(result.rewards ?? null)).catch(() => setRewards(null)),
-          String(telegram?.initDataUnsafe?.user?.id ?? "") === "840031222"
-            ? request("/api/gram/preview").then(result=>setGramPreview(result.preview??null)).catch(()=>setGramPreview(null))
-            : Promise.resolve(setGramPreview(null)),
-          String(telegram?.initDataUnsafe?.user?.id ?? "") === "840031222"
-            ? request("/api/gram/balance").then(result=>setGramBalance(Number(result.balance??0))).catch(()=>setGramBalance(0))
-            : Promise.resolve(setGramBalance(null)),
+          request("/api/gram/preview").then(result=>setGramPreview(result.preview??null)).catch(()=>setGramPreview(null)),
+          request("/api/gram/balance").then(result=>setGramBalance(Number(result.balance??0))).catch(()=>setGramBalance(0)),
           request("/api/tasks").then(result => setTasks(result.tasks ?? [])).catch(() => setTasks([])),
           request("/api/challenges").then(result => setChallenges(result.challenges ?? [])).catch(() => setChallenges([])),
           request("/api/marketer/dashboard").then(result=>setMarketerData(result)).catch(()=>setMarketerData(null)),
@@ -1766,8 +1761,8 @@ function App() {
               <button className="primary-button referral-invite-button" type="button" disabled={taskBusy==="referral-share"} onClick={()=>void createReferralShareLink()}><TonbytIcon name="share" size={17}/>Invite friends <span>→</span></button>
             </section>
 
-            {isCodeRushDev && gramPreviewError && !gramPreview && <p className="gram-campaign-load-error" role="status">Campaign rewards are temporarily unavailable. <button type="button" onClick={() => void refreshFriendsPage()}>Try again</button></p>}
-            {isCodeRushDev && gramPreview&&(()=>{const qualified=Number(gramPreview.referralStats?.fullyQualified??0);const standardUnlocked=qualified>=5;const milestones=gramPreview.rules?.milestones??[];const paidMilestones=milestones.filter((item:any)=>item.reward>0);const next=paidMilestones.find((item:any)=>item.count>qualified)??paidMilestones.slice(-1)[0];const allReached=qualified>=Number(paidMilestones.slice(-1)[0]?.count??1000);const target=Number(next?.count??1000);const previous=paidMilestones.filter((item:any)=>item.count<target&&item.count<=qualified).slice(-1)[0];const baseline=allReached?0:Number(previous?.count??0);const targetProgress=allReached?target:target-baseline;const progressValue=allReached?target:Math.min(targetProgress,Math.max(0,qualified-baseline));const reward=Number(next?.reward??0);return <section className="gram-campaign-strip" aria-label="GRAM campaigns">
+            {gramPreviewError && !gramPreview && <p className="gram-campaign-load-error" role="status">Campaign rewards are temporarily unavailable. <button type="button" onClick={() => void refreshFriendsPage()}>Try again</button></p>}
+            {gramPreview&&(()=>{const qualified=Number(gramPreview.referralStats?.fullyQualified??0);const standardUnlocked=qualified>=5;const milestones=gramPreview.rules?.milestones??[];const paidMilestones=milestones.filter((item:any)=>item.reward>0);const next=paidMilestones.find((item:any)=>item.count>qualified)??paidMilestones.slice(-1)[0];const allReached=qualified>=Number(paidMilestones.slice(-1)[0]?.count??1000);const target=Number(next?.count??1000);const previous=paidMilestones.filter((item:any)=>item.count<target&&item.count<=qualified).slice(-1)[0];const baseline=allReached?0:Number(previous?.count??0);const targetProgress=allReached?target:target-baseline;const progressValue=allReached?target:Math.min(targetProgress,Math.max(0,qualified-baseline));const reward=Number(next?.reward??0);return <section className="gram-campaign-strip" aria-label="GRAM campaigns">
               <button type="button" className="gram-campaign-card gram-campaign-referral" onClick={()=>setActiveGramCampaign("referral")}><span className="gram-campaign-icon"><img src="/brand/gram.svg" alt="Gram"/></span><span className="gram-campaign-copy"><strong>Earn GRAM for every referral</strong><small>{gramPreview.referralCampaign?.joinedAt?"Campaign active":standardUnlocked?"Ready to activate":"Unlock at 5 qualified referrals"}</small><span className="gram-card-progress"><i style={{width:Math.min(100,qualified/5*100)+"%"}}/></span><small className="gram-card-progress-label">{Math.min(qualified,5)} / 5 qualified referrals</small></span><span className="gram-campaign-action">{gramPreview.referralCampaign?.joinedAt?<CheckCircle2 size={17}/>:<LockKeyhole size={17}/>}<b>{gramPreview.referralCampaign?.joinedAt?"Active":standardUnlocked?"Ready":"Locked"}</b><span className="gram-campaign-cta">View campaign <span aria-hidden="true">→</span></span></span></button>
               <button type="button" className="gram-campaign-card gram-campaign-milestones" onClick={()=>setActiveGramCampaign("milestones")}><span className="gram-campaign-icon"><img src="/brand/gram.svg" alt="Gram"/></span><span className="gram-campaign-copy"><strong>Referral milestones</strong><small>{allReached?"All milestones reached":<>Next: {target.toLocaleString()} referrals · <span className="gram-inline-amount"><img src="/brand/gram.svg" alt=""/>{reward} GRAM</span></>}</small><span className="gram-card-progress"><i style={{width:Math.min(100,progressValue/Math.max(1,targetProgress)*100)+"%"}}/></span><small className="gram-card-progress-label">{progressValue.toLocaleString()} / {targetProgress.toLocaleString()} {allReached?"milestone referrals completed":"referrals to next reward"}</small></span><span className="gram-campaign-action"><LockKeyhole size={17}/><b>Milestones</b><span className="gram-campaign-cta">View rewards <span aria-hidden="true">→</span></span></span></button>
              </section>;})()}
@@ -2088,7 +2083,7 @@ function App() {
                 <strong style={{color:"#EAF3FC",fontSize:13,fontWeight:750,fontVariantNumeric:"tabular-nums"}}>{rewards ? rewards.balances.BYT_POINTS.toLocaleString() : "—"}</strong>
                 <span style={{color:"#D5DDE7",fontSize:11,fontWeight:550}}>BYT Points</span>
               </span>
-              {isCodeRushDev && <span className="home-balance-gram" aria-label={"GRAM balance: "+(gramBalance??0)+" GRAM"} style={{gridColumn:3,gridRow:"2 / span 2",display:"flex",alignItems:"center",justifyContent:"flex-end",gap:5,whiteSpace:"nowrap",paddingLeft:5}}>
+              {<span className="home-balance-gram" aria-label={"GRAM balance: "+(gramBalance??0)+" GRAM"} style={{gridColumn:3,gridRow:"2 / span 2",display:"flex",alignItems:"center",justifyContent:"flex-end",gap:5,whiteSpace:"nowrap",paddingLeft:5}}>
                 <img src="/brand/gram.svg" alt="" style={{width:22,height:22,objectFit:"contain"}}/>
                 <span style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:2}}>
                   <strong style={{color:"#F3F8FC",fontSize:15,lineHeight:1.1,fontWeight:800,fontVariantNumeric:"tabular-nums"}}>{gramBalance===null?"—":gramBalance.toLocaleString(undefined,{maximumFractionDigits:4})}</strong>
@@ -2096,10 +2091,10 @@ function App() {
                 </span>
               </span>}
             </section>
-            {isCodeRushDev && <button type="button" className="gram-withdraw-trigger" onClick={()=>setWithdrawTimelineOpen(true)}><LockKeyhole size={16}/><span>Withdraw</span><small>Not available yet</small></button>}
+            {<button type="button" className="gram-withdraw-trigger" onClick={()=>setWithdrawTimelineOpen(true)}><LockKeyhole size={16}/><span>Withdraw</span><small>Not available yet</small></button>}
             </>
           )}
-          {activeTab === "home" && isCodeRushDev && gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("referral")}><img src="/brand/gram.svg" alt=""/> Earn GRAM with friends <span>Explore →</span></button>}
+          {activeTab === "home" && gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("referral")}><img src="/brand/gram.svg" alt=""/> Earn GRAM with friends <span>Explore →</span></button>}
           {activeTab === "home" && core && <nav className="tonbyt-home-switch" aria-label="Core sections">
             <button type="button" className={homeSection==="core"?"is-active":""} aria-pressed={homeSection==="core"} onClick={()=>setHomeSection("core")}>TONBYT Core</button>
             <button type="button" className={homeSection==="boosters"?"is-active":""} aria-pressed={homeSection==="boosters"} onClick={()=>setHomeSection("boosters")}>Boosters</button>
@@ -2248,7 +2243,7 @@ function App() {
                 <div><strong>{rewards.balances.TONBYT.toLocaleString()}</strong><span>TONBYT</span></div>
                 <div><strong>{rewards.balances.BYT_POINTS.toLocaleString()}</strong><span>BYT Points</span></div>
               </div>
-              {isCodeRushDev && gramPreview&&<div className="gram-total-balance" aria-label="Total GRAM rewards balance"><img src="/brand/gram.svg" alt="Gram logo"/><strong>{gramPreview.balance.toLocaleString(undefined,{maximumFractionDigits:9})}</strong><span>GRAM</span></div>}
+              {gramPreview&&<div className="gram-total-balance" aria-label="Total GRAM rewards balance"><img src="/brand/gram.svg" alt="Gram logo"/><strong>{gramPreview.balance.toLocaleString(undefined,{maximumFractionDigits:9})}</strong><span>GRAM</span></div>}
               <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Initial reward details</summary><p>Initial rewards follow the TONBYT Master Blueprint, page 6. Onboarding: 48 TONBYT. Identity Discovery: 238 TONBYT + 24 BYT Points. Each qualifying reward is credited once.</p></details>
             </section>
           )}
@@ -2358,7 +2353,7 @@ function App() {
 
       {screen === "home" && user && (
         <>
-          {isCodeRushDev && activeGramCampaign&&gramPreview&&(()=>{
+          {activeGramCampaign&&gramPreview&&(()=>{
             const key=activeGramCampaign;
             const pool=gramPreview.pools?.find((item:any)=>item.key===key);
             const claimed=Number(pool?.claimed??0),allocated=Number(pool?.allocated??0),remaining=Number(pool?.remaining??0);
@@ -2424,7 +2419,7 @@ function App() {
         </section>
       )}
 
-      {withdrawTimelineOpen && isCodeRushDev && <div className="core-activation-backdrop" role="presentation" onClick={()=>setWithdrawTimelineOpen(false)}>
+      {withdrawTimelineOpen && <div className="core-activation-backdrop" role="presentation" onClick={()=>setWithdrawTimelineOpen(false)}>
         <section className="core-activation-modal gram-withdraw-modal" role="dialog" aria-modal="true" aria-labelledby="gram-withdraw-title" onClick={event=>event.stopPropagation()}>
           <button className="reward-celebration-close" type="button" aria-label="Close withdrawal timeline" onClick={()=>setWithdrawTimelineOpen(false)}><X size={17}/></button>
           <div className="gram-withdraw-lock"><LockKeyhole size={27}/></div>
