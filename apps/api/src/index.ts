@@ -1249,6 +1249,11 @@ app.post("/api/admin/notification-campaigns/:campaignId/dispatch",async c=>{
 
 app.get("/api/admin/channel-broadcasts",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
+ const existing=await c.env.DB.prepare("SELECT id FROM admin_channel_broadcasts WHERE title='TONBYT Referral Contest' AND status='draft' LIMIT 1").first<{id:string}>();
+ if(!existing){
+  await c.env.DB.prepare("INSERT INTO admin_channel_broadcasts(id,title,caption,media_type,media_url,target_chat,button_text,button_url,button_style,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)")
+   .bind(crypto.randomUUID().replace(/-/g,""),"TONBYT Referral Contest","🚀 <b>THE TONBYT REFERRAL CONTEST IS HERE!</b>\n\n<b>10,000 GRAM.</b> One growing community. And an opportunity to earn your share. 💎\n\nWe're giving the TONBYT community a new reason to grow.\n\nInvite your friends, bring more people into the TONBYT ecosystem, and earn rewards through our referral campaigns.\n\n🏆 <b>What's up for grabs?</b>\n\n• A share of the 10,000 GRAM reward pool.\n• TONBYT referral rewards.\n• Additional GRAM rewards for reaching referral milestones.\n\nThe more your network grows, the more opportunities you unlock.\n\nThis is your chance to grow with TONBYT and earn along the way.\n\n<b>INVITE. COMPETE. EARN.</b> 💙\n\n#TONBYT #ReferralContest #GRAM","photo","","@tonbytoffcial","💎 JOIN THE CONTEST","https://t.me/Tonbytbot?startapp=gram-contest","primary",a.sub).run();
+ }
  const rows=await c.env.DB.prepare("SELECT id,title,caption,media_type,media_url,target_chat,button_text,button_url,button_style,status,created_at,sent_at,telegram_message_id FROM admin_channel_broadcasts ORDER BY created_at DESC LIMIT 50").all();
  return c.json({broadcasts:rows.results??[]});
 });
