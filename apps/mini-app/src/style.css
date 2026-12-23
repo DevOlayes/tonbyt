@@ -8608,3 +8608,35 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .gram-total-balance strong{font-size:19px;font-weight:850;letter-spacing:-.35px;color:#F7F9FC;font-variant-numeric:tabular-nums}
 .gram-total-balance span{font-size:10px;font-weight:800;letter-spacing:.7px;color:#AFC3D3}
 @media(max-width:360px){.gram-preview-panel{padding:13px}.gram-preview-milestones{grid-template-columns:1fr}}
+
+
+/* Focused GRAM campaign banners: separate entry points, compact copy, expandable details. */
+.gram-campaign-load-error{margin:10px 0;color:#AFC3D3;font-size:11px}
+.gram-campaign-load-error button{border:0;background:none;color:#8CCBFA;font:inherit;font-weight:800;text-decoration:underline}
+.gram-campaign-card{display:block;margin:14px 0;border:1px solid rgba(48,161,245,.24);border-radius:16px;overflow:hidden;background:linear-gradient(115deg,rgba(23,54,77,.94),rgba(19,34,48,.98));color:#F7F9FC;box-shadow:0 7px 20px rgba(0,0,0,.10)}
+.gram-campaign-card>summary{display:flex;align-items:center;gap:11px;min-height:76px;padding:13px 14px;cursor:pointer;list-style:none}
+.gram-campaign-card>summary::-webkit-details-marker{display:none}
+.gram-campaign-icon{display:flex;align-items:center;justify-content:center;flex:none;width:39px;height:39px;border:1px solid rgba(110,190,246,.28);border-radius:12px;background:rgba(48,161,245,.13);color:#8CCBFA}
+.gram-campaign-icon img{width:23px;height:23px;object-fit:contain}
+.gram-campaign-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.gram-campaign-copy strong{font-size:13px;line-height:1.25;font-weight:800;letter-spacing:-.15px}
+.gram-campaign-copy small{font-size:10.5px;line-height:1.35;color:#B7C9D7}
+.gram-campaign-action{display:flex;align-items:center;gap:5px;flex:none;color:#8CCBFA;font-size:10px;font-weight:800;white-space:nowrap}
+.gram-campaign-action b{font-size:16px;line-height:1}
+.gram-campaign-card[open]>summary{border-bottom:1px solid rgba(180,211,233,.10)}
+.gram-campaign-card[open] .gram-campaign-action b{transform:rotate(90deg)}
+.gram-campaign-details{padding:12px 14px 14px}
+.gram-campaign-details>p{margin:0 0 10px;color:#C0D0DC;font-size:11px;line-height:1.5}
+.gram-campaign-pool{padding-top:10px;border-top:1px solid rgba(180,211,233,.10)}
+.gram-campaign-pool-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gram-campaign-pool-top>span{font-size:10px;color:#9FB4C4}
+.gram-campaign-pool-top strong{display:flex;align-items:center;gap:5px;font-size:11px;color:#EAF4FB;white-space:nowrap}
+.gram-campaign-pool-top img{width:16px;height:16px;object-fit:contain}
+.gram-campaign-pool .gram-preview-track{margin:8px 0 5px}
+.gram-campaign-pool>small{display:block;color:#8FA7B8;font-size:9px}
+.gram-campaign-milestone-list{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin:0 0 11px}
+.gram-campaign-milestone-list>div{display:flex;justify-content:space-between;gap:7px;padding:7px 0;border-bottom:1px solid rgba(180,211,233,.08);font-size:10px;color:#AFC3D3}
+.gram-campaign-milestone-list strong{color:#F7F9FC;white-space:nowrap}
+.gram-campaign-progress-note{margin:0 0 10px;color:#AFC3D3;font-size:10px}
+.gram-campaign-progress-note strong{color:#8CCBFA}
+@media(max-width:360px){.gram-campaign-card>summary{gap:8px;padding:11px}.gram-campaign-icon{width:35px;height:35px}.gram-campaign-copy strong{font-size:12px}.gram-campaign-copy small{font-size:10px}.gram-campaign-action{font-size:9px}.gram-campaign-milestone-list{grid-template-columns:1fr}}
