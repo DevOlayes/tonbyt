@@ -16,7 +16,7 @@ import { verifyTonProof, normalizeTonWalletAddress } from "./ton-proof";
 import { buildCsv } from "./admin-export";
 import { getRewardReconciliation, getMonthlyRewardBudgetStatus, setMonthlyRewardBudget } from "./reward-audit";
 import { createReferralAttribution, attachPendingReferral, evaluateReferralForUser, creditReferralCommission, getReferralDashboard, reconcileReferralDashboard, getFoundersStatus, requestFoundersReview, reviewFoundersQualification } from "./referrals";
-import { evaluateGramCampaignForUser, getGramCampaignUserStatus } from "./gram-campaign";
+import { evaluateGramCampaignForUser, getGramCampaignUserStatus, joinGramReferralCampaign } from "./gram-campaign";
 import { getMysteryBoxCatalogue, getMysteryBoxHistory, getMysteryBoxPurchases, purchaseMysteryBox, unwrapMysteryBox, configureMysteryBoxes, type MysteryBoxTierKey, type MysteryBoxOutcomeKey } from "./mystery-boxes";
 type Bindings={DB:D1Database;EMAIL_BROADCAST_QUEUE:Queue<{campaignId:string}>;ASSETS:Fetcher;RESEND_API_KEY?:string;RESEND_WEBHOOK_SECRET?:string;TELEGRAM_BOT_TOKEN:string;MYSTERY_BOX_TEST_MODE?:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string;AI?:{run(model:string,input:Record<string,unknown>):Promise<unknown>};META_APP_ID?:string;META_APP_SECRET?:string;META_REDIRECT_URI?:string;META_GRAPH_VERSION?:string};
 type UserRow={id:string;first_name:string;last_name:string|null;username:string|null;language_code:string|null;photo_url:string|null;display_name:string|null;onboarding_completed_at:string|null;created_at:string};
@@ -829,7 +829,7 @@ app.get("/api/gram/preview",async c=>{
  const telegramId=await getTelegramId(c);
  if(!telegramId)return c.json({error:"Unauthorized"},401);
  const access=await c.env.DB.prepare("SELECT username FROM gram_preview_access WHERE telegram_id=? AND enabled=1").bind(telegramId).first<{username:string}>();
- // Private preview access is enforced on the server. Non-allowlisted users receive no campaign or balance data.
+ // GRAM preview data and balances remain restricted to the explicit developer allowlist.
  if(!access)return c.json({error:"Not found"},404);
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
  if(!user)return c.json({error:"User not found"},404);
@@ -842,7 +842,20 @@ app.get("/api/gram/preview",async c=>{
   getGramCampaignUserStatus(c.env.DB,user.id),
   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN requirements_met>=3 THEN 1 ELSE 0 END),0) AS atLeastThree,COALESCE(SUM(CASE WHEN full_qualified_at IS NOT NULL THEN 1 ELSE 0 END),0) AS fullyQualified FROM gram_referral_qualifications WHERE referrer_user_id=?").bind(user.id).first<{total:number;atLeastThree:number;fullyQualified:number}>(),
  ]);
- return c.json({preview:{mode:"private_preview",tester:access.username,balance:toGram(balance?.balance_nano??0),myRequirements:userStatus.requirements,requirementsMet:userStatus.requirementsMet,referralStats:referralStats??{total:0,atLeastThree:0,fullyQualified:0},pools:(pools.results??[]).map(pool=>({key:pool.campaign_key,title:pool.title,allocated:toGram(pool.allocated_nano),claimed:toGram(pool.claimed_nano),remaining:toGram(Math.max(0,pool.allocated_nano-pool.claimed_nano)),status:pool.status})),rules:{referral:{full:0.05,partial:0.025,partialRequirements:3,fullRequirements:4},milestones:[{count:3,reward:0},{count:10,reward:15},{count:25,reward:20},{count:50,reward:35},{count:100,reward:70},{count:250,reward:160},{count:500,reward:200},{count:1000,reward:400}]}}},200,{"Cache-Control":"no-store"});
+ return c.json({preview:{mode:"private_preview",tester:access.username,balance:toGram(balance?.balance_nano??0),myRequirements:userStatus.requirements,requirementsMet:userStatus.requirementsMet,referralCampaign:userStatus.referralCampaign,referralStats:referralStats??{total:0,atLeastThree:0,fullyQualified:0},pools:(pools.results??[]).map(pool=>({key:pool.campaign_key,title:pool.title,allocated:toGram(pool.allocated_nano),claimed:toGram(pool.claimed_nano),remaining:toGram(Math.max(0,pool.allocated_nano-pool.claimed_nano)),status:pool.status})),rules:{referral:{full:0.05,partial:0.025,partialRequirements:3,fullRequirements:4},milestones:[{count:3,reward:0},{count:10,reward:15},{count:25,reward:20},{count:50,reward:35},{count:100,reward:70},{count:250,reward:160},{count:500,reward:200},{count:1000,reward:400}]}}},200,{"Cache-Control":"no-store"});
+});
+
+app.post("/api/gram/referral/join",async c=>{
+ const telegramId=await getTelegramId(c);
+ if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const result=await joinGramReferralCampaign(c.env.DB,user.id);
+ if(!result.ok){
+  const status=result.reason==="five_qualified_referrals_required"?409:result.reason==="campaign_unavailable"?404:409;
+  return c.json({error:result.reason,...result},status,{"Cache-Control":"no-store"});
+ }
+ return c.json({joined:true,...result,referralCampaign:await getGramCampaignUserStatus(c.env.DB,user.id).then(x=>x.referralCampaign)},200,{"Cache-Control":"no-store"});
 });
 
 app.post("/api/onboarding/complete",async c=>{
