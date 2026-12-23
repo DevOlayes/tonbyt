@@ -2075,6 +2075,7 @@ function App() {
             </section>
 </section>
           {activeTab === "home" && (
+            <>
             <section className="home-balance-strip" aria-label={isCodeRushDev ? "Your TONBYT, BYT Points and GRAM balances" : "Your TONBYT and BYT Points balance"} aria-busy={!rewards}
               style={{display:"grid",gridTemplateColumns:isCodeRushDev?"42px minmax(0,1fr) auto":"42px minmax(0,1fr)",gridTemplateRows:"auto auto auto",alignItems:"center",columnGap:9,rowGap:2,minHeight:62,margin:"0 0 4px",padding:"1px 3px 2px",width:"100%",boxSizing:"border-box"}}>
               <span className="home-balance-label" style={{gridColumn:"1 / -1",gridRow:1,display:"block",color:"#AAB8C8",fontSize:11,lineHeight:1.1,fontWeight:650,letterSpacing:"1.45px",textTransform:"uppercase",marginBottom:3}}>BALANCE</span>
@@ -2096,6 +2097,7 @@ function App() {
               </span>}
             </section>
             {isCodeRushDev && <button type="button" className="gram-withdraw-trigger" onClick={()=>setWithdrawTimelineOpen(true)}><LockKeyhole size={16}/><span>Withdraw</span><small>Not available yet</small></button>}
+            </>
           )}
           {activeTab === "home" && isCodeRushDev && gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("referral")}><img src="/brand/gram.svg" alt=""/> Earn GRAM with friends <span>Explore →</span></button>}
           {activeTab === "home" && core && <nav className="tonbyt-home-switch" aria-label="Core sections">
