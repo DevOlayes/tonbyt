@@ -8728,3 +8728,19 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .gram-campaign-unlock:disabled{opacity:.78;cursor:not-allowed;background:linear-gradient(110deg,#34495B,#263747);box-shadow:none}
 .gram-campaign-unlock.is-unlocked{background:linear-gradient(110deg,#1E8A66,#176D54)}
 @media(max-width:380px){.gram-campaign-pool-hero>strong{font-size:30px}.gram-campaign-pool-hero{padding:15px}}
+
+
+/* GRAM denomination marks: keep the official Gram symbol adjacent to every amount. */
+.gram-inline-amount{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:#EAF4FB;font-weight:800}
+.gram-inline-amount img{width:15px;height:15px;object-fit:contain;vertical-align:middle}
+.gram-campaign-rule strong{display:inline-flex;align-items:center;gap:5px}
+.gram-campaign-rule strong img{width:17px;height:17px;object-fit:contain;flex:none}
+.gram-campaign-pool-hero>strong{display:flex;align-items:center;gap:7px}
+.gram-campaign-pool-hero>strong>img{width:30px;height:30px;object-fit:contain;flex:none}
+.gram-campaign-pool-hero-meta>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.gram-campaign-pool-hero-meta img{width:13px;height:13px;object-fit:contain;flex:none}
+.gram-campaign-unlock.is-unlocked{background:linear-gradient(110deg,#3298F0,#247FCB);border-color:rgba(140,203,250,.55);box-shadow:0 7px 18px rgba(27,132,211,.22);min-height:48px;font-size:13px;letter-spacing:.1px}
+.gram-campaign-unlock.is-unlocked:before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#BFEAFF;box-shadow:0 0 0 4px rgba(191,234,255,.13)}
+.gram-campaign-unlock:disabled{opacity:.72}
+.home-balance-gram{min-width:88px}
+@media(max-width:370px){.home-balance-gram{gap:3px!important;padding-left:2px!important}.home-balance-gram img{width:18px!important;height:18px!important}.home-balance-gram strong{font-size:13px!important}.home-balance-main{font-size:26px!important}}
