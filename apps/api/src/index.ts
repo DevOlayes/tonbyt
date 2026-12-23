@@ -1283,14 +1283,44 @@ app.post("/api/admin/channel-broadcasts/:id/send",async c=>{
  const id=c.req.param("id");
  const item=await c.env.DB.prepare("SELECT id,title,caption,media_type,media_url,target_chat,button_text,button_url,button_style,status FROM admin_channel_broadcasts WHERE id=?").bind(id).first<any>();
  if(!item||item.status!=="draft")return c.json({error:"Broadcast not found or already sent."},404);
- if(!/^https:\/\//i.test(item.media_url??""))return c.json({error:"Add the campaign image or GIF URL before publishing."},400);
+ const requestType=c.req.header("Content-Type")??"";
+ let uploadFile:File|null=null;
+ let telegramMethod=item.media_type==="animation"?"sendAnimation":"sendPhoto";
+ if(requestType.includes("multipart/form-data")){
+  const form=await c.req.formData().catch(()=>null);
+  const candidate=form?.get("media");
+  if(candidate instanceof File)uploadFile=candidate;
+  if(!uploadFile)return c.json({error:"Select an image, GIF or MP4 video before publishing."},400);
+  if(uploadFile.size>25*1024*1024)return c.json({error:"Media file exceeds the 25 MB upload limit."},413);
+  const type=uploadFile.type.toLowerCase();
+  if(type.startsWith("video/")){
+   if(type!=="video/mp4")return c.json({error:"Please upload MP4 videos for Telegram channel broadcasts."},400);
+   telegramMethod="sendVideo";
+  }else if(type==="image/gif"){telegramMethod="sendAnimation";}
+  else if(["image/jpeg","image/png","image/webp"].includes(type)){
+   // Telegram's sendPhoto endpoint has a smaller upload ceiling; preserve larger images as downloadable media.
+   telegramMethod=uploadFile.size>10*1024*1024?"sendDocument":"sendPhoto";
+  }else return c.json({error:"Supported media: JPEG, PNG, WebP, GIF or MP4."},400);
+ }else if(!/^https:\/\//i.test(item.media_url??""))return c.json({error:"Choose media from your gallery or add a valid HTTPS media URL before publishing."},400);
  const claimed=await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET status='sending' WHERE id=? AND status='draft'").bind(id).run();
  if(!claimed.meta.changes)return c.json({error:"This broadcast is already being sent or has already been processed."},409);
- const method=item.media_type==="animation"?"sendAnimation":"sendPhoto";
- const payload={chat_id:item.target_chat,[item.media_type==="animation"?"animation":"photo"]:item.media_url,caption:item.caption,parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:item.button_text||"💎 JOIN THE CONTEST",url:item.button_url,style:item.button_style||"primary"}]]}};
+ const mediaField=telegramMethod==="sendAnimation"?"animation":telegramMethod==="sendVideo"?"video":telegramMethod==="sendDocument"?"document":"photo";
+ const replyMarkup={inline_keyboard:[[{text:item.button_text||"💎 JOIN THE CONTEST",url:item.button_url,style:item.button_style||"primary"}]]};
  let telegram:{ok?:boolean;description?:string;result?:{message_id?:number}}={};
  try{
-  const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  let response:Response;
+  if(uploadFile){
+   const telegramForm=new FormData();
+   telegramForm.set("chat_id",item.target_chat);
+   telegramForm.set(mediaField,uploadFile,uploadFile.name);
+   telegramForm.set("caption",item.caption);
+   telegramForm.set("parse_mode","HTML");
+   telegramForm.set("reply_markup",JSON.stringify(replyMarkup));
+   response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/"+telegramMethod,{method:"POST",body:telegramForm});
+  }else{
+   const payload={chat_id:item.target_chat,[mediaField]:item.media_url,caption:item.caption,parse_mode:"HTML",reply_markup:replyMarkup};
+   response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/"+telegramMethod,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  }
   telegram=await response.json() as typeof telegram;
   if(!response.ok||telegram.ok!==true)throw new Error(telegram.description??"Telegram rejected the channel post.");
  }catch(cause){
