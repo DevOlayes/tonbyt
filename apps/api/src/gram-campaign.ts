@@ -49,6 +49,7 @@ async function creditGram(
   idempotencyKey: string,
   requestedNano: number,
   metadata: Record<string, unknown>,
+  sourceTotalCapNano?: number,
 ) {
   if (!Number.isSafeInteger(requestedNano) || requestedNano <= 0) return 0;
   const prior = await db.prepare("SELECT id FROM gram_reward_ledger WHERE idempotency_key=?").bind(idempotencyKey).first<{id:string}>();
@@ -60,8 +61,8 @@ async function creditGram(
   if (!amount) return 0;
   const results = await db.batch([
     db.prepare(
-      "INSERT INTO gram_reward_ledger(user_id,campaign_key,reward_type,amount_nano,source_reference,idempotency_key,metadata) SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM gram_reward_ledger WHERE idempotency_key=?) AND EXISTS(SELECT 1 FROM gram_campaign_pools p WHERE p.campaign_key=? AND p.status IN ('preview','active') AND p.allocated_nano-COALESCE((SELECT SUM(l.amount_nano) FROM gram_reward_ledger l WHERE l.campaign_key=p.campaign_key),0)>=?)"
-    ).bind(userId,campaignKey,rewardType,amount,sourceReference,idempotencyKey,JSON.stringify(metadata),idempotencyKey,campaignKey,amount),
+      "INSERT INTO gram_reward_ledger(user_id,campaign_key,reward_type,amount_nano,source_reference,idempotency_key,metadata) SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM gram_reward_ledger WHERE idempotency_key=?) AND EXISTS(SELECT 1 FROM gram_campaign_pools p WHERE p.campaign_key=? AND p.status IN ('preview','active') AND p.allocated_nano-COALESCE((SELECT SUM(l.amount_nano) FROM gram_reward_ledger l WHERE l.campaign_key=p.campaign_key),0)>=?) AND (? IS NULL OR COALESCE((SELECT SUM(l.amount_nano) FROM gram_reward_ledger l WHERE l.campaign_key=? AND l.reward_type=? AND l.source_reference=?),0)+?<=?)"
+    ).bind(userId,campaignKey,rewardType,amount,sourceReference,idempotencyKey,JSON.stringify(metadata),idempotencyKey,campaignKey,amount,sourceTotalCapNano??null,campaignKey,rewardType,sourceReference,amount,sourceTotalCapNano??0),
     db.prepare(
       "INSERT INTO gram_user_balances(user_id,balance_nano) SELECT ?,? WHERE changes()=1 ON CONFLICT(user_id) DO UPDATE SET balance_nano=gram_user_balances.balance_nano+excluded.balance_nano,updated_at=CURRENT_TIMESTAMP"
     ).bind(userId,amount),
@@ -104,6 +105,7 @@ export async function evaluateGramCampaignForUser(db: GramDb, referredUserId: st
     db,attribution.referrer_user_id,"referral","referral",attribution.id,
     "gram-referral:"+attribution.id+":"+(full?"full":"partial"),topUp,
     { referredUserId, requirementsMet: met, required: 4, totalReward: full ? 0.05 : 0.025 },
+    target,
   ) : 0;
 
   const fullCount = await db.prepare(
