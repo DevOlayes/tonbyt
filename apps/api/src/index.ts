@@ -1249,25 +1249,25 @@ app.post("/api/admin/notification-campaigns/:campaignId/dispatch",async c=>{
 
 app.get("/api/admin/channel-broadcasts",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
- const rows=await c.env.DB.prepare("SELECT id,title,caption,media_type,media_url,target_chat,status,created_at,sent_at,telegram_message_id FROM admin_channel_broadcasts ORDER BY created_at DESC LIMIT 50").all();
+ const rows=await c.env.DB.prepare("SELECT id,title,caption,media_type,media_url,target_chat,button_text,button_url,button_style,status,created_at,sent_at,telegram_message_id FROM admin_channel_broadcasts ORDER BY created_at DESC LIMIT 50").all();
  return c.json({broadcasts:rows.results??[]});
 });
 app.post("/api/admin/channel-broadcasts",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
- const body=await c.req.json<{title?:string;caption?:string;mediaType?:string;mediaUrl?:string;targetChat?:string}>().catch(()=>null);
- const title=String(body?.title??"").trim(),caption=String(body?.caption??"").trim(),mediaType=String(body?.mediaType??"animation"),mediaUrl=String(body?.mediaUrl??"").trim(),targetChat=String(body?.targetChat??"").trim();
- if(title.length<3||title.length>100||!caption||caption.length>1024||!["animation","photo"].includes(mediaType)||!/^https:\/\//i.test(mediaUrl)||mediaUrl.length>1000||targetChat!=="@tonbytoffcial")return c.json({error:"Enter a title, caption (up to 1,024 characters), valid HTTPS media URL, and the approved TONBYT channel."},400);
+ const body=await c.req.json<{title?:string;caption?:string;mediaType?:string;mediaUrl?:string;targetChat?:string;buttonText?:string;buttonUrl?:string;buttonStyle?:string}>().catch(()=>null);
+ const title=String(body?.title??"").trim(),caption=String(body?.caption??"").trim(),mediaType=String(body?.mediaType??"photo"),mediaUrl=String(body?.mediaUrl??"").trim(),targetChat=String(body?.targetChat??"").trim(),buttonText=String(body?.buttonText??"").trim(),buttonUrl=String(body?.buttonUrl??"").trim(),buttonStyle=String(body?.buttonStyle??"primary");
+ if(title.length<3||title.length>100||!caption||caption.length>1024||!["animation","photo"].includes(mediaType)||(mediaUrl&&(!/^https:\/\//i.test(mediaUrl)||mediaUrl.length>1000))||targetChat!=="@tonbytoffcial"||!buttonText||buttonText.length>64||!/^https:\/\//i.test(buttonUrl)||buttonUrl.length>1000||buttonStyle!=="primary")return c.json({error:"Enter a title, caption, optional valid HTTPS media URL, approved channel, and valid primary inline button."},400);
  const id=crypto.randomUUID().replace(/-/g,"");
- await c.env.DB.prepare("INSERT INTO admin_channel_broadcasts(id,title,caption,media_type,media_url,target_chat,created_by) VALUES(?,?,?,?,?,?,?)").bind(id,title,caption,mediaType,mediaUrl,targetChat,a.sub).run();
+ await c.env.DB.prepare("INSERT INTO admin_channel_broadcasts(id,title,caption,media_type,media_url,target_chat,button_text,button_url,button_style,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id,title,caption,mediaType,mediaUrl,targetChat,buttonText,buttonUrl,buttonStyle,a.sub).run();
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"channel_broadcast.create","channel_broadcast",id).run();
  return c.json({created:true,id},201);
 });
 app.patch("/api/admin/channel-broadcasts/:id",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
- const id=c.req.param("id"),body=await c.req.json<{title?:string;caption?:string;mediaType?:string;mediaUrl?:string;targetChat?:string}>().catch(()=>null);
- const title=String(body?.title??"").trim(),caption=String(body?.caption??"").trim(),mediaType=String(body?.mediaType??"animation"),mediaUrl=String(body?.mediaUrl??"").trim(),targetChat=String(body?.targetChat??"").trim();
- if(title.length<3||title.length>100||!caption||caption.length>1024||!["animation","photo"].includes(mediaType)||!/^https:\/\//i.test(mediaUrl)||mediaUrl.length>1000||targetChat!=="@tonbytoffcial")return c.json({error:"Enter a title, caption (up to 1,024 characters), valid HTTPS media URL, and the approved TONBYT channel."},400);
- const result=await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET title=?,caption=?,media_type=?,media_url=?,target_chat=? WHERE id=? AND status='draft'").bind(title,caption,mediaType,mediaUrl,targetChat,id).run();
+ const id=c.req.param("id"),body=await c.req.json<{title?:string;caption?:string;mediaType?:string;mediaUrl?:string;targetChat?:string;buttonText?:string;buttonUrl?:string;buttonStyle?:string}>().catch(()=>null);
+ const title=String(body?.title??"").trim(),caption=String(body?.caption??"").trim(),mediaType=String(body?.mediaType??"photo"),mediaUrl=String(body?.mediaUrl??"").trim(),targetChat=String(body?.targetChat??"").trim(),buttonText=String(body?.buttonText??"").trim(),buttonUrl=String(body?.buttonUrl??"").trim(),buttonStyle=String(body?.buttonStyle??"primary");
+ if(title.length<3||title.length>100||!caption||caption.length>1024||!["animation","photo"].includes(mediaType)||(mediaUrl&&(!/^https:\/\//i.test(mediaUrl)||mediaUrl.length>1000))||targetChat!=="@tonbytoffcial"||!buttonText||buttonText.length>64||!/^https:\/\//i.test(buttonUrl)||buttonUrl.length>1000||buttonStyle!=="primary")return c.json({error:"Enter a title, caption, optional valid HTTPS media URL, approved channel, and valid primary inline button."},400);
+ const result=await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET title=?,caption=?,media_type=?,media_url=?,target_chat=?,button_text=?,button_url=?,button_style=? WHERE id=? AND status='draft'").bind(title,caption,mediaType,mediaUrl,targetChat,buttonText,buttonUrl,buttonStyle,id).run();
  if(!result.meta.changes)return c.json({error:"Draft not found or already sent."},404);
  await c.env.DB.prepare("INSERT INTO admin_audit_log(admin_id,action,resource_type,resource_id) VALUES(?,?,?,?)").bind(a.sub,"channel_broadcast.update","channel_broadcast",id).run();
  return c.json({updated:true,id});
@@ -1276,12 +1276,13 @@ app.post("/api/admin/channel-broadcasts/:id/send",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(a.role!=="owner")return c.json({error:"Forbidden"},403);
  if(!c.env.TELEGRAM_BOT_TOKEN)return c.json({error:"Telegram bot delivery is not configured."},503);
  const id=c.req.param("id");
- const item=await c.env.DB.prepare("SELECT id,title,caption,media_type,media_url,target_chat,status FROM admin_channel_broadcasts WHERE id=?").bind(id).first<any>();
+ const item=await c.env.DB.prepare("SELECT id,title,caption,media_type,media_url,target_chat,button_text,button_url,button_style,status FROM admin_channel_broadcasts WHERE id=?").bind(id).first<any>();
  if(!item||item.status!=="draft")return c.json({error:"Broadcast not found or already sent."},404);
+ if(!/^https:\/\//i.test(item.media_url??""))return c.json({error:"Add the campaign image or GIF URL before publishing."},400);
  const claimed=await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET status='sending' WHERE id=? AND status='draft'").bind(id).run();
  if(!claimed.meta.changes)return c.json({error:"This broadcast is already being sent or has already been processed."},409);
  const method=item.media_type==="animation"?"sendAnimation":"sendPhoto";
- const payload={chat_id:item.target_chat,[item.media_type==="animation"?"animation":"photo"]:item.media_url,caption:item.caption,parse_mode:"HTML"};
+ const payload={chat_id:item.target_chat,[item.media_type==="animation"?"animation":"photo"]:item.media_url,caption:item.caption,parse_mode:"HTML",reply_markup:{inline_keyboard:[[{text:item.button_text||"💎 JOIN THE CONTEST",url:item.button_url,style:item.button_style||"primary"}]]}};
  let telegram:{ok?:boolean;description?:string;result?:{message_id?:number}}={};
  try{
   const response=await fetch("https://api.telegram.org/bot"+c.env.TELEGRAM_BOT_TOKEN+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
