@@ -8573,3 +8573,31 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 }
 
 /* Clearly identify simulated Rank entries without changing the member-name styling. */
+
+/* Private GRAM preview: follows existing TONBYT Friends and balance surfaces. */
+.gram-preview-panel{margin:16px 0 20px;padding:16px;border:1px solid rgba(48,161,245,.24);border-radius:18px;background:linear-gradient(145deg,rgba(20,43,61,.96),rgba(19,31,43,.98));color:#F7F9FC;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.gram-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gram-preview-heading h3{margin:4px 0 0;font-size:17px;font-weight:800;letter-spacing:-.3px}
+.gram-preview-kicker{font-size:9px;font-weight:800;letter-spacing:1.25px;color:#8CCBFA}
+.gram-preview-lock{padding:5px 8px;border:1px solid rgba(140,203,250,.28);border-radius:99px;color:#B9DDF8;font-size:9px;font-weight:800;letter-spacing:.8px;white-space:nowrap}
+.gram-preview-note{margin:9px 0 14px;color:#AFC3D3;font-size:11px;line-height:1.5}
+.gram-preview-pools{display:grid;gap:12px}
+.gram-preview-pool{padding:11px 0 0;border-top:1px solid rgba(180,211,233,.10)}
+.gram-preview-pool-top,.gram-preview-pool-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gram-preview-pool-top strong{font-size:12px;font-weight:750}
+.gram-preview-pool-top span{display:flex;align-items:center;gap:5px;color:#DCEAF5;font-size:11px;font-weight:750;white-space:nowrap}
+.gram-preview-pool-top img{width:16px;height:16px;object-fit:contain}
+.gram-preview-track{height:7px;margin:9px 0 6px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.10)}
+.gram-preview-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#30A1F5,#83D0FF);transition:width .25s ease}
+.gram-preview-pool-meta{color:#91A9BA;font-size:9px}
+.gram-preview-rules{margin-top:14px;padding-top:11px;border-top:1px solid rgba(180,211,233,.10)}
+.gram-preview-rules summary{color:#DCEAF5;font-size:11px;font-weight:750;cursor:pointer}
+.gram-preview-rule-row,.gram-preview-milestones>div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(180,211,233,.08);font-size:10px;color:#AFC3D3}
+.gram-preview-rule-row strong,.gram-preview-milestones strong{color:#F7F9FC;white-space:nowrap}
+.gram-preview-rule-copy{margin:10px 0;color:#91A9BA;font-size:10px;line-height:1.5}
+.gram-preview-milestones{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.gram-total-balance{display:flex;align-items:center;gap:9px;margin-top:12px;padding:11px 13px;border:1px solid rgba(48,161,245,.18);border-radius:13px;background:rgba(48,161,245,.055)}
+.gram-total-balance img{width:23px;height:23px;object-fit:contain;flex:none}
+.gram-total-balance strong{font-size:19px;font-weight:850;letter-spacing:-.35px;color:#F7F9FC;font-variant-numeric:tabular-nums}
+.gram-total-balance span{font-size:10px;font-weight:800;letter-spacing:.7px;color:#AFC3D3}
+@media(max-width:360px){.gram-preview-panel{padding:13px}.gram-preview-milestones{grid-template-columns:1fr}}

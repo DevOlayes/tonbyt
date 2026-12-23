@@ -821,6 +821,22 @@ app.delete("/api/admin/core/boosts/:boostId",async c=>{
  return c.json({revoked});
 });
 app.get("/api/rewards/summary",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); return c.json({rewards:await getRewardSummary(c.env.DB,user.id)},200,{"Cache-Control":"no-store"}); });
+app.get("/api/gram/preview",async c=>{
+ const telegramId=await getTelegramId(c);
+ if(!telegramId)return c.json({error:"Unauthorized"},401);
+ const access=await c.env.DB.prepare("SELECT username FROM gram_preview_access WHERE telegram_id=? AND enabled=1").bind(telegramId).first<{username:string}>();
+ // Private preview access is enforced on the server. Non-allowlisted users receive no campaign or balance data.
+ if(!access)return c.json({error:"Not found"},404);
+ const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
+ if(!user)return c.json({error:"User not found"},404);
+ const [balance,pools]=await Promise.all([
+  c.env.DB.prepare("SELECT balance_nano FROM gram_user_balances WHERE user_id=?").bind(user.id).first<{balance_nano:number}>(),
+  c.env.DB.prepare("SELECT p.campaign_key,p.title,p.allocated_nano,p.status,COALESCE(SUM(l.amount_nano),0) AS claimed_nano FROM gram_campaign_pools p LEFT JOIN gram_reward_ledger l ON l.campaign_key=p.campaign_key GROUP BY p.campaign_key,p.title,p.allocated_nano,p.status ORDER BY CASE p.campaign_key WHEN 'referral' THEN 1 WHEN 'milestones' THEN 2 ELSE 3 END").all<{campaign_key:string;title:string;allocated_nano:number;status:string;claimed_nano:number}>()
+ ]);
+ const toGram=(nano:number)=>Number((nano/1_000_000_000).toFixed(9));
+ return c.json({preview:{mode:"private_preview",tester:access.username,balance:toGram(balance?.balance_nano??0),pools:(pools.results??[]).map(pool=>({key:pool.campaign_key,title:pool.title,allocated:toGram(pool.allocated_nano),claimed:toGram(pool.claimed_nano),remaining:toGram(Math.max(0,pool.allocated_nano-pool.claimed_nano)),status:pool.status})),rules:{referral:{full:0.05,partial:0.025,partialRequirements:3,fullRequirements:4},milestones:[{count:3,reward:0},{count:10,reward:15},{count:25,reward:20},{count:50,reward:35},{count:100,reward:70},{count:250,reward:160},{count:500,reward:200},{count:1000,reward:400}],growthSprint:{reward:0.15,whitelistRequirements:4,checkins:3,separateDays:3,windowDays:7}}}},200,{"Cache-Control":"no-store"});
+});
+
 app.post("/api/onboarding/complete",async c=>{
  if(c.env.FEATURE_ONBOARDING==="false")return c.json({error:"Onboarding unavailable"},503);
  const id=await getTelegramId(c);

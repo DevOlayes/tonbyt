@@ -449,6 +449,7 @@ function App() {
   const [taskStoryMediaUrl,setTaskStoryMediaUrl]=useState("");
   const [foundersStoryMediaUrl,setFoundersStoryMediaUrl]=useState("");
   const [referralData,setReferralData]=useState<any>(null);
+  const [gramPreview,setGramPreview]=useState<any>(null);
   const [marketerData,setMarketerData]=useState<any>(null);
   const [friendsView,setFriendsView]=useState<"friends"|"marketing">("friends");
   const [foundersData,setFoundersData]=useState<any>(null);
@@ -900,6 +901,7 @@ function App() {
         // first screen behind a long chain of unrelated API requests.
         void Promise.all([
           request("/api/rewards/summary").then(result => setRewards(result.rewards ?? null)).catch(() => setRewards(null)),
+          request("/api/gram/preview").then(result=>setGramPreview(result.preview??null)).catch(()=>setGramPreview(null)),
           request("/api/tasks").then(result => setTasks(result.tasks ?? [])).catch(() => setTasks([])),
           request("/api/challenges").then(result => setChallenges(result.challenges ?? [])).catch(() => setChallenges([])),
           request("/api/marketer/dashboard").then(result=>setMarketerData(result)).catch(()=>setMarketerData(null)),
@@ -1685,6 +1687,24 @@ function App() {
             {friendsView==="marketing"&&marketerData&&<MarketerDashboard data={marketerData} request={request} onRefresh={async()=>{const result=await request("/api/marketer/dashboard");setMarketerData(result);}}/>}
             <div className="friends-content" style={friendsView==="marketing"?{display:"none"}:undefined}>
             <p className="friends-intro">Invite friends. Earn more together.</p>
+            {gramPreview&&<section className="gram-preview-panel" aria-label="Private GRAM campaign preview">
+              <div className="gram-preview-heading"><div><span className="gram-preview-kicker">PRIVATE DEVELOPER PREVIEW</span><h3>GRAM rewards</h3></div><span className="gram-preview-lock">TEST MODE</span></div>
+              <p className="gram-preview-note">Only CodeRush Dev can see this preview. Campaigns are not public and no cryptocurrency withdrawals are enabled.</p>
+              <div className="gram-preview-pools">
+                {(gramPreview.pools??[]).map((pool:any)=>{const pct=pool.allocated>0?Math.min(100,pool.claimed/pool.allocated*100):0;return <article className="gram-preview-pool" key={pool.key}>
+                  <div className="gram-preview-pool-top"><strong>{pool.title}</strong><span><img src="/brand/gram.svg" alt=""/> {pool.remaining.toLocaleString(undefined,{maximumFractionDigits:9})} left</span></div>
+                  <div className="gram-preview-track" role="progressbar" aria-label={pool.title+" pool claimed"} aria-valuemin={0} aria-valuemax={pool.allocated} aria-valuenow={pool.claimed}><i style={{width:pct+"%"}}/></div>
+                  <div className="gram-preview-pool-meta"><span>{pool.claimed.toLocaleString(undefined,{maximumFractionDigits:9})} claimed</span><span>{pool.allocated.toLocaleString(undefined,{maximumFractionDigits:9})} allocated</span></div>
+                </article>;})}
+              </div>
+              <details className="gram-preview-rules"><summary>Preview reward rules</summary>
+                <div className="gram-preview-rule-row"><span>Referral · 4/4 whitelist requirements</span><strong>0.05 GRAM</strong></div>
+                <div className="gram-preview-rule-row"><span>Referral · 3/4 requirements</span><strong>0.025 GRAM</strong></div>
+                <div className="gram-preview-rule-row"><span>Growth Sprint · fully activated referral</span><strong>0.15 GRAM</strong></div>
+                <div className="gram-preview-rule-copy">Growth Sprint also requires identity discovery and 3 successful daily check-ins on 3 separate days within 7 days. Only 4/4 whitelist completion counts towards referral milestones.</div>
+                <div className="gram-preview-milestones">{(gramPreview.rules?.milestones??[]).map((item:any)=><div key={item.count}><span>{item.count.toLocaleString()} qualified referrals</span><strong>{item.reward} GRAM</strong></div>)}</div>
+              </details>
+            </section>}
 
             {referralData?.nextMilestone&&<section className="friends-next-milestone" aria-label="Next referral milestone">
               <div className="friends-milestone-top"><div><span>NEXT MILESTONE</span><strong>{referralData.nextMilestone.count.toLocaleString()} qualified friends</strong></div><b>{referralData.nextMilestone.tonbyt.toLocaleString()} TONBYT</b></div>
@@ -2160,6 +2180,7 @@ function App() {
                 <div><strong>{rewards.balances.TONBYT.toLocaleString()}</strong><span>TONBYT</span></div>
                 <div><strong>{rewards.balances.BYT_POINTS.toLocaleString()}</strong><span>BYT Points</span></div>
               </div>
+              {gramPreview&&<div className="gram-total-balance" aria-label="Total GRAM rewards balance"><img src="/brand/gram.svg" alt="Gram logo"/><strong>{gramPreview.balance.toLocaleString(undefined,{maximumFractionDigits:9})}</strong><span>GRAM</span></div>}
               <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Initial reward details</summary><p>Initial rewards follow the TONBYT Master Blueprint, page 6. Onboarding: 48 TONBYT. Identity Discovery: 238 TONBYT + 24 BYT Points. Each qualifying reward is credited once.</p></details>
             </section>
           )}
