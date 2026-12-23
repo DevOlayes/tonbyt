@@ -1996,6 +1996,7 @@ function App() {
                     <section className="rank-page" id="leaderboard-tab" aria-labelledby="leaderboard-title">
             <div className="rank-page-heading">
               <div className="visual-section-heading page-title-heading"><h2 id="leaderboard-title">Rank</h2></div>
+              {gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("milestones")}><img src="/brand/gram.svg" alt=""/> Earn milestone GRAM <span>Explore →</span></button>}
               <p className="rank-refresh-note">Updates every 24 hours{leaderboard.refreshedAt? ` · Updated ${new Date(leaderboard.refreshedAt).toLocaleDateString(undefined,{day:"numeric",month:"short"})}` : ""}</p>
             </div>
             <section className="rank-personal-panel" aria-label="Your rank">
@@ -2058,6 +2059,7 @@ function App() {
               </span>
             </section>
           )}
+          {activeTab === "home" && gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("referral")}><img src="/brand/gram.svg" alt=""/> Earn GRAM with friends <span>Explore →</span></button>}
           {activeTab === "home" && core && <nav className="tonbyt-home-switch" aria-label="Core sections">
             <button type="button" className={homeSection==="core"?"is-active":""} aria-pressed={homeSection==="core"} onClick={()=>setHomeSection("core")}>TONBYT Core</button>
             <button type="button" className={homeSection==="boosters"?"is-active":""} aria-pressed={homeSection==="boosters"} onClick={()=>setHomeSection("boosters")}>Boosters</button>
