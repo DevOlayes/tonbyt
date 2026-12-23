@@ -19,6 +19,8 @@ export const FOUNDERS_TIERS = [
  { key:"founding_ambassador", name:"Founding Ambassador", referrals:1000, tonbyt:4038, bytPoints:950 },
 ] as const;
 
+import { evaluateGramCampaignForUser } from "./gram-campaign";
+
 type Db = D1Database;
 type Attribution = {id:string;referrer_user_id:string;referred_user_id:string;qualified_at:string|null;first_core_activated_at:string|null;active_at:string|null};
 export function parseCampaignDate(value:string|null|undefined) { return value ? Date.parse(value.includes("T")?value:value.replace(" ","T")+"Z") : Number.NaN; }
@@ -111,6 +113,8 @@ export async function evaluateReferralForUser(db:Db,referredUserId:string) {
    if(exists){await creditReferralReward(db,referral.referrer_user_id,"referral_stage",referral.id,"referral-stage:"+referral.id+":active_referral",stage.tonbyt,stage.bytPoints,{stage:"active_referral",referredUserId,qualifyingEventId:qualifying.id});completed.push("active_referral");}
   }
  }
+ await evaluateGramCampaignForUser(db,referredUserId);
+ await evaluateGramCampaignForUser(db,referral.referrer_user_id);
  return {evaluated:true,stages:[...new Set(completed)]};
 }
 
