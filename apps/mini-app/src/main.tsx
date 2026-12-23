@@ -1779,6 +1779,7 @@ function App() {
               <div className="gram-campaign-details"><p>Only fully qualified friends who complete all 4 Founder requirements count towards these milestones.</p>
                 <div className="gram-campaign-milestone-list">{(gramPreview.rules?.milestones??[]).map((item:any)=><div key={item.count}><span>{item.count.toLocaleString()} qualified friends</span><strong>{item.reward} GRAM</strong></div>)}</div>
                 {pool&&<div className="gram-campaign-pool"><div className="gram-campaign-pool-top"><span>Campaign pool</span><strong><img src="/brand/gram.svg" alt=""/> {pool.remaining.toLocaleString(undefined,{maximumFractionDigits:4})} GRAM left</strong></div><div className="gram-preview-track"><i style={{width:pct+"%"}}/></div><small>{pool.claimed.toLocaleString(undefined,{maximumFractionDigits:4})} claimed of {pool.allocated.toLocaleString()} GRAM</small></div>}
+                <button className="gram-campaign-join" type="button" onClick={()=>void createReferralShareLink()}>Invite friends <span>→</span></button>
               </div>
             </details>;})()}
             <details className="friends-disclosure">
@@ -1797,6 +1798,7 @@ function App() {
               <div className="gram-campaign-details"><p>Earn 0.15 GRAM for each referred friend who completes all 4 Founder requirements and 3 successful daily check-ins on 3 separate days within 7 days.</p>
                 <div className="gram-campaign-progress-note">Your referrals completing Growth Sprint: <strong>{gramPreview.referralStats?.growthSprintQualified??0}</strong></div>
                 {pool&&<div className="gram-campaign-pool"><div className="gram-campaign-pool-top"><span>Campaign pool</span><strong><img src="/brand/gram.svg" alt=""/> {pool.remaining.toLocaleString(undefined,{maximumFractionDigits:4})} GRAM left</strong></div><div className="gram-preview-track"><i style={{width:pct+"%"}}/></div><small>{pool.claimed.toLocaleString(undefined,{maximumFractionDigits:4})} claimed of {pool.allocated.toLocaleString()} GRAM</small></div>}
+                <button className="gram-campaign-join" type="button" onClick={()=>void createReferralShareLink()}>Invite friends <span>→</span></button>
               </div>
             </details>;})()}
             <details className="friends-disclosure friends-ranking-disclosure">
