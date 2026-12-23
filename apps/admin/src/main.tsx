@@ -6,6 +6,17 @@ import { EmailBroadcastPanel } from "./EmailBroadcastPanel";
 
 const parseCampaignTimestamp = (value: string) => Date.parse(value.includes("T") ? value : value.replace(" ","T")+"Z");
 
+const BROADCAST_MEDIA_DB="tonbyt-admin-broadcast-media";
+const openBroadcastMediaDb=()=>new Promise<IDBDatabase>((resolve,reject)=>{
+  const request=indexedDB.open(BROADCAST_MEDIA_DB,1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains("media"))request.result.createObjectStore("media");};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error??new Error("Unable to open local media storage."));
+});
+const saveBroadcastMedia=async(id:string,file:File)=>{const db=await openBroadcastMediaDb();await new Promise<void>((resolve,reject)=>{const tx=db.transaction("media","readwrite");tx.objectStore("media").put(file,id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});db.close();};
+const loadBroadcastMedia=async(id:string)=>{const db=await openBroadcastMediaDb();const file=await new Promise<File|null>((resolve,reject)=>{const request=db.transaction("media","readonly").objectStore("media").get(id);request.onsuccess=()=>resolve((request.result as File|undefined)??null);request.onerror=()=>reject(request.error);});db.close();return file;};
+const deleteBroadcastMedia=async(id:string)=>{const db=await openBroadcastMediaDb();await new Promise<void>((resolve,reject)=>{const tx=db.transaction("media","readwrite");tx.objectStore("media").delete(id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});db.close();};
+
 const API = import.meta.env.VITE_API_BASE_URL ?? "";
 const KEY = "tonbyt_admin_session";
 
@@ -76,6 +87,8 @@ function App() {
   const [channelBroadcasts,setChannelBroadcasts]=useState<any[]>([]);
   const [channelBroadcastDraft,setChannelBroadcastDraft]=useState({title:"TONBYT Referral Contest",caption:"🚀 <b>THE TONBYT REFERRAL CONTEST IS HERE!</b>\n\n<b>10,000 GRAM.</b> One growing community. And an opportunity to earn your share. 💎\n\nWe're giving the TONBYT community a new reason to grow.\n\nInvite your friends, bring more people into the TONBYT ecosystem, and earn rewards through our referral campaigns.\n\n🏆 <b>What's up for grabs?</b>\n\n• A share of the 10,000 GRAM reward pool.\n• TONBYT referral rewards.\n• Additional GRAM rewards for reaching referral milestones.\n\nThe more your network grows, the more opportunities you unlock.\n\nThis is your chance to grow with TONBYT and earn along the way.\n\n<b>INVITE. COMPETE. EARN.</b> 💙\n\n#TONBYT #ReferralContest #GRAM",mediaType:"photo",mediaUrl:"",targetChat:"@tonbytoffcial",buttonText:"💎 JOIN THE CONTEST",buttonUrl:"https://t.me/Tonbytbot?startapp=gram-contest",buttonStyle:"primary"});
   const [channelBroadcastBusy,setChannelBroadcastBusy]=useState(false);
+  const [channelBroadcastFile,setChannelBroadcastFile]=useState<File|null>(null);
+  const [channelBroadcastRemoveFile,setChannelBroadcastRemoveFile]=useState(false);
   const [selectedChannelBroadcastId,setSelectedChannelBroadcastId]=useState<string|null>(null);
   const [userDetail,setUserDetail]=useState<any>(null);
   const [resetBusy,setResetBusy]=useState(false);
@@ -202,14 +215,27 @@ function App() {
   };
   const saveChannelBroadcast=async()=>{
     setChannelBroadcastBusy(true);setError("");setNotice("");
-    try{const response=await fetch(API+(selectedChannelBroadcastId?"/api/admin/channel-broadcasts/"+encodeURIComponent(selectedChannelBroadcastId):"/api/admin/channel-broadcasts"),{method:selectedChannelBroadcastId?"PATCH":"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(channelBroadcastDraft)});const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to save broadcast template.");if(data.id)setSelectedChannelBroadcastId(data.id);await loadChannelBroadcasts();setNotice("Broadcast template saved. Nothing has been published yet.");}
-    catch(cause){setError(cause instanceof Error?cause.message:"Unable to save broadcast template.");}finally{setChannelBroadcastBusy(false);}
+    try{
+      const payload={...channelBroadcastDraft,mediaType:channelBroadcastDraft.mediaType==="video"?"photo":channelBroadcastDraft.mediaType};
+      const response=await fetch(API+(selectedChannelBroadcastId?"/api/admin/channel-broadcasts/"+encodeURIComponent(selectedChannelBroadcastId):"/api/admin/channel-broadcasts"),{method:selectedChannelBroadcastId?"PATCH":"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
+      const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to save broadcast template.");
+      const id=data.id??selectedChannelBroadcastId;if(id){setSelectedChannelBroadcastId(id);if(channelBroadcastFile)await saveBroadcastMedia(id,channelBroadcastFile);else if(channelBroadcastRemoveFile)await deleteBroadcastMedia(id);}
+      await loadChannelBroadcasts();setChannelBroadcastRemoveFile(false);setNotice("Broadcast template saved. The selected media is saved in this browser and nothing has been published.");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to save broadcast template.");}finally{setChannelBroadcastBusy(false);}
   };
   const sendChannelBroadcast=async(item:any)=>{
-    if(!window.confirm("Publish this GIF/image and caption to @tonbytoffcial now? This sends one live channel post."))return;
+    const file=channelBroadcastFile??(item.id?await loadBroadcastMedia(item.id):null);
+    if(!file&&!/^https:\/\//i.test(item.media_url??channelBroadcastDraft.mediaUrl??"")){setError("Choose a photo, GIF or MP4 video from your gallery, or provide a media URL.");return;}
+    if(!window.confirm("Publish this media and caption to @tonbytoffcial now? This sends one live channel post."))return;
     setChannelBroadcastBusy(true);setError("");setNotice("");
-    try{const response=await fetch(API+"/api/admin/channel-broadcasts/"+encodeURIComponent(item.id)+"/send",{method:"POST",headers:{Authorization:"Bearer "+token}});const data=await response.json();if(!response.ok)throw new Error(data.error??"Telegram could not publish the post.");await loadChannelBroadcasts();setNotice("Published successfully to @tonbytoffcial. Telegram message ID: "+(data.messageId??"confirmed")+".");}
-    catch(cause){setError(cause instanceof Error?cause.message:"Unable to publish channel post.");}finally{setChannelBroadcastBusy(false);}
+    try{
+      const headers:Record<string,string>={Authorization:"Bearer "+token};
+      let body:BodyInit|undefined;
+      if(file){const form=new FormData();form.set("media",file,file.name);body=form;}
+      const response=await fetch(API+"/api/admin/channel-broadcasts/"+encodeURIComponent(item.id)+"/send",{method:"POST",headers,body});
+      const data=await response.json();if(!response.ok)throw new Error(data.error??"Telegram could not publish the post.");
+      await deleteBroadcastMedia(item.id);setChannelBroadcastFile(null);setChannelBroadcastRemoveFile(false);await loadChannelBroadcasts();setNotice("Published successfully to @tonbytoffcial. Telegram message ID: "+(data.messageId??"confirmed")+".");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to publish channel post.");}finally{setChannelBroadcastBusy(false);}
   };
   const reviewAdminAccess=async(item:any)=>{
     const notes=window.prompt("Record access-review notes for "+item.email+" (minimum 5 characters):");
@@ -824,15 +850,17 @@ function App() {
             <div className="core-setting-grid">
               <label>Template title<input maxLength={100} value={channelBroadcastDraft.title} onChange={e=>setChannelBroadcastDraft(old=>({...old,title:e.target.value}))}/></label>
               <label>Channel<input value={channelBroadcastDraft.targetChat} readOnly/></label>
-              <label>Media type<select value={channelBroadcastDraft.mediaType} onChange={e=>setChannelBroadcastDraft(old=>({...old,mediaType:e.target.value}))}><option value="animation">GIF / animation</option><option value="photo">Image</option></select></label>
-              <label>Media URL (optional until publishing)<input value={channelBroadcastDraft.mediaUrl} onChange={e=>setChannelBroadcastDraft(old=>({...old,mediaUrl:e.target.value}))} placeholder="Upload or paste your campaign image URL later"/></label>
+              <label>Media type<select value={channelBroadcastDraft.mediaType} onChange={e=>setChannelBroadcastDraft(old=>({...old,mediaType:e.target.value}))}><option value="photo">Image</option><option value="animation">GIF / animation</option><option value="video">MP4 video</option></select></label>
+              <label>Choose media from your gallery<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4" onChange={e=>{const file=e.target.files?.[0]??null;if(!file)return;if(file.size>25*1024*1024){setError("The selected file is larger than 25 MB.");e.currentTarget.value="";return;}setError("");setChannelBroadcastFile(file);setChannelBroadcastRemoveFile(false);setChannelBroadcastDraft(old=>({...old,mediaType:file.type==="image/gif"?"animation":file.type==="video/mp4"?"video":"photo",mediaUrl:""}));}}}/><small className="muted">JPEG, PNG, WebP, GIF or MP4 · maximum 25 MB per file. Uploaded media is saved in this browser with the draft.</small></label>
+              <label>Or use a media URL<input value={channelBroadcastDraft.mediaUrl} onChange={e=>{setChannelBroadcastDraft(old=>({...old,mediaUrl:e.target.value}));if(e.target.value)setChannelBroadcastFile(null);}} placeholder="https://…"/></label>
+              {channelBroadcastFile&&<div className="broadcast-upload-info"><strong>{channelBroadcastFile.name}</strong><span>{(channelBroadcastFile.size/1024/1024).toFixed(2)} MB</span><button type="button" className="secondary-button" onClick={()=>{setChannelBroadcastFile(null);setChannelBroadcastRemoveFile(true);}}>Remove selected file</button></div>}
             </div>
             <label>Caption (Telegram HTML supported; maximum 1,024 characters)<textarea rows={9} maxLength={1024} value={channelBroadcastDraft.caption} onChange={e=>setChannelBroadcastDraft(old=>({...old,caption:e.target.value}))}/></label>
             <div className="core-setting-grid"><label>Inline button text<input maxLength={64} value={channelBroadcastDraft.buttonText} onChange={e=>setChannelBroadcastDraft(old=>({...old,buttonText:e.target.value}))}/></label><label>Button destination URL<input value={channelBroadcastDraft.buttonUrl} onChange={e=>setChannelBroadcastDraft(old=>({...old,buttonUrl:e.target.value}))}/></label><label>Button colour<input value="Blue · Primary" readOnly/></label></div>
-            <div className="broadcast-preview"><p className="eyebrow">POST PREVIEW</p>{channelBroadcastDraft.mediaUrl&&<img src={channelBroadcastDraft.mediaUrl} alt="Selected broadcast media preview" onError={e=>{e.currentTarget.style.display="none";}}/>}<p className="broadcast-caption-preview">{channelBroadcastDraft.caption.replace(/<[^>]*>/g,"")}</p><button type="button" className="secondary-button" disabled>{channelBroadcastDraft.buttonText}</button><p className="muted">The campaign image is intentionally left empty for you to add. The blue primary inline button and destination are saved with this draft.</p></div>
+            <div className="broadcast-preview"><p className="eyebrow">POST PREVIEW</p>{channelBroadcastFile&&channelBroadcastFile.type.startsWith("image/")&&<img src={URL.createObjectURL(channelBroadcastFile)} alt="Selected broadcast media preview"/>}{!channelBroadcastFile&&channelBroadcastDraft.mediaUrl&&<img src={channelBroadcastDraft.mediaUrl} alt="Selected broadcast media preview" onError={e=>{e.currentTarget.style.display="none";}}/>}{channelBroadcastFile&&channelBroadcastFile.type.startsWith("video/")&&<p className="muted">Video selected: {channelBroadcastFile.name}</p>}<p className="broadcast-caption-preview">{channelBroadcastDraft.caption.replace(/<[^>]*>/g,"")}</p><button type="button" className="secondary-button" disabled>{channelBroadcastDraft.buttonText}</button><p className="muted">Your media stays attached to this saved draft in this browser until it is published or removed.</p></div>
             <div className="panel-actions"><button className="integration-action" disabled={channelBroadcastBusy||channelBroadcastDraft.title.trim().length<3||!channelBroadcastDraft.caption.trim()||!channelBroadcastDraft.buttonText.trim()||!channelBroadcastDraft.buttonUrl.startsWith("https://") } onClick={()=>void saveChannelBroadcast()}>{channelBroadcastBusy?"Saving…":"Save template changes"}</button>{selectedChannelBroadcastId&&<button className="danger-button" disabled={channelBroadcastBusy} onClick={()=>void sendChannelBroadcast({id:selectedChannelBroadcastId})}>{channelBroadcastBusy?"Sending…":"Send selected broadcast"}</button>}</div>
           </div>
-          <div className="table-wrap"><table><thead><tr><th>TEMPLATE</th><th>MEDIA</th><th>STATUS</th><th>CREATED</th><th>ACTION</th></tr></thead><tbody>{channelBroadcasts.map((item:any)=><tr key={item.id}><td><strong>{item.title}</strong><small>{item.target_chat}</small></td><td>{item.media_type}</td><td>{item.status}</td><td>{item.created_at}</td><td><button className="secondary-button" disabled={channelBroadcastBusy} onClick={()=>{setChannelBroadcastDraft({title:item.title,caption:item.caption,mediaType:item.media_type,mediaUrl:item.media_url,targetChat:item.target_chat,buttonText:item.button_text??"💎 JOIN THE CONTEST",buttonUrl:item.button_url??"https://t.me/Tonbytbot?startapp=gram-contest",buttonStyle:item.button_style??"primary"});setSelectedChannelBroadcastId(item.status==="draft"?item.id:null);setNotice("Template loaded into the composer for review.");}}>Load template</button></td></tr>)}{!channelBroadcasts.length&&<tr><td colSpan={5} className="empty-state">No channel broadcast templates saved yet.</td></tr>}</tbody></table></div>
+          <div className="table-wrap"><table><thead><tr><th>TEMPLATE</th><th>MEDIA</th><th>STATUS</th><th>CREATED</th><th>ACTION</th></tr></thead><tbody>{channelBroadcasts.map((item:any)=><tr key={item.id}><td><strong>{item.title}</strong><small>{item.target_chat}</small></td><td>{item.media_type}</td><td>{item.status}</td><td>{item.created_at}</td><td><button className="secondary-button" disabled={channelBroadcastBusy} onClick={()=>{setChannelBroadcastDraft({title:item.title,caption:item.caption,mediaType:item.media_type,mediaUrl:item.media_url,targetChat:item.target_chat,buttonText:item.button_text??"💎 JOIN THE CONTEST",buttonUrl:item.button_url??"https://t.me/Tonbytbot?startapp=gram-contest",buttonStyle:item.button_style??"primary"});setSelectedChannelBroadcastId(item.status==="draft"?item.id:null);setChannelBroadcastRemoveFile(false);void loadBroadcastMedia(item.id).then(file=>{setChannelBroadcastFile(file);if(file)setChannelBroadcastDraft(old=>({...old,mediaType:file.type==="image/gif"?"animation":file.type==="video/mp4"?"video":"photo"}));}).catch(()=>setChannelBroadcastFile(null));setNotice("Template loaded into the composer for review.");}}>Load template</button></td></tr>)}{!channelBroadcasts.length&&<tr><td colSpan={5} className="empty-state">No channel broadcast templates saved yet.</td></tr>}</tbody></table></div>
         </article>}
         {admin.role==="owner"&&<article data-admin-section="administration" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">GOVERNANCE</p><h2>Audit and configuration history</h2><p className="muted">Recent administrator actions and recorded configuration changes.</p></div><span className="count-pill">{auditEntries.length} records</span></div>
