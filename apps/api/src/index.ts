@@ -15,7 +15,7 @@ import { listTasks, startTask, submitTask, reviewTask, completeAutomaticTask, ap
 import { verifyTonProof, normalizeTonWalletAddress } from "./ton-proof";
 import { buildCsv } from "./admin-export";
 import { getRewardReconciliation, getMonthlyRewardBudgetStatus, setMonthlyRewardBudget } from "./reward-audit";
-import { createReferralAttribution, attachPendingReferral, evaluateReferralForUser, creditReferralCommission, getReferralDashboard, getFoundersStatus, requestFoundersReview, reviewFoundersQualification } from "./referrals";
+import { createReferralAttribution, attachPendingReferral, evaluateReferralForUser, creditReferralCommission, getReferralDashboard, reconcileReferralDashboard, getFoundersStatus, requestFoundersReview, reviewFoundersQualification } from "./referrals";
 import { evaluateGramCampaignForUser, getGramCampaignUserStatus } from "./gram-campaign";
 import { getMysteryBoxCatalogue, getMysteryBoxHistory, getMysteryBoxPurchases, purchaseMysteryBox, unwrapMysteryBox, configureMysteryBoxes, type MysteryBoxTierKey, type MysteryBoxOutcomeKey } from "./mystery-boxes";
 type Bindings={DB:D1Database;EMAIL_BROADCAST_QUEUE:Queue<{campaignId:string}>;ASSETS:Fetcher;RESEND_API_KEY?:string;RESEND_WEBHOOK_SECRET?:string;TELEGRAM_BOT_TOKEN:string;MYSTERY_BOX_TEST_MODE?:string;TELEGRAM_WEBHOOK_SECRET?:string;MINI_APP_URL?:string;TON_NETWORK?:string;SESSION_SECRET:string;ADMIN_EMAIL?:string;ADMIN_PASSWORD?:string;FEATURE_ONBOARDING?:string;FEATURE_ADMIN?:string;AI?:{run(model:string,input:Record<string,unknown>):Promise<unknown>};META_APP_ID?:string;META_APP_SECRET?:string;META_REDIRECT_URI?:string;META_GRAPH_VERSION?:string};
@@ -189,7 +189,9 @@ app.post("/api/telegram/webhook",async c=>{
 app.get("/api/referrals/dashboard",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();if(!user)return c.json({error:"User not found"},404);
- return c.json({referrals:await getReferralDashboard(c.env.DB,user.id)},200,{"Cache-Control":"no-store"});
+ const dashboard=await getReferralDashboard(c.env.DB,user.id);
+ c.executionCtx.waitUntil(reconcileReferralDashboard(c.env.DB,user.id).catch(error=>console.error("referral_dashboard_reconcile_failed",user.id,error)));
+ return c.json({referrals:dashboard},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/founders/status",async c=>{
  const telegramId=await getTelegramId(c);if(!telegramId)return c.json({error:"Unauthorized"},401);
@@ -831,8 +833,6 @@ app.get("/api/gram/preview",async c=>{
  if(!access)return c.json({error:"Not found"},404);
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
  if(!user)return c.json({error:"User not found"},404);
- const referredUsers=await c.env.DB.prepare("SELECT referred_user_id FROM referral_attributions WHERE referrer_user_id=? AND referred_user_id IS NOT NULL").bind(user.id).all<{referred_user_id:string}>();
- for(const referral of referredUsers.results??[]) await evaluateGramCampaignForUser(c.env.DB,referral.referred_user_id);
  const [balance,pools]=await Promise.all([
   c.env.DB.prepare("SELECT balance_nano FROM gram_user_balances WHERE user_id=?").bind(user.id).first<{balance_nano:number}>(),
   c.env.DB.prepare("SELECT p.campaign_key,p.title,p.allocated_nano,p.status,COALESCE(SUM(l.amount_nano),0) AS claimed_nano FROM gram_campaign_pools p LEFT JOIN gram_reward_ledger l ON l.campaign_key=p.campaign_key GROUP BY p.campaign_key,p.title,p.allocated_nano,p.status ORDER BY CASE p.campaign_key WHEN 'referral' THEN 1 WHEN 'milestones' THEN 2 ELSE 3 END").all<{campaign_key:string;title:string;allocated_nano:number;status:string;claimed_nano:number}>()
