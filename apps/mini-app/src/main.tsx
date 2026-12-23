@@ -1840,7 +1840,7 @@ function App() {
                   <div className="founders-journey-target"><span>NEXT</span><strong>{tierCrown(next)}{next?.display_name??"All tiers reached"}</strong></div>
                 </div>
                 <div className="founders-journey-progress-meta"><span>Qualified referrals</span><strong>{progressValue.toLocaleString()} / {targetProgress.toLocaleString()}</strong></div>
-                <div className="founders-journey-track" role="progressbar" aria-label="Qualified referral progress to next Founder level" aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(current,target)}><span style={{width:progress+"%"}}/></div>
+                <div className="founders-journey-track" role="progressbar" aria-label="Qualified referral progress to next Founder level" aria-valuemin={0} aria-valuemax={targetProgress} aria-valuenow={progressValue}><span style={{width:progress+"%"}}/></div>
                 {rewardTier&&<div className="founders-journey-reward founders-journey-reward-compact"><span className="founders-reward-short-label">REWARD</span><strong>{rewardTier.tonbyt_reward.toLocaleString()} TONBYT</strong><span>+ {rewardTier.byt_points_reward.toLocaleString()} BYT Points</span></div>}
               </div></>;})()}
             </section>
