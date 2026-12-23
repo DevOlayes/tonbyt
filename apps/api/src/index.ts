@@ -825,6 +825,7 @@ app.delete("/api/admin/core/boosts/:boostId",async c=>{
  return c.json({revoked});
 });
 app.get("/api/rewards/summary",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); return c.json({rewards:await getRewardSummary(c.env.DB,user.id)},200,{"Cache-Control":"no-store"}); });
+app.get("/api/gram/balance",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); const row=await c.env.DB.prepare("SELECT balance_nano FROM gram_user_balances WHERE user_id=?").bind(user.id).first<{balance_nano:number}>(); return c.json({balance:Number(((row?.balance_nano??0)/1_000_000_000).toFixed(9))},200,{"Cache-Control":"no-store"}); });
 app.get("/api/gram/preview",async c=>{
  const telegramId=await getTelegramId(c);
  if(!telegramId)return c.json({error:"Unauthorized"},401);
