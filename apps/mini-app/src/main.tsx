@@ -195,8 +195,8 @@ function TonbytMotionIllustration({ variant = "journey" }: { variant?: "journey"
 
 const parseCampaignTimestamp = (value: string) => Date.parse(value.includes("T") ? value : value.replace(" ","T")+"Z");
 
-// Set this ISO date (YYYY-MM-DD) once the token listing date is confirmed.
-const GRAM_LISTING_DATE: string | null = null;
+// Agreed TONBYT launch schedule: allocations and GRAM distribution one day before listing.
+const GRAM_LISTING_DATE: string | null = "2027-01-27";
 const formatGramEventDate = (value: Date | null) => value && Number.isFinite(value.getTime()) ? value.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"}) : "To be announced";
 
 type User = {
@@ -2424,11 +2424,12 @@ function App() {
           <div className="gram-withdraw-lock"><LockKeyhole size={27}/></div>
           <span className="core-activation-kicker">GRAM DISTRIBUTION TIMELINE</span>
           <h2 id="gram-withdraw-title">Your GRAM is secured</h2>
-          <p className="core-activation-lead">Withdrawals are locked for now. Here are the key events leading to wallet distribution.</p>
+          <p className="core-activation-lead">Withdrawals are locked for now. Here are the scheduled allocation, distribution, withdrawal and listing dates.</p>
           <div className="gram-withdraw-events">
-            <div className="gram-withdraw-event"><span className="gram-withdraw-event-icon"><CalendarDays size={18}/></span><div><strong>Token listing</strong><small>{formatGramEventDate(gramListingDate)}</small></div><b>01</b></div>
-            <div className="gram-withdraw-event"><span className="gram-withdraw-event-icon"><img src="/brand/gram.svg" alt=""/></span><div><strong>GRAM allocation &amp; wallet distribution</strong><small>{gramDistributionDate ? formatGramEventDate(gramDistributionDate)+" · one day before listing" : "Scheduled for one day before listing"}</small></div><b>02</b></div>
-            <div className="gram-withdraw-event gram-withdraw-event--locked"><span className="gram-withdraw-event-icon"><LockKeyhole size={18}/></span><div><strong>Withdrawals open</strong><small>Locked until the announced distribution window.</small></div><b><LockKeyhole size={15}/></b></div>
+            <div className="gram-withdraw-event"><span className="gram-withdraw-event-icon"><CalendarDays size={18}/></span><div><strong>TONBYT allocation to eligible wallets</strong><small>{formatGramEventDate(gramDistributionDate)} · one day before listing</small></div><b>01</b></div>
+            <div className="gram-withdraw-event"><span className="gram-withdraw-event-icon"><img src="/brand/gram.svg" alt=""/></span><div><strong>GRAM allocation &amp; wallet distribution</strong><small>{formatGramEventDate(gramDistributionDate)} · one day before listing</small></div><b>02</b></div>
+            <div className="gram-withdraw-event gram-withdraw-event--locked"><span className="gram-withdraw-event-icon"><LockKeyhole size={18}/></span><div><strong>GRAM withdrawals</strong><small>{formatGramEventDate(gramDistributionDate)} · after wallet distribution is completed and authorised</small></div><b><LockKeyhole size={15}/></b></div>
+            <div className="gram-withdraw-event"><span className="gram-withdraw-event-icon"><CalendarDays size={18}/></span><div><strong>TONBYT token listing</strong><small>{formatGramEventDate(gramListingDate)}</small></div><b>04</b></div>
           </div>
           <p className="gram-withdraw-reassurance">Your earned GRAM remains recorded in your in-app balance. No wallet transfer is required at this stage.</p>
           <button className="primary-button core-activation-confirm" type="button" onClick={()=>setWithdrawTimelineOpen(false)}>Close</button>
