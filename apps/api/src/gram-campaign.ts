@@ -19,23 +19,20 @@ type RequirementState = {
   channel: boolean;
   wallet: boolean;
   referrals: boolean;
-  checkins: number;
 };
 
 async function getRequirementState(db: GramDb, userId: string): Promise<RequirementState> {
-  const [identity, channel, wallet, friends, checkins] = await Promise.all([
+  const [identity, channel, wallet, friends] = await Promise.all([
     db.prepare("SELECT id FROM identity_results WHERE user_id=? AND combined_title IS NOT NULL LIMIT 1").bind(userId).first<{id:string}>(),
     db.prepare("SELECT l.id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='join_official_channel' LIMIT 1").bind(userId).first<{id:string}>(),
     db.prepare("SELECT l.id FROM task_reward_ledger l JOIN tasks t ON t.id=l.task_id WHERE l.user_id=? AND t.task_key='connect_ton_wallet' LIMIT 1").bind(userId).first<{id:string}>(),
     db.prepare("SELECT COUNT(*) AS total FROM referral_attributions WHERE referrer_user_id=? AND qualified_at IS NOT NULL").bind(userId).first<{total:number}>(),
-    db.prepare("SELECT COUNT(DISTINCT checkin_date) AS total FROM daily_checkins WHERE user_id=? AND date(checkin_date)>=date('now','-6 days') AND date(checkin_date)<=date('now')").bind(userId).first<{total:number}>(),
   ]);
   return {
     identity: !!identity,
     channel: !!channel,
     wallet: !!wallet,
     referrals: Number(friends?.total ?? 0) >= 3,
-    checkins: Math.min(3, Number(checkins?.total ?? 0)),
   };
 }
 
@@ -86,16 +83,15 @@ export async function evaluateGramCampaignForUser(db: GramDb, referredUserId: st
   const attribution = await db.prepare(
     "SELECT id,referrer_user_id,referred_user_id FROM referral_attributions WHERE referred_user_id=? AND attribution_status='attributed' LIMIT 1"
   ).bind(referredUserId).first<{id:string;referrer_user_id:string;referred_user_id:string}>();
-  if (!attribution) return { evaluated: false, requirementsMet: 0, fullQualified: false, growthSprintQualified: false };
+  if (!attribution) return { evaluated: false, requirementsMet: 0, fullQualified: false };
 
   const state = await getRequirementState(db,referredUserId);
   const met = [state.identity,state.channel,state.wallet,state.referrals].filter(Boolean).length;
   const full = met === 4;
-  const growth = false;
 
   await db.prepare(
-    "INSERT INTO gram_referral_qualifications(referral_id,referrer_user_id,referred_user_id,identity_discovered,official_channel_joined,ton_wallet_connected,three_qualified_friends,requirements_met,full_qualified_at,growth_checkins,growth_sprint_qualified_at,updated_at) VALUES(?,?,?,?,?,?,?,?,CASE WHEN ?=4 THEN CURRENT_TIMESTAMP ELSE NULL END,?,CASE WHEN ?=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CURRENT_TIMESTAMP) ON CONFLICT(referral_id) DO UPDATE SET identity_discovered=excluded.identity_discovered,official_channel_joined=excluded.official_channel_joined,ton_wallet_connected=excluded.ton_wallet_connected,three_qualified_friends=excluded.three_qualified_friends,requirements_met=excluded.requirements_met,full_qualified_at=COALESCE(gram_referral_qualifications.full_qualified_at,excluded.full_qualified_at),growth_checkins=excluded.growth_checkins,growth_sprint_qualified_at=COALESCE(gram_referral_qualifications.growth_sprint_qualified_at,excluded.growth_sprint_qualified_at),updated_at=CURRENT_TIMESTAMP"
-  ).bind(attribution.id,attribution.referrer_user_id,referredUserId,state.identity?1:0,state.channel?1:0,state.wallet?1:0,state.referrals?1:0,met,met,state.checkins,growth?1:0).run();
+    "INSERT INTO gram_referral_qualifications(referral_id,referrer_user_id,referred_user_id,identity_discovered,official_channel_joined,ton_wallet_connected,three_qualified_friends,requirements_met,full_qualified_at,growth_checkins,growth_sprint_qualified_at,updated_at) VALUES(?,?,?,?,?,?,?,?,CASE WHEN ?=4 THEN CURRENT_TIMESTAMP ELSE NULL END,0,NULL,CURRENT_TIMESTAMP) ON CONFLICT(referral_id) DO UPDATE SET identity_discovered=excluded.identity_discovered,official_channel_joined=excluded.official_channel_joined,ton_wallet_connected=excluded.ton_wallet_connected,three_qualified_friends=excluded.three_qualified_friends,requirements_met=excluded.requirements_met,full_qualified_at=COALESCE(gram_referral_qualifications.full_qualified_at,excluded.full_qualified_at),updated_at=CURRENT_TIMESTAMP"
+  ).bind(attribution.id,attribution.referrer_user_id,referredUserId,state.identity?1:0,state.channel?1:0,state.wallet?1:0,state.referrals?1:0,met,met).run();
 
   const paid = await db.prepare("SELECT COALESCE(SUM(amount_nano),0) AS total FROM gram_reward_ledger WHERE campaign_key='referral' AND reward_type='referral' AND source_reference=?").bind(attribution.id).first<{total:number}>();
   const target = full ? FULL_REFERRAL : met >= 3 ? PARTIAL_REFERRAL : 0;
