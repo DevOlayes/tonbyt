@@ -8640,3 +8640,6 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .gram-campaign-progress-note{margin:0 0 10px;color:#AFC3D3;font-size:10px}
 .gram-campaign-progress-note strong{color:#8CCBFA}
 @media(max-width:360px){.gram-campaign-card>summary{gap:8px;padding:11px}.gram-campaign-icon{width:35px;height:35px}.gram-campaign-copy strong{font-size:12px}.gram-campaign-copy small{font-size:10px}.gram-campaign-action{font-size:9px}.gram-campaign-milestone-list{grid-template-columns:1fr}}
+
+.gram-campaign-join{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;margin-top:12px;padding:9px 12px;border:1px solid rgba(110,190,246,.24);border-radius:11px;background:rgba(48,161,245,.14);color:#BFE3FF;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.gram-campaign-join span{font-size:15px}
