@@ -1292,15 +1292,16 @@ app.post("/api/admin/channel-broadcasts/:id/send",async c=>{
   if(candidate instanceof File)uploadFile=candidate;
   if(!uploadFile)return c.json({error:"Select an image, GIF or MP4 video before publishing."},400);
   if(uploadFile.size>25*1024*1024)return c.json({error:"Media file exceeds the 25 MB upload limit."},413);
-  const type=uploadFile.type.toLowerCase();
-  if(type.startsWith("video/")){
-   if(type!=="video/mp4")return c.json({error:"Please upload MP4 videos for Telegram channel broadcasts."},400);
-   telegramMethod="sendVideo";
-  }else if(type==="image/gif"){telegramMethod="sendAnimation";}
+  const type=(uploadFile.type||"application/octet-stream").toLowerCase();
+  if(type==="image/gif"){telegramMethod="sendAnimation";}
+  else if(type==="video/mp4"){telegramMethod="sendVideo";}
   else if(["image/jpeg","image/png","image/webp"].includes(type)){
-   // Telegram's sendPhoto endpoint has a smaller upload ceiling; preserve larger images as downloadable media.
+   // Keep large images as documents to avoid Telegram photo upload limits.
    telegramMethod=uploadFile.size>10*1024*1024?"sendDocument":"sendPhoto";
-  }else return c.json({error:"Supported media: JPEG, PNG, WebP, GIF or MP4."},400);
+  }else{
+   // Any other browser-selected format is delivered as a Telegram document.
+   telegramMethod="sendDocument";
+  }
  }else if(!/^https:\/\//i.test(item.media_url??""))return c.json({error:"Choose media from your gallery or add a valid HTTPS media URL before publishing."},400);
  const claimed=await c.env.DB.prepare("UPDATE admin_channel_broadcasts SET status='sending' WHERE id=? AND status='draft'").bind(id).run();
  if(!claimed.meta.changes)return c.json({error:"This broadcast is already being sent or has already been processed."},409);
