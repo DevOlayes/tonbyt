@@ -910,6 +910,8 @@ function App() {
 
       const telegram = window.Telegram?.WebApp;
       setTelegramUserId(String(telegram?.initDataUnsafe?.user?.id ?? ""));
+      const openGramContest = telegram?.initDataUnsafe?.start_param === "gram-contest";
+      if (openGramContest) setActiveTab("referrals");
       telegram?.ready();
       telegram?.expand();
       telegram?.setHeaderColor?.("#151E27");
@@ -970,7 +972,7 @@ function App() {
             setReferralData(referralResult.referrals ?? null);
             const founderState = foundersResult.founders ?? null;
             setFoundersData(founderState);
-            if (founderState?.campaign?.open && founderState?.requirements?.identityDiscovery) {
+            if (!openGramContest && founderState?.campaign?.open && founderState?.requirements?.identityDiscovery) {
               const landingKey = "tonbyt:founders-first-landing:" + String(profile.user?.id ?? telegram?.initDataUnsafe?.user?.id ?? "member");
               if (!localStorage.getItem(landingKey)) {
                 localStorage.setItem(landingKey, "1");
