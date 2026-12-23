@@ -8744,3 +8744,22 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .gram-campaign-unlock:disabled{opacity:.72}
 .home-balance-gram{min-width:88px}
 @media(max-width:370px){.home-balance-gram{gap:3px!important;padding-left:2px!important}.home-balance-gram img{width:18px!important;height:18px!important}.home-balance-gram strong{font-size:13px!important}.home-balance-main{font-size:26px!important}}
+
+
+/* Developer-only GRAM withdrawal timeline; no withdrawal action is enabled. */
+.gram-withdraw-trigger{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:43px;margin:7px 0 15px;padding:10px 14px;border:1px solid rgba(112,184,237,.26);border-radius:13px;background:rgba(33,75,105,.34);color:#DCEEFF;font-size:13px;font-weight:800}
+.gram-withdraw-trigger svg{color:#8CCBFA}
+.gram-withdraw-trigger small{margin-left:auto;color:#AFC3D3;font-size:10px;font-weight:650}
+.gram-withdraw-modal{max-width:430px}
+.gram-withdraw-lock{display:grid;place-items:center;width:54px;height:54px;margin:4px auto 14px;border:1px solid rgba(112,184,237,.3);border-radius:17px;background:rgba(50,152,240,.13);color:#8CCBFA}
+.gram-withdraw-events{display:grid;gap:9px;margin:20px 0 14px;text-align:left}
+.gram-withdraw-event{display:grid;grid-template-columns:38px minmax(0,1fr) 22px;align-items:center;gap:10px;padding:12px;border:1px solid rgba(128,177,211,.17);border-radius:13px;background:rgba(255,255,255,.035)}
+.gram-withdraw-event-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:rgba(50,152,240,.12);color:#8CCBFA}
+.gram-withdraw-event-icon img{width:23px;height:23px;object-fit:contain}
+.gram-withdraw-event>div{display:grid;gap:4px;min-width:0}
+.gram-withdraw-event strong{color:#F1F7FC;font-size:12px;line-height:1.3}
+.gram-withdraw-event small{color:#AFC3D3;font-size:10px;line-height:1.4}
+.gram-withdraw-event>b{color:#7FA4BF;font-size:11px;text-align:right}
+.gram-withdraw-event--locked{border-color:rgba(230,189,104,.2);background:rgba(230,189,104,.045)}
+.gram-withdraw-event--locked .gram-withdraw-event-icon,.gram-withdraw-event--locked>b{color:#E6BD68}
+.gram-withdraw-reassurance{margin:0 0 16px!important;color:#AFC3D3!important;font-size:10px!important;line-height:1.5!important}
