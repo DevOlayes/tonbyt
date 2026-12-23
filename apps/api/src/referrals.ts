@@ -149,19 +149,26 @@ export async function creditReferralCommission(db:Db,referredUserId:string,cycle
  return {credited:true,amount};
 }
 
+export async function reconcileReferralDashboard(db:Db,userId:string) {
+ const rows=await db.prepare("SELECT r.referred_user_id FROM referral_attributions r WHERE r.referrer_user_id=? AND r.referred_user_id IS NOT NULL AND (NOT EXISTS(SELECT 1 FROM gram_referral_qualifications g WHERE g.referral_id=r.id) OR (r.qualified_at IS NULL AND EXISTS(SELECT 1 FROM users u JOIN identity_results i ON i.user_id=u.id AND i.combined_title IS NOT NULL WHERE u.id=r.referred_user_id AND u.onboarding_completed_at IS NOT NULL)) OR (r.first_core_activated_at IS NULL AND EXISTS(SELECT 1 FROM core_cycles c WHERE c.user_id=r.referred_user_id)) OR (r.active_at IS NULL AND EXISTS(SELECT 1 FROM core_cycles c JOIN activity_events e ON e.user_id=c.user_id AND (e.event_type IN ('checkin_completed','core_cycle_collected') OR (e.event_type='task_completed' AND e.source_type='qualifying_task')) AND datetime(e.occurred_at)>datetime(c.activated_at) AND datetime(e.occurred_at)<=datetime(c.activated_at,'+7 days') WHERE c.user_id=r.referred_user_id)) ) ORDER BY r.created_at DESC LIMIT 200").bind(userId).all<{referred_user_id:string}>();
+ const ids=[...new Set((rows.results??[]).map(row=>row.referred_user_id))];
+ for(let i=0;i<ids.length;i+=5) {
+  await Promise.all(ids.slice(i,i+5).map(id=>evaluateReferralForUser(db,id).catch(error=>console.error("referral_reconcile_failed",id,error))));
+ }
+}
+
 export async function getReferralDashboard(db:Db,userId:string) {
- const referred=await db.prepare("SELECT referred_user_id FROM referral_attributions WHERE referrer_user_id=? AND referred_user_id IS NOT NULL").bind(userId).all<{referred_user_id:string}>();
- for(const row of referred.results??[])await evaluateReferralForUser(db,row.referred_user_id);
  const milestones=await awardReferralMilestones(db,userId);
- const [rows,commission,weekly,lifetime,claimed]=await Promise.all([
+ const [rows,stats,commission,weekly,lifetime,claimed]=await Promise.all([
   db.prepare("SELECT r.id,r.attribution_status,r.qualified_at,r.first_core_activated_at,r.active_at,r.created_at,u.display_name,u.username FROM referral_attributions r LEFT JOIN users u ON u.id=r.referred_user_id WHERE r.referrer_user_id=? ORDER BY r.created_at DESC LIMIT 200").bind(userId).all(),
+  db.prepare("SELECT COUNT(*) AS invitations,SUM(CASE WHEN attribution_status='attributed' THEN 1 ELSE 0 END) AS joined,SUM(CASE WHEN qualified_at IS NOT NULL THEN 1 ELSE 0 END) AS qualified,SUM(CASE WHEN first_core_activated_at IS NOT NULL THEN 1 ELSE 0 END) AS activated,SUM(CASE WHEN active_at IS NOT NULL THEN 1 ELSE 0 END) AS active,SUM(CASE WHEN qualified_at IS NULL THEN 1 ELSE 0 END) AS pending FROM referral_attributions WHERE referrer_user_id=?").bind(userId).first<{invitations:number;joined:number;qualified:number;activated:number;active:number;pending:number}>(),
   db.prepare("SELECT COALESCE(SUM(amount),0) AS total FROM reward_ledger WHERE user_id=? AND reward_type='referral_commission' AND currency='TONBYT'").bind(userId).first<{total:number}>(),
   db.prepare("SELECT referrer_user_id,COUNT(*) AS total FROM referral_attributions WHERE qualified_at IS NOT NULL AND datetime(qualified_at)>=datetime('now','-7 days') GROUP BY referrer_user_id ORDER BY total DESC LIMIT 10").all<{referrer_user_id:string;total:number}>(),
   db.prepare("SELECT COUNT(*) AS total FROM referral_attributions WHERE referrer_user_id=? AND qualified_at IS NOT NULL").bind(userId).first<{total:number}>(),
   db.prepare("SELECT qualified_referral_count FROM referral_milestone_claims WHERE user_id=? ORDER BY qualified_referral_count").bind(userId).all<{qualified_referral_count:number}>()
  ]);
  const names=await Promise.all((weekly.results??[]).map(async x=>({rank:0,userId:x.referrer_user_id,total:x.total,name:(await db.prepare("SELECT COALESCE(display_name,username,'TONBYT Member') AS name FROM users WHERE id=?").bind(x.referrer_user_id).first<{name:string}>())?.name??"TONBYT Member"})));
- return {summary:{invitations:(rows.results??[]).length,joined:(rows.results??[]).filter((r:any)=>r.attribution_status==="attributed").length,qualified:milestones.qualifiedReferrals,activated:(rows.results??[]).filter((r:any)=>r.first_core_activated_at).length,active:(rows.results??[]).filter((r:any)=>r.active_at).length,pending:(rows.results??[]).filter((r:any)=>!r.qualified_at).length,commissionTonbyt:commission?.total??0},stages:REFERRAL_STAGES,commissionRate:0.08,referrals:rows.results??[],milestones:REFERRAL_MILESTONES.map(m=>({...m,claimed:(claimed.results??[]).some(x=>x.qualified_referral_count===m.count),progress:Math.min(milestones.qualifiedReferrals,m.count)})),nextMilestone:REFERRAL_MILESTONES.find(m=>milestones.qualifiedReferrals<m.count)??null,weeklyLeaderboard:names.map((x,i)=>({...x,rank:i+1})),lifetimeQualified:lifetime?.total??0};
+ return {summary:{invitations:stats?.invitations??0,joined:stats?.joined??0,qualified:stats?.qualified??0,activated:stats?.activated??0,active:stats?.active??0,pending:stats?.pending??0,commissionTonbyt:commission?.total??0},stages:REFERRAL_STAGES,commissionRate:0.08,referrals:rows.results??[],milestones:REFERRAL_MILESTONES.map(m=>({...m,claimed:(claimed.results??[]).some(x=>x.qualified_referral_count===m.count),progress:Math.min(milestones.qualifiedReferrals,m.count)})),nextMilestone:REFERRAL_MILESTONES.find(m=>milestones.qualifiedReferrals<m.count)??null,weeklyLeaderboard:names.map((x,i)=>({...x,rank:i+1})),lifetimeQualified:lifetime?.total??0};
 }
 
 export async function getFoundersStatus(db:Db,userId:string) {
