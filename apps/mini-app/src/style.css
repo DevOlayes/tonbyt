@@ -8694,3 +8694,37 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .gram-campaign-pool-labels{display:flex;justify-content:space-between;gap:8px;color:#91A9B9;font-size:9px}
 .gram-campaign-page-cta{width:100%;margin-top:17px}
 @media(max-width:360px){.gram-campaign-card{gap:8px;padding:10px}.gram-campaign-icon{width:35px;height:35px}.gram-campaign-copy strong{font-size:12px}.gram-campaign-copy small{font-size:10px}.gram-campaign-action{font-size:9px}.gram-campaign-page{padding-left:14px;padding-right:14px}.gram-campaign-milestone-list{grid-template-columns:1fr}}
+
+/* GRAM campaign unlock progress and prominent pool totals. */
+.gram-campaign-card{align-items:center}
+.gram-campaign-copy{gap:5px}
+.gram-card-progress{display:block;width:100%;height:5px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.13)}
+.gram-card-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#30A1F5,#83D0FF);transition:width .25s ease}
+.gram-card-progress-label{font-size:9px!important;color:#A9D8F8!important;font-weight:750}
+.gram-campaign-action{flex-direction:column;align-items:center;gap:4px}
+.gram-campaign-action b{font-size:9px}
+.gram-campaign-pool-hero{margin-top:14px;padding:17px 18px;border:1px solid rgba(48,161,245,.3);border-radius:17px;background:linear-gradient(135deg,rgba(29,67,94,.98),rgba(19,39,55,.98));box-shadow:0 10px 25px rgba(0,0,0,.13)}
+.gram-campaign-pool-hero>span{display:block;color:#A9D8F8;font-size:10px;font-weight:850;letter-spacing:1.25px}
+.gram-campaign-pool-hero>strong{display:block;margin:5px 0 8px;color:#F6FAFF;font-size:34px;line-height:1.08;letter-spacing:-1px}
+.gram-campaign-pool-hero>strong small{font-size:15px;letter-spacing:0}
+.gram-campaign-pool-hero-meta{display:flex;justify-content:space-between;gap:8px;color:#B8CAD8;font-size:10px}
+.gram-campaign-pool-hero .gram-campaign-progress-track{margin:12px 0 5px}
+.gram-pool-remaining-label{color:#8FCBFA;font-size:10px}
+.gram-campaign-personal-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gram-campaign-personal-heading h3{margin:0}
+.gram-campaign-personal-heading strong{color:#8CCBFA;font-size:14px}
+.gram-campaign-personal-track{height:10px;margin:13px 0 7px}
+.gram-campaign-personal-progress{margin:8px 0 13px!important;color:#AFC3D3;font-size:12px!important}
+.gram-campaign-list-heading{margin-top:18px!important}
+.gram-campaign-milestone-list>div{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:11px 9px;border-bottom:1px solid rgba(180,211,233,.08);border-radius:8px}
+.gram-campaign-milestone-list>div>span{display:flex;align-items:center;gap:5px}
+.gram-campaign-milestone-list>div>span svg{flex:none;color:#91AFC4}
+.gram-campaign-milestone-list>div>small{grid-column:1/-1;color:#8FA9BB;font-size:9px}
+.gram-campaign-milestone-list>div.is-reached{background:rgba(42,145,105,.10)}
+.gram-campaign-milestone-list>div.is-reached>span svg,.gram-campaign-milestone-list>div.is-reached>small{color:#8CE0BD}
+.gram-campaign-milestone-list>div.is-current{border:1px solid rgba(48,161,245,.3);background:rgba(48,161,245,.08)}
+.gram-campaign-milestone-list>div.is-current>small{color:#8CCBFA}
+.gram-campaign-unlock{display:flex;align-items:center;justify-content:center;gap:8px}
+.gram-campaign-unlock:disabled{opacity:.78;cursor:not-allowed;background:linear-gradient(110deg,#34495B,#263747);box-shadow:none}
+.gram-campaign-unlock.is-unlocked{background:linear-gradient(110deg,#1E8A66,#176D54)}
+@media(max-width:380px){.gram-campaign-pool-hero>strong{font-size:30px}.gram-campaign-pool-hero{padding:15px}}
