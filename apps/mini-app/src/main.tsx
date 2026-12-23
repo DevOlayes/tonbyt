@@ -1693,8 +1693,8 @@ function App() {
               <div className="gram-preview-eligibility">
                 <div className="gram-preview-eligibility-title"><strong>Your four Founder requirements</strong><span>{gramPreview.requirementsMet??0}/4 complete</span></div>
                 {[["identity","Discover your TONBYT identity"],["officialChannel","Join the official TONBYT channel"],["tonWallet","Connect your TON wallet"],["threeQualifiedFriends","Invite at least 3 qualified friends"]].map(([key,label]:any)=><div className="gram-preview-check" key={key}><span className={gramPreview.myRequirements?.[key]?"is-complete":""}>{gramPreview.myRequirements?.[key]?"✓":"○"}</span><span>{label}</span></div>)}
-                <div className="gram-preview-eligibility-foot">Growth Sprint check-ins: {gramPreview.growthCheckins??0}/3 separate days in the last 7 days.</div>
-                <div className="gram-preview-eligibility-foot">Your referrals: {gramPreview.referralStats?.fullyQualified??0} fully qualified · {gramPreview.referralStats?.growthSprintQualified??0} Growth Sprint qualified.</div>
+                <div className="gram-preview-eligibility-foot">Your referrals: {gramPreview.referralStats?.atLeastThree??0} with 3/4+ requirements · {gramPreview.referralStats?.fullyQualified??0} fully qualified.</div>
+                <div className="gram-preview-eligibility-foot">Growth Sprint completed by {gramPreview.referralStats?.growthSprintQualified??0} referred members (3 check-ins on separate days within 7 days).</div>
               </div>
               <div className="gram-preview-pools">
                 {(gramPreview.pools??[]).map((pool:any)=>{const pct=pool.allocated>0?Math.min(100,pool.claimed/pool.allocated*100):0;return <article className="gram-preview-pool" key={pool.key}>
