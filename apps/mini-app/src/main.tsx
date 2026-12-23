@@ -450,6 +450,7 @@ function App() {
   const [foundersStoryMediaUrl,setFoundersStoryMediaUrl]=useState("");
   const [referralData,setReferralData]=useState<any>(null);
   const [gramPreview,setGramPreview]=useState<any>(null);
+  const [activeGramCampaign,setActiveGramCampaign]=useState<"referral"|"milestones"|"growth_sprint"|null>(null);
   const [gramPreviewError,setGramPreviewError]=useState("");
   const [friendsDataError,setFriendsDataError]=useState("");
   const [friendsRefreshing,setFriendsRefreshing]=useState(false);
@@ -1735,16 +1736,11 @@ function App() {
             </section>
 
             {String(user?.username ?? "").toLowerCase() === "coderushdev" && gramPreviewError && !gramPreview && <p className="gram-campaign-load-error" role="status">Campaign rewards are temporarily unavailable. <button type="button" onClick={() => void refreshFriendsPage()}>Try again</button></p>}
-            {gramPreview && (() => {
-              const poolFor=(key:string)=>gramPreview.pools?.find((pool:any)=>pool.key===key);
-              const renderPool=(pool:any)=>pool&&<div className="gram-campaign-pool"><div className="gram-campaign-pool-top"><span>Campaign pool</span><strong><img src="/brand/gram.svg" alt=""/> {pool.remaining.toLocaleString(undefined,{maximumFractionDigits:4})} GRAM left</strong></div><div className="gram-preview-track" role="progressbar" aria-label={pool.title+" remaining"} aria-valuemin={0} aria-valuemax={pool.allocated} aria-valuenow={pool.remaining}><i style={{width:(pool.allocated>0?Math.max(0,Math.min(100,pool.remaining/pool.allocated*100)):0)+"%"}}/></div><small>{pool.claimed.toLocaleString(undefined,{maximumFractionDigits:4})} claimed of {pool.allocated.toLocaleString()} GRAM</small></div>;
-              return <>
-                <details className="gram-campaign-card gram-campaign-referral">
-                  <summary><span className="gram-campaign-icon"><img src="/brand/gram.svg" alt=""/></span><span className="gram-campaign-copy"><strong>Earn GRAM for every referral</strong><small>Invite friends. Earn 0.025–0.05 GRAM per friend.</small></span><span className="gram-campaign-action">Explore <b>→</b></span></summary>
-                  <div className="gram-campaign-details"><p>Earn 0.025 GRAM when a friend completes 3 of 4 Founder requirements, or 0.05 GRAM when they complete all 4.</p>{renderPool(poolFor("referral"))}<button className="gram-campaign-join" type="button" onClick={()=>void createReferralShareLink()}>Invite friends <span>→</span></button></div>
-                </details>
-              </>;
-            })()}
+            {gramPreview&&<section className="gram-campaign-strip" aria-label="GRAM campaigns">
+              <button type="button" className="gram-campaign-card gram-campaign-referral" onClick={()=>setActiveGramCampaign("referral")}><span className="gram-campaign-icon"><img src="/brand/gram.svg" alt="Gram"/></span><span className="gram-campaign-copy"><strong>Earn GRAM for every referral</strong><small>Get 0.025–0.05 GRAM for each invited friend.</small></span><span className="gram-campaign-action">Explore <b>→</b></span></button>
+              <button type="button" className="gram-campaign-card gram-campaign-milestones" onClick={()=>setActiveGramCampaign("milestones")}><span className="gram-campaign-icon"><img src="/brand/gram.svg" alt="Gram"/></span><span className="gram-campaign-copy"><strong>Reach milestones. Earn bonus GRAM.</strong><small>Unlock extra rewards as your network grows.</small></span><span className="gram-campaign-action">Explore <b>→</b></span></button>
+              <button type="button" className="gram-campaign-card gram-campaign-sprint" onClick={()=>setActiveGramCampaign("growth_sprint")}><span className="gram-campaign-icon"><img src="/brand/gram.svg" alt="Gram"/></span><span className="gram-campaign-copy"><strong>Activate friends. Earn 0.15 GRAM.</strong><small>Reward friends who build a daily TONBYT habit.</small></span><span className="gram-campaign-action">Explore <b>→</b></span></button>
+            </section>}
 
             <div className="friends-overview" aria-label="Referral overview">
               <div><span>Invited</span><strong>{referralData?.summary?.invitations ?? 0}</strong></div>
@@ -1774,14 +1770,7 @@ function App() {
               <div className="friends-commission-earned"><span>Your total Core commission</span><strong>{(referralData?.summary?.commissionTonbyt ?? 0).toLocaleString()} TONBYT</strong></div>
             </section>
 
-            {gramPreview&&(()=>{const pool=gramPreview.pools?.find((item:any)=>item.key==="milestones");const pct=pool?.allocated>0?Math.max(0,Math.min(100,pool.remaining/pool.allocated*100)):0;return <details className="gram-campaign-card gram-campaign-milestones">
-              <summary><span className="gram-campaign-icon"><TonbytIcon name="referrals" size={20}/></span><span className="gram-campaign-copy"><strong>Reach milestones. Earn bonus GRAM.</strong><small>Grow your qualified network and unlock milestone rewards.</small></span><span className="gram-campaign-action">Explore <b>→</b></span></summary>
-              <div className="gram-campaign-details"><p>Only fully qualified friends who complete all 4 Founder requirements count towards these milestones.</p>
-                <div className="gram-campaign-milestone-list">{(gramPreview.rules?.milestones??[]).map((item:any)=><div key={item.count}><span>{item.count.toLocaleString()} qualified friends</span><strong>{item.reward} GRAM</strong></div>)}</div>
-                {pool&&<div className="gram-campaign-pool"><div className="gram-campaign-pool-top"><span>Campaign pool</span><strong><img src="/brand/gram.svg" alt=""/> {pool.remaining.toLocaleString(undefined,{maximumFractionDigits:4})} GRAM left</strong></div><div className="gram-preview-track"><i style={{width:pct+"%"}}/></div><small>{pool.claimed.toLocaleString(undefined,{maximumFractionDigits:4})} claimed of {pool.allocated.toLocaleString()} GRAM</small></div>}
-                <button className="gram-campaign-join" type="button" onClick={()=>void createReferralShareLink()}>Invite friends <span>→</span></button>
-              </div>
-            </details>;})()}
+
             <details className="friends-disclosure">
               <summary><span>Referral milestones</span><small>{referralData?.milestones?.filter((m:any)=>m.claimed).length??0} achieved</small></summary>
               {(referralData?.milestones??[]).map((m:any)=><div className={"friends-milestone-row "+(m.claimed?"is-achieved":"")} key={m.count}><span><TonbytIcon name={m.claimed?"check":"referrals"} size={14}/>{m.count.toLocaleString()} qualified friends</span><strong>{m.tonbyt.toLocaleString()} TONBYT · {m.bytPoints.toLocaleString()} BYT Points</strong></div>)}
@@ -1793,14 +1782,7 @@ function App() {
               {(referralData?.referrals??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="referrals" size={20}/><p className="participation-disclaimer">Your invited friends will appear here.</p></div>}
             </section>
 
-            {gramPreview&&(()=>{const pool=gramPreview.pools?.find((item:any)=>item.key==="growth_sprint");const pct=pool?.allocated>0?Math.max(0,Math.min(100,pool.remaining/pool.allocated*100)):0;return <details className="gram-campaign-card gram-campaign-sprint">
-              <summary><span className="gram-campaign-icon"><TonbytIcon name="core" size={20}/></span><span className="gram-campaign-copy"><strong>Activate friends. Earn 0.15 GRAM.</strong><small>Help your referrals build a consistent TONBYT habit.</small></span><span className="gram-campaign-action">Explore <b>→</b></span></summary>
-              <div className="gram-campaign-details"><p>Earn 0.15 GRAM for each referred friend who completes all 4 Founder requirements and 3 successful daily check-ins on 3 separate days within 7 days.</p>
-                <div className="gram-campaign-progress-note">Your referrals completing Growth Sprint: <strong>{gramPreview.referralStats?.growthSprintQualified??0}</strong></div>
-                {pool&&<div className="gram-campaign-pool"><div className="gram-campaign-pool-top"><span>Campaign pool</span><strong><img src="/brand/gram.svg" alt=""/> {pool.remaining.toLocaleString(undefined,{maximumFractionDigits:4})} GRAM left</strong></div><div className="gram-preview-track"><i style={{width:pct+"%"}}/></div><small>{pool.claimed.toLocaleString(undefined,{maximumFractionDigits:4})} claimed of {pool.allocated.toLocaleString()} GRAM</small></div>}
-                <button className="gram-campaign-join" type="button" onClick={()=>void createReferralShareLink()}>Invite friends <span>→</span></button>
-              </div>
-            </details>;})()}
+
             <details className="friends-disclosure friends-ranking-disclosure">
               <summary><span>Weekly referral ranking</span><small>Top 10</small></summary>
               {(referralData?.weeklyLeaderboard??[]).slice(0,10).map((row:any)=><div className="friends-rank-row" key={row.userId}><span>#{row.rank} · {row.name}</span><strong>{row.total} qualified</strong></div>)}
@@ -1910,7 +1892,7 @@ function App() {
 
           </section>
           <section className="tasks-page" id="tasks-tab" aria-labelledby="tasks-title">
-            <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>
+            <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>{gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("growth_sprint")}><img src="/brand/gram.svg" alt=""/> Earn GRAM for active friends <span>Explore →</span></button>}
             {user?.username?.toLowerCase()==="coderushdev"&&<nav className="tonbyt-home-switch tasks-vault-switch" data-interface="tasks-vault-switch" aria-label="Tasks and Gift Box">
               <button type="button" className={taskSection==="tasks"?"is-active":""} aria-pressed={taskSection==="tasks"} onClick={()=>setTaskSection("tasks")}><TonbytIcon name="tasks" size={15}/>Tasks <span>{tasks.filter(task=>!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).length}</span></button>
               <button type="button" className={taskSection==="vault"?"is-active":""} aria-pressed={taskSection==="vault"} onClick={()=>setTaskSection("vault")}><TonbytIcon name="vault" size={15}/>Gift Box <span className="gift-box-active-count" aria-label={`${(mysteryBoxes?.catalogue?.tiers??[]).filter((tier:any)=>tier.enabled===1).length} active Gift Box types`}>{(mysteryBoxes?.catalogue?.tiers??[]).filter((tier:any)=>tier.enabled===1).length}</span></button>
@@ -2333,6 +2315,23 @@ function App() {
       )}
 
       {screen === "home" && user && (
+          {activeGramCampaign&&gramPreview&&(()=>{
+            const key=activeGramCampaign;
+            const pool=gramPreview.pools?.find((item:any)=>item.key===key);
+            const claimed=pool?.claimed??0,allocated=pool?.allocated??0,remaining=pool?.remaining??0;
+            const progress=allocated>0?Math.max(0,Math.min(100,claimed/allocated*100)):0;
+            const title=key==="referral"?"Earn GRAM for every referral":key==="milestones"?"Reach milestones. Earn bonus GRAM.":"Activate friends. Earn 0.15 GRAM.";
+            const description=key==="referral"?"Invite friends and earn GRAM as they complete Founder requirements.":key==="milestones"?"Build your qualified network and unlock extra GRAM at each milestone.":"Help referred friends complete Founder requirements and build a consistent TONBYT habit.";
+            return <section className="gram-campaign-page" role="dialog" aria-modal="true" aria-labelledby="gram-campaign-page-title">
+              <header className="gram-campaign-page-header"><button type="button" onClick={()=>setActiveGramCampaign(null)} aria-label="Back to Friends"><span>←</span> Friends</button><img src="/brand/gram.svg" alt="Gram logo"/></header>
+              <div className="gram-campaign-page-hero"><span className="gram-campaign-page-kicker">GRAM CAMPAIGN</span><h2 id="gram-campaign-page-title">{title}</h2><p>{description}</p><div className="gram-campaign-page-reward"><img src="/brand/gram.svg" alt=""/> <strong>{key==="referral"?"0.025–0.05":key==="milestones"?"Up to 400":"0.15"} GRAM</strong><span>{key==="referral"?"per referred friend":key==="milestones"?"milestone bonuses":"per activated friend"}</span></div></div>
+              <section className="gram-campaign-page-section"><h3>How it works</h3>
+                {key==="referral"?<><div className="gram-campaign-rule"><strong>0.025 GRAM</strong><span>When a referred friend completes 3 of 4 Founder requirements.</span></div><div className="gram-campaign-rule"><strong>0.05 GRAM</strong><span>When they complete all 4 Founder requirements.</span></div></>:key==="milestones"?<><p>Only fully qualified friends who complete all 4 Founder requirements count.</p><div className="gram-campaign-milestone-list">{(gramPreview.rules?.milestones??[]).map((item:any)=><div key={item.count}><span>{item.count.toLocaleString()} qualified friends</span><strong><img src="/brand/gram.svg" alt=""/> {item.reward} GRAM</strong></div>)}</div></>:<><div className="gram-campaign-rule"><strong>4 of 4</strong><span>Complete all Founder Whitelist requirements.</span></div><div className="gram-campaign-rule"><strong>3 check-ins</strong><span>Complete successful daily check-ins on 3 separate days within 7 days.</span></div><div className="gram-campaign-rule"><strong>0.15 GRAM</strong><span>Earned for each referred friend who completes the Growth Sprint.</span></div><p className="gram-campaign-personal-progress">Your referred friends completing Growth Sprint: <strong>{gramPreview.referralStats?.growthSprintQualified??0}</strong></p></>}
+              </section>
+              <section className="gram-campaign-page-section"><div className="gram-campaign-pool-top"><span>Campaign pool</span><strong><img src="/brand/gram.svg" alt=""/> {remaining.toLocaleString(undefined,{maximumFractionDigits:4})} GRAM left</strong></div><div className="gram-campaign-progress-track" role="progressbar" aria-label="GRAM claimed from campaign pool" aria-valuemin={0} aria-valuemax={allocated} aria-valuenow={claimed}><i style={{width:progress+"%"}}/></div><div className="gram-campaign-pool-labels"><span>{claimed.toLocaleString(undefined,{maximumFractionDigits:4})} claimed</span><span>{allocated.toLocaleString()} allocated</span></div></section>
+              <button className="primary-button gram-campaign-page-cta" type="button" onClick={()=>{setActiveGramCampaign(null);setActiveTab("referrals");void createReferralShareLink();}}>Invite friends <span>→</span></button>
+            </section>;
+          })()}
         <nav className="main-tab-nav" aria-label="Main navigation">
           {([["home","Home","home"],["tasks","Tasks","tasks"],["referrals","Friends","referrals"],["leaderboard","Rank","leaderboard"],["founders","Founders","founders"]] as const).map(([key,label,icon])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);setNotice("");setError("");if(key==="founders")void refreshFoundersData();}}><TonbytIcon name={icon} size={17}/><span>{label}</span></button>)}
         </nav>
