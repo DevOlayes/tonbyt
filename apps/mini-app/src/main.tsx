@@ -528,7 +528,7 @@ function App() {
 
   const refreshFriendsPage = useCallback(async () => {
     if (!user) return;
-    const isPrivateTester = String(user.username ?? "").toLowerCase() === "coderushdev";
+    const isPrivateTester = telegramUserId === "840031222";
     setFriendsRefreshing(true);
     setFriendsDataError("");
     if (isPrivateTester) setGramPreviewError("");
@@ -541,6 +541,7 @@ function App() {
       setFriendsDataError(cause instanceof Error ? cause.message : "Your referral data could not be refreshed.");
     }
     try {
+      if (!isPrivateTester) { setGramPreview(null); return; }
       const gram = await request("/api/gram/preview");
       setGramPreview(gram.preview ?? null);
       setGramPreviewError("");
@@ -550,7 +551,7 @@ function App() {
     } finally {
       setFriendsRefreshing(false);
     }
-  }, [request, user]);
+  }, [request, user, telegramUserId]);
 
   const joinGramReferralCampaign = useCallback(async () => {
     setGramJoinBusy(true);
@@ -1921,7 +1922,7 @@ function App() {
 
           </section>
           <section className="tasks-page" id="tasks-tab" aria-labelledby="tasks-title">
-            <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>{gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("milestones")}><img src="/brand/gram.svg" alt=""/> Earn GRAM through referrals <span>Explore →</span></button>}
+            <h2 className="tasks-page-title" id="tasks-title">Tasks</h2>{isCodeRushDev && gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("milestones")}><img src="/brand/gram.svg" alt=""/> Earn GRAM through referrals <span>Explore →</span></button>}
             {user?.username?.toLowerCase()==="coderushdev"&&<nav className="tonbyt-home-switch tasks-vault-switch" data-interface="tasks-vault-switch" aria-label="Tasks and Gift Box">
               <button type="button" className={taskSection==="tasks"?"is-active":""} aria-pressed={taskSection==="tasks"} onClick={()=>setTaskSection("tasks")}><TonbytIcon name="tasks" size={15}/>Tasks <span>{tasks.filter(task=>!['social_instagram','social_facebook','social_youtube','social_tiktok'].includes(task.task_key)).length}</span></button>
               <button type="button" className={taskSection==="vault"?"is-active":""} aria-pressed={taskSection==="vault"} onClick={()=>setTaskSection("vault")}><TonbytIcon name="vault" size={15}/>Gift Box <span className="gift-box-active-count" aria-label={`${(mysteryBoxes?.catalogue?.tiers??[]).filter((tier:any)=>tier.enabled===1).length} active Gift Box types`}>{(mysteryBoxes?.catalogue?.tiers??[]).filter((tier:any)=>tier.enabled===1).length}</span></button>
@@ -2025,7 +2026,7 @@ function App() {
                     <section className="rank-page" id="leaderboard-tab" aria-labelledby="leaderboard-title">
             <div className="rank-page-heading">
               <div className="visual-section-heading page-title-heading"><h2 id="leaderboard-title">Rank</h2></div>
-              {gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("milestones")}><img src="/brand/gram.svg" alt=""/> Earn milestone GRAM <span>Explore →</span></button>}
+              {isCodeRushDev && gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("milestones")}><img src="/brand/gram.svg" alt=""/> Earn milestone GRAM <span>Explore →</span></button>}
               <p className="rank-refresh-note">Updates every 24 hours{leaderboard.refreshedAt? ` · Updated ${new Date(leaderboard.refreshedAt).toLocaleDateString(undefined,{day:"numeric",month:"short"})}` : ""}</p>
             </div>
             <section className="rank-personal-panel" aria-label="Your rank">
@@ -2245,7 +2246,7 @@ function App() {
                 <div><strong>{rewards.balances.TONBYT.toLocaleString()}</strong><span>TONBYT</span></div>
                 <div><strong>{rewards.balances.BYT_POINTS.toLocaleString()}</strong><span>BYT Points</span></div>
               </div>
-              {gramPreview&&<div className="gram-total-balance" aria-label="Total GRAM rewards balance"><img src="/brand/gram.svg" alt="Gram logo"/><strong>{gramPreview.balance.toLocaleString(undefined,{maximumFractionDigits:9})}</strong><span>GRAM</span></div>}
+              {isCodeRushDev && gramPreview&&<div className="gram-total-balance" aria-label="Total GRAM rewards balance"><img src="/brand/gram.svg" alt="Gram logo"/><strong>{gramPreview.balance.toLocaleString(undefined,{maximumFractionDigits:9})}</strong><span>GRAM</span></div>}
               <details className="info-disclosure"><summary><TonbytIcon name="help" size={14}/>Initial reward details</summary><p>Initial rewards follow the TONBYT Master Blueprint, page 6. Onboarding: 48 TONBYT. Identity Discovery: 238 TONBYT + 24 BYT Points. Each qualifying reward is credited once.</p></details>
             </section>
           )}
@@ -2355,7 +2356,7 @@ function App() {
 
       {screen === "home" && user && (
         <>
-          {activeGramCampaign&&gramPreview&&(()=>{
+          {isCodeRushDev && activeGramCampaign&&gramPreview&&(()=>{
             const key=activeGramCampaign;
             const pool=gramPreview.pools?.find((item:any)=>item.key===key);
             const claimed=Number(pool?.claimed??0),allocated=Number(pool?.allocated??0),remaining=Number(pool?.remaining??0);
