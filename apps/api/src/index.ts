@@ -825,13 +825,10 @@ app.delete("/api/admin/core/boosts/:boostId",async c=>{
  return c.json({revoked});
 });
 app.get("/api/rewards/summary",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); return c.json({rewards:await getRewardSummary(c.env.DB,user.id)},200,{"Cache-Control":"no-store"}); });
-app.get("/api/gram/balance",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); if(id!=="840031222")return c.json({error:"Not found"},404); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); const row=await c.env.DB.prepare("SELECT balance_nano FROM gram_user_balances WHERE user_id=?").bind(user.id).first<{balance_nano:number}>(); return c.json({balance:Number(((row?.balance_nano??0)/1_000_000_000).toFixed(9))},200,{"Cache-Control":"no-store"}); });
+app.get("/api/gram/balance",async c=>{ const id=await getTelegramId(c); if(!id)return c.json({error:"Unauthorized"},401); const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>(); if(!user)return c.json({error:"User not found"},404); const row=await c.env.DB.prepare("SELECT balance_nano FROM gram_user_balances WHERE user_id=?").bind(user.id).first<{balance_nano:number}>(); return c.json({balance:Number(((row?.balance_nano??0)/1_000_000_000).toFixed(9))},200,{"Cache-Control":"no-store"}); });
 app.get("/api/gram/preview",async c=>{
  const telegramId=await getTelegramId(c);
  if(!telegramId)return c.json({error:"Unauthorized"},401);
- const access=await c.env.DB.prepare("SELECT username FROM gram_preview_access WHERE telegram_id=? AND enabled=1").bind(telegramId).first<{username:string}>();
- // GRAM preview data and balances remain restricted to the explicit developer allowlist.
- if(!access)return c.json({error:"Not found"},404);
  const user=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(telegramId).first<{id:string}>();
  if(!user)return c.json({error:"User not found"},404);
  const [balance,pools]=await Promise.all([
@@ -843,7 +840,7 @@ app.get("/api/gram/preview",async c=>{
   getGramCampaignUserStatus(c.env.DB,user.id),
   c.env.DB.prepare("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN requirements_met>=3 THEN 1 ELSE 0 END),0) AS atLeastThree,COALESCE(SUM(CASE WHEN full_qualified_at IS NOT NULL THEN 1 ELSE 0 END),0) AS fullyQualified FROM gram_referral_qualifications WHERE referrer_user_id=?").bind(user.id).first<{total:number;atLeastThree:number;fullyQualified:number}>(),
  ]);
- return c.json({preview:{mode:"private_preview",tester:access.username,balance:toGram(balance?.balance_nano??0),myRequirements:userStatus.requirements,requirementsMet:userStatus.requirementsMet,referralCampaign:userStatus.referralCampaign,referralStats:referralStats??{total:0,atLeastThree:0,fullyQualified:0},pools:(pools.results??[]).map(pool=>({key:pool.campaign_key,title:pool.title,allocated:toGram(pool.allocated_nano),claimed:toGram(pool.claimed_nano),remaining:toGram(Math.max(0,pool.allocated_nano-pool.claimed_nano)),status:pool.status})),rules:{referral:{full:0.05,partial:0.025,partialRequirements:3,fullRequirements:4},milestones:[{count:3,reward:0},{count:10,reward:15},{count:25,reward:20},{count:50,reward:35},{count:100,reward:70},{count:250,reward:160},{count:500,reward:200},{count:1000,reward:400}]}}},200,{"Cache-Control":"no-store"});
+ return c.json({preview:{mode:"public_campaign",balance:toGram(balance?.balance_nano??0),myRequirements:userStatus.requirements,requirementsMet:userStatus.requirementsMet,referralCampaign:userStatus.referralCampaign,referralStats:referralStats??{total:0,atLeastThree:0,fullyQualified:0},pools:(pools.results??[]).map(pool=>({key:pool.campaign_key,title:pool.title,allocated:toGram(pool.allocated_nano),claimed:toGram(pool.claimed_nano),remaining:toGram(Math.max(0,pool.allocated_nano-pool.claimed_nano)),status:pool.status})),rules:{referral:{full:0.05,partial:0.025,partialRequirements:3,fullRequirements:4},milestones:[{count:3,reward:0},{count:10,reward:15},{count:25,reward:20},{count:50,reward:35},{count:100,reward:70},{count:250,reward:160},{count:500,reward:200},{count:1000,reward:400}]}}},200,{"Cache-Control":"no-store"});
 });
 
 app.post("/api/gram/referral/join",async c=>{
