@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
-import { PartyPopper, X, Gift, CheckCircle2, Clock3, Camera, ChevronRight, Send, Users, Share2, LockKeyhole } from "lucide-react";
+import { PartyPopper, X, Gift, CheckCircle2, Clock3, CalendarDays, Camera, ChevronRight, Send, Users, Share2, LockKeyhole } from "lucide-react";
 import { motion } from "motion/react";
 import { TonConnectUIProvider, useTonWallet, useTonConnectUI } from "@tonconnect/ui-react";
 import ReactDOM from "react-dom/client";
@@ -194,6 +194,10 @@ function TonbytMotionIllustration({ variant = "journey" }: { variant?: "journey"
 }
 
 const parseCampaignTimestamp = (value: string) => Date.parse(value.includes("T") ? value : value.replace(" ","T")+"Z");
+
+// Set this ISO date (YYYY-MM-DD) once the token listing date is confirmed.
+const GRAM_LISTING_DATE: string | null = null;
+const formatGramEventDate = (value: Date | null) => value && Number.isFinite(value.getTime()) ? value.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"}) : "To be announced";
 
 type User = {
   id: string;
@@ -451,6 +455,11 @@ function App() {
   const [referralData,setReferralData]=useState<any>(null);
   const [gramPreview,setGramPreview]=useState<any>(null);
   const [gramBalance,setGramBalance]=useState<number|null>(null);
+  const [telegramUserId,setTelegramUserId]=useState("");
+  const [withdrawTimelineOpen,setWithdrawTimelineOpen]=useState(false);
+  const isCodeRushDev = telegramUserId === "840031222";
+  const gramListingDate = GRAM_LISTING_DATE ? new Date(GRAM_LISTING_DATE+"T12:00:00") : null;
+  const gramDistributionDate = gramListingDate ? new Date(gramListingDate.getTime()-24*60*60*1000) : null;
   const [gramJoinBusy,setGramJoinBusy]=useState(false);
   const [activeGramCampaign,setActiveGramCampaign]=useState<"referral"|"milestones"|null>(null);
   const [gramPreviewError,setGramPreviewError]=useState("");
@@ -900,6 +909,7 @@ function App() {
       }
 
       const telegram = window.Telegram?.WebApp;
+      setTelegramUserId(String(telegram?.initDataUnsafe?.user?.id ?? ""));
       telegram?.ready();
       telegram?.expand();
       telegram?.setHeaderColor?.("#151E27");
@@ -951,8 +961,12 @@ function App() {
         // first screen behind a long chain of unrelated API requests.
         void Promise.all([
           request("/api/rewards/summary").then(result => setRewards(result.rewards ?? null)).catch(() => setRewards(null)),
-          request("/api/gram/preview").then(result=>setGramPreview(result.preview??null)).catch(()=>setGramPreview(null)),
-          request("/api/gram/balance").then(result=>setGramBalance(Number(result.balance??0))).catch(()=>setGramBalance(0)),
+          String(telegram?.initDataUnsafe?.user?.id ?? "") === "840031222"
+            ? request("/api/gram/preview").then(result=>setGramPreview(result.preview??null)).catch(()=>setGramPreview(null))
+            : Promise.resolve(setGramPreview(null)),
+          String(telegram?.initDataUnsafe?.user?.id ?? "") === "840031222"
+            ? request("/api/gram/balance").then(result=>setGramBalance(Number(result.balance??0))).catch(()=>setGramBalance(0))
+            : Promise.resolve(setGramBalance(null)),
           request("/api/tasks").then(result => setTasks(result.tasks ?? [])).catch(() => setTasks([])),
           request("/api/challenges").then(result => setChallenges(result.challenges ?? [])).catch(() => setChallenges([])),
           request("/api/marketer/dashboard").then(result=>setMarketerData(result)).catch(()=>setMarketerData(null)),
@@ -1751,8 +1765,8 @@ function App() {
               <button className="primary-button referral-invite-button" type="button" disabled={taskBusy==="referral-share"} onClick={()=>void createReferralShareLink()}><TonbytIcon name="share" size={17}/>Invite friends <span>→</span></button>
             </section>
 
-            {String(user?.username ?? "").toLowerCase() === "coderushdev" && gramPreviewError && !gramPreview && <p className="gram-campaign-load-error" role="status">Campaign rewards are temporarily unavailable. <button type="button" onClick={() => void refreshFriendsPage()}>Try again</button></p>}
-            {gramPreview&&(()=>{const qualified=Number(gramPreview.referralStats?.fullyQualified??0);const standardUnlocked=qualified>=5;const milestones=gramPreview.rules?.milestones??[];const next=milestones.find((item:any)=>item.reward>0&&item.count>qualified)??milestones.filter((item:any)=>item.reward>0).slice(-1)[0];const target=Number(next?.count??10);const reward=Number(next?.reward??15);return <section className="gram-campaign-strip" aria-label="GRAM campaigns">
+            {isCodeRushDev && gramPreviewError && !gramPreview && <p className="gram-campaign-load-error" role="status">Campaign rewards are temporarily unavailable. <button type="button" onClick={() => void refreshFriendsPage()}>Try again</button></p>}
+            {isCodeRushDev && gramPreview&&(()=>{const qualified=Number(gramPreview.referralStats?.fullyQualified??0);const standardUnlocked=qualified>=5;const milestones=gramPreview.rules?.milestones??[];const next=milestones.find((item:any)=>item.reward>0&&item.count>qualified)??milestones.filter((item:any)=>item.reward>0).slice(-1)[0];const target=Number(next?.count??10);const reward=Number(next?.reward??15);return <section className="gram-campaign-strip" aria-label="GRAM campaigns">
               <button type="button" className="gram-campaign-card gram-campaign-referral" onClick={()=>setActiveGramCampaign("referral")}><span className="gram-campaign-icon"><img src="/brand/gram.svg" alt="Gram"/></span><span className="gram-campaign-copy"><strong>Earn GRAM for every referral</strong><small>{gramPreview.referralCampaign?.joinedAt?"Campaign active":standardUnlocked?"Ready to activate":"Unlock at 5 qualified referrals"}</small><span className="gram-card-progress"><i style={{width:Math.min(100,qualified/5*100)+"%"}}/></span><small className="gram-card-progress-label">{qualified} / 5 qualified referrals</small></span><span className="gram-campaign-action">{gramPreview.referralCampaign?.joinedAt?<CheckCircle2 size={17}/>:<LockKeyhole size={17}/>}<b>{gramPreview.referralCampaign?.joinedAt?"Invite →":standardUnlocked?"Tap to activate →":"Explore →"}</b></span></button>
               <button type="button" className="gram-campaign-card gram-campaign-milestones" onClick={()=>setActiveGramCampaign("milestones")}><span className="gram-campaign-icon"><img src="/brand/gram.svg" alt="Gram"/></span><span className="gram-campaign-copy"><strong>Referral milestones</strong><small>Next: {target.toLocaleString()} referrals · <span className="gram-inline-amount"><img src="/brand/gram.svg" alt=""/>{reward} GRAM</span></small><span className="gram-card-progress"><i style={{width:Math.min(100,qualified/target*100)+"%"}}/></span><small className="gram-card-progress-label">{qualified} / {target} qualified referrals</small></span><span className="gram-campaign-action"><LockKeyhole size={17}/><b>Explore →</b></span></button>
              </section>;})()}
@@ -2060,8 +2074,8 @@ function App() {
             </section>
 </section>
           {activeTab === "home" && (
-            <section className="home-balance-strip" aria-label="Your TONBYT, BYT Points and GRAM balances" aria-busy={!rewards}
-              style={{display:"grid",gridTemplateColumns:"42px minmax(0,1fr) auto",gridTemplateRows:"auto auto auto",alignItems:"center",columnGap:9,rowGap:2,minHeight:62,margin:"0 0 4px",padding:"1px 3px 2px",width:"100%",boxSizing:"border-box"}}>
+            <section className="home-balance-strip" aria-label={isCodeRushDev ? "Your TONBYT, BYT Points and GRAM balances" : "Your TONBYT and BYT Points balance"} aria-busy={!rewards}
+              style={{display:"grid",gridTemplateColumns:isCodeRushDev?"42px minmax(0,1fr) auto":"42px minmax(0,1fr)",gridTemplateRows:"auto auto auto",alignItems:"center",columnGap:9,rowGap:2,minHeight:62,margin:"0 0 4px",padding:"1px 3px 2px",width:"100%",boxSizing:"border-box"}}>
               <span className="home-balance-label" style={{gridColumn:"1 / -1",gridRow:1,display:"block",color:"#AAB8C8",fontSize:11,lineHeight:1.1,fontWeight:650,letterSpacing:"1.45px",textTransform:"uppercase",marginBottom:3}}>BALANCE</span>
               <span className="home-balance-coin" aria-hidden="true"
                 style={{gridColumn:1,gridRow:"2 / span 2",display:"grid",placeItems:"center",width:34,height:34,borderRadius:"50%",overflow:"hidden",background:"#D6A43A",border:"none",boxShadow:"none"}}>
@@ -2072,16 +2086,17 @@ function App() {
                 <strong style={{color:"#EAF3FC",fontSize:13,fontWeight:750,fontVariantNumeric:"tabular-nums"}}>{rewards ? rewards.balances.BYT_POINTS.toLocaleString() : "—"}</strong>
                 <span style={{color:"#D5DDE7",fontSize:11,fontWeight:550}}>BYT Points</span>
               </span>
-              <span className="home-balance-gram" aria-label={"GRAM balance: "+(gramBalance??0)+" GRAM"} style={{gridColumn:3,gridRow:"2 / span 2",display:"flex",alignItems:"center",justifyContent:"flex-end",gap:5,whiteSpace:"nowrap",paddingLeft:5}}>
+              {isCodeRushDev && <span className="home-balance-gram" aria-label={"GRAM balance: "+(gramBalance??0)+" GRAM"} style={{gridColumn:3,gridRow:"2 / span 2",display:"flex",alignItems:"center",justifyContent:"flex-end",gap:5,whiteSpace:"nowrap",paddingLeft:5}}>
                 <img src="/brand/gram.svg" alt="" style={{width:22,height:22,objectFit:"contain"}}/>
                 <span style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:2}}>
                   <strong style={{color:"#F3F8FC",fontSize:15,lineHeight:1.1,fontWeight:800,fontVariantNumeric:"tabular-nums"}}>{gramBalance===null?"—":gramBalance.toLocaleString(undefined,{maximumFractionDigits:4})}</strong>
                   <small style={{color:"#AFC3D3",fontSize:9,fontWeight:750,letterSpacing:".5px"}}>GRAM</small>
                 </span>
-              </span>
+              </span>}
             </section>
+            {isCodeRushDev && <button type="button" className="gram-withdraw-trigger" onClick={()=>setWithdrawTimelineOpen(true)}><LockKeyhole size={16}/><span>Withdraw</span><small>Not available yet</small></button>}
           )}
-          {activeTab === "home" && gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("referral")}><img src="/brand/gram.svg" alt=""/> Earn GRAM with friends <span>Explore →</span></button>}
+          {activeTab === "home" && isCodeRushDev && gramPreview&&<button type="button" className="gram-campaign-hotspot" onClick={()=>setActiveGramCampaign("referral")}><img src="/brand/gram.svg" alt=""/> Earn GRAM with friends <span>Explore →</span></button>}
           {activeTab === "home" && core && <nav className="tonbyt-home-switch" aria-label="Core sections">
             <button type="button" className={homeSection==="core"?"is-active":""} aria-pressed={homeSection==="core"} onClick={()=>setHomeSection("core")}>TONBYT Core</button>
             <button type="button" className={homeSection==="boosters"?"is-active":""} aria-pressed={homeSection==="boosters"} onClick={()=>setHomeSection("boosters")}>Boosters</button>
@@ -2400,6 +2415,22 @@ function App() {
         </section>
       )}
 
+      {withdrawTimelineOpen && isCodeRushDev && <div className="core-activation-backdrop" role="presentation" onClick={()=>setWithdrawTimelineOpen(false)}>
+        <section className="core-activation-modal gram-withdraw-modal" role="dialog" aria-modal="true" aria-labelledby="gram-withdraw-title" onClick={event=>event.stopPropagation()}>
+          <button className="reward-celebration-close" type="button" aria-label="Close withdrawal timeline" onClick={()=>setWithdrawTimelineOpen(false)}><X size={17}/></button>
+          <div className="gram-withdraw-lock"><LockKeyhole size={27}/></div>
+          <span className="core-activation-kicker">GRAM DISTRIBUTION TIMELINE</span>
+          <h2 id="gram-withdraw-title">Your GRAM is secured</h2>
+          <p className="core-activation-lead">Withdrawals are locked for now. Here are the key events leading to wallet distribution.</p>
+          <div className="gram-withdraw-events">
+            <div className="gram-withdraw-event"><span className="gram-withdraw-event-icon"><CalendarDays size={18}/></span><div><strong>Token listing</strong><small>{formatGramEventDate(gramListingDate)}</small></div><b>01</b></div>
+            <div className="gram-withdraw-event"><span className="gram-withdraw-event-icon"><img src="/brand/gram.svg" alt=""/></span><div><strong>GRAM allocation &amp; wallet distribution</strong><small>{gramDistributionDate ? formatGramEventDate(gramDistributionDate)+" · one day before listing" : "Scheduled for one day before listing"}</small></div><b>02</b></div>
+            <div className="gram-withdraw-event gram-withdraw-event--locked"><span className="gram-withdraw-event-icon"><LockKeyhole size={18}/></span><div><strong>Withdrawals open</strong><small>Locked until the announced distribution window.</small></div><b><LockKeyhole size={15}/></b></div>
+          </div>
+          <p className="gram-withdraw-reassurance">Your earned GRAM remains recorded in your in-app balance. No wallet transfer is required at this stage.</p>
+          <button className="primary-button core-activation-confirm" type="button" onClick={()=>setWithdrawTimelineOpen(false)}>Close</button>
+        </section>
+      </div>}
       {bpShortfallTier&&<div className="vault-purchase-backdrop" role="presentation" onClick={()=>setBpShortfallTier(null)}>
         <section className="vault-purchase-modal bp-shortfall-modal" role="dialog" aria-modal="true" aria-labelledby="bp-shortfall-title" onClick={event=>event.stopPropagation()}>
           <button className="reward-celebration-close" type="button" aria-label="Close BP Points information" onClick={()=>setBpShortfallTier(null)}><X size={17}/></button>
