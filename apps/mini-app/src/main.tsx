@@ -2317,6 +2317,7 @@ function App() {
       )}
 
       {screen === "home" && user && (
+        <>
           {activeGramCampaign&&gramPreview&&(()=>{
             const key=activeGramCampaign;
             const pool=gramPreview.pools?.find((item:any)=>item.key===key);
@@ -2337,6 +2338,7 @@ function App() {
         <nav className="main-tab-nav" aria-label="Main navigation">
           {([["home","Home","home"],["tasks","Tasks","tasks"],["referrals","Friends","referrals"],["leaderboard","Rank","leaderboard"],["founders","Founders","founders"]] as const).map(([key,label,icon])=><button key={key} type="button" className={activeTab===key?"active":""} aria-current={activeTab===key?"page":undefined} onClick={()=>{setActiveTab(key);setNotice("");setError("");if(key==="founders")void refreshFoundersData();}}><TonbytIcon name={icon} size={17}/><span>{label}</span></button>)}
         </nav>
+        </>
       )}
 
       {screen === "profile" && user && (
