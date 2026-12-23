@@ -451,6 +451,7 @@ function App() {
   const [referralData,setReferralData]=useState<any>(null);
   const [gramPreview,setGramPreview]=useState<any>(null);
   const [gramPreviewError,setGramPreviewError]=useState("");
+  const [friendsDataError,setFriendsDataError]=useState("");
   const [friendsRefreshing,setFriendsRefreshing]=useState(false);
   const [marketerData,setMarketerData]=useState<any>(null);
   const [friendsView,setFriendsView]=useState<"friends"|"marketing">("friends");
@@ -517,22 +518,23 @@ function App() {
     if (!user) return;
     const isPrivateTester = String(user.username ?? "").toLowerCase() === "coderushdev";
     setFriendsRefreshing(true);
+    setFriendsDataError("");
     if (isPrivateTester) setGramPreviewError("");
     try {
-      // Refresh the canonical referral dashboard first. It also reconciles
-      // existing referral stages and the private GRAM qualification ledger.
+      // Refresh referral data and the private preview independently. A problem
+      // in one endpoint must not hide the other section from the member.
       const referrals = await request("/api/referrals/dashboard");
       setReferralData(referrals.referrals ?? null);
-      try {
-        const gram = await request("/api/gram/preview");
-        setGramPreview(gram.preview ?? null);
-        setGramPreviewError("");
-      } catch (cause) {
-        setGramPreview(null);
-        if (isPrivateTester) setGramPreviewError(cause instanceof Error ? cause.message : "The private GRAM preview could not be loaded.");
-      }
     } catch (cause) {
-      if (isPrivateTester) setGramPreviewError(cause instanceof Error ? cause.message : "The Friends data could not be refreshed.");
+      setFriendsDataError(cause instanceof Error ? cause.message : "Your referral data could not be refreshed.");
+    }
+    try {
+      const gram = await request("/api/gram/preview");
+      setGramPreview(gram.preview ?? null);
+      setGramPreviewError("");
+    } catch (cause) {
+      setGramPreview(null);
+      if (isPrivateTester) setGramPreviewError(cause instanceof Error ? cause.message : "The private GRAM preview could not be loaded.");
     } finally {
       setFriendsRefreshing(false);
     }
@@ -1719,6 +1721,7 @@ function App() {
             {friendsView==="marketing"&&marketerData&&<MarketerDashboard data={marketerData} request={request} onRefresh={async()=>{const result=await request("/api/marketer/dashboard");setMarketerData(result);}}/>}
             <div className="friends-content" style={friendsView==="marketing"?{display:"none"}:undefined}>
             <p className="friends-intro">Invite friends. Earn more together.</p>
+            {friendsDataError&&<div className="home-error-banner" role="alert">{friendsDataError}</div>}
             {!gramPreview && String(user?.username ?? "").toLowerCase() === "coderushdev" && <section className="gram-preview-panel" aria-label="Private GRAM campaign preview status">
               <div className="gram-preview-heading"><div><span className="gram-preview-kicker">PRIVATE DEVELOPER PREVIEW</span><h3>GRAM rewards</h3></div><span className="gram-preview-lock">TEST MODE</span></div>
               <p className="gram-preview-note">{friendsRefreshing ? "Loading your private GRAM preview and checking referral activity…" : gramPreviewError || "The private preview has not loaded yet."}</p>
@@ -1727,9 +1730,11 @@ function App() {
             {gramPreview&&<section className="gram-preview-panel" aria-label="Private GRAM campaign preview">
               <div className="gram-preview-heading"><div><span className="gram-preview-kicker">PRIVATE DEVELOPER PREVIEW</span><h3>GRAM rewards</h3></div><span className="gram-preview-lock">TEST MODE</span></div>
               <p className="gram-preview-note">Only CodeRush Dev can see this preview. Campaigns are not public and no cryptocurrency withdrawals are enabled.</p>
+              <button className="text-button" type="button" disabled={friendsRefreshing} onClick={() => void refreshFriendsPage()}>{friendsRefreshing ? "Refreshing…" : "Refresh preview"}</button>
               <div className="gram-preview-eligibility">
                 <div className="gram-preview-eligibility-title"><strong>Your four Founder requirements</strong><span>{gramPreview.requirementsMet??0}/4 complete</span></div>
                 {[["identity","Discover your TONBYT identity"],["officialChannel","Join the official TONBYT channel"],["tonWallet","Connect your TON wallet"],["threeQualifiedFriends","Invite at least 3 qualified friends"]].map(([key,label]:any)=><div className="gram-preview-check" key={key}><span className={gramPreview.myRequirements?.[key]?"is-complete":""}>{gramPreview.myRequirements?.[key]?"✓":"○"}</span><span>{label}</span></div>)}
+                <div className="gram-preview-eligibility-foot">Your Growth Sprint check-ins: {gramPreview.growthCheckins??0}/3 successful days in the last 7 days.</div>
                 <div className="gram-preview-eligibility-foot">Your referrals: {gramPreview.referralStats?.atLeastThree??0} with 3/4+ requirements · {gramPreview.referralStats?.fullyQualified??0} fully qualified.</div>
                 <div className="gram-preview-eligibility-foot">Growth Sprint completed by {gramPreview.referralStats?.growthSprintQualified??0} referred members (3 check-ins on separate days within 7 days).</div>
               </div>
