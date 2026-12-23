@@ -1723,13 +1723,13 @@ function App() {
             <p className="friends-intro">Invite friends. Earn more together.</p>
             {friendsDataError&&<div className="home-error-banner" role="alert">{friendsDataError}</div>}
             {!gramPreview && String(user?.username ?? "").toLowerCase() === "coderushdev" && <section className="gram-preview-panel" aria-label="Private GRAM campaign preview status">
-              <div className="gram-preview-heading"><div><span className="gram-preview-kicker">ADMIN CAMPAIGN VIEW</span><h3>GRAM rewards</h3></div></div>
-              <p className="gram-preview-note">{friendsRefreshing ? "Loading campaign details and updating referral activity…" : gramPreviewError || "Campaign details are not available right now."}</p>
+              <div className="gram-preview-heading"><div><h3>GRAM rewards</h3></div></div>
+              <p className="gram-preview-note">{friendsRefreshing ? "Loading your GRAM rewards and referral activity…" : gramPreviewError || "Your GRAM rewards are temporarily unavailable. Please try again."}</p>
               <button className="text-button" type="button" disabled={friendsRefreshing} onClick={() => void refreshFriendsPage()}>{friendsRefreshing ? "Refreshing…" : "Refresh GRAM preview"}</button>
             </section>}
             {gramPreview&&<section className="gram-preview-panel" aria-label="Private GRAM campaign preview">
-              <div className="gram-preview-heading"><div><span className="gram-preview-kicker">ADMIN CAMPAIGN VIEW</span><h3>GRAM rewards</h3></div></div>
-              <p className="gram-preview-note">This campaign view is available to the TONBYT admin account only. It is not visible to the community. GRAM is currently recorded as an internal balance; withdrawals are not enabled.</p>
+              <div className="gram-preview-heading"><div><h3>GRAM rewards</h3></div></div>
+              <p className="gram-preview-note">Your GRAM rewards are tracked in your balance. Withdrawals are not available yet.</p>
               <button className="text-button" type="button" disabled={friendsRefreshing} onClick={() => void refreshFriendsPage()}>{friendsRefreshing ? "Refreshing…" : "Refresh preview"}</button>
               <div className="gram-preview-eligibility">
                 <div className="gram-preview-eligibility-title"><strong>Your four Founder requirements</strong><span>{gramPreview.requirementsMet??0}/4 complete</span></div>
