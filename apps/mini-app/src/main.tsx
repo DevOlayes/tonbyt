@@ -1774,13 +1774,13 @@ function App() {
               <div className="friends-commission-earned"><span>Your total Core commission</span><strong>{(referralData?.summary?.commissionTonbyt ?? 0).toLocaleString()} TONBYT</strong></div>
             </section>
 
-            {gramPreview&&<details className="gram-campaign-card gram-campaign-milestones">
+            {gramPreview&&(()=>{const pool=gramPreview.pools?.find((item:any)=>item.key==="milestones");const pct=pool?.allocated>0?Math.max(0,Math.min(100,pool.remaining/pool.allocated*100)):0;return <details className="gram-campaign-card gram-campaign-milestones">
               <summary><span className="gram-campaign-icon"><TonbytIcon name="trophy" size={20}/></span><span className="gram-campaign-copy"><strong>Reach milestones. Earn bonus GRAM.</strong><small>Grow your qualified network and unlock milestone rewards.</small></span><span className="gram-campaign-action">Explore <b>→</b></span></summary>
               <div className="gram-campaign-details"><p>Only fully qualified friends who complete all 4 Founder requirements count towards these milestones.</p>
                 <div className="gram-campaign-milestone-list">{(gramPreview.rules?.milestones??[]).map((item:any)=><div key={item.count}><span>{item.count.toLocaleString()} qualified friends</span><strong>{item.reward} GRAM</strong></div>)}</div>
-                ${renderPool(poolFor("milestones"))}
+                {pool&&<div className="gram-campaign-pool"><div className="gram-campaign-pool-top"><span>Campaign pool</span><strong><img src="/brand/gram.svg" alt=""/> {pool.remaining.toLocaleString(undefined,{maximumFractionDigits:4})} GRAM left</strong></div><div className="gram-preview-track"><i style={{width:pct+"%"}}/></div><small>{pool.claimed.toLocaleString(undefined,{maximumFractionDigits:4})} claimed of {pool.allocated.toLocaleString()} GRAM</small></div>}
               </div>
-            </details>}
+            </details>;})()}
             <details className="friends-disclosure">
               <summary><span>Referral milestones</span><small>{referralData?.milestones?.filter((m:any)=>m.claimed).length??0} achieved</small></summary>
               {(referralData?.milestones??[]).map((m:any)=><div className={"friends-milestone-row "+(m.claimed?"is-achieved":"")} key={m.count}><span><TonbytIcon name={m.claimed?"check":"referrals"} size={14}/>{m.count.toLocaleString()} qualified friends</span><strong>{m.tonbyt.toLocaleString()} TONBYT · {m.bytPoints.toLocaleString()} BYT Points</strong></div>)}
@@ -1792,13 +1792,13 @@ function App() {
               {(referralData?.referrals??[]).length===0&&<div className="referral-empty-state"><TonbytIcon name="referrals" size={20}/><p className="participation-disclaimer">Your invited friends will appear here.</p></div>}
             </section>
 
-            {gramPreview&&<details className="gram-campaign-card gram-campaign-sprint">
+            {gramPreview&&(()=>{const pool=gramPreview.pools?.find((item:any)=>item.key==="growth_sprint");const pct=pool?.allocated>0?Math.max(0,Math.min(100,pool.remaining/pool.allocated*100)):0;return <details className="gram-campaign-card gram-campaign-sprint">
               <summary><span className="gram-campaign-icon"><TonbytIcon name="core" size={20}/></span><span className="gram-campaign-copy"><strong>Activate friends. Earn 0.15 GRAM.</strong><small>Help your referrals build a consistent TONBYT habit.</small></span><span className="gram-campaign-action">Explore <b>→</b></span></summary>
               <div className="gram-campaign-details"><p>Earn 0.15 GRAM for each referred friend who completes all 4 Founder requirements and 3 successful daily check-ins on 3 separate days within 7 days.</p>
                 <div className="gram-campaign-progress-note">Your referrals completing Growth Sprint: <strong>{gramPreview.referralStats?.growthSprintQualified??0}</strong></div>
-                ${renderPool(poolFor("growth_sprint"))}
+                {pool&&<div className="gram-campaign-pool"><div className="gram-campaign-pool-top"><span>Campaign pool</span><strong><img src="/brand/gram.svg" alt=""/> {pool.remaining.toLocaleString(undefined,{maximumFractionDigits:4})} GRAM left</strong></div><div className="gram-preview-track"><i style={{width:pct+"%"}}/></div><small>{pool.claimed.toLocaleString(undefined,{maximumFractionDigits:4})} claimed of {pool.allocated.toLocaleString()} GRAM</small></div>}
               </div>
-            </details>}
+            </details>;})()}
             <details className="friends-disclosure friends-ranking-disclosure">
               <summary><span>Weekly referral ranking</span><small>Top 10</small></summary>
               {(referralData?.weeklyLeaderboard??[]).slice(0,10).map((row:any)=><div className="friends-rank-row" key={row.userId}><span>#{row.rank} · {row.name}</span><strong>{row.total} qualified</strong></div>)}
