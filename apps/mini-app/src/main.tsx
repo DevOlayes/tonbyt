@@ -1722,18 +1722,6 @@ function App() {
             <div className="friends-content" style={friendsView==="marketing"?{display:"none"}:undefined}>
             <p className="friends-intro">Invite friends. Earn more together.</p>
             {friendsDataError&&<div className="home-error-banner" role="alert">{friendsDataError}</div>}
-            {String(user?.username ?? "").toLowerCase() === "coderushdev" && gramPreviewError && !gramPreview && <p className="gram-campaign-load-error" role="status">Campaign rewards are temporarily unavailable. <button type="button" onClick={() => void refreshFriendsPage()}>Try again</button></p>}
-            {gramPreview && (() => {
-              const poolFor=(key:string)=>gramPreview.pools?.find((pool:any)=>pool.key===key);
-              const renderPool=(pool:any)=>pool&&<div className="gram-campaign-pool"><div className="gram-campaign-pool-top"><span>Campaign pool</span><strong><img src="/brand/gram.svg" alt=""/> {pool.remaining.toLocaleString(undefined,{maximumFractionDigits:4})} GRAM left</strong></div><div className="gram-preview-track" role="progressbar" aria-label={pool.title+" remaining"} aria-valuemin={0} aria-valuemax={pool.allocated} aria-valuenow={pool.remaining}><i style={{width:(pool.allocated>0?Math.max(0,Math.min(100,pool.remaining/pool.allocated*100)):0)+"%"}}/></div><small>{pool.claimed.toLocaleString(undefined,{maximumFractionDigits:4})} claimed of {pool.allocated.toLocaleString()} GRAM</small></div>;
-              return <>
-                <details className="gram-campaign-card gram-campaign-referral">
-                  <summary><span className="gram-campaign-icon"><img src="/brand/gram.svg" alt=""/></span><span className="gram-campaign-copy"><strong>Earn GRAM for every referral</strong><small>Invite friends. Earn 0.025–0.05 GRAM per friend.</small></span><span className="gram-campaign-action">Explore <b>→</b></span></summary>
-                  <div className="gram-campaign-details"><p>Earn 0.025 GRAM when a friend completes 3 of 4 Founder requirements, or 0.05 GRAM when they complete all 4.</p>{renderPool(poolFor("referral"))}</div>
-                </details>
-              </>;
-            })()}
-
             {referralData?.nextMilestone&&<section className="friends-next-milestone" aria-label="Next referral milestone">
               <div className="friends-milestone-top"><div><span>NEXT MILESTONE</span><strong>{referralData.nextMilestone.count.toLocaleString()} qualified friends</strong></div><b>{referralData.nextMilestone.tonbyt.toLocaleString()} TONBYT</b></div>
               <div className="friends-milestone-progress"><span style={{width:Math.min(100,((referralData?.summary?.qualified??0)/referralData.nextMilestone.count)*100)+"%"}}/></div>
@@ -1745,6 +1733,18 @@ function App() {
               {referralShareUrl&&<div className="friends-link-preview"><span>{referralShareUrl}</span><button type="button" onClick={()=>{void navigator.clipboard.writeText(referralShareUrl);}} aria-label="Copy referral link"><TonbytIcon name="share" size={15}/></button></div>}
               <button className="primary-button referral-invite-button" type="button" disabled={taskBusy==="referral-share"} onClick={()=>void createReferralShareLink()}><TonbytIcon name="share" size={17}/>Invite friends <span>→</span></button>
             </section>
+
+            {String(user?.username ?? "").toLowerCase() === "coderushdev" && gramPreviewError && !gramPreview && <p className="gram-campaign-load-error" role="status">Campaign rewards are temporarily unavailable. <button type="button" onClick={() => void refreshFriendsPage()}>Try again</button></p>}
+            {gramPreview && (() => {
+              const poolFor=(key:string)=>gramPreview.pools?.find((pool:any)=>pool.key===key);
+              const renderPool=(pool:any)=>pool&&<div className="gram-campaign-pool"><div className="gram-campaign-pool-top"><span>Campaign pool</span><strong><img src="/brand/gram.svg" alt=""/> {pool.remaining.toLocaleString(undefined,{maximumFractionDigits:4})} GRAM left</strong></div><div className="gram-preview-track" role="progressbar" aria-label={pool.title+" remaining"} aria-valuemin={0} aria-valuemax={pool.allocated} aria-valuenow={pool.remaining}><i style={{width:(pool.allocated>0?Math.max(0,Math.min(100,pool.remaining/pool.allocated*100)):0)+"%"}}/></div><small>{pool.claimed.toLocaleString(undefined,{maximumFractionDigits:4})} claimed of {pool.allocated.toLocaleString()} GRAM</small></div>;
+              return <>
+                <details className="gram-campaign-card gram-campaign-referral">
+                  <summary><span className="gram-campaign-icon"><img src="/brand/gram.svg" alt=""/></span><span className="gram-campaign-copy"><strong>Earn GRAM for every referral</strong><small>Invite friends. Earn 0.025–0.05 GRAM per friend.</small></span><span className="gram-campaign-action">Explore <b>→</b></span></summary>
+                  <div className="gram-campaign-details"><p>Earn 0.025 GRAM when a friend completes 3 of 4 Founder requirements, or 0.05 GRAM when they complete all 4.</p>{renderPool(poolFor("referral"))}<button className="gram-campaign-join" type="button" onClick={()=>void createReferralShareLink()}>Invite friends <span>→</span></button></div>
+                </details>
+              </>;
+            })()}
 
             <div className="friends-overview" aria-label="Referral overview">
               <div><span>Invited</span><strong>{referralData?.summary?.invitations ?? 0}</strong></div>
