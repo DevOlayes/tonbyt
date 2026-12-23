@@ -457,7 +457,6 @@ function App() {
   const [gramBalance,setGramBalance]=useState<number|null>(null);
   const [telegramUserId,setTelegramUserId]=useState("");
   const [withdrawTimelineOpen,setWithdrawTimelineOpen]=useState(false);
-  const isCodeRushDev = telegramUserId === "840031222";
   const gramListingDate = GRAM_LISTING_DATE ? new Date(GRAM_LISTING_DATE+"T12:00:00") : null;
   const gramDistributionDate = gramListingDate ? new Date(gramListingDate.getTime()-24*60*60*1000) : null;
   const [gramJoinBusy,setGramJoinBusy]=useState(false);
@@ -2073,8 +2072,8 @@ function App() {
 </section>
           {activeTab === "home" && (
             <>
-            <section className="home-balance-strip" aria-label={isCodeRushDev ? "Your TONBYT, BYT Points and GRAM balances" : "Your TONBYT and BYT Points balance"} aria-busy={!rewards}
-              style={{display:"grid",gridTemplateColumns:isCodeRushDev?"42px minmax(0,1fr) auto":"42px minmax(0,1fr)",gridTemplateRows:"auto auto auto",alignItems:"center",columnGap:9,rowGap:2,minHeight:62,margin:"0 0 4px",padding:"1px 3px 2px",width:"100%",boxSizing:"border-box"}}>
+            <section className="home-balance-strip" aria-label="Your TONBYT, BYT Points and GRAM balances" aria-busy={!rewards}
+              style={{display:"grid",gridTemplateColumns:"42px minmax(0,1fr) auto",gridTemplateRows:"auto auto auto",alignItems:"center",columnGap:9,rowGap:2,minHeight:62,margin:"0 0 4px",padding:"1px 3px 2px",width:"100%",boxSizing:"border-box"}}>
               <span className="home-balance-label" style={{gridColumn:"1 / -1",gridRow:1,display:"block",color:"#AAB8C8",fontSize:11,lineHeight:1.1,fontWeight:650,letterSpacing:"1.45px",textTransform:"uppercase",marginBottom:3}}>BALANCE</span>
               <span className="home-balance-coin" aria-hidden="true"
                 style={{gridColumn:1,gridRow:"2 / span 2",display:"grid",placeItems:"center",width:34,height:34,borderRadius:"50%",overflow:"hidden",background:"#D6A43A",border:"none",boxShadow:"none"}}>
