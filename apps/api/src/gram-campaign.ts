@@ -1,7 +1,6 @@
 const NANO = 1_000_000_000;
 const PARTIAL_REFERRAL = 25_000_000;
 const FULL_REFERRAL = 50_000_000;
-const GROWTH_SPRINT = 150_000_000;
 
 const GRAM_MILESTONES = [
   { count: 3, reward: 0 },
@@ -43,8 +42,8 @@ async function getRequirementState(db: GramDb, userId: string): Promise<Requirem
 async function creditGram(
   db: GramDb,
   userId: string,
-  campaignKey: "referral" | "milestones" | "growth_sprint",
-  rewardType: "referral" | "referral_milestone" | "growth_sprint",
+  campaignKey: "referral" | "milestones",
+  rewardType: "referral" | "referral_milestone",
   sourceReference: string,
   idempotencyKey: string,
   requestedNano: number,
@@ -75,7 +74,7 @@ async function creditGram(
 
 export async function getGramCampaignUserStatus(db: GramDb, userId: string) {
   const state = await getRequirementState(db,userId);
-  return { requirements: { identity: state.identity, officialChannel: state.channel, tonWallet: state.wallet, threeQualifiedFriends: state.referrals }, requirementsMet: [state.identity,state.channel,state.wallet,state.referrals].filter(Boolean).length, growthCheckins: state.checkins, growthSprintCheckinsRequired: 3 };
+  return { requirements: { identity: state.identity, officialChannel: state.channel, tonWallet: state.wallet, threeQualifiedFriends: state.referrals }, requirementsMet: [state.identity,state.channel,state.wallet,state.referrals].filter(Boolean).length };
 }
 
 /**
@@ -92,7 +91,7 @@ export async function evaluateGramCampaignForUser(db: GramDb, referredUserId: st
   const state = await getRequirementState(db,referredUserId);
   const met = [state.identity,state.channel,state.wallet,state.referrals].filter(Boolean).length;
   const full = met === 4;
-  const growth = full && state.checkins >= 3;
+  const growth = false;
 
   await db.prepare(
     "INSERT INTO gram_referral_qualifications(referral_id,referrer_user_id,referred_user_id,identity_discovered,official_channel_joined,ton_wallet_connected,three_qualified_friends,requirements_met,full_qualified_at,growth_checkins,growth_sprint_qualified_at,updated_at) VALUES(?,?,?,?,?,?,?,?,CASE WHEN ?=4 THEN CURRENT_TIMESTAMP ELSE NULL END,?,CASE WHEN ?=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CURRENT_TIMESTAMP) ON CONFLICT(referral_id) DO UPDATE SET identity_discovered=excluded.identity_discovered,official_channel_joined=excluded.official_channel_joined,ton_wallet_connected=excluded.ton_wallet_connected,three_qualified_friends=excluded.three_qualified_friends,requirements_met=excluded.requirements_met,full_qualified_at=COALESCE(gram_referral_qualifications.full_qualified_at,excluded.full_qualified_at),growth_checkins=excluded.growth_checkins,growth_sprint_qualified_at=COALESCE(gram_referral_qualifications.growth_sprint_qualified_at,excluded.growth_sprint_qualified_at),updated_at=CURRENT_TIMESTAMP"
@@ -124,24 +123,13 @@ export async function evaluateGramCampaignForUser(db: GramDb, referredUserId: st
     if (amount) awardedMilestones.push(milestone.count);
   }
 
-  let growthCredit = 0;
-  if (growth) {
-    growthCredit = await creditGram(
-      db,attribution.referrer_user_id,"growth_sprint","growth_sprint",
-      attribution.id,"gram-growth-sprint:"+attribution.id,GROWTH_SPRINT,
-      { referredUserId, requirementsMet: 4, checkins: 3, windowDays: 7 },
-    );
-  }
   return {
     evaluated: true,
     requirementsMet: met,
     requirements: { identity: state.identity, officialChannel: state.channel, tonWallet: state.wallet, threeQualifiedFriends: state.referrals },
     fullQualified: full,
     qualifiedReferrals,
-    growthCheckins: state.checkins,
-    growthSprintQualified: growth,
     referralCreditNano: referralCredit,
-    growthCreditNano: growthCredit,
     awardedMilestones,
   };
 }
