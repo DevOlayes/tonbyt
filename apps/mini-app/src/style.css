@@ -8581,6 +8581,13 @@ section.core-card--focus .core-running-note { margin:4px 0 0 !important; font-si
 .gram-preview-kicker{font-size:9px;font-weight:800;letter-spacing:1.25px;color:#8CCBFA}
 .gram-preview-lock{padding:5px 8px;border:1px solid rgba(140,203,250,.28);border-radius:99px;color:#B9DDF8;font-size:9px;font-weight:800;letter-spacing:.8px;white-space:nowrap}
 .gram-preview-note{margin:9px 0 14px;color:#AFC3D3;font-size:11px;line-height:1.5}
+.gram-preview-eligibility{margin:0 0 14px;padding:11px 0;border-top:1px solid rgba(180,211,233,.10);border-bottom:1px solid rgba(180,211,233,.10)}
+.gram-preview-eligibility-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px;color:#F7F9FC;font-size:11px}
+.gram-preview-eligibility-title span{color:#8CCBFA;font-weight:800;white-space:nowrap}
+.gram-preview-check{display:flex;align-items:center;gap:8px;padding:4px 0;color:#AFC3D3;font-size:10px}
+.gram-preview-check>span:first-child{width:15px;color:#71899B;font-weight:900;text-align:center}
+.gram-preview-check>span:first-child.is-complete{color:#75D6A0}
+.gram-preview-eligibility-foot{margin-top:7px;color:#91A9BA;font-size:9px;line-height:1.45}
 .gram-preview-pools{display:grid;gap:12px}
 .gram-preview-pool{padding:11px 0 0;border-top:1px solid rgba(180,211,233,.10)}
 .gram-preview-pool-top,.gram-preview-pool-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
