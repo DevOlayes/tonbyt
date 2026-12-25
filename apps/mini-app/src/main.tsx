@@ -925,7 +925,7 @@ function App() {
         const auth = await fetchTonbyt(API + "/api/auth/telegram", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ initData: telegram.initData }),
+          body: JSON.stringify({ initData: telegram.initData, startParam: telegram.initDataUnsafe?.start_param ?? "" }),
         });
         const authData = await auth.json() as { token?: string; user?: User; error?: string };
         if (!auth.ok || !authData.token || !authData.user) {
