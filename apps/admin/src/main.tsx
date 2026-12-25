@@ -73,6 +73,9 @@ function App() {
   const [adminAnalytics,setAdminAnalytics]=useState<any>(null);
   const [acquisitionOverview,setAcquisitionOverview]=useState<any>(null);
   const [growthIntelligence,setGrowthIntelligence]=useState<any>(null);
+  const [campaignLinkSource,setCampaignLinkSource]=useState("telegram");
+  const [campaignLinkName,setCampaignLinkName]=useState("");
+  const [generatedCampaignLink,setGeneratedCampaignLink]=useState("");
   const [analyticsFrom,setAnalyticsFrom]=useState(()=>new Date(Date.now()-30*86400000).toISOString().slice(0,10));
   const [analyticsTo,setAnalyticsTo]=useState(()=>new Date().toISOString().slice(0,10));
   const [auditEntries,setAuditEntries]=useState<any[]>([]);
@@ -806,6 +809,16 @@ function App() {
         </article>
         <article data-admin-section="reports" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">GROWTH INTELLIGENCE</p><h2>Acquisition & retention performance</h2><p className="muted">Track first-touch sources through onboarding, identity discovery, Core activation and seven-day return activity.</p></div><button className="integration-action" onClick={()=>void fetch(API+"/api/admin/growth-intelligence",{headers:{Authorization:"Bearer "+token}}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to refresh growth intelligence.");setGrowthIntelligence(data);setNotice("Growth intelligence refreshed.");}).catch(cause=>setError(cause instanceof Error?cause.message:"Unable to refresh growth intelligence."))}>Refresh growth data</button></div>
+          <section className="visitor-analytics campaign-link-generator">
+            <div className="panel-heading"><div><p className="eyebrow">CAMPAIGN TOOLS</p><h3>Campaign link generator</h3><p className="muted">Create a unique TONBYT Mini App link for each platform and campaign. Use a different campaign name for each post or promotion you want to compare.</p></div></div>
+            <div className="core-setting-grid">
+              <label>Promotion source<select value={campaignLinkSource} onChange={e=>{setCampaignLinkSource(e.target.value);setGeneratedCampaignLink("");}}><option value="telegram">Telegram</option><option value="whatsapp">WhatsApp</option><option value="youtube">YouTube</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="x">X</option><option value="website">Website</option><option value="partner">Partner</option></select></label>
+              <label>Campaign / post name<input maxLength={80} value={campaignLinkName} onChange={e=>{setCampaignLinkName(e.target.value);setGeneratedCampaignLink("");}} placeholder="e.g. December launch video"/></label>
+            </div>
+            <div className="review-actions"><button className="integration-action" disabled={campaignLinkName.trim().length<2} onClick={()=>{const slug=campaignLinkName.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60).replace(/-+$/g,"");if(slug.length<2){setError("Use at least two letters or numbers in the campaign name.");return;}const param="source-"+campaignLinkSource+"-campaign-"+slug;setGeneratedCampaignLink("https://t.me/Tonbytbot?startapp="+param);setError("");setNotice("Campaign link generated. Copy it into the matching promotion.");}}>Generate tracking link</button></div>
+            {generatedCampaignLink&&<div className="broadcast-upload-info"><div><strong>Your tracking link</strong><p className="muted">{generatedCampaignLink}</p><small className="muted">Source: {campaignLinkSource} · Campaign: {campaignLinkName.trim()}</small></div><button type="button" className="secondary-button" onClick={()=>{void navigator.clipboard.writeText(generatedCampaignLink).then(()=>setNotice("Campaign link copied.")).catch(()=>setError("Copy was blocked by the browser. Select and copy the link manually."));}}>Copy link</button></div>}
+            <p className="muted">Each link opens TONBYT inside Telegram. The source and campaign are attached when a new user registers. Existing users are not reassigned to a new first-touch source. The dashboard records attributed registrations and campaign opens after Telegram authentication; anonymous link clicks are not counted yet.</p>
+          </section>
           <div className="metrics">
             <div className="metric metric-primary"><div className="metric-top"><span>Registered users</span></div><strong>{growthIntelligence?.funnel?.registered??"—"}</strong><small>All registered Telegram accounts</small></div>
             <div className="metric"><div className="metric-top"><span>Onboarded</span></div><strong>{growthIntelligence?.funnel?.onboarded??"—"}</strong><small>Completed onboarding</small></div>
