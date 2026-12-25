@@ -827,6 +827,11 @@ function App() {
             {(growthIntelligence?.referralRewardCost??[]).map((item:any)=><tr key={item.currency}><td>{item.currency}</td><td>{item.entries}</td><td>{Number(item.amount??0).toLocaleString()}</td></tr>)}
             {!(growthIntelligence?.referralRewardCost??[]).length&&<tr><td colSpan={3}>No referral rewards recorded.</td></tr>}
           </tbody></table></div>
+          <h3>GRAM reward cost by campaign</h3>
+          <div className="table-wrap"><table><thead><tr><th>CAMPAIGN</th><th>REWARD TYPE</th><th>ENTRIES</th><th>GRAM ISSUED</th></tr></thead><tbody>
+            {(growthIntelligence?.gramRewardCost??[]).map((item:any,index:number)=><tr key={item.campaign_key+"-"+item.reward_type+"-"+index}><td>{item.campaign_key}</td><td>{item.reward_type}</td><td>{item.entries}</td><td>{Number(item.amount??0).toLocaleString(undefined,{maximumFractionDigits:9})}</td></tr>)}
+            {!(growthIntelligence?.gramRewardCost??[]).length&&<tr><td colSpan={4}>No GRAM reward entries recorded.</td></tr>}
+          </tbody></table></div>
           <p className="muted">Historical users are marked legacy_unattributed because their original campaign source cannot be reconstructed. New Telegram campaign links using startapp=gram-contest or campaign-&lt;name&gt; will be tracked going forward. Referral deep links are attributed separately as referral traffic.</p>
         </article>
         <article data-admin-section="reports" className="panel">
