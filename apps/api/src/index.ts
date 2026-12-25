@@ -394,6 +394,15 @@ app.post("/api/auth/telegram",async c=>{
  await c.env.DB.prepare("DELETE FROM user_visit_analytics WHERE created_at<datetime('now','-12 months')").run();
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"account_created",sourceType:"telegram_auth",sourceReference:user.id,idempotencyKey:"account_created:"+user.id,occurredAt:user.created_at});
  await attachPendingReferral(c.env.DB,id,user.id);
+ if(!priorUser){
+  const referralSource=await c.env.DB.prepare("SELECT id FROM referral_attributions WHERE referred_user_id=? AND attribution_status='attributed' LIMIT 1").bind(user.id).first<{id:string}>();
+  if(referralSource){
+   await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE user_acquisition_attributions SET first_source='referral',first_medium='user_invite',first_campaign='referral-engine',last_source='referral',last_medium='user_invite',last_campaign='referral-engine',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id),
+    c.env.DB.prepare("UPDATE acquisition_events SET source='referral',medium='user_invite',campaign='referral-engine' WHERE user_id=? AND event_type='account_registered'").bind(user.id)
+   ]);
+  }
+ }
  const rawStartParam=typeof body.startParam==="string"?body.startParam.slice(0,128):"";
  let touch:{source:string;medium:string;campaign:string;content:string|null}|null=null;
  if(rawStartParam==="gram-contest")touch={source:"telegram",medium:"channel",campaign:"gram-contest",content:"join-button"};
@@ -969,6 +978,18 @@ app.get("/api/admin/acquisition/overview",async c=>{
  const eligible=waitlistSummary.results??[];
  const qualified=eligible.filter((item:any)=>item.is_qualified===1);
  return c.json({generatedAt:new Date().toISOString(),users:{total:users?.total??0,onboarded:users?.onboarded??0},waitlist:{qualified:qualified.length,approved:qualified.filter((item:any)=>item.review_status==="approved").length,pending:qualified.filter((item:any)=>item.review_status==="pending").length,applicants:qualified.filter((item:any)=>item.review_status!==null).length,users:eligible},referrals:{totals:referralTotals??{invitations:0,joined:0,qualified:0,activated:0,active:0},topReferrers:topReferrers.results??[]}},200,{"Cache-Control":"no-store"});
+});
+app.get("/api/admin/growth-intelligence",async c=>{
+ const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"dashboard.read"))return c.json({error:"Forbidden"},403);
+ const [sources,cohort,retention,rewardCost,campaignEvents]=await Promise.all([
+  c.env.DB.prepare("SELECT a.first_source AS source,COALESCE(a.first_medium,'—') AS medium,COALESCE(a.first_campaign,'—') AS campaign,COUNT(*) AS registrations,SUM(CASE WHEN u.onboarding_completed_at IS NOT NULL THEN 1 ELSE 0 END) AS onboarded,SUM(CASE WHEN EXISTS(SELECT 1 FROM identity_results i WHERE i.user_id=u.id AND i.combined_title IS NOT NULL) THEN 1 ELSE 0 END) AS identity_discovered,SUM(CASE WHEN EXISTS(SELECT 1 FROM core_cycles cc WHERE cc.user_id=u.id) THEN 1 ELSE 0 END) AS core_activated,SUM(CASE WHEN datetime(u.created_at)<=datetime('now','-7 days') THEN 1 ELSE 0 END) AS mature_users,SUM(CASE WHEN datetime(u.created_at)<=datetime('now','-7 days') AND EXISTS(SELECT 1 FROM activity_events e WHERE e.user_id=u.id AND e.event_type IN ('checkin_completed','task_completed','referral_qualified','core_cycle_collected') AND datetime(e.occurred_at)>=datetime(u.created_at,'+7 days') AND datetime(e.occurred_at)<datetime(u.created_at,'+14 days')) THEN 1 ELSE 0 END) AS retained_day_7_to_14 FROM user_acquisition_attributions a JOIN users u ON u.id=a.user_id GROUP BY a.first_source,a.first_medium,a.first_campaign ORDER BY registrations DESC LIMIT 100").all<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) AS registered,SUM(CASE WHEN onboarding_completed_at IS NOT NULL THEN 1 ELSE 0 END) AS onboarded FROM users").first<any>(),
+  c.env.DB.prepare("SELECT COUNT(*) AS mature_users,SUM(CASE WHEN EXISTS(SELECT 1 FROM activity_events e WHERE e.user_id=u.id AND e.event_type IN ('checkin_completed','task_completed','referral_qualified','core_cycle_collected') AND datetime(e.occurred_at)>=datetime(u.created_at,'+7 days') AND datetime(e.occurred_at)<datetime(u.created_at,'+14 days')) THEN 1 ELSE 0 END) AS retained FROM users u WHERE datetime(u.created_at)<=datetime('now','-7 days')").first<any>(),
+  c.env.DB.prepare("SELECT currency,COALESCE(SUM(amount),0) AS amount,COUNT(*) AS entries FROM reward_ledger WHERE reward_type IN ('referral_stage','referral_milestone','referral_commission') GROUP BY currency").all<any>(),
+  c.env.DB.prepare("SELECT source,medium,campaign,COUNT(*) AS opens,COUNT(DISTINCT user_id) AS unique_users FROM acquisition_events WHERE event_type='campaign_open' GROUP BY source,medium,campaign ORDER BY unique_users DESC LIMIT 50").all<any>()
+ ]);
+ const mature=Number(retention?.mature_users??0),retained=Number(retention?.retained??0);
+ return c.json({generatedAt:new Date().toISOString(),funnel:{registered:Number(cohort?.registered??0),onboarded:Number(cohort?.onboarded??0)},retention:{window:"Qualifying activity between day 7 and before day 14 after registration",matureUsers:mature,retainedUsers:retained,rate:mature?Math.round(retained/mature*1000)/10:0},sources:sources.results??[],campaigns:campaignEvents.results??[],referralRewardCost:rewardCost.results??[]},200,{"Cache-Control":"no-store"});
 });
 app.get("/api/admin/analytics",async c=>{
  const a=await getAdmin(c);if(!a)return c.json({error:"Unauthorized"},401);if(!hasPermission(a,"dashboard.read"))return c.json({error:"Forbidden"},403);
