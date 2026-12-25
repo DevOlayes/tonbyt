@@ -373,11 +373,12 @@ app.post("/api/share/prepare",async c=>{
 app.get("/api/config",c=>c.json({features:{onboarding:c.env.FEATURE_ONBOARDING!=="false",admin:c.env.FEATURE_ADMIN!=="false"}}));
 app.post("/api/auth/telegram",async c=>{
  if(!c.env.TELEGRAM_BOT_TOKEN||!c.env.SESSION_SECRET)return c.json({error:"Authentication is not configured"},503);
- const body=await c.req.json<{initData?:string}>().catch(()=>null);
+ const body=await c.req.json<{initData?:string;startParam?:string}>().catch(()=>null);
  if(!body||typeof body.initData!=="string")return c.json({error:"Telegram initData is required"},400);
  const tg=await validateTelegramInitData(body.initData,c.env.TELEGRAM_BOT_TOKEN);
  if(!tg)return c.json({error:"Invalid or expired Telegram authentication"},401);
  const id=String(tg.id);
+ const priorUser=await c.env.DB.prepare("SELECT id FROM users WHERE telegram_id=?").bind(id).first<{id:string}>();
  await c.env.DB.prepare("INSERT INTO users (telegram_id,first_name,last_name,username,language_code,photo_url,updated_at) VALUES (?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(telegram_id) DO UPDATE SET first_name=excluded.first_name,last_name=excluded.last_name,username=excluded.username,language_code=excluded.language_code,photo_url=excluded.photo_url,updated_at=CURRENT_TIMESTAMP").bind(id,tg.first_name,tg.last_name??null,tg.username??null,tg.language_code??null,tg.photo_url??null).run();
  const user=await c.env.DB.prepare("SELECT id,first_name,last_name,username,language_code,photo_url,display_name,onboarding_completed_at,created_at,session_version FROM users WHERE telegram_id=?").bind(id).first<UserRow & {session_version:number}>();
  if(!user)return c.json({error:"Unable to load user profile"},500);
@@ -393,6 +394,28 @@ app.post("/api/auth/telegram",async c=>{
  await c.env.DB.prepare("DELETE FROM user_visit_analytics WHERE created_at<datetime('now','-12 months')").run();
  await recordActivityEvent(c.env.DB,{userId:user.id,eventType:"account_created",sourceType:"telegram_auth",sourceReference:user.id,idempotencyKey:"account_created:"+user.id,occurredAt:user.created_at});
  await attachPendingReferral(c.env.DB,id,user.id);
+ const rawStartParam=typeof body.startParam==="string"?body.startParam.slice(0,128):"";
+ let touch:{source:string;medium:string;campaign:string;content:string|null}|null=null;
+ if(rawStartParam==="gram-contest")touch={source:"telegram",medium:"channel",campaign:"gram-contest",content:"join-button"};
+ else{
+  const sourceCampaign=/^source-([a-z0-9-]{2,30})-campaign-([a-z0-9-]{2,60})$/i.exec(rawStartParam);
+  const campaignOnly=/^campaign-([a-z0-9-]{2,60})$/i.exec(rawStartParam);
+  if(sourceCampaign)touch={source:sourceCampaign[1].toLowerCase(),medium:"telegram",campaign:sourceCampaign[2].toLowerCase(),content:null};
+  else if(campaignOnly)touch={source:"telegram",medium:"mini-app",campaign:campaignOnly[1].toLowerCase(),content:null};
+ }
+ if(!priorUser){
+  const source=touch?.source??"direct";
+  await c.env.DB.batch([
+   c.env.DB.prepare("INSERT OR IGNORE INTO user_acquisition_attributions(user_id,first_source,first_medium,first_campaign,first_content,first_touch_at,last_source,last_medium,last_campaign,last_content,last_touch_at) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP,?,?,?,?,CURRENT_TIMESTAMP)").bind(user.id,source,touch?.medium??"direct",touch?.campaign??null,touch?.content??null,source,touch?.medium??"direct",touch?.campaign??null,touch?.content??null),
+   c.env.DB.prepare("INSERT OR IGNORE INTO acquisition_events(user_id,event_type,source,medium,campaign,content,event_key) VALUES(?,'account_registered',?,?,?,?,?)").bind(user.id,source,touch?.medium??"direct",touch?.campaign??null,touch?.content??null,"account_registered:"+user.id)
+  ]);
+ }
+ if(touch){
+  await c.env.DB.batch([
+   c.env.DB.prepare("UPDATE user_acquisition_attributions SET last_source=?,last_medium=?,last_campaign=?,last_content=?,last_touch_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(touch.source,touch.medium,touch.campaign,touch.content,user.id),
+   c.env.DB.prepare("INSERT OR IGNORE INTO acquisition_events(user_id,event_type,source,medium,campaign,content,event_key) VALUES(?,'campaign_open',?,?,?,?,?)").bind(user.id,touch.source,touch.medium,touch.campaign,touch.content,"campaign_open:"+user.id+":"+touch.campaign)
+  ]);
+ }
  return c.json({token:await createSessionToken(id,c.env.SESSION_SECRET,user.session_version??0),user},200,{"Cache-Control":"no-store"});
 });
 function constantTimeEqual(a:string,b:string):boolean{const x=new TextEncoder().encode(a);const y=new TextEncoder().encode(b);if(x.length!==y.length)return false;let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;}
