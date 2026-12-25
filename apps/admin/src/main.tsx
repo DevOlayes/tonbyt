@@ -72,6 +72,7 @@ function App() {
   const [controlReasons,setControlReasons]=useState<Record<string,string>>({});
   const [adminAnalytics,setAdminAnalytics]=useState<any>(null);
   const [acquisitionOverview,setAcquisitionOverview]=useState<any>(null);
+  const [growthIntelligence,setGrowthIntelligence]=useState<any>(null);
   const [analyticsFrom,setAnalyticsFrom]=useState(()=>new Date(Date.now()-30*86400000).toISOString().slice(0,10));
   const [analyticsTo,setAnalyticsTo]=useState(()=>new Date().toISOString().slice(0,10));
   const [auditEntries,setAuditEntries]=useState<any[]>([]);
@@ -126,6 +127,7 @@ function App() {
     setUsers(usersData.users);
     await refreshAnalytics(session,analyticsFrom,analyticsTo);
     const acquisitionResponse=await fetch(API+"/api/admin/acquisition/overview",{headers});if(acquisitionResponse.ok){setAcquisitionOverview(await acquisitionResponse.json());}
+    const growthResponse=await fetch(API+"/api/admin/growth-intelligence",{headers});if(growthResponse.ok){setGrowthIntelligence(await growthResponse.json());}
     if(adminData.admin.role==="owner"){const campaignsResponse=await fetch(API+"/api/admin/notification-campaigns",{headers});if(campaignsResponse.ok){const campaignData=await campaignsResponse.json();setNotificationCampaigns(campaignData.campaigns??[]);}}
     if(adminData.admin.role==="owner")await loadChannelBroadcasts(session);
     if (["owner","admin","support"].includes(adminData.admin.role)) {
@@ -801,6 +803,31 @@ function App() {
             {(acquisitionOverview?.referrals?.topReferrers??[]).map((item:any,index:number)=><tr key={item.user_id}><td>{index+1}</td><td>{item.display_name||[item.first_name,item.last_name].filter(Boolean).join(" ")||"Member"}</td><td>{item.username?"@"+item.username:item.telegram_id}</td><td>{item.invitations}</td><td>{item.joined}</td><td>{item.qualified}</td><td>{item.activated}</td><td>{item.active}</td></tr>)}
             {!(acquisitionOverview?.referrals?.topReferrers??[]).length&&<tr><td colSpan={8}>No tracked referral activity yet.</td></tr>}
           </tbody></table></div>
+        </article>
+        <article data-admin-section="reports" className="panel">
+          <div className="panel-heading"><div><p className="eyebrow">GROWTH INTELLIGENCE</p><h2>Acquisition & retention performance</h2><p className="muted">Track first-touch sources through onboarding, identity discovery, Core activation and seven-day return activity.</p></div><button className="integration-action" onClick={()=>void fetch(API+"/api/admin/growth-intelligence",{headers:{Authorization:"Bearer "+token}}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error??"Unable to refresh growth intelligence.");setGrowthIntelligence(data);setNotice("Growth intelligence refreshed.");}).catch(cause=>setError(cause instanceof Error?cause.message:"Unable to refresh growth intelligence."))}>Refresh growth data</button></div>
+          <div className="metrics">
+            <div className="metric metric-primary"><div className="metric-top"><span>Registered users</span></div><strong>{growthIntelligence?.funnel?.registered??"—"}</strong><small>All registered Telegram accounts</small></div>
+            <div className="metric"><div className="metric-top"><span>Onboarded</span></div><strong>{growthIntelligence?.funnel?.onboarded??"—"}</strong><small>Completed onboarding</small></div>
+            <div className="metric"><div className="metric-top"><span>7-day retained</span></div><strong>{growthIntelligence?.retention?.retainedUsers??"—"}</strong><small>{growthIntelligence?.retention?.rate??0}% of {growthIntelligence?.retention?.matureUsers??0} mature accounts</small></div>
+          </div>
+          <p className="muted">Retention definition: a user completed a qualifying activity between day 7 and before day 14 after registration. Newer accounts are excluded until their cohort matures.</p>
+          <h3>First-touch acquisition sources</h3>
+          <div className="table-wrap"><table><thead><tr><th>SOURCE</th><th>MEDIUM</th><th>CAMPAIGN</th><th>REGISTRATIONS</th><th>ONBOARDED</th><th>IDENTITY</th><th>CORE</th><th>DAY 7 RETURN</th></tr></thead><tbody>
+            {(growthIntelligence?.sources??[]).map((item:any,index:number)=><tr key={item.source+"-"+item.medium+"-"+item.campaign+"-"+index}><td>{item.source}</td><td>{item.medium}</td><td>{item.campaign}</td><td>{item.registrations}</td><td>{item.onboarded} ({item.registrations?Math.round(item.onboarded/item.registrations*100):0}%)</td><td>{item.identity_discovered}</td><td>{item.core_activated}</td><td>{item.retained_day_7_to_14} / {item.mature_users}</td></tr>)}
+            {!(growthIntelligence?.sources??[]).length&&<tr><td colSpan={8}>No acquisition records yet.</td></tr>}
+          </tbody></table></div>
+          <h3>Tracked campaign opens</h3>
+          <div className="table-wrap"><table><thead><tr><th>SOURCE</th><th>MEDIUM</th><th>CAMPAIGN</th><th>OPENS</th><th>UNIQUE USERS</th></tr></thead><tbody>
+            {(growthIntelligence?.campaigns??[]).map((item:any,index:number)=><tr key={item.campaign+"-"+index}><td>{item.source}</td><td>{item.medium}</td><td>{item.campaign}</td><td>{item.opens}</td><td>{item.unique_users}</td></tr>)}
+            {!(growthIntelligence?.campaigns??[]).length&&<tr><td colSpan={5}>No tagged campaign opens yet. Use a tagged Telegram Mini App link to begin tracking.</td></tr>}
+          </tbody></table></div>
+          <h3>Referral reward cost</h3>
+          <div className="table-wrap"><table><thead><tr><th>CURRENCY</th><th>REWARD ENTRIES</th><th>TOTAL ISSUED</th></tr></thead><tbody>
+            {(growthIntelligence?.referralRewardCost??[]).map((item:any)=><tr key={item.currency}><td>{item.currency}</td><td>{item.entries}</td><td>{Number(item.amount??0).toLocaleString()}</td></tr>)}
+            {!(growthIntelligence?.referralRewardCost??[]).length&&<tr><td colSpan={3}>No referral rewards recorded.</td></tr>}
+          </tbody></table></div>
+          <p className="muted">Historical users are marked legacy_unattributed because their original campaign source cannot be reconstructed. New Telegram campaign links using startapp=gram-contest or campaign-&lt;name&gt; will be tracked going forward. Referral deep links are attributed separately as referral traffic.</p>
         </article>
         <article data-admin-section="reports" className="panel">
           <div className="panel-heading"><div><p className="eyebrow">PHASE 8 · PLATFORM OPERATIONS</p><h2>Operational analytics</h2><p className="muted">Aggregated figures from the server-side ledgers and feature records.</p></div>{["owner","admin"].includes(admin.role)&&<button className="integration-action" onClick={()=>void exportUsers()}>Export users CSV</button>}</div>
